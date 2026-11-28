@@ -50,9 +50,7 @@ export const NetworkStatusBanner: React.FC = () => {
       className={`fixed bottom-0 left-0 right-0 z-[99999] w-full transition-colors duration-300 ${
         !isOnline ? 'bg-[#202327] text-white' : 'bg-[#00BA7C] text-white'
       }`}
-      style={{
-        paddingBottom: 'env(safe-area-inset-bottom, 0px)',
-      }}
+      style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
     >
       <div className="w-full flex items-center justify-center text-center px-4 h-16 text-sm font-bold">
         {!isOnline ? 'لا يوجد اتصال بالإنترنت' : 'تمت استعادة الاتصال بالإنترنت'}
