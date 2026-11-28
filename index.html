@@ -31,15 +31,10 @@
     <style>
       body.hide-bottom-nav #mobile-bottom-nav {
         transform: translateY(100%) !important;
-        transition: transform 0.3s ease-in-out !important;
-      }
-      body.network-banner-visible:not(.hide-bottom-nav) #mobile-bottom-nav {
-        bottom: calc(36px + env(safe-area-inset-bottom, 0px)) !important;
-        padding-bottom: 0 !important;
+        transition: transform 0.28s ease-out !important;
       }
       #mobile-bottom-nav {
-        transition: transform 0.3s ease-in-out, bottom 0.25s ease-out !important;
-        padding-bottom: env(safe-area-inset-bottom) !important;
+        transition: transform 0.28s ease-out, bottom 0.25s ease-out !important;
       }
     </style>
     

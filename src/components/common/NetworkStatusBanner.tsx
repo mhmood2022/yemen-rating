@@ -2,6 +2,15 @@ import React, { useEffect, useRef, useState } from 'react';
 
 const PROBE_URL = 'https://rnmuncxkfyoknmqejghl.supabase.co/rest/v1/';
 
+function syncSystemThemeColor(color: string) {
+  if (typeof document === 'undefined') return;
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) {
+    meta.setAttribute('content', color);
+  }
+  document.documentElement.style.setProperty('background-color', color, 'important');
+}
+
 export const NetworkStatusBanner: React.FC = () => {
   const [isOnline, setIsOnline] = useState<boolean>(() =>
     typeof navigator !== 'undefined' ? navigator.onLine : true
@@ -17,11 +26,20 @@ export const NetworkStatusBanner: React.FC = () => {
     const visible = !isOnline || justReconnected;
     if (visible) {
       document.body.classList.add('network-banner-visible');
+      syncSystemThemeColor(!isOnline ? '#242424' : '#00BA7C');
     } else {
       document.body.classList.remove('network-banner-visible');
+      syncSystemThemeColor('#000000');
     }
+    window.dispatchEvent(
+      new CustomEvent('yr-network-banner-change', { detail: { visible } })
+    );
     return () => {
       document.body.classList.remove('network-banner-visible');
+      syncSystemThemeColor('#000000');
+      window.dispatchEvent(
+        new CustomEvent('yr-network-banner-change', { detail: { visible: false } })
+      );
     };
   }, [isOnline, justReconnected]);
 

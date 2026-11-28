@@ -5,6 +5,9 @@ import { supabase } from '../../lib/supabase';
 
 export const MobileBottomNav: React.FC<{ onNavigate?: (path: string) => void }> = ({ onNavigate }) => {
   const [isVisible, setIsVisible] = useState(true);
+  const [isNetworkBannerVisible, setIsNetworkBannerVisible] = useState<boolean>(() =>
+    typeof document !== 'undefined' && document.body.classList.contains('network-banner-visible')
+  );
   const navigate = useNavigate();
   const location = useLocation();
   const currentPath = location.pathname;
@@ -14,6 +17,15 @@ export const MobileBottomNav: React.FC<{ onNavigate?: (path: string) => void }> 
     setIsVisible(true);
     document.body.classList.remove('hide-bottom-nav');
   }, [currentPath]);
+
+  useEffect(() => {
+    const onBannerChange = (e: Event) => {
+      const custom = e as CustomEvent<{ visible?: boolean }>;
+      setIsNetworkBannerVisible(Boolean(custom.detail?.visible));
+    };
+    window.addEventListener('yr-network-banner-change', onBannerChange);
+    return () => window.removeEventListener('yr-network-banner-change', onBannerChange);
+  }, []);
 
   useEffect(() => {
     let lastY = window.scrollY || document.documentElement.scrollTop || 0;
@@ -91,9 +103,11 @@ export const MobileBottomNav: React.FC<{ onNavigate?: (path: string) => void }> 
       id="mobile-bottom-nav"
       style={{
         transform: isVisible ? 'translateY(0)' : 'translateY(100%)',
+        bottom: isNetworkBannerVisible ? 'calc(36px + env(safe-area-inset-bottom, 0px))' : '0px',
+        paddingBottom: isNetworkBannerVisible ? '0px' : 'env(safe-area-inset-bottom, 0px)',
         transition: 'transform 0.28s ease-out, bottom 0.25s ease-out',
       }}
-      className="fixed bottom-0 left-0 right-0 z-50 bg-black/75 backdrop-blur-md border-t border-white/[0.08] pb-[env(safe-area-inset-bottom,0px)]"
+      className="fixed left-0 right-0 z-50 bg-black/75 backdrop-blur-md border-t border-white/[0.08]"
       dir="rtl"
     >
       <div className="grid grid-cols-5 h-16 max-w-md mx-auto">
