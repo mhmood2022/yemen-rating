@@ -1,5 +1,5 @@
 {
-  "id": "/app-v2/",
+  "id": "/app-yr-v5/",
   "name": "يمن ريتنج",
   "short_name": "يمن ريتنج",
   "description": "يمن ريتنج - منصة تقييم المنشآت والمجتمع والخدمات في اليمن",
@@ -8,24 +8,36 @@
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "display_override": ["standalone"],
+  "display_override": [
+    "standalone"
+  ],
   "orientation": "portrait",
   "background_color": "#000000",
   "theme_color": "#000000",
-  "categories": ["social", "business", "shopping"],
+  "categories": [
+    "social",
+    "business",
+    "shopping"
+  ],
   "prefer_related_applications": false,
   "icons": [
     {
-      "src": "/icon-solid.png",
+      "src": "/pwa-192x192.png",
       "sizes": "192x192",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
     },
     {
-      "src": "/icon-solid.png",
+      "src": "/pwa-512x512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }

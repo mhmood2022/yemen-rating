@@ -5,29 +5,47 @@ import { supabase } from '../../lib/supabase';
 
 export const MobileBottomNav: React.FC<{ onNavigate?: (path: string) => void }> = ({ onNavigate }) => {
   const [isVisible, setIsVisible] = useState(true);
-
-  useEffect(() => {
-    let lastY = 0;
-    const handleScroll = (e: Event) => {
-      const target = e.target as HTMLElement;
-      const currentY = target.scrollTop || window.scrollY;
-      if (currentY > lastY && currentY > 40) {
-        setIsVisible(false);
-        document.body.classList.add('hide-bottom-nav');
-      } else {
-        setIsVisible(true);
-        document.body.classList.remove('hide-bottom-nav');
-      }
-      lastY = currentY;
-    };
-    document.addEventListener('scroll', handleScroll, true);
-    return () => document.removeEventListener('scroll', handleScroll, true);
-  }, []);
-
   const navigate = useNavigate();
   const location = useLocation();
   const currentPath = location.pathname;
   const [unreadCount, setUnreadCount] = useState<number>(0);
+
+  useEffect(() => {
+    setIsVisible(true);
+    document.body.classList.remove('hide-bottom-nav');
+  }, [currentPath]);
+
+  useEffect(() => {
+    let lastY = window.scrollY || document.documentElement.scrollTop || 0;
+
+    const handleScroll = () => {
+      const currentY = window.scrollY || document.documentElement.scrollTop || 0;
+      const delta = currentY - lastY;
+
+      if (currentY <= 20) {
+        setIsVisible(true);
+        document.body.classList.remove('hide-bottom-nav');
+        lastY = currentY;
+        return;
+      }
+
+      if (delta > 6 && currentY > 40) {
+        setIsVisible(false);
+        document.body.classList.add('hide-bottom-nav');
+        lastY = currentY;
+      } else if (delta < -6) {
+        setIsVisible(true);
+        document.body.classList.remove('hide-bottom-nav');
+        lastY = currentY;
+      }
+    };
+
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', handleScroll);
+      document.body.classList.remove('hide-bottom-nav');
+    };
+  }, []);
 
   // 🔔 جلب عداد الإشعارات + Realtime
   useEffect(() => {
@@ -35,7 +53,7 @@ export const MobileBottomNav: React.FC<{ onNavigate?: (path: string) => void }> 
       try {
         const { data: { user } } = await supabase.auth.getUser();
         if (!user) { setUnreadCount(0); return; }
-        
+
         const { data: unreadRows } = await supabase.from('notifications').select('id, title, message').eq('user_id', user.id).eq('read', false).limit(100);
         const accUnread = (unreadRows || []).filter((n: any) => !String(n.title || '').startsWith('[BIZ') && !String(n.message || '').includes('لصفحة المنشأة')).length;
         setUnreadCount(accUnread);
@@ -44,14 +62,14 @@ export const MobileBottomNav: React.FC<{ onNavigate?: (path: string) => void }> 
       }
     };
     load();
-    
+
     const channel = supabase
       .channel('bottom-nav-notif')
-      .on('postgres_changes', { 
-        event: '*', schema: 'public', table: 'notifications' 
+      .on('postgres_changes', {
+        event: '*', schema: 'public', table: 'notifications'
       }, load)
       .subscribe();
-    
+
     return () => { supabase.removeChannel(channel); };
   }, []);
 
@@ -69,17 +87,22 @@ export const MobileBottomNav: React.FC<{ onNavigate?: (path: string) => void }> 
   ];
 
   return (
-    <nav style={{ transform: isVisible ? 'translateY(0)' : 'translateY(100%)', transition: 'transform 0.3s ease-in-out' }} 
-      className="fixed bottom-0 left-0 right-0 z-50 bg-black border-t border-black pb-[env(safe-area-inset-bottom,0px)]"
+    <nav
+      id="mobile-bottom-nav"
+      style={{
+        transform: isVisible ? 'translateY(0)' : 'translateY(100%)',
+        transition: 'transform 0.28s ease-out',
+      }}
+      className="fixed bottom-0 left-0 right-0 z-50 bg-black/75 backdrop-blur-md border-t border-white/[0.08] pb-[env(safe-area-inset-bottom,0px)]"
       dir="rtl"
     >
       <div className="grid grid-cols-5 h-16 max-w-md mx-auto">
         {items.map((item) => {
           const Icon = item.icon;
-          const isActive = currentPath === item.path || 
+          const isActive = currentPath === item.path ||
             (item.path !== '/' && currentPath.startsWith(item.path));
           const isNotifications = item.path === '/notifications';
-          
+
           return (
             <button
               key={item.path}
@@ -89,7 +112,7 @@ export const MobileBottomNav: React.FC<{ onNavigate?: (path: string) => void }> 
               }`}
             >
               <div className="relative">
-                <Icon size={20} strokeWidth={isActive ? 1.8 : 1.5}  fill="none" />
+                <Icon size={20} strokeWidth={isActive ? 1.8 : 1.5} fill="none" />
                 {isNotifications && unreadCount > 0 && (
                   <span className="absolute -top-1.5 -right-2 min-w-[16px] h-[16px] rounded-full bg-[#DC2626] text-white text-[9px] font-semibold flex items-center justify-center px-1 animate-pulse">
                     {unreadCount > 99 ? '99+' : unreadCount}

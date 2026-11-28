@@ -6,22 +6,25 @@ import { fileURLToPath, URL } from "node:url";
 export default defineConfig({
   plugins: [
     VitePWA({
+      registerType: 'autoUpdate',
+      injectRegister: null,
+      includeAssets: ['pwa-192x192.png', 'pwa-512x512.png', 'apple-touch-icon.png', 'icon-solid.png'],
       workbox: {
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
         skipWaiting: true,
         clientsClaim: true,
         cleanupOutdatedCaches: true,
+        ignoreURLParametersMatching: [/^v$/, /^utm_/, /^fbclid$/],
+        globPatterns: ['**/*.{js,css,ico,svg}', 'index.html'],
       },
-      registerType: 'autoUpdate',
-      includeAssets: ['icon-solid.png'],
       manifest: {
-        id: '/app-v4-new/',
+        id: '/app-yr-v5/',
         name: 'يمن ريتنج',
         short_name: 'يمن ريتنج',
         description: 'يمن ريتنج - منصة تقييم المنشآت والمجتمع والخدمات في اليمن',
         lang: 'ar',
         dir: 'rtl',
-        start_url: '/?v=4',
+        start_url: '/',
         scope: '/',
         theme_color: '#000000',
         background_color: '#000000',
@@ -29,16 +32,22 @@ export default defineConfig({
         orientation: 'portrait',
         icons: [
           {
-            src: 'icon-solid.png',
+            src: '/pwa-192x192.png',
             sizes: '192x192',
             type: 'image/png',
             purpose: 'any'
           },
           {
-            src: 'icon-solid.png',
+            src: '/pwa-512x512.png',
             sizes: '512x512',
             type: 'image/png',
-            purpose: 'any maskable'
+            purpose: 'any'
+          },
+          {
+            src: '/pwa-512x512.png',
+            sizes: '512x512',
+            type: 'image/png',
+            purpose: 'maskable'
           }
         ]
       }
