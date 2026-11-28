@@ -54,7 +54,7 @@ export const NetworkStatusBanner: React.FC = () => {
         paddingBottom: 'env(safe-area-inset-bottom, 0px)',
       }}
     >
-      <div className="w-full flex items-center justify-center text-center px-4 h-10 text-sm font-bold">
+      <div className="w-full flex items-center justify-center text-center px-4 h-16 text-sm font-bold">
         {!isOnline ? 'لا يوجد اتصال بالإنترنت' : 'تمت استعادة الاتصال بالإنترنت'}
       </div>
     </div>
