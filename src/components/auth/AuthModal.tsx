@@ -212,7 +212,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
         {/* الشعار: الدرع الملكي مع النجمة والقوس الذهبي */}
         <div className="flex justify-center pt-1 mb-2 relative z-10">
-          <img src="/icon-512.jpg" alt="Yemen Rating" className="w-20 h-20 object-contain" />
+          <img src="/icon-solid.png" alt="Yemen Rating" className="w-20 h-20 object-contain" />
         </div>
 
         {/* العنوان والخطوط الجانبية */}
