@@ -1968,7 +1968,7 @@ const handleAddComment = async (e?: React.FormEvent) => {
         })()}
 
                   <div className="absolute left-1/2 -translate-x-1/2 flex items-center justify-center cursor-pointer" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}>
-            <img src="/yr-community-logo.png" alt="Yemen Rating" className="w-7 h-7 object-contain hover:opacity-85 transition" />
+            <img src="/yr-community-logo.jpg" alt="Yemen Rating" className="w-7 h-7 object-contain hover:opacity-85 transition" />
           </div>
 
           <button onClick={() => navigate("/premium")} className="px-3 py-1 rounded-full bg-[#202327] hover:bg-[#2c3035] text-white text-[12px] font-bold flex flex-row-reverse items-center gap-1.5 transition active:scale-95 shadow-sm">
