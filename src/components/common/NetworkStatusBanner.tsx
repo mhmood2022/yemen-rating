@@ -16,11 +16,21 @@ export const NetworkStatusBanner: React.FC = () => {
     typeof navigator !== 'undefined' ? navigator.onLine : true
   );
   const [justReconnected, setJustReconnected] = useState(false);
+  const isOnlineRef = useRef<boolean>(
+    typeof navigator !== 'undefined' ? navigator.onLine : true
+  );
   const wasOfflineRef = useRef<boolean>(
     typeof navigator !== 'undefined' ? !navigator.onLine : false
   );
-  const timerRef = useRef<number | null>(null);
   const failCountRef = useRef<number>(0);
+
+  useEffect(() => {
+    if (!justReconnected) return;
+    const hideId = window.setTimeout(() => {
+      setJustReconnected(false);
+    }, 800);
+    return () => window.clearTimeout(hideId);
+  }, [justReconnected]);
 
   useEffect(() => {
     const visible = !isOnline || justReconnected;
@@ -49,25 +59,19 @@ export const NetworkStatusBanner: React.FC = () => {
     const markOffline = () => {
       if (cancelled) return;
       wasOfflineRef.current = true;
+      isOnlineRef.current = false;
       setIsOnline(false);
       setJustReconnected(false);
-      if (timerRef.current) {
-        window.clearTimeout(timerRef.current);
-        timerRef.current = null;
-      }
     };
 
     const markOnline = () => {
       if (cancelled) return;
       failCountRef.current = 0;
+      isOnlineRef.current = true;
       setIsOnline(true);
       if (wasOfflineRef.current) {
         wasOfflineRef.current = false;
         setJustReconnected(true);
-        if (timerRef.current) window.clearTimeout(timerRef.current);
-        timerRef.current = window.setTimeout(() => {
-          if (!cancelled) setJustReconnected(false);
-        }, 800);
       }
     };
 
@@ -88,7 +92,7 @@ export const NetworkStatusBanner: React.FC = () => {
         });
         window.clearTimeout(abortId);
         failCountRef.current = 0;
-        if (wasOfflineRef.current || !isOnline) {
+        if (wasOfflineRef.current || !isOnlineRef.current) {
           markOnline();
         }
       } catch {
@@ -145,9 +149,8 @@ export const NetworkStatusBanner: React.FC = () => {
       if (conn && typeof conn.removeEventListener === 'function') {
         conn.removeEventListener('change', probeInternet);
       }
-      if (timerRef.current) window.clearTimeout(timerRef.current);
     };
-  }, [isOnline]);
+  }, []);
 
   if (isOnline && !justReconnected) return null;
 
