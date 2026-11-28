@@ -91,7 +91,7 @@ export const MobileBottomNav: React.FC<{ onNavigate?: (path: string) => void }> 
       id="mobile-bottom-nav"
       style={{
         transform: isVisible ? 'translateY(0)' : 'translateY(100%)',
-        transition: 'transform 0.28s ease-out',
+        transition: 'transform 0.28s ease-out, bottom 0.25s ease-out',
       }}
       className="fixed bottom-0 left-0 right-0 z-50 bg-black/75 backdrop-blur-md border-t border-white/[0.08] pb-[env(safe-area-inset-bottom,0px)]"
       dir="rtl"

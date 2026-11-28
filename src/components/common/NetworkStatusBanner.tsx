@@ -1,5 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 
+const PROBE_URL = 'https://rnmuncxkfyoknmqejghl.supabase.co/rest/v1/';
+
 export const NetworkStatusBanner: React.FC = () => {
   const [isOnline, setIsOnline] = useState<boolean>(() =>
     typeof navigator !== 'undefined' ? navigator.onLine : true
@@ -9,9 +11,25 @@ export const NetworkStatusBanner: React.FC = () => {
     typeof navigator !== 'undefined' ? !navigator.onLine : false
   );
   const timerRef = useRef<number | null>(null);
+  const failCountRef = useRef<number>(0);
 
   useEffect(() => {
-    const onOffline = () => {
+    const visible = !isOnline || justReconnected;
+    if (visible) {
+      document.body.classList.add('network-banner-visible');
+    } else {
+      document.body.classList.remove('network-banner-visible');
+    }
+    return () => {
+      document.body.classList.remove('network-banner-visible');
+    };
+  }, [isOnline, justReconnected]);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const markOffline = () => {
+      if (cancelled) return;
       wasOfflineRef.current = true;
       setIsOnline(false);
       setJustReconnected(false);
@@ -21,35 +39,97 @@ export const NetworkStatusBanner: React.FC = () => {
       }
     };
 
-    const onOnline = () => {
+    const markOnline = () => {
+      if (cancelled) return;
+      failCountRef.current = 0;
       setIsOnline(true);
       if (wasOfflineRef.current) {
         wasOfflineRef.current = false;
         setJustReconnected(true);
         if (timerRef.current) window.clearTimeout(timerRef.current);
-        timerRef.current = window.setTimeout(() => setJustReconnected(false), 3000);
+        timerRef.current = window.setTimeout(() => {
+          if (!cancelled) setJustReconnected(false);
+        }, 3500);
       }
     };
 
-    const syncStatus = () => {
+    const probeInternet = async () => {
+      if (cancelled || typeof navigator === 'undefined') return;
       if (!navigator.onLine) {
-        onOffline();
-      } else if (wasOfflineRef.current) {
-        onOnline();
+        markOffline();
+        return;
+      }
+      const controller = new AbortController();
+      const abortId = window.setTimeout(() => controller.abort(), 3500);
+      try {
+        await fetch(PROBE_URL, {
+          method: 'HEAD',
+          mode: 'no-cors',
+          cache: 'no-store',
+          signal: controller.signal,
+        });
+        window.clearTimeout(abortId);
+        failCountRef.current = 0;
+        if (wasOfflineRef.current || !isOnline) {
+          markOnline();
+        }
+      } catch {
+        window.clearTimeout(abortId);
+        failCountRef.current += 1;
+        if (!navigator.onLine || failCountRef.current >= 2) {
+          markOffline();
+        }
       }
     };
 
-    window.addEventListener('offline', onOffline);
-    window.addEventListener('online', onOnline);
-    document.addEventListener('visibilitychange', syncStatus);
+    const onOfflineEvent = () => markOffline();
+    const onOnlineEvent = () => {
+      probeInternet();
+    };
+
+    const navPoll = window.setInterval(() => {
+      if (typeof navigator === 'undefined') return;
+      if (!navigator.onLine) {
+        markOffline();
+      } else if (wasOfflineRef.current) {
+        probeInternet();
+      }
+    }, 1000);
+
+    const netProbeInterval = window.setInterval(() => {
+      probeInternet();
+    }, 6000);
+
+    const onFocusOrVisible = () => {
+      if (document.visibilityState === 'visible') probeInternet();
+    };
+
+    window.addEventListener('offline', onOfflineEvent);
+    window.addEventListener('online', onOnlineEvent);
+    window.addEventListener('focus', onFocusOrVisible);
+    document.addEventListener('visibilitychange', onFocusOrVisible);
+
+    const conn = (navigator as Navigator & { connection?: EventTarget }).connection;
+    if (conn && typeof conn.addEventListener === 'function') {
+      conn.addEventListener('change', probeInternet);
+    }
+
+    probeInternet();
 
     return () => {
-      window.removeEventListener('offline', onOffline);
-      window.removeEventListener('online', onOnline);
-      document.removeEventListener('visibilitychange', syncStatus);
+      cancelled = true;
+      window.clearInterval(navPoll);
+      window.clearInterval(netProbeInterval);
+      window.removeEventListener('offline', onOfflineEvent);
+      window.removeEventListener('online', onOnlineEvent);
+      window.removeEventListener('focus', onFocusOrVisible);
+      document.removeEventListener('visibilitychange', onFocusOrVisible);
+      if (conn && typeof conn.removeEventListener === 'function') {
+        conn.removeEventListener('change', probeInternet);
+      }
       if (timerRef.current) window.clearTimeout(timerRef.current);
     };
-  }, []);
+  }, [isOnline]);
 
   if (isOnline && !justReconnected) return null;
 
@@ -58,15 +138,12 @@ export const NetworkStatusBanner: React.FC = () => {
       dir="rtl"
       role="status"
       aria-live="polite"
-      className={`fixed left-0 right-0 z-[99999] w-full transition-colors duration-300 ${
-        !isOnline
-          ? 'bg-[#202327]/95 backdrop-blur-md text-white border-t border-white/10'
-          : 'bg-[#00BA7C]/95 backdrop-blur-md text-white'
+      className={`fixed bottom-0 left-0 right-0 z-[99999] w-full pb-[env(safe-area-inset-bottom,0px)] transition-colors duration-300 ${
+        !isOnline ? 'bg-[#242424] text-white' : 'bg-[#00BA7C] text-white'
       }`}
-      style={{ bottom: 'env(safe-area-inset-bottom, 0px)' }}
     >
-      <div className="w-full flex items-center justify-center text-center px-4 h-10 text-xs font-bold">
-        {!isOnline ? 'لا يوجد اتصال بالإنترنت' : 'عاد الاتصال بالإنترنت'}
+      <div className="w-full flex items-center justify-center text-center px-4 h-9 text-xs font-bold">
+        {!isOnline ? 'لا يوجد اتصال' : 'عاد الاتصال بالإنترنت'}
       </div>
     </div>
   );
