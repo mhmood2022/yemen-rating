@@ -4,6 +4,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowRight, Repeat2, Edit3, ArrowUpDown } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { XActionBar } from '../components/feed/XActionBar';
+import { yrToast } from '../components/ui/Toast';
 import { XImagePlayer } from '../components/feed/XImagePlayer';
 import { XVideoPlayer } from '../components/feed/XVideoPlayer';
 import { VerifiedBadge } from '../components/common/VerifiedBadge'; 
@@ -34,7 +35,7 @@ export default function PostEngagementsPage() {
   // متغيرات السحب السلس
   const containerRef = useRef<HTMLDivElement>(null);
 
-  const showToast = (msg: string) => alert(msg);
+  const showToast = (msg: string) => yrToast.info(msg);
   const handleLike = (_postId?: string) => {};
   const openAuthorProfile = (authorId: string) => { if(authorId) navigate(`/account?id=${authorId}`); };
   const formatTimeAgo = (date: string) => { return 'الآن'; };

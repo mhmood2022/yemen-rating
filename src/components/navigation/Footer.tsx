@@ -1,5 +1,4 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Wifi, WifiOff, RefreshCw } from 'lucide-react';
 import { useModal } from '../../context/ModalContext';
 
 export const Footer: React.FC = () => {
@@ -49,23 +48,9 @@ export const Footer: React.FC = () => {
     <footer className={`w-full border-t py-6 px-4 lg:px-8 text-center text-xs mt-auto transition-colors duration-300 ${footerBgClass}`}>
       <div className="max-w-7xl mx-auto flex flex-col items-center justify-center gap-2">
         {justReconnected ? (
-          <div className="flex items-center justify-center gap-2.5 font-extrabold text-sm text-white">
-            <Wifi size={16} />
-            <span>عاد الاتصال بالإنترنت</span>
-            <button
-              type="button"
-              onClick={() => window.location.reload()}
-              className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-black/20 hover:bg-black/30 text-white text-xs font-bold cursor-pointer"
-            >
-              <RefreshCw size={12} />
-              <span>تحديث</span>
-            </button>
-          </div>
+          <div className="font-extrabold text-sm text-white">عاد الاتصال بالإنترنت</div>
         ) : !isOnline ? (
-          <div className="flex items-center justify-center gap-2 font-bold text-sm text-white">
-            <WifiOff size={16} className="text-[#FFC500]" />
-            <span>لا يوجد اتصال بالإنترنت</span>
-          </div>
+          <div className="font-bold text-sm text-white">لا يوجد اتصال</div>
         ) : null}
 
         <div className="flex items-center gap-2 font-bold text-sm text-white">

@@ -66,7 +66,7 @@ html, body {
 .dark input,
 .dark select,
 .dark textarea {
-  background-color: #0A0A0A !important;
+  background-color: #000000 !important;
   color: #FFFFFF !important;
   border-color: #222222 !important;
 }
@@ -81,7 +81,7 @@ html, body {
 .dark input:-webkit-autofill:hover, 
 .dark input:-webkit-autofill:focus {
   -webkit-text-fill-color: #FFFFFF !important;
-  -webkit-box-shadow: 0 0 0px 1000px #0A0A0A inset !important;
+  -webkit-box-shadow: 0 0 0px 1000px #000000 inset !important;
   transition: background-color 5000s ease-in-out 0s;
 }
 
@@ -164,7 +164,7 @@ html, body {
 /* 1. ضبط موحد لكل وسوم select في كل صفحات الموقع ولوحة التحكم */
 select {
   color-scheme: dark !important;
-  background-color: #111111 !important;
+  background-color: #000000 !important;
   color: #FFFFFF !important;
   border: 1px solid #2F3336 !important;
   border-radius: 0.75rem !important;
@@ -200,7 +200,7 @@ select:focus-visible {
 /* 2. خيارات القائمة المنسدلة عند الفتح (option & optgroup) */
 select option,
 option {
-  background-color: #111111 !important;
+  background-color: #000000 !important;
   color: #FFFFFF !important;
   font-family: "Cairo", sans-serif !important;
   font-size: 0.8rem !important;
@@ -224,7 +224,7 @@ option:focus {
 }
 
 select optgroup {
-  background-color: #0B0F17 !important;
+  background-color: #000000 !important;
   color: #FFC500 !important;
   font-weight: 800 !important;
   font-family: "Cairo", sans-serif !important;
@@ -252,7 +252,7 @@ textarea:-webkit-autofill:hover,
 textarea:-webkit-autofill:focus,
 select:-webkit-autofill {
   -webkit-text-fill-color: #FFFFFF !important;
-  -webkit-box-shadow: 0 0 0px 1000px #111111 inset !important;
+  -webkit-box-shadow: 0 0 0px 1000px #000000 inset !important;
   transition: background-color 5000s ease-in-out 0s;
 }
 
@@ -309,4 +309,13 @@ html, body { overscroll-behavior-y: none; }
 html.yr-modal-scroll-lock, body.yr-modal-scroll-lock {
   overflow: hidden !important;
   overscroll-behavior: none !important;
+}
+
+/* Prevent dark-mode input rules from painting gray boxes on transparent inputs */
+.dark textarea.bg-transparent,
+.dark input.bg-transparent,
+textarea.bg-transparent,
+input.bg-transparent {
+  background-color: transparent !important;
+  border-color: transparent !important;
 }

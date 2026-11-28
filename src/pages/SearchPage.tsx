@@ -178,7 +178,7 @@ export const SearchPage: React.FC = () => {
           <button onClick={() => navigate(-1)} className="p-2 hover:bg-[#111111] rounded-full transition">
             <ArrowRight size={20} className="text-white" />
           </button>
-          <div className="flex-1 relative flex items-center bg-[#111111] rounded-full px-3 py-2 border border-transparent focus-within:border-[#2F3336] transition">
+          <div className="flex-1 relative flex items-center bg-black rounded-full px-3 py-2 border border-[#2F3336] focus-within:border-[#2F3336] transition">
             <Search size={18} className="text-zinc-500 mr-2" />
             <input
               type="text"

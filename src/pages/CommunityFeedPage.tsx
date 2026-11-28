@@ -1,4 +1,5 @@
 import { XActionBar } from '../components/feed/XActionBar';
+import { yrToast } from '../components/ui/Toast';
 import { AuthModal } from '../components/auth/AuthModal';
 
 import { XSpinner } from '../components/ui/LoadingSpinner';
@@ -470,7 +471,7 @@ export const CommunityFeedPage: React.FC = () => {
   const [myUsername, setMyUsername] = useState('user');
   const [myAvatar, setMyAvatar] = useState('');
 
-  // 🔄 جلب بيانات المستخدم الحالي فورياً من الكاش ومطابقتها مع السحابة
+  //  جلب بيانات المستخدم الحالي فورياً من الكاش ومطابقتها مع السحابة
   useEffect(() => {
     (async () => {
       try {
@@ -508,7 +509,7 @@ export const CommunityFeedPage: React.FC = () => {
   // صندوق التغريد
   const [tweetText, setTweetText] = useState('');
   const [isPostModalOpen, setIsPostModalOpen] = useState(false);
-  // 📱 ضبط ارتفاع النافذة بدقة متناهية مع لوحة مفاتيح الجوال
+  //  ضبط ارتفاع النافذة بدقة متناهية مع لوحة مفاتيح الجوال
   const [modalHeight, setModalHeight] = useState<number | null>(null);
 
   useEffect(() => {
@@ -579,7 +580,7 @@ export const CommunityFeedPage: React.FC = () => {
   }, []);
 
 
-  // ⚡ تحميل فوري من الكاش للقضاء على الشاشة الفارغة
+  //  تحميل فوري من الكاش للقضاء على الشاشة الفارغة
   const [tweets, setTweets] = useState<Tweet[]>(() => {
     try {
       const cached = localStorage.getItem(GLOBAL_FEED_KEY);
@@ -594,14 +595,19 @@ export const CommunityFeedPage: React.FC = () => {
       return true;
     }
   });
-  // 🌟 قائمة انتظار التغريدات الجديدة (مثل X)
+  //  قائمة انتظار التغريدات الجديدة (مثل X)
   const [newPostsQueue, setNewPostsQueue] = useState<any[]>([]);
   const [expandedTweets, setExpandedTweets] = useState<Record<string, boolean>>({});
   const [debugMessage, setDebugMessage] = useState<string>('...');
 
   const showToast = (msg: string) => {
-    setToastMsg(msg);
-    setTimeout(() => setToastMsg(null), 3000);
+    const txt = String(msg || '');
+    if (txt.includes('فشل') || txt.includes('خطأ') || txt.includes('تعذر') ||
+        txt.includes('كبير') || txt.includes('مغلق') || txt.includes('تقييد')) {
+      yrToast.error(txt);
+    } else {
+      yrToast.success(txt);
+    }
   };
 
   // إرسال تنبيه حقيقي للمغرد (في Supabase)
@@ -614,7 +620,7 @@ export const CommunityFeedPage: React.FC = () => {
     if (!targetUid || targetUid === currentUserId) return;
     
     try {
-      console.log('🔔 SENDING NOTIFICATION:', { targetUid, type, currentUserId, myName });
+      console.log(' SENDING NOTIFICATION:', { targetUid, type, currentUserId, myName });
       
       const isBizNotif = Boolean(publishAsBusiness && myBusinessPage);
       const notifActorName = isBizNotif ? (myBusinessPage?.name || myName) : myName;
@@ -632,11 +638,9 @@ export const CommunityFeedPage: React.FC = () => {
       }).select();
       
       if (error) {
-        console.error('❌ Notification insert FAILED:', error);
-        showToast('❌ فشل الإشعار: ' + error.message);
+        console.error(' Notification insert FAILED:', error);
       } else {
-        console.log('✅ Notification created:', data);
-        showToast('✅ تم إرسال الإشعار');
+        console.log(' Notification created:', data);
       }
     } catch (e) {
       console.warn('Notification exception:', e);
@@ -871,7 +875,7 @@ export const CommunityFeedPage: React.FC = () => {
         });
         setTweets(mergedTweets);
         
-        // 🔴 DEBUG: بعد setTweets
+        //  DEBUG: بعد setTweets
         setTimeout(() => {
           
         }, 1500);
@@ -987,7 +991,7 @@ export const CommunityFeedPage: React.FC = () => {
         .order('created_at', { ascending: false });
       
       if (error) {
-        console.error('❌ comments query error:', error.message, error.code);
+        console.error(' comments query error:', error.message, error.code);
         return;
       }
       
@@ -1026,7 +1030,7 @@ export const CommunityFeedPage: React.FC = () => {
         };
       });
       
-      console.log('✅ mapped comments:', mappedComments.length);
+      console.log(' mapped comments:', mappedComments.length);
       
       // 4) تحديث الحالات
       setViewingDetailTweet(prev => (prev && prev.id === postId ? { 
@@ -1047,10 +1051,10 @@ export const CommunityFeedPage: React.FC = () => {
         replies: mappedComments.length 
       } : t));
       
-      console.log('✅ loadCommentsForPost DONE:', postId, '| comments:', mappedComments.length);
+      console.log(' loadCommentsForPost DONE:', postId,'| comments:', mappedComments.length);
       
     } catch (err: any) {
-      console.error('❌ loadCommentsForPost exception:', err?.message || err);
+      console.error(' loadCommentsForPost exception:', err?.message || err);
     }
   };
 
@@ -1061,7 +1065,7 @@ export const CommunityFeedPage: React.FC = () => {
     }
   }, [viewingDetailTweet?.id]);
 
-  // 🔄 Realtime: تحميل تعليقات activeCommentTweet (زر 💬)
+  //  Realtime: تحميل تعليقات activeCommentTweet (زر )
   useEffect(() => {
     if (activeCommentTweet?.id) {
             loadCommentsForPost(activeCommentTweet.id);
@@ -1075,7 +1079,7 @@ export const CommunityFeedPage: React.FC = () => {
     if (!files || files.length === 0) return;
     const file = files[0];
     if (file.type.startsWith('video/') && file.size > 20971520) {
-      showToast('حجم الفيديو كبير جداً! الحد الأقصى 20 ميجابايت للحفاظ على المساحة ⚠️');
+      showToast('حجم الفيديو كبير جداً! الحد الأقصى 20 ميجابايت للحفاظ على المساحة ️');
       if (imageInputRef.current) imageInputRef.current.value = '';
       return;
     }
@@ -1151,7 +1155,7 @@ export const CommunityFeedPage: React.FC = () => {
         badgeType: prof?.verification_type || (prof?.is_verified ? 'blue' : 'none'),
       };
       setQuoteOriginal(originalData as any);
-      showToast('تم إرفاق التغريدة للاقتباس ✅');
+      showToast('تم إرفاق التغريدة للاقتباس');
     } catch (err) {
       console.error(err);
     }
@@ -1184,7 +1188,7 @@ export const CommunityFeedPage: React.FC = () => {
 
     const textToSend = tweetText.trim();
     if (!textToSend && !selectedFile && !tweetImage) {
-      showToast('يرجى كتابة نص أو إرفاق وسائط أولاً ⚠️');
+      showToast('يرجى كتابة نص أو إرفاق وسائط أولاً ️');
       return;
     }
 
@@ -1197,17 +1201,17 @@ export const CommunityFeedPage: React.FC = () => {
     const activeUser = session?.user;
 
     if (!activeUser) {
-      showToast('يجب تسجيل الدخول أولاً لتتمكن من النشر سحابياً ⚠️');
+      showToast('يجب تسجيل الدخول أولاً لتتمكن من النشر سحابياً ️');
       return;
     }
 
     if (currentActiveSectionConfig && (currentActiveSectionConfig.allowPosting === false || currentActiveSectionConfig.allowFreeTweets === false)) {
-      showToast('النشر بالتغريدات العادية مغلق حالياً في هذا القسم ⚠️');
+      showToast('النشر بالتغريدات العادية مغلق حالياً في هذا القسم ️');
       return;
     }
     const perm = await checkUserActionAllowed(activeUser.id, 'post');
     if (!perm.allowed) {
-      showToast(perm.reason || 'تم تقييد صلاحية النشر لهذا الحساب ⚠️');
+      showToast(perm.reason ||'تم تقييد صلاحية النشر لهذا الحساب ️');
       return;
     }
 
@@ -1218,7 +1222,7 @@ export const CommunityFeedPage: React.FC = () => {
     if (selectedFile) {
       try {
         if (selectedFile.type.startsWith('video/')) {
-          showToast('جاري رفع الفيديو سحابياً... ⏳');
+          showToast('جاري رفع الفيديو سحابياً...');
           const ext = selectedFile.name.split('.').pop() || 'mp4';
           const filePath = `posts/video_${activeUser.id}_${Date.now()}.${ext}`;
           const { error: uploadError } = await supabase.storage
@@ -1231,7 +1235,7 @@ export const CommunityFeedPage: React.FC = () => {
           const { data: pubData } = supabase.storage.from('social-media').getPublicUrl(filePath);
           finalVideoUrl = pubData.publicUrl;
         } else {
-          showToast('جاري رفع الصورة سحابياً... ⏳');
+          showToast('جاري رفع الصورة سحابياً...');
           const ext = selectedFile.name.split('.').pop() || 'jpg';
           const filePath = `posts/image_${activeUser.id}_${Date.now()}.${ext}`;
           const { error: uploadError } = await supabase.storage
@@ -1457,7 +1461,7 @@ export const CommunityFeedPage: React.FC = () => {
         
         if (insErr) throw insErr;
         nextIsReposted = true;
-        showToast('تمت إعادة النشر! 🔁');
+        showToast('تمت إعادة النشر!');
         
         // إشعار لصاحب التغريدة
         const targetTweet = tweets.find(t => t.id === id);
@@ -1541,9 +1545,9 @@ export const CommunityFeedPage: React.FC = () => {
       localStorage.setItem('yr_community_reports', JSON.stringify([reportData, ...existing]));
       
       if (typeof showToast === 'function') {
-        showToast('تم استلام بلاغك وسيتم مراجعته من قِبل الإدارة فوراً 🛡️');
+        showToast('تم استلام بلاغك وسيتم مراجعته من قِبل الإدارة فوراً ️');
       } else {
-        alert('تم استلام بلاغك بنجاح 🛡️');
+        yrToast.success('تم استلام بلاغك بنجاح');
       }
       setReportingItem(null);
       setReportDetails('');
@@ -1615,7 +1619,7 @@ const handleAddComment = async (e?: React.FormEvent) => {
     setNewCommentText('');
     setCommentImage('');
     setCommentImageFile(null);
-    showToast('تم نشر ردك بنجاح! 💬');
+    yrToast.success('تمّ إرسال الردّ', undefined, { label: 'عرض المنشور', onClick: () => setViewingDetailTweet(targetPost) });
 
     // تحديث الردود داخل نافذة المنشور المفتوحة دون إغلاقها
     setActiveCommentTweet(prev =>
@@ -1636,7 +1640,7 @@ const handleAddComment = async (e?: React.FormEvent) => {
       }).then(({ error }) => {
         if (error) console.error('Error saving reply to posts:', error);
         else {
-          showToast('تم حفظ الرد في ملفك الشخصي أيضاً ✅');
+          // reply saved
         }
       });
 
@@ -1799,7 +1803,7 @@ const handleAddComment = async (e?: React.FormEvent) => {
     return () => obs.disconnect();
   }, [activeTab, visibleTweetsCount, displayedTweets.length, isLoadingMoreTweets]);
 
-  // 🔴 DEBUG حاسم: إظهار الأرقام على الشاشة
+  //  DEBUG حاسم: إظهار الأرقام على الشاشة
   if (typeof window !== 'undefined') {
     (window as any).__debugFinal = {
       tweetsTotal: tweets.length,
@@ -1849,37 +1853,14 @@ const handleAddComment = async (e?: React.FormEvent) => {
       
 
       
-      {toastMsg && (
-        <div
-          className="fixed top-[52px] left-1/2 -translate-x-1/2 z-[999999] bg-[#242D34] text-white px-4 py-2 rounded-full shadow-[0_10px_30px_rgba(0,0,0,0.85)] border border-white/20 flex items-center gap-2 select-none"
-          style={{ direction: "rtl" }}
-        >
-          <div className="w-[18px] h-[18px] rounded-full bg-white flex items-center justify-center shrink-0 shadow-sm">
-            <svg viewBox="0 0 24 24" className="w-[11px] h-[11px] fill-[#242D34] stroke-[#242D34] stroke-[2.5]">
-              <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"></path>
-            </svg>
-          </div>
-          <span className="text-[12.5px] font-bold text-white font-['Tahoma',sans-serif] truncate shrink max-w-[130px] sm:max-w-[150px]">
-            {toastMsg.replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]|[\u2600-\u27BF]/g, "").trim()}
-          </span>
-        </div>
-      )}
-
       <input type="file" ref={imageInputRef} className="hidden" accept="image/*,video/*" onChange={handleImageUpload} />
 
-      {/* 💬 إشعار صاحب المنشور: تم إرسال منشورك (مطابق للكبسولة بالملي) */}
+      {/*  إشعار صاحب المنشور: تم إرسال منشورك (مطابق للكبسولة بالملي) */}
       {showMySentToast && (
         <div
           className="fixed top-[52px] left-1/2 -translate-x-1/2 z-[99999] w-[190px] bg-[#242D34] text-white rounded-[16px] py-[8px] px-[10px] shadow-[0_10px_30px_rgba(0,0,0,0.85)] border border-white/20 flex flex-col items-center gap-[6px] select-none overflow-hidden"
           style={{ direction: "ltr" }}
         >
-          {/* علامة مائية لشعار X */}
-          <div className="absolute inset-0 flex items-center justify-center pointer-events-none opacity-[0.06]">
-            <svg className="w-16 h-16 fill-white" viewBox="0 0 24 24">
-              <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
-            </svg>
-          </div>
-
           {/* الصف العلوي: الصح يمين والنص يسار في العرض العربي */}
           <div className="flex items-center justify-center gap-2 w-full relative z-10" style={{ direction: "rtl" }}>
             <div className="w-[18px] h-[18px] rounded-full bg-white flex items-center justify-center shrink-0 shadow-sm">
@@ -1903,7 +1884,7 @@ const handleAddComment = async (e?: React.FormEvent) => {
         </div>
       )}
 
-      {/* 🚀 كبسولة X الدقيقة هندسياً: هوامش متساوية متناسقة 100% بدون تشوه بصري */}
+      {/*  كبسولة X الدقيقة هندسياً: هوامش متساوية متناسقة 100% بدون تشوه بصري */}
       {newPostsQueue.length > 0 && (
         <button
           onClick={() => {
@@ -2411,7 +2392,7 @@ displayedTweets.slice(0, visibleTweetsCount).map((tweet, tweetIdx, visibleList) 
                           onViewEngagements={() => setViewingEngagementsPost(tweet)}
                           onRepost={() => setRepostMenu(tweet)}
                           onShare={(t) => setShareMenuPost(t)}
-                          onBookmark={() => showToast('تمت الإضافة إلى العلامات المرجعية 🔖')}
+                          onBookmark={() => showToast('تمت الإضافة إلى العلامات المرجعية')}
                         />
                       </div>
                     )}
@@ -2510,7 +2491,7 @@ displayedTweets.slice(0, visibleTweetsCount).map((tweet, tweetIdx, visibleList) 
                 item.id === ratingTargetTweet.id ? { ...item, isRated: true } : item
               )
             );
-            showToast(`تم تسجيل تقييمك بنجاح (${res.avgRating.toFixed(1)} ★)`);
+            showToast(`تم تسجيل تقييمك بنجاح (${res.avgRating.toFixed(1)} )`);
           }}
         />
       )}
@@ -2669,7 +2650,7 @@ displayedTweets.slice(0, visibleTweetsCount).map((tweet, tweetIdx, visibleList) 
                   onReply={() => { /* التفاعل المباشر مع شريط الرد الحديث */ }}
                   onRepost={() => handleRepost(viewingDetailTweet.id)}
                   onLike={() => handleLike(viewingDetailTweet.id)}
-                  onBookmark={() => showToast("تمت الإضافة إلى العلامات المرجعية 🔖")}
+                  onBookmark={() => showToast("تمت الإضافة إلى العلامات المرجعية")}
                   onShare={(t) => setShareMenuPost(t)}
                   currentUserId={currentUserId}
                 />
@@ -3234,7 +3215,7 @@ displayedTweets.slice(0, visibleTweetsCount).map((tweet, tweetIdx, visibleList) 
           </div>
         </div>
       )}
-{/* 🖼️ مشغل الصور العالمي */}
+{/* ️ مشغل الصور العالمي */}
       {viewingImagePost && (
         <XImagePlayer
           src={viewingImagePost.image}
@@ -3376,7 +3357,7 @@ displayedTweets.slice(0, visibleTweetsCount).map((tweet, tweetIdx, visibleList) 
                           })
                         )
                       );
-                      showToast(`تم إرسال التغريدة إلى ${selectedShareUsers.length} حساب ✉️`);
+                      showToast(`تم إرسال التغريدة إلى ${selectedShareUsers.length} حساب ️`);
                       setShareMenuPost(null);
                     } catch (_) {
                       showToast('تعذر إرسال التغريدة');

@@ -13,7 +13,8 @@
     </script>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/vite.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="manifest" href="/manifest.json" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>يمن ريتنج - الدليل الوطني للخدمات والتقييمات</title>
     <!-- Font Awesome Icons CDNs -->
     <link
@@ -32,6 +33,8 @@
       }
       #mobile-bottom-nav {
         transition: transform 0.3s ease-in-out !important;
+        padding-bottom: env(safe-area-inset-bottom) !important;
+        background-color: #000000 !important;
       }
     </style>
     
