@@ -70,7 +70,7 @@ export const MobileBottomNav: React.FC<{ onNavigate?: (path: string) => void }> 
 
   return (
     <nav style={{ transform: isVisible ? 'translateY(0)' : 'translateY(100%)', transition: 'transform 0.3s ease-in-out' }} 
-      className="fixed bottom-0 left-0 right-0 z-50 bg-black border-t border-[#2F3336] pb-[env(safe-area-inset-bottom,0px)]"
+      className="fixed bottom-0 left-0 right-0 z-50 bg-black border-t border-black pb-[env(safe-area-inset-bottom,0px)]"
       dir="rtl"
     >
       <div className="grid grid-cols-5 h-16 max-w-md mx-auto">

@@ -41,7 +41,7 @@ export const Footer: React.FC = () => {
   const footerBgClass = justReconnected
     ? 'bg-[#00BA7C] border-[#00BA7C] text-white'
     : !isOnline
-      ? 'bg-[#202327] border-[#2F3336] text-white'
+      ? 'bg-[#202327] border-black text-white'
       : 'bg-transparent border-transparent text-[#A1A1AA]';
 
   return (
