@@ -67,7 +67,7 @@ export const NetworkStatusBanner: React.FC = () => {
         if (timerRef.current) window.clearTimeout(timerRef.current);
         timerRef.current = window.setTimeout(() => {
           if (!cancelled) setJustReconnected(false);
-        }, 3500);
+        }, 800);
       }
     };
 
