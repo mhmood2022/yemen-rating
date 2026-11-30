@@ -46,7 +46,10 @@ export default async function handler(req, res) {
         .maybeSingle();
 
       if (prof?.id) {
-        const { data: authUserRes } = await supabaseAdmin.auth.admin.getUserById(prof.id);
+        const { data: authUserRes, error: authUserErr } = await supabaseAdmin.auth.admin.getUserById(prof.id);
+        if (authUserErr && /invalid api key|jwt|not allowed|not_admin|unauthorized|forbidden/i.test(String(authUserErr.message || ''))) {
+          return res.status(503).json({ error: 'مفتاح SUPABASE_SERVICE_ROLE_KEY في Vercel غير صالح أو ليس مفتاح service_role' });
+        }
         authEmail = authUserRes?.user?.email || prof.email || phoneToInternalEmail(normalizedPhone);
       } else {
         authEmail = phoneToInternalEmail(normalizedPhone);

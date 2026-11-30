@@ -89,7 +89,15 @@ export default async function handler(req, res) {
 
     const { data: created, error: createErr } = await supabaseAdmin.auth.admin.createUser(createPayload);
     if (createErr || !created?.user) {
-      return res.status(400).json({ error: 'تعذر إتمام التسجيل بهذه البيانات، يرجى التحقق والمحاولة مرة أخرى' });
+      const msg = String(createErr?.message || '');
+      const code = String(createErr?.code || createErr?.status || '');
+      if (/invalid api key|jwt|not allowed|not_admin|unauthorized|forbidden/i.test(msg)) {
+        return res.status(503).json({ error: 'مفتاح SUPABASE_SERVICE_ROLE_KEY في Vercel غير صالح أو ليس مفتاح service_role' });
+      }
+      if (/already|exists|registered|duplicate/i.test(msg)) {
+        return res.status(400).json({ error: 'تعذر إتمام التسجيل بهذه البيانات، يرجى التحقق والمحاولة مرة أخرى' });
+      }
+      return res.status(400).json({ error: `تعذر إتمام التسجيل (${code || msg || 'err'})` });
     }
 
     const uid = created.user.id;
