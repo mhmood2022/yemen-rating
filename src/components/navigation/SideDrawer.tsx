@@ -135,12 +135,9 @@ export const SideDrawer: React.FC<SideDrawerProps> = ({ isOpen, onClose, onRequi
     setSavedIdentityScope(identity.scope === 'business' ? 'personal' : 'business');
   };
 
-  const primaryItems = [
+  const menuItems = [
     { id: 'subscriptions', label: 'العضوية والاشتراكات', icon: BadgeCheck, path: '/subscriptions', requiresUser: true },
     { id: 'bookmarks', label: 'السجل', icon: Bookmark, path: '/bookmarks', requiresUser: true },
-  ];
-
-  const secondaryItems = [
     { id: 'settings', label: 'الإعدادات والخصوصية', icon: Settings, path: '/settings', requiresUser: true },
     { id: 'help', label: 'مركز المساعدة', icon: HelpCircle, path: '/help', requiresUser: false },
     { id: 'support', label: 'التواصل والدعم', icon: Headphones, path: '/support', requiresUser: true },
@@ -182,17 +179,17 @@ export const SideDrawer: React.FC<SideDrawerProps> = ({ isOpen, onClose, onRequi
               ? `translateX(calc(100% - ${openDragPx}px))`
               : 'translateX(100%)',
         }}
-        className={`fixed top-0 bottom-0 right-0 w-[82vw] max-w-[310px] bg-black border-l border-[#2F3336]/75 shadow-2xl flex flex-col overflow-hidden will-change-transform ${(isDragging || isOpeningDrag) ? '' : 'transition-transform duration-300 ease-out'}`}
+        className={`fixed top-0 bottom-0 right-0 w-[80vw] max-w-[300px] bg-black border-l border-[#2F3336]/75 shadow-2xl flex flex-col overflow-hidden will-change-transform ${(isDragging || isOpeningDrag) ? '' : 'transition-transform duration-300 ease-out'}`}
       >
         <div
           role="button"
           tabIndex={0}
           onClick={openActiveProfile}
           onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') openActiveProfile(); }}
-          className="px-6 pt-6 pb-4 cursor-pointer shrink-0 select-none"
+          className="px-5 pt-5 pb-4 cursor-pointer shrink-0 select-none"
         >
           <div className="flex items-start justify-between gap-3">
-            <div className="w-11 h-11 rounded-full bg-[#111] border border-[#2F3336] overflow-hidden flex items-center justify-center shrink-0">
+            <div className="w-14 h-14 rounded-full bg-[#111] border border-[#2F3336] overflow-hidden flex items-center justify-center shrink-0">
               {identity?.avatarUrl ? (
                 <img
                   src={identity.avatarUrl}
@@ -200,7 +197,7 @@ export const SideDrawer: React.FC<SideDrawerProps> = ({ isOpen, onClose, onRequi
                   className="w-full h-full object-cover"
                 />
               ) : (
-                <span className="text-base font-black text-white">
+                <span className="text-lg font-black text-white">
                   {identity?.name ? identity.name[0] : 'ي'}
                 </span>
               )}
@@ -226,25 +223,25 @@ export const SideDrawer: React.FC<SideDrawerProps> = ({ isOpen, onClose, onRequi
           </div>
 
           {loading ? (
-            <div className="mt-3.5 space-y-2">
+            <div className="mt-3 space-y-2">
               <div className="h-4 w-28 bg-zinc-900 rounded animate-pulse" />
-              <div className="h-3.5 w-20 bg-zinc-900 rounded animate-pulse" />
+              <div className="h-3 w-20 bg-zinc-900 rounded animate-pulse" />
             </div>
           ) : identity ? (
             <>
-              <div className="mt-3 flex items-center gap-1.5 min-w-0">
-                <span className="font-black text-[18px] leading-snug text-[#E7E9EA] truncate">
+              <div className="mt-2.5 flex items-center gap-1.5 min-w-0">
+                <span className="font-black text-[15px] leading-snug text-[#E7E9EA] truncate">
                   {identity.name}
                 </span>
                 {identity.verificationType && identity.verificationType !== 'none' && (
-                  <VerifiedBadge type={identity.verificationType as any} size={17} />
+                  <VerifiedBadge type={identity.verificationType as any} size={15} />
                 )}
               </div>
-              <div className="text-[14px] text-[#71767B] truncate mt-0.5" dir="ltr" style={{ textAlign: 'right' }}>
+              <div className="text-[12.5px] text-[#71767B] truncate mt-0.5" dir="ltr" style={{ textAlign: 'right' }}>
                 @{identity.username}
               </div>
 
-              <div className="mt-3.5 flex items-center gap-4 text-[14px]">
+              <div className="mt-3 flex items-center gap-4 text-[12.5px]">
                 {identity.scope === 'personal' && (
                   <div className="flex items-center gap-1">
                     <span className="font-bold text-[#E7E9EA] tabular-nums">{identity.followingCount}</span>
@@ -259,50 +256,29 @@ export const SideDrawer: React.FC<SideDrawerProps> = ({ isOpen, onClose, onRequi
             </>
           ) : (
             <div className="mt-3">
-              <p className="text-[17px] font-black text-[#E7E9EA]">زائر يمن ريتنج</p>
-              <p className="text-[13px] text-[#FFC500] mt-1 font-bold">اضغط لتسجيل الدخول أو إنشاء حساب</p>
+              <p className="text-[15px] font-black text-[#E7E9EA]">زائر يمن ريتنج</p>
+              <p className="text-[12px] text-[#FFC500] mt-1 font-bold">اضغط لتسجيل الدخول أو إنشاء حساب</p>
             </div>
           )}
         </div>
 
-        <div className="mx-6 border-b border-[#2F3336]/70" />
+        <div className="mx-5 border-b border-[#2F3336]/70" />
 
-        <nav className="flex-1 overflow-y-auto py-3">
-          <div className="space-y-0.5">
-            {primaryItems.map((item) => {
-              const Icon = item.icon;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => go(item.path, item.requiresUser)}
-                  className="w-full px-6 py-3.5 flex items-center gap-5 text-right hover:bg-white/[0.04] active:bg-white/[0.08] transition"
-                >
-                  <Icon size={23} strokeWidth={1.85} className="text-[#E7E9EA] shrink-0" />
-                  <span className="text-[18px] font-bold text-[#E7E9EA] truncate">{item.label}</span>
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="my-3 mx-6 border-t border-[#2F3336]/70" />
-
-          <div className="space-y-0.5">
-            {secondaryItems.map((item) => {
-              const Icon = item.icon;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => go(item.path, item.requiresUser)}
-                  className="w-full px-6 py-3 flex items-center gap-5 text-right hover:bg-white/[0.04] active:bg-white/[0.08] transition"
-                >
-                  <Icon size={21} strokeWidth={1.75} className="text-[#E7E9EA] shrink-0" />
-                  <span className="text-[16px] font-bold text-[#E7E9EA] truncate">{item.label}</span>
-                </button>
-              );
-            })}
-          </div>
+        <nav className="flex-1 overflow-y-auto py-2">
+          {menuItems.map((item) => {
+            const Icon = item.icon;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => go(item.path, item.requiresUser)}
+                className="w-full px-5 py-3 flex items-center gap-4 text-right hover:bg-white/[0.04] active:bg-white/[0.08] transition"
+              >
+                <Icon size={19} strokeWidth={1.8} className="text-[#E7E9EA] shrink-0" />
+                <span className="text-[14.5px] font-bold text-[#E7E9EA] truncate">{item.label}</span>
+              </button>
+            );
+          })}
         </nav>
       </aside>
     </div>

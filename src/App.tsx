@@ -4,7 +4,7 @@ import { CommunityFeedPage } from './pages/CommunityFeedPage';
 import PostEngagementsPage from './pages/PostEngagementsPage';
 import { SearchPage } from './pages/SearchPage';
 import React, { useEffect, useRef, useState } from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 
 // الهيكل الموحد App Shell
 import { ThemeProvider } from './context/ThemeContext';
@@ -79,6 +79,11 @@ import { HelpCenterManager } from './pages/admin/help/HelpCenterManager';
 
 
 const GlobalSideDrawerHost: React.FC = () => {
+  const { pathname } = useLocation();
+  const isCommunityPage = pathname === '/' || pathname === '/feed' || pathname === '/community' || pathname === '/tweets';
+  const isCommunityRef = useRef(isCommunityPage);
+  isCommunityRef.current = isCommunityPage;
+
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [openDragPx, setOpenDragPx] = useState<number | null>(null);
   const [authOpen, setAuthOpen] = useState(false);
@@ -86,7 +91,15 @@ const GlobalSideDrawerHost: React.FC = () => {
   drawerOpenRef.current = drawerOpen;
 
   useEffect(() => {
+    if (!isCommunityPage) {
+      setDrawerOpen(false);
+      setOpenDragPx(null);
+    }
+  }, [isCommunityPage]);
+
+  useEffect(() => {
     const openHandler = () => {
+      if (!isCommunityRef.current) return;
       setOpenDragPx(null);
       setDrawerOpen(true);
     };
@@ -123,7 +136,7 @@ const GlobalSideDrawerHost: React.FC = () => {
     };
 
     const onTouchStart = (e: TouchEvent) => {
-      if (drawerOpenRef.current || e.touches.length !== 1) {
+      if (!isCommunityRef.current || drawerOpenRef.current || e.touches.length !== 1) {
         tracking = false;
         engaged = false;
         return;
@@ -203,6 +216,8 @@ const GlobalSideDrawerHost: React.FC = () => {
       window.removeEventListener('touchend', onTouchEnd);
     };
   }, []);
+
+  if (!isCommunityPage) return null;
 
   return (
     <>

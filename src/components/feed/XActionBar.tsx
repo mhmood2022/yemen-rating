@@ -11,6 +11,7 @@ interface XActionBarProps {
   onShare?: (tweet: any) => void;
   currentUserId?: string;
   isBusinessPost?: boolean;
+  forceBookmark?: boolean;
 }
 
 const formatCountArabic = (count?: number) => {
@@ -95,7 +96,7 @@ const ShareIcon = () => (
 );
 
 export const XActionBar: React.FC<XActionBarProps> = ({
-  tweet, onReply, onRepost, onViewEngagements, onLike, onBookmark, onRate, onShare, currentUserId, isBusinessPost,
+  tweet, onReply, onRepost, onViewEngagements, onLike, onBookmark, onRate, onShare, currentUserId, isBusinessPost, forceBookmark,
 }) => {
   const isLiked = tweet.isLiked || tweet.liked || (tweet.likedBy && currentUserId && tweet.likedBy.includes(currentUserId));
   const isReposted = tweet.isReposted || tweet.retweeted || (tweet.repostedBy && currentUserId && tweet.repostedBy.includes(currentUserId));
@@ -158,7 +159,7 @@ export const XActionBar: React.FC<XActionBarProps> = ({
       </button>
 
       <div className="flex items-center gap-3 p-0">
-        {showBusinessStar ? (
+        {showBusinessStar && !forceBookmark ? (
           <button
             onClick={(e) => { e.stopPropagation(); onRate && onRate(tweet); }}
             className={`hover:text-[#FFC500] transition-colors group cursor-pointer p-0 ${isRated ? 'text-[#FFC500]' : ''}`}
