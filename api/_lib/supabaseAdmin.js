@@ -12,7 +12,8 @@ export function getSupabaseConfig() {
 export function getSupabaseAdmin() {
   const { url, serviceKey } = getSupabaseConfig();
   if (!url || !serviceKey) {
-    const err = new Error('إعدادات الخادم الآمنة غير مكتملة (SUPABASE_SERVICE_ROLE_KEY غير مهيأ)');
+    const missing = [!url ? 'SUPABASE_URL' : null, !serviceKey ? 'SUPABASE_SERVICE_ROLE_KEY' : null].filter(Boolean).join(', ');
+    const err = new Error(`إعدادات الخادم الآمنة غير مكتملة (${missing} غير مهيأ)`);
     err.statusCode = 503;
     throw err;
   }
