@@ -1,13 +1,11 @@
 import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  X,
   Bookmark,
-  Crown,
+  BadgeCheck,
   Settings,
   HelpCircle,
   Headphones,
-  ChevronLeft,
   Building2,
   User as UserIcon,
 } from 'lucide-react';
@@ -15,6 +13,7 @@ import { supabase } from '../../lib/supabase';
 import {
   ActiveIdentityProfile,
   loadActiveIdentityProfile,
+  setSavedIdentityScope,
 } from '../../services/identityService';
 import { VerifiedBadge } from '../common/VerifiedBadge';
 
@@ -130,9 +129,18 @@ export const SideDrawer: React.FC<SideDrawerProps> = ({ isOpen, onClose, onRequi
     navigate(path);
   };
 
-  const menuItems = [
+  const toggleIdentity = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (!identity?.hasBusinessPage) return;
+    setSavedIdentityScope(identity.scope === 'business' ? 'personal' : 'business');
+  };
+
+  const primaryItems = [
+    { id: 'subscriptions', label: 'العضوية والاشتراكات', icon: BadgeCheck, path: '/subscriptions', requiresUser: true },
     { id: 'bookmarks', label: 'السجل', icon: Bookmark, path: '/bookmarks', requiresUser: true },
-    { id: 'subscriptions', label: 'العضوية والاشتراكات', icon: Crown, path: '/subscriptions', requiresUser: true },
+  ];
+
+  const secondaryItems = [
     { id: 'settings', label: 'الإعدادات والخصوصية', icon: Settings, path: '/settings', requiresUser: true },
     { id: 'help', label: 'مركز المساعدة', icon: HelpCircle, path: '/help', requiresUser: false },
     { id: 'support', label: 'التواصل والدعم', icon: Headphones, path: '/support', requiresUser: true },
@@ -158,7 +166,7 @@ export const SideDrawer: React.FC<SideDrawerProps> = ({ isOpen, onClose, onRequi
     >
       <div
         style={{ opacity: backdropOpacity }}
-        className={`fixed inset-0 bg-black/75 backdrop-blur-sm ${(isDragging || isOpeningDrag) ? '' : 'transition-opacity duration-300'} ${visibleState ? 'pointer-events-auto visible' : 'pointer-events-none invisible'}`}
+        className={`fixed inset-0 bg-black/70 backdrop-blur-[2px] ${(isDragging || isOpeningDrag) ? '' : 'transition-opacity duration-300'} ${visibleState ? 'pointer-events-auto visible' : 'pointer-events-none invisible'}`}
         onClick={onClose}
       />
 
@@ -174,43 +182,17 @@ export const SideDrawer: React.FC<SideDrawerProps> = ({ isOpen, onClose, onRequi
               ? `translateX(calc(100% - ${openDragPx}px))`
               : 'translateX(100%)',
         }}
-        className={`fixed top-0 bottom-0 right-0 w-[82vw] max-w-[320px] bg-black border-l border-[#2F3336] shadow-2xl flex flex-col overflow-hidden will-change-transform ${(isDragging || isOpeningDrag) ? '' : 'transition-transform duration-300 ease-out'}`}
+        className={`fixed top-0 bottom-0 right-0 w-[82vw] max-w-[310px] bg-black border-l border-[#2F3336]/75 shadow-2xl flex flex-col overflow-hidden will-change-transform ${(isDragging || isOpeningDrag) ? '' : 'transition-transform duration-300 ease-out'}`}
       >
-        {/* زر إغلاق + شارة الهوية */}
-        <div className="px-4 pt-4 pb-2 flex items-center justify-between shrink-0">
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#111] border border-[#2F3336] text-[11px] font-bold text-[#71767B]">
-            {identity?.scope === 'business' ? (
-              <>
-                <Building2 size={12} className="text-[#FFC500]" />
-                <span className="text-white">النشاط التجاري</span>
-              </>
-            ) : (
-              <>
-                <UserIcon size={12} className="text-[#FFC500]" />
-                <span className="text-white">الحساب الشخصي</span>
-              </>
-            )}
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="إغلاق القائمة"
-            className="w-8 h-8 rounded-full hover:bg-white/10 text-zinc-400 hover:text-white flex items-center justify-center transition"
-          >
-            <X size={18} />
-          </button>
-        </div>
-
-        {/* 1. رأس القائمة وبيانات الحساب حسب الهوية النشطة */}
         <div
           role="button"
           tabIndex={0}
           onClick={openActiveProfile}
           onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') openActiveProfile(); }}
-          className="px-5 py-4 border-b border-[#2F3336]/70 cursor-pointer hover:bg-white/[0.03] transition shrink-0"
+          className="px-6 pt-6 pb-4 cursor-pointer shrink-0 select-none"
         >
-          <div className="flex items-center justify-between gap-3">
-            <div className="w-12 h-12 rounded-full bg-[#111] border border-[#2F3336] overflow-hidden flex items-center justify-center shrink-0">
+          <div className="flex items-start justify-between gap-3">
+            <div className="w-11 h-11 rounded-full bg-[#111] border border-[#2F3336] overflow-hidden flex items-center justify-center shrink-0">
               {identity?.avatarUrl ? (
                 <img
                   src={identity.avatarUrl}
@@ -223,73 +205,105 @@ export const SideDrawer: React.FC<SideDrawerProps> = ({ isOpen, onClose, onRequi
                 </span>
               )}
             </div>
-            <ChevronLeft size={16} className="text-[#71767B] shrink-0" />
+
+            {identity?.hasBusinessPage && (
+              <button
+                type="button"
+                onClick={toggleIdentity}
+                title={identity.scope === 'business' ? 'التبديل إلى الحساب الشخصي' : 'التبديل إلى النشاط التجاري'}
+                aria-label="تبديل الهوية"
+                className="w-8 h-8 rounded-full border border-[#2F3336] bg-[#0B0B0B] hover:border-white/50 overflow-hidden flex items-center justify-center text-[#E7E9EA] transition shrink-0"
+              >
+                {identity.scope === 'business' ? (
+                  <UserIcon size={15} />
+                ) : identity.businessPage?.avatarUrl ? (
+                  <img src={identity.businessPage.avatarUrl} alt="" className="w-full h-full object-cover" />
+                ) : (
+                  <Building2 size={15} className="text-[#FFC500]" />
+                )}
+              </button>
+            )}
           </div>
 
           {loading ? (
-            <div className="mt-3 space-y-2">
+            <div className="mt-3.5 space-y-2">
               <div className="h-4 w-28 bg-zinc-900 rounded animate-pulse" />
-              <div className="h-3 w-20 bg-zinc-900 rounded animate-pulse" />
+              <div className="h-3.5 w-20 bg-zinc-900 rounded animate-pulse" />
             </div>
           ) : identity ? (
             <>
               <div className="mt-3 flex items-center gap-1.5 min-w-0">
-                <span className="font-black text-[15px] text-white truncate">
+                <span className="font-black text-[18px] leading-snug text-[#E7E9EA] truncate">
                   {identity.name}
                 </span>
                 {identity.verificationType && identity.verificationType !== 'none' && (
-                  <VerifiedBadge type={identity.verificationType as any} size={15} />
+                  <VerifiedBadge type={identity.verificationType as any} size={17} />
                 )}
               </div>
-              <div className="text-xs text-[#71767B] truncate mt-0.5" dir="ltr" style={{ textAlign: 'right' }}>
+              <div className="text-[14px] text-[#71767B] truncate mt-0.5" dir="ltr" style={{ textAlign: 'right' }}>
                 @{identity.username}
               </div>
 
-              <div className="mt-3 flex items-center gap-4 text-xs">
-                <div className="flex items-center gap-1">
-                  <span className="font-black text-white tabular-nums">{identity.followersCount}</span>
-                  <span className="text-[#71767B]">متابِعاً</span>
-                </div>
+              <div className="mt-3.5 flex items-center gap-4 text-[14px]">
                 {identity.scope === 'personal' && (
                   <div className="flex items-center gap-1">
-                    <span className="font-black text-white tabular-nums">{identity.followingCount}</span>
-                    <span className="text-[#71767B]">متابَعاً</span>
+                    <span className="font-bold text-[#E7E9EA] tabular-nums">{identity.followingCount}</span>
+                    <span className="text-[#71767B]">متابَعة</span>
                   </div>
                 )}
+                <div className="flex items-center gap-1">
+                  <span className="font-bold text-[#E7E9EA] tabular-nums">{identity.followersCount}</span>
+                  <span className="text-[#71767B]">متابِعاً</span>
+                </div>
               </div>
             </>
           ) : (
             <div className="mt-3">
-              <p className="text-sm font-black text-white">زائر يمن ريتنج</p>
-              <p className="text-xs text-[#FFC500] mt-0.5 font-bold">اضغط لتسجيل الدخول أو إنشاء حساب</p>
+              <p className="text-[17px] font-black text-[#E7E9EA]">زائر يمن ريتنج</p>
+              <p className="text-[13px] text-[#FFC500] mt-1 font-bold">اضغط لتسجيل الدخول أو إنشاء حساب</p>
             </div>
           )}
         </div>
 
-        {/* عناصر القائمة الستة المعتمدة فقط */}
-        <nav className="flex-1 overflow-y-auto py-2 px-2 space-y-1">
-          {menuItems.map((item) => {
-            const Icon = item.icon;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => go(item.path, item.requiresUser)}
-                className="w-full px-3.5 py-3.5 rounded-xl flex items-center justify-between text-right hover:bg-white/[0.06] active:bg-white/[0.1] transition group"
-              >
-                <div className="flex items-center gap-3.5 min-w-0">
-                  <Icon size={20} strokeWidth={1.8} className="text-white group-hover:text-[#FFC500] transition shrink-0" />
-                  <span className="text-[15px] font-bold text-white truncate">{item.label}</span>
-                </div>
-                <ChevronLeft size={16} className="text-[#71767B] shrink-0" />
-              </button>
-            );
-          })}
-        </nav>
+        <div className="mx-6 border-b border-[#2F3336]/70" />
 
-        <div className="px-5 py-3 border-t border-[#2F3336]/60 text-[11px] text-[#71767B] shrink-0">
-          يمن ريتنج — الدليل الوطني والخدمات
-        </div>
+        <nav className="flex-1 overflow-y-auto py-3">
+          <div className="space-y-0.5">
+            {primaryItems.map((item) => {
+              const Icon = item.icon;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => go(item.path, item.requiresUser)}
+                  className="w-full px-6 py-3.5 flex items-center gap-5 text-right hover:bg-white/[0.04] active:bg-white/[0.08] transition"
+                >
+                  <Icon size={23} strokeWidth={1.85} className="text-[#E7E9EA] shrink-0" />
+                  <span className="text-[18px] font-bold text-[#E7E9EA] truncate">{item.label}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="my-3 mx-6 border-t border-[#2F3336]/70" />
+
+          <div className="space-y-0.5">
+            {secondaryItems.map((item) => {
+              const Icon = item.icon;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => go(item.path, item.requiresUser)}
+                  className="w-full px-6 py-3 flex items-center gap-5 text-right hover:bg-white/[0.04] active:bg-white/[0.08] transition"
+                >
+                  <Icon size={21} strokeWidth={1.75} className="text-[#E7E9EA] shrink-0" />
+                  <span className="text-[16px] font-bold text-[#E7E9EA] truncate">{item.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </nav>
       </aside>
     </div>
   );
