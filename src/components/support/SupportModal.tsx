@@ -1,8 +1,27 @@
-import React, { useState, useEffect } from 'react';
-import { X, Send, MessageCircle, CheckCircle2, Clock, Shield, Check, ArrowLeft } from 'lucide-react';
+import React, { useState, useEffect, useCallback } from 'react';
+import {
+  X,
+  Send,
+  MessageCircle,
+  CheckCircle2,
+  Clock,
+  Shield,
+  Check,
+  ImagePlus,
+  ExternalLink,
+} from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { timeAgo } from '../../pages/admin/community/shared/types';
 import { useNavigate } from 'react-router-dom';
+import { yrToast } from '../ui/Toast';
+import {
+  addSupportTicketReply,
+  createSupportTicket,
+  getMySupportTickets,
+  SUPPORT_CATEGORIES,
+  SupportTicketRecord,
+  uploadSupportAttachment,
+} from '../../services/supportService';
 
 interface Props {
   isOpen: boolean;
@@ -14,235 +33,317 @@ interface Props {
 export const SupportModal: React.FC<Props> = ({ isOpen, onClose, currentUser, businessContext = null }) => {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<'new' | 'history'>('new');
+  const [category, setCategory] = useState('general');
   const [message, setMessage] = useState('');
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
-  const [myMessages, setMyMessages] = useState<any[]>([]);
+  const [myMessages, setMyMessages] = useState<SupportTicketRecord[]>([]);
   const [loadingHistory, setLoadingHistory] = useState(false);
+  const [confirmingMsg, setConfirmingMsg] = useState<SupportTicketRecord | null>(null);
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
   const [confirmedIds, setConfirmedIds] = useState<Set<string>>(new Set());
+  const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
 
-  const fetchMessages = async () => {
+  const fetchMessages = useCallback(async () => {
     if (!currentUser?.id) return;
     setLoadingHistory(true);
-    const { data } = await supabase
-      .from('user_support_messages')
-      .select('*')
-      .eq('user_id', currentUser.id)
-      .order('created_at', { ascending: false });
-    setMyMessages((data || []).filter((m: any) => {
-      const meta = m?.metadata || {};
-      const isBiz = meta?.scope === 'business' || Boolean(meta?.business_id) || String(m?.message || '').includes('[بلاغ من لوحة المالك]') || String(m?.message || '').includes('[دعم المنشأة');
-      return businessContext?.id ? (meta?.business_id === businessContext.id || String(m?.message || '').includes(`(${businessContext.id})`)) : !isBiz;
-    }));
+    const list = await getMySupportTickets({
+      userId: currentUser.id,
+      scope: businessContext?.id ? 'business' : 'account',
+      businessId: businessContext?.id || null,
+    });
+    setMyMessages(list);
     setLoadingHistory(false);
-  };
+  }, [currentUser?.id, businessContext?.id]);
 
   useEffect(() => {
     if (isOpen && activeTab === 'history' && currentUser?.id) {
       fetchMessages();
     }
-  }, [isOpen, activeTab, currentUser, businessContext?.id]);
+  }, [isOpen, activeTab, currentUser?.id, fetchMessages]);
 
   if (!isOpen) return null;
 
   const handleSubmit = async () => {
-    if (!message.trim()) return;
+    if (!message.trim() || !currentUser?.id) {
+      yrToast.error('يرجى كتابة تفاصيل رسالتك');
+      return;
+    }
     setSending(true);
     try {
-      const { error } = await supabase.from('user_support_messages').insert({
-        user_id: currentUser?.id || null,
-        user_name: businessContext?.name || currentUser?.name || 'مستخدم',
-        message: message.trim(),
-        status: 'PENDING',
-        metadata: businessContext?.id ? { scope: 'business', business_id: businessContext.id, business_name: businessContext.name } : { scope: 'account' },
+      let attachmentUrl: string | null = null;
+      if (imageFile) {
+        attachmentUrl = await uploadSupportAttachment(imageFile);
+      }
+      const res = await createSupportTicket({
+        userId: currentUser.id,
+        userName: currentUser.name || 'مستخدم',
+        category,
+        message,
+        attachmentUrl,
+        scope: businessContext?.id ? 'business' : 'account',
+        businessId: businessContext?.id || null,
+        businessName: businessContext?.name || null,
       });
-      if (error) throw error;
+      if (!res.ok) {
+        yrToast.error(res.error || 'تعذر إرسال الرسالة');
+        return;
+      }
       setSent(true);
       setMessage('');
-      setTimeout(() => { setSent(false); onClose(); }, 2000);
-    } catch (err) {
-      console.error(err);
-      alert('تعذر إرسال الرسالة، حاول مرة أخرى');
+      setImageFile(null);
+      setImagePreview(null);
+      setTimeout(() => {
+        setSent(false);
+        setActiveTab('history');
+        fetchMessages();
+      }, 1200);
+    } catch {
+      yrToast.error('تعذر إرسال الرسالة، حاول مرة أخرى');
     } finally {
       setSending(false);
     }
   };
 
-  const handleConfirmOwnership = async (msg: any) => {
+  const executeConfirmOwnership = async (msg: SupportTicketRecord) => {
     const claimId = msg.metadata?.claim_id;
     if (!claimId) {
-      alert('خطأ: معرف الطلب غير موجود');
+      yrToast.error('معرف الطلب غير موجود');
       return;
     }
-    if (!confirm('هل تؤكد أنك المالك الحقيقي لهذه المنشأة؟')) return;
-    
     setConfirmingId(msg.id);
     try {
-      const { data, error } = await supabase.rpc('confirm_owner_identity', {
-        p_claim_id: claimId,
-      });
+      const { error } = await supabase.rpc('confirm_owner_identity', { p_claim_id: claimId });
       if (error) {
-        alert('خطأ: ' + error.message);
+        yrToast.error(error.message);
         return;
       }
-      setConfirmedIds(prev => new Set([...prev, msg.id]));
+      setConfirmedIds((prev) => new Set([...prev, msg.id]));
+      setConfirmingMsg(null);
+      yrToast.success('تم تأكيد الملكية بنجاح');
       await fetchMessages();
     } catch (err: any) {
-      alert('خطأ غير متوقع: ' + (err?.message || ''));
+      yrToast.error(err?.message || 'حدث خطأ غير متوقع');
     } finally {
       setConfirmingId(null);
     }
   };
 
-  const handleManageBusiness = (businessId: string) => {
-    onClose();
-    navigate(`/owner?id=${businessId}`);
+  const handleReply = async (ticketId: string) => {
+    if (!currentUser?.id) return;
+    const text = (replyDrafts[ticketId] || '').trim();
+    if (!text) return;
+    const res = await addSupportTicketReply({
+      ticketId,
+      senderId: currentUser.id,
+      senderName: businessContext?.name || currentUser.name || 'مستخدم',
+      senderRole: 'user',
+      message: text,
+    });
+    if (!res.ok) {
+      yrToast.error(res.error || 'تعذر إرسال الرد');
+      return;
+    }
+    setReplyDrafts((p) => ({ ...p, [ticketId]: '' }));
+    yrToast.success('تم إرسال الرد');
+    await fetchMessages();
   };
 
   return (
-    <div className="fixed inset-0 z-[200] flex items-center justify-center p-4" onClick={onClose}>
+    <div className="fixed inset-0 z-[200] flex items-center justify-center p-4" dir="rtl" onClick={onClose}>
       <div className="absolute inset-0 bg-black/80 backdrop-blur-sm" />
 
       <div
         onClick={(e) => e.stopPropagation()}
-        className="relative w-full max-w-md rounded-2xl p-5 space-y-4 shadow-2xl flex flex-col"
-        style={{ background: '#000000', border: '1px solid #2A2B30', maxHeight: '85vh' }}
+        className="relative w-full max-w-md rounded-2xl p-5 space-y-4 shadow-2xl flex flex-col bg-black border border-[#2F3336]"
+        style={{ maxHeight: '85vh' }}
       >
-        {/* Header */}
-        <div className="flex items-center justify-between border-b pb-3" style={{ borderColor: '#2A2B30' }}>
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ background: '#FFC50020', border: '1px solid #FFC50040' }}>
-              <MessageCircle className="w-4 h-4" style={{ color: '#FFC500' }} />
+        <div className="flex items-center justify-between border-b border-[#2F3336] pb-3 shrink-0">
+          <div className="flex items-center gap-2 min-w-0">
+            <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-[#FFC500]/15 border border-[#FFC500]/30 shrink-0">
+              <MessageCircle className="w-4 h-4 text-[#FFC500]" />
             </div>
-            <h3 className="text-base font-bold" style={{ color: '#FFFFFF' }}>{businessContext?.name ? `دعم المنشأة: ${businessContext.name}` : 'الدعم الفني للحساب'}</h3>
+            <h3 className="text-sm font-black text-white truncate">
+              {businessContext?.name ? `دعم المنشأة: ${businessContext.name}` : 'الدعم الفني للحساب'}
+            </h3>
           </div>
-          <button onClick={onClose} className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ background: '#1F2024' }}>
-            <X className="w-4 h-4" style={{ color: '#FFFFFF' }} />
-          </button>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => { onClose(); navigate('/support'); }}
+              title="فتح صفحة الدعم الكاملة"
+              className="p-2 rounded-lg bg-[#16181C] text-[#FFC500] hover:bg-white/10"
+            >
+              <ExternalLink className="w-4 h-4" />
+            </button>
+            <button type="button" onClick={onClose} className="w-8 h-8 rounded-lg flex items-center justify-center bg-[#16181C]">
+              <X className="w-4 h-4 text-white" />
+            </button>
+          </div>
         </div>
 
-        {/* Tabs */}
-        <div className="flex bg-[#111] rounded-lg p-1">
+        <div className="flex bg-[#111] rounded-lg p-1 shrink-0">
           <button
+            type="button"
             onClick={() => setActiveTab('new')}
             className={`flex-1 py-1.5 text-xs font-bold rounded-md transition ${activeTab === 'new' ? 'bg-[#FFC500] text-black' : 'text-zinc-400'}`}
           >
-            رسالة جديدة
+            طلب جديد
           </button>
           <button
+            type="button"
             onClick={() => setActiveTab('history')}
             className={`flex-1 py-1.5 text-xs font-bold rounded-md transition ${activeTab === 'history' ? 'bg-[#FFC500] text-black' : 'text-zinc-400'}`}
           >
-            رسائل الدعم
+            الطلبات والردود
           </button>
         </div>
 
-        {/* Content */}
         <div className="flex-1 overflow-y-auto pr-1">
           {activeTab === 'new' ? (
             sent ? (
-              <div className="text-center py-8">
-                <div className="text-4xl mb-3">✅</div>
-                <p className="text-base font-bold" style={{ color: '#22C55E' }}>تم إرسال رسالتك بنجاح</p>
-                <p className="text-xs mt-2" style={{ color: '#9CA3AF' }}>سيتم الرد عليك في أقرب وقت</p>
+              <div className="text-center py-8 space-y-2">
+                <CheckCircle2 className="w-10 h-10 text-emerald-500 mx-auto" />
+                <p className="text-sm font-bold text-emerald-400">تم إرسال طلبك بنجاح</p>
+                <p className="text-xs text-[#71767B]">سيصلك إشعار فور رد فريق الدعم</p>
               </div>
             ) : (
-              <div className="space-y-4 pt-2">
-                <p className="text-sm" style={{ color: '#D1D5DB' }}>
-                  اكتب رسالتك أو استفسارك وسيتم الرد عليك من فريق الإدارة.
-                </p>
+              <div className="space-y-3 pt-1">
+                <select
+                  value={category}
+                  onChange={(e) => setCategory(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl bg-black border border-[#2F3336] text-xs text-white"
+                >
+                  {SUPPORT_CATEGORIES.map((c) => (
+                    <option key={c.id} value={c.id}>{c.label}</option>
+                  ))}
+                </select>
+
                 <textarea
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
-                  placeholder="اكتب رسالتك هنا..."
-                  rows={5}
-                  className="w-full bg-black border rounded-xl p-3 text-sm focus:outline-none focus:border-[#FFC500] resize-none"
-                  style={{ color: '#FFFFFF', borderColor: '#2A2B30' }}
+                  placeholder="اكتب تفاصيل المشكلة أو الاستفسار هنا..."
+                  rows={4}
+                  className="w-full bg-black border border-[#2F3336] rounded-xl p-3 text-xs text-white focus:outline-none focus:border-white resize-none"
                 />
+
+                <div className="flex items-center gap-2">
+                  <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#16181C] border border-[#2F3336] text-xs font-bold text-white cursor-pointer">
+                    <ImagePlus className="w-3.5 h-3.5 text-[#FFC500]" />
+                    <span>إرفاق صورة</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={(e) => {
+                        const f = e.target.files?.[0];
+                        if (f) { setImageFile(f); setImagePreview(URL.createObjectURL(f)); }
+                      }}
+                    />
+                  </label>
+                  {imagePreview && <span className="text-[11px] text-emerald-400">تم اختيار صورة</span>}
+                </div>
+
                 <button
+                  type="button"
                   onClick={handleSubmit}
                   disabled={sending || !message.trim()}
-                  className="w-full h-11 rounded-xl font-bold text-sm flex items-center justify-center gap-2 disabled:opacity-50 transition active:opacity-70"
-                  style={{ background: '#FFC500', color: '#000' }}
+                  className="w-full h-10 rounded-xl font-black text-xs flex items-center justify-center gap-2 disabled:opacity-50 bg-[#FFC500] text-black"
                 >
                   <Send className="w-4 h-4" />
-                  {sending ? 'جاري الإرسال...' : 'إرسال الرسالة'}
+                  <span>{sending ? 'جاري الإرسال...' : 'إرسال الطلب'}</span>
                 </button>
               </div>
             )
           ) : (
-            <div className="space-y-3 pt-2">
+            <div className="space-y-3 pt-1">
               {loadingHistory ? (
-                <p className="text-center text-sm" style={{ color: '#9CA3AF' }}>جاري التحميل...</p>
+                <p className="text-center text-xs text-[#71767B]">جاري التحميل...</p>
               ) : myMessages.length === 0 ? (
-                <div className="text-center py-8">
-                  <p className="text-sm" style={{ color: '#9CA3AF' }}>لم تقم بإرسال أي رسائل سابقة.</p>
-                </div>
+                <p className="text-center py-8 text-xs text-[#71767B]">لم تقم بإرسال أي طلبات سابقة.</p>
               ) : (
                 myMessages.map((msg) => {
                   const meta = msg.metadata || {};
                   const isOwnershipMsg = meta.type === 'ownership_confirmation';
-                  const isConfirmed = !!msg.is_confirmed || confirmedIds.has(msg.id);
-                  
+                  const isConfirmed = Boolean((msg as any).is_confirmed) || confirmedIds.has(msg.id);
+
                   return (
-                    <div key={msg.id} className="p-3 rounded-xl" style={{ background: '#000000', border: '1px solid #2A2B30' }}>
-                      <div className="flex justify-between items-center mb-2">
-                        <span className="text-xs font-bold text-white">
-                          {isOwnershipMsg ? '🛡️ إشعار الإدارة' : 'رسالتك:'}
+                    <div key={msg.id} className="p-3 rounded-xl bg-[#0B0B0B] border border-[#2F3336] space-y-2 text-xs">
+                      <div className="flex justify-between items-center">
+                        <span className="font-bold text-white flex items-center gap-1">
+                          {isOwnershipMsg && <Shield className="w-3.5 h-3.5 text-[#FFC500]" />}
+                          <span>{isOwnershipMsg ? 'إشعار الإدارة' : 'رسالتك'}</span>
                         </span>
                         <span className="text-[10px] text-zinc-500">{timeAgo(msg.created_at)}</span>
                       </div>
-                      <p className="text-sm text-zinc-200">{msg.message}</p>
+                      <p className="text-zinc-200 whitespace-pre-wrap">{msg.message}</p>
 
-                      {/* Ownership Confirmation UI */}
                       {isOwnershipMsg && (
-                        <div className="mt-3">
+                        <div className="pt-1">
                           {isConfirmed ? (
                             <button
-                              onClick={() => handleManageBusiness(meta.business_id)}
-                              className="w-full py-2.5 rounded-lg font-bold text-sm flex items-center justify-center gap-2 transition active:opacity-70"
-                              style={{ background: '#22C55E', color: '#000' }}
+                              type="button"
+                              onClick={() => { onClose(); navigate(`/owner?id=${meta.business_id}`); }}
+                              className="w-full py-2 rounded-lg font-bold text-xs flex items-center justify-center gap-1.5 bg-emerald-500 text-black"
                             >
-                              <Shield className="w-4 h-4" />
-                              إدارة الصفحة
+                              <Shield className="w-3.5 h-3.5" />
+                              <span>إدارة الصفحة</span>
                             </button>
                           ) : (
                             <button
-                              onClick={() => handleConfirmOwnership(msg)}
+                              type="button"
+                              onClick={() => setConfirmingMsg(msg)}
                               disabled={confirmingId === msg.id}
-                              className="w-full py-2.5 rounded-lg font-bold text-sm flex items-center justify-center gap-2 transition active:opacity-70 disabled:opacity-50"
-                              style={{ background: '#FFC500', color: '#000' }}
+                              className="w-full py-2 rounded-lg font-bold text-xs flex items-center justify-center gap-1.5 bg-[#FFC500] text-black disabled:opacity-50"
                             >
-                              {confirmingId === msg.id ? (
-                                'جاري التأكيد...'
-                              ) : (
-                                <>
-                                  <Check className="w-4 h-4" />
-                                  نعم، أنا المالك الحقيقي
-                                </>
-                              )}
+                              <Check className="w-3.5 h-3.5" />
+                              <span>نعم، أنا المالك الحقيقي</span>
                             </button>
                           )}
                         </div>
                       )}
 
-                      {msg.reply && (
-                        <div className="mt-3 p-3 rounded-lg" style={{ background: '#0A0A0B', border: '1px solid #2A2B30' }}>
-                          <div className="flex items-center gap-2 mb-2">
-                            <div className="w-6 h-6 rounded-full flex items-center justify-center shrink-0" style={{ background: '#FFC50020', border: '1px solid #FFC50040' }}>
-                              <CheckCircle2 className="w-3.5 h-3.5" style={{ color: '#FFC500' }} />
-                            </div>
-                            <span className="text-xs font-bold" style={{ color: '#FFC500' }}>فريق الدعم - يمن ريتنج</span>
-                          </div>
-                          <p className="text-sm leading-relaxed" style={{ color: '#D1D5DB' }}>{msg.reply}</p>
+                      {msg.reply && msg.replies.length === 0 && (
+                        <div className="p-2.5 rounded-lg bg-black border border-[#2F3336] space-y-1">
+                          <span className="text-[11px] font-bold text-[#FFC500]">فريق الدعم - يمن ريتنج</span>
+                          <p className="text-zinc-300">{msg.reply}</p>
                         </div>
                       )}
 
-                      {!msg.reply && !isOwnershipMsg && (
-                        <div className="mt-2 flex items-center gap-1 text-xs text-[#FFC500]">
+                      {msg.replies.map((r) => (
+                        <div key={r.id} className="p-2.5 rounded-lg bg-black border border-[#2F3336] space-y-1">
+                          <span className="text-[11px] font-bold text-[#FFC500]">
+                            {r.sender_role === 'admin' ? 'فريق الدعم - يمن ريتنج' : r.sender_name}
+                          </span>
+                          <p className="text-zinc-300">{r.message}</p>
+                        </div>
+                      ))}
+
+                      {!msg.reply && msg.replies.length === 0 && !isOwnershipMsg && (
+                        <div className="flex items-center gap-1 text-[11px] text-[#FFC500]">
                           <Clock className="w-3.5 h-3.5" />
                           <span>قيد المراجعة...</span>
+                        </div>
+                      )}
+
+                      {!isOwnershipMsg && (
+                        <div className="flex gap-1.5 pt-1">
+                          <input
+                            type="text"
+                            value={replyDrafts[msg.id] || ''}
+                            onChange={(e) => setReplyDrafts((p) => ({ ...p, [msg.id]: e.target.value }))}
+                            placeholder="رد لمتابعة المحادثة..."
+                            className="flex-1 px-2.5 py-1.5 rounded-lg bg-black border border-[#2F3336] text-white outline-none"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => handleReply(msg.id)}
+                            className="px-3 py-1.5 rounded-lg bg-[#FFC500] text-black font-black"
+                          >
+                            إرسال
+                          </button>
                         </div>
                       )}
                     </div>
@@ -253,6 +354,32 @@ export const SupportModal: React.FC<Props> = ({ isOpen, onClose, currentUser, bu
           )}
         </div>
       </div>
+
+      {confirmingMsg && (
+        <div className="fixed inset-0 z-[220] bg-black/80 flex items-center justify-center p-4" onClick={() => setConfirmingMsg(null)}>
+          <div onClick={(e) => e.stopPropagation()} className="w-full max-w-xs bg-[#111] border border-[#2F3336] rounded-2xl p-4 space-y-3 text-center">
+            <h4 className="text-sm font-black text-white">تأكيد ملكية المنشأة</h4>
+            <p className="text-xs text-[#71767B]">هل تؤكد أنك المالك الحقيقي لهذه المنشأة؟</p>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => executeConfirmOwnership(confirmingMsg)}
+                disabled={confirmingId === confirmingMsg.id}
+                className="flex-1 py-2 rounded-xl bg-[#FFC500] text-black font-black text-xs"
+              >
+                {confirmingId === confirmingMsg.id ? 'جاري التأكيد...' : 'نعم، أؤكد'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmingMsg(null)}
+                className="flex-1 py-2 rounded-xl bg-black border border-[#2F3336] text-white font-bold text-xs"
+              >
+                إلغاء
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

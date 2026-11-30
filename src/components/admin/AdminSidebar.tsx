@@ -32,6 +32,7 @@ const ADMIN_OPERATIONS = [
   { id: 'all_companies', label: 'كافة المنشآت والأنشطة', icon: Building2, path: '/admin/companies' },
   { id: 'subscriptions', label: 'إدارة التوثيق والاشتراكات', icon: CreditCard, path: '/admin/subscriptions' },
   { id: 'operations', label: 'مركز العمليات والإدارة', icon: Inbox, path: '/admin/operations' },
+  { id: 'help_center', label: 'إدارة مركز المساعدة', icon: FileText, path: '/admin/help' },
   { id: 'payments', label: 'إدارة المدفوعات والمالية', icon: Wallet, path: '/admin/payments' },
   { id: 'community', label: 'المجتمع والتغريدات (X)', icon: MessageSquare, path: '/admin/community' },
   { id: 'sections', label: 'إدارة الأقسام والتبويبات', icon: LayoutGrid, path: '/admin/sections' },

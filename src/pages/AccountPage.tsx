@@ -3,6 +3,8 @@ import { XSpinner } from '../components/ui/LoadingSpinner';
 import { XActionBar } from '../components/feed/XActionBar';
 import { XVideoPlayer } from '../components/feed/XVideoPlayer';
 import { SupportModal } from '../components/support/SupportModal';
+import { toggleBookmarkItem } from '../services/bookmarksService';
+import { AlertCircle as AlertCircleIcon } from 'lucide-react';
 
 // تنظيف أمان لمنع امتلاء localStorage وضمان وجود مساحة لرمز جلسة Supabase
 try {
@@ -242,6 +244,32 @@ export const AccountPage: React.FC = () => {
   // قائمة خيارات (...)
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isSupportOpen, setIsSupportOpen] = useState(false);
+
+  const handleBookmarkPost = async (postObj: any) => {
+    if (!postObj) return;
+    if (!currentUserId) { setAuthModalOpen(true); return; }
+    const targetId = String(postObj.originalId || postObj.id || '').replace(/^repost-/, '');
+    const res = await toggleBookmarkItem({
+      userId: currentUserId,
+      itemType: 'post',
+      itemId: targetId,
+      businessId: postObj.businessId || null,
+      snapshot: {
+        id: targetId,
+        originalId: targetId,
+        authorId: postObj.authorId,
+        authorName: postObj.original?.authorName || postObj.authorName,
+        authorUsername: postObj.original?.authorUsername || postObj.authorUsername,
+        authorAvatar: postObj.original?.authorAvatar || postObj.authorAvatar,
+        authorBadge: postObj.original?.authorBadge || postObj.badgeType,
+        text: postObj.original?.text || postObj.text,
+        image: postObj.original?.image || postObj.image,
+        createdAt: postObj.createdAt,
+      },
+    });
+    if (res.error) showToast(res.error);
+    else showToast(res.saved ? 'تمت الإضافة إلى السجل' : 'تمت الإزالة من السجل');
+  };
 
   // بيانات الحساب المعروض الحقيقي
   const [profileId, setProfileId] = useState<string>('');
@@ -1955,6 +1983,7 @@ const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>, target: 'avat
         </div>
       </div>
 
+
       {/* 8. التبويبات (نمط X) */}
       <div className="sticky top-24 sm:top-28 z-[35] bg-black border-b border-[#2F3336]/40 flex items-center justify-around text-[14px]" ref={tabsRef}>
         {/* المنشورات */}
@@ -2138,7 +2167,7 @@ const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>, target: 'avat
                           onViewEngagements={() => { window.location.href = `/post/${(parentTweet.id || '').replace('repost-', '')}/engagements`; }}
                           onRepost={() => setRepostMenu(parentTweet)}
                           onShare={() => setShareMenuPost(parentTweet)}
-                          onBookmark={() => showToast('تمت الإضافة إلى العلامات المرجعية 🔖')}
+                          onBookmark={() => handleBookmarkPost(parentTweet)}
                         />
                       </div>
                     )}
@@ -2165,7 +2194,7 @@ const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>, target: 'avat
                       }}
                       onRepost={(p) => setRepostMenu(p)}
                       onLike={() => handleToggleLike(parentTweet.id)}
-                      onBookmark={() => {}}
+                      onBookmark={() => handleBookmarkPost(parentTweet)}
                       onShare={(t) => setShareMenuPost(t)}
                     />
                   </div>
@@ -2296,7 +2325,7 @@ const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>, target: 'avat
                   onViewEngagements={() => { window.location.href = `/post/${(viewingDetailPost?.id || '').replace('repost-', '')}/engagements`; }}
                       onRepost={() => setRepostMenu(post)}
                       onShare={() => setShareMenuPost(post)}
-                      onBookmark={() => showToast('تمت الإضافة إلى العلامات المرجعية 🔖')}
+                      onBookmark={() => handleBookmarkPost(post)}
                     />
                     </div>
                   )}
@@ -2315,7 +2344,7 @@ const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>, target: 'avat
                     }}
                     onRepost={(p) => setRepostMenu(p)}
                     onLike={() => handleToggleLike(post.id)}
-                    onBookmark={() => {}}
+                    onBookmark={() => handleBookmarkPost(post)}
                     onShare={(t) => setShareMenuPost(t)}
                     
                   />
@@ -2901,7 +2930,7 @@ const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>, target: 'avat
                   onViewEngagements={() => { window.location.href = `/post/${(viewingDetailPost?.id || '').replace('repost-', '')}/engagements`; }}
                       onRepost={() => handleRepost(viewingDetailPost.id)}
                   onLike={() => handleToggleLike(viewingDetailPost.id)}
-                  onBookmark={() => {}}
+                  onBookmark={() => handleBookmarkPost(viewingDetailPost)}
                   onShare={(t) => setShareMenuPost(t)}
                   
                 />

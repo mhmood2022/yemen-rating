@@ -818,11 +818,22 @@ export async function moderatePostRpc(postId: string, hide: boolean, reason: str
 }
 
 export async function replyUserSupportMessage(id: string, reply: string) {
+  const clean = reply.trim();
+  const { data: userData } = await supabase.auth.getUser();
   const { error } = await supabase
     .from('user_support_messages')
-    .update({ reply: reply.trim(), status: 'replied', replied_at: new Date().toISOString(), is_read: true })
+    .update({ reply: clean, status: 'replied', replied_at: new Date().toISOString(), is_read: true })
     .eq('id', id);
   if (error) throw error;
+  try {
+    await supabase.from('support_ticket_replies').insert({
+      ticket_id: id,
+      sender_id: userData?.user?.id || null,
+      sender_role: 'admin',
+      sender_name: 'فريق الدعم - يمن ريتنج',
+      message: clean,
+    });
+  } catch {}
 }
 
 export async function replyAdminRequestTicket(requestId: string, note: string, closeTicket = false) {

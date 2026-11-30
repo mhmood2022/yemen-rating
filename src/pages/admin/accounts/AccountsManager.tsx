@@ -38,9 +38,10 @@ import {
   useSectionViewState,
 } from '../../../components/admin/accounts-pages/AndroidAdminKit';
 import { AccountDetailModal } from './AccountDetailModal';
+import { adminFetchUserRecoveryCode } from '../../../services/authRecoveryService';
 import {
   Users, UserPlus, UserCheck, UserX, ShieldCheck, CreditCard,
-  Clock, Ban, Flag, Search, RefreshCw, Columns3, Eye, ChevronRight, ChevronLeft, Link2, Unlink,
+  Clock, Ban, Flag, Search, RefreshCw, Columns3, Eye, ChevronRight, ChevronLeft, Link2, Unlink, KeyRound, Copy, Check, EyeOff,
 } from 'lucide-react';
 
 const ALL_COLUMNS = [
@@ -60,6 +61,7 @@ const ALL_COLUMNS = [
   { id: 'support', label: 'الدعم' },
   { id: 'joined', label: 'تاريخ الانضمام' },
   { id: 'last_act', label: 'آخر نشاط' },
+  { id: 'recovery_code', label: 'كود الاسترداد' },
   { id: 'status', label: 'الحالة' },
   { id: 'details', label: 'التفاصيل' },
 ] as const;
@@ -110,6 +112,8 @@ export const AccountsManager: React.FC = () => {
   const [visibleCols, setVisibleCols] = useState<string[]>(ALL_COLUMNS.map((c) => c.id));
   const [colsOpen, setColsOpen] = useState(false);
   const [selectedAccountId, setSelectedAccountId] = useState<string | null>(null);
+  const [revealedCodes, setRevealedCodes] = useState<Record<string, string>>({});
+  const [copiedCodeId, setCopiedCodeId] = useState<string | null>(null);
   useBackClose(colsOpen, () => setColsOpen(false));
 
   const [linkAccountId, setLinkAccountId] = useState<string | null>(null);
@@ -148,7 +152,8 @@ export const AccountsManager: React.FC = () => {
 
   useEffect(() => { loadData(); }, [loadData]);
   const canEdit = Boolean(access && (access.role === 'super_admin' || access.role === 'admin' || access.can('users.edit')));
-  const canViewPrivate = Boolean(access && (access.role === 'super_admin' || access.role === 'admin' || access.can('users.edit')));
+  const canViewPrivate = Boolean(access && access.active && (access.role === 'super_admin' || access.role === 'admin' || access.can('users.edit')));
+  const canViewRecoveryCode = Boolean(access && access.active && (access.role === 'super_admin' || access.role === 'admin' || access.can('recovery.view')));
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -231,7 +236,7 @@ export const AccountsManager: React.FC = () => {
               </button>
               {colsOpen && (
                 <div className="absolute left-0 top-full mt-1 w-56 bg-black border border-[#2F3336] rounded p-2 z-30 shadow-2xl max-h-64 overflow-y-auto space-y-1">
-                  {ALL_COLUMNS.map((c) => (
+                  {ALL_COLUMNS.filter((c) => c.id !== 'recovery_code' || canViewRecoveryCode).map((c) => (
                     <label key={c.id} className="flex items-center gap-2 px-2 py-1 rounded hover:bg-[#111] cursor-pointer text-[11px]">
                       <input type="checkbox" checked={visibleCols.includes(c.id)} onChange={() => setVisibleCols((prev) => prev.includes(c.id) ? prev.filter((x) => x !== c.id) : [...prev, c.id])} />
                       <span>{c.label}</span>
@@ -265,15 +270,16 @@ export const AccountsManager: React.FC = () => {
                 {showCol('support') && <th className="p-3 font-bold whitespace-nowrap">الدعم</th>}
                 {showCol('joined') && <th className="p-3 font-bold whitespace-nowrap">تاريخ الانضمام</th>}
                 {showCol('last_act') && <th className="p-3 font-bold whitespace-nowrap">آخر نشاط</th>}
+                {canViewRecoveryCode && showCol('recovery_code') && <th className="p-3 font-bold whitespace-nowrap">كود الاسترداد</th>}
                 {showCol('status') && <th className="p-3 font-bold whitespace-nowrap">الحالة</th>}
                 {showCol('details') && <th className="p-3 font-bold whitespace-nowrap text-center">التفاصيل</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-[#2F3336]/60">
               {loading ? (
-                <tr><td colSpan={17} className="p-10 text-center text-[#71767B]">جاري تحميل الحسابات الحقيقية...</td></tr>
+                <tr><td colSpan={visibleCols.length + 1} className="p-10 text-center text-[#71767B]">جاري تحميل الحسابات الحقيقية...</td></tr>
               ) : paginated.length === 0 ? (
-                <tr><td colSpan={17} className="p-10 text-center text-[#71767B]">لا توجد حسابات مطابقة لمعايير البحث.</td></tr>
+                <tr><td colSpan={visibleCols.length + 1} className="p-10 text-center text-[#71767B]">لا توجد حسابات مطابقة لمعايير البحث.</td></tr>
               ) : paginated.map((r) => (
                 <tr key={r.id} className="hover:bg-[#0B0B0B] transition-colors">
                   {showCol('account') && (
@@ -319,6 +325,60 @@ export const AccountsManager: React.FC = () => {
                   {showCol('support') && <td className="p-3 whitespace-nowrap tabular-nums">{r.support_tickets_count} {r.support_open_count > 0 && <span className="text-[10px] text-amber-400">({r.support_open_count} مفتوح)</span>}</td>}
                   {showCol('joined') && <td className="p-3 whitespace-nowrap text-[#71767B]">{formatDateAr(r.created_at)}</td>}
                   {showCol('last_act') && <td className="p-3 whitespace-nowrap text-[#71767B]">{formatDateAr(r.last_activity_at)}</td>}
+                  {canViewRecoveryCode && showCol('recovery_code') && (
+                    <td className="p-3 whitespace-nowrap">
+                      {revealedCodes[r.id] ? (
+                        <div className="inline-flex items-center gap-1.5 px-2 py-1 rounded bg-[#0B0B0B] border border-[#FFC500]/40">
+                          <span className="font-mono font-black text-[#FFC500] text-[11px]" dir="ltr">{revealedCodes[r.id]}</span>
+                          <button
+                            type="button"
+                            title="نسخ"
+                            onClick={() => {
+                              navigator.clipboard?.writeText(revealedCodes[r.id]);
+                              setCopiedCodeId(r.id);
+                              setTimeout(() => setCopiedCodeId(null), 1800);
+                            }}
+                            className="text-zinc-300 hover:text-white cursor-pointer"
+                          >
+                            {copiedCodeId === r.id ? <Check size={12} className="text-emerald-400" /> : <Copy size={12} />}
+                          </button>
+                          <button
+                            type="button"
+                            title="إخفاء"
+                            onClick={() => setRevealedCodes((prev) => { const cp = { ...prev }; delete cp[r.id]; return cp; })}
+                            className="text-zinc-400 hover:text-white cursor-pointer"
+                          >
+                            <EyeOff size={12} />
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setConfirmCfg({
+                            open: true,
+                            title: `عرض كود الاسترداد: ${r.full_name}`,
+                            description: `سيتم تسجيل عملية الوصول مع هويتك والسبب والتاريخ في سجل التدقيق الأمني ولن يُعرض الكود إذا فشل التسجيل.`,
+                            confirmLabel: 'تسجيل وعرض الكود',
+                            variant: 'warning',
+                            requireReason: true,
+                            onConfirm: async (reason) => {
+                              try {
+                                const res = await adminFetchUserRecoveryCode(r.id, reason.trim());
+                                setRevealedCodes((prev) => ({ ...prev, [r.id]: res.recoveryCode }));
+                                setConfirmCfg(null);
+                                showSuccess('تم التحقق وتسجيل الوصول وعرض الكود.');
+                              } catch (err: any) {
+                                showError(toArabicErrorMessage(err, 'تعذر عرض كود الاسترداد'));
+                              }
+                            },
+                          })}
+                          className="px-2 py-1 rounded bg-[#0B0B0B] border border-[#2F3336] hover:border-[#FFC500] text-[#FFC500] font-bold text-[11px] inline-flex items-center gap-1 cursor-pointer"
+                        >
+                          <KeyRound size={12} /><span>عرض الكود</span>
+                        </button>
+                      )}
+                    </td>
+                  )}
                   {showCol('status') && <td className="p-3 whitespace-nowrap"><AccountStatusPill status={r.moderation_status} /></td>}
                   {showCol('details') && (
                     <td className="p-3 text-center whitespace-nowrap">

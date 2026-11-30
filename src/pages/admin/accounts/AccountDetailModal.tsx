@@ -5,7 +5,8 @@ import { AccountKindPill, AccountStatusPill, BadgePill } from '../../../componen
 import { toArabicErrorMessage, useBackClose } from '../../../components/admin/accounts-pages/AndroidAdminKit';
 import { AccountTabsPrimary } from './AccountTabsPrimary';
 import { AccountTabsModeration } from './AccountTabsModeration';
-import { X, RefreshCw, User, Activity, ShieldCheck, CreditCard, Megaphone, Flag, Headphones, History } from 'lucide-react';
+import { X, RefreshCw, User, Activity, ShieldCheck, CreditCard, Megaphone, Flag, Headphones, History, KeyRound, Copy, Check } from 'lucide-react';
+import { adminFetchUserRecoveryCode } from '../../../services/authRecoveryService';
 
 interface Props {
   account: AccountSummaryRow;
@@ -33,6 +34,11 @@ export const AccountDetailModal: React.FC<Props> = ({
   const [activeTab, setActiveTab] = useState<(typeof TABS)[number]['id']>('info');
   const [bundle, setBundle] = useState<AccountDetailBundle | null>(null);
   const [loading, setLoading] = useState(true);
+  const [recOpen, setRecOpen] = useState(false);
+  const [recReason, setRecReason] = useState('');
+  const [recCode, setRecCode] = useState<string | null>(null);
+  const [recLoading, setRecLoading] = useState(false);
+  const [recCopied, setRecCopied] = useState(false);
   useBackClose(true, onClose);
 
   const loadBundle = useCallback(async () => {
@@ -70,7 +76,19 @@ export const AccountDetailModal: React.FC<Props> = ({
                 <AccountKindPill kind={account.profile_kind} />
                 <AccountStatusPill status={account.moderation_status} />
               </div>
-              <p className="text-xs text-[#71767B]" dir="ltr">@{account.username}</p>
+              <div className="flex items-center gap-2 flex-wrap">
+                <p className="text-xs text-[#71767B]" dir="ltr">@{account.username}</p>
+                {canEdit && canViewPrivate && (
+                  <button
+                    type="button"
+                    onClick={() => { setRecOpen(true); setRecReason(''); setRecCode(null); }}
+                    className="px-2 py-0.5 rounded bg-[#16181C] border border-[#FFC500]/40 hover:border-[#FFC500] text-[#FFC500] text-[10px] font-black inline-flex items-center gap-1 cursor-pointer"
+                  >
+                    <KeyRound size={11} />
+                    <span>كود الاسترداد</span>
+                  </button>
+                )}
+              </div>
             </div>
           </div>
         </div>
@@ -99,6 +117,60 @@ export const AccountDetailModal: React.FC<Props> = ({
           )}
         </div>
       </div>
+
+      {recOpen && (
+        <div className="fixed inset-0 z-[150] bg-black/80 flex items-center justify-center p-4" onClick={() => setRecOpen(false)}>
+          <div onClick={(e) => e.stopPropagation()} className="w-full max-w-sm bg-black border border-[#2F3336] rounded-xl p-4 space-y-3 text-xs">
+            <div className="flex items-center justify-between border-b border-[#2F3336] pb-2">
+              <span className="font-black text-[#FFC500]">كود الاسترداد للحساب: @{account.username}</span>
+              <button type="button" onClick={() => setRecOpen(false)} className="text-zinc-400 hover:text-white"><X size={15} /></button>
+            </div>
+            {!recCode ? (
+              <div className="space-y-2.5">
+                <p className="text-[#71767B]">يُسجّل كل وصول في سجل التدقيق الإداري. أدخل سبب الاطلاع (رقم التذكرة أو طلب الدعم):</p>
+                <input
+                  value={recReason}
+                  onChange={(e) => setRecReason(e.target.value)}
+                  placeholder="مثال: مساعدة المستخدم عبر تذكرة دعم #..."
+                  className="w-full px-3 py-2 rounded bg-[#0B0B0B] border border-[#2F3336] focus:border-white text-white outline-none"
+                />
+                <button
+                  type="button"
+                  disabled={recLoading || recReason.trim().length < 4}
+                  onClick={async () => {
+                    setRecLoading(true);
+                    try {
+                      const res = await adminFetchUserRecoveryCode(account.id, recReason.trim());
+                      setRecCode(res.recoveryCode);
+                    } catch (err: any) {
+                      onToast(err?.message || 'تعذر جلب كود الاسترداد', 'error');
+                    } finally {
+                      setRecLoading(false);
+                    }
+                  }}
+                  className="w-full py-2 rounded bg-[#FFC500] text-black font-black disabled:opacity-50"
+                >
+                  {recLoading ? 'جاري التحقق وفك التشفير...' : 'فك التشفير وعرض الكود'}
+                </button>
+              </div>
+            ) : (
+              <div className="space-y-2.5">
+                <div className="p-3 rounded bg-[#0B0B0B] border border-[#2F3336] text-center font-black text-base text-[#FFC500] tracking-widest select-all" dir="ltr">
+                  {recCode}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => { navigator.clipboard?.writeText(recCode); setRecCopied(true); setTimeout(() => setRecCopied(false), 1500); }}
+                  className="w-full py-2 rounded bg-white text-black font-black inline-flex items-center justify-center gap-1.5"
+                >
+                  {recCopied ? <Check size={14} className="text-emerald-600" /> : <Copy size={14} />}
+                  <span>{recCopied ? 'تم النسخ' : 'نسخ الكود'}</span>
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 };

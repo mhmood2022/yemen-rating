@@ -13,6 +13,7 @@ import { RichTextarea } from '../components/common/RichTextarea';
 import { HashtagText } from '../components/common/HashtagText';
 import React, { useState, useEffect, useRef } from 'react';
 import { MobileBottomNav } from '../components/navigation/MobileBottomNav';
+import { getUserBookmarkedPostIds, toggleBookmarkItem } from '../services/bookmarksService';
 import { useNavigate, useSearchParams, useLocation } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { checkUserActionAllowed } from '../services/socialService';
@@ -203,6 +204,67 @@ function formatTimeAndDate(dateStr: string): string {
 
 export const CommunityFeedPage: React.FC = () => {
   const [viewingImagePost, setViewingImagePost] = useState<any>(null);
+  const [bookmarkedPostIds, setBookmarkedPostIds] = useState<Set<string>>(new Set());
+
+  useEffect(() => {
+    const syncBm = async () => {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (session?.user) {
+        const ids = await getUserBookmarkedPostIds(session.user.id);
+        setBookmarkedPostIds(ids);
+      }
+    };
+    window.addEventListener('yr-bookmarks-change', syncBm);
+    return () => window.removeEventListener('yr-bookmarks-change', syncBm);
+  }, []);
+
+  const handleToggleBookmark = async (tweetObj: any) => {
+    if (!tweetObj) return;
+    if (!currentUserId) {
+      setIsAuthOpen(true);
+      return;
+    }
+    const targetId = String(tweetObj.originalId || tweetObj.id || '').replace(/^repost-/, '');
+    const res = await toggleBookmarkItem({
+      userId: currentUserId,
+      itemType: 'post',
+      itemId: targetId,
+      businessId: tweetObj.businessId || null,
+      snapshot: {
+        id: targetId,
+        originalId: targetId,
+        authorId: tweetObj.authorId,
+        businessId: tweetObj.businessId,
+        isBusinessPost: tweetObj.isBusinessPost,
+        authorName: tweetObj.original?.authorName || tweetObj.authorName,
+        authorUsername: tweetObj.original?.authorUsername || tweetObj.authorUsername,
+        authorAvatar: tweetObj.original?.authorAvatar || tweetObj.authorAvatar,
+        authorBadge: tweetObj.original?.authorBadge || tweetObj.badgeType,
+        text: tweetObj.original?.text || tweetObj.text,
+        image: tweetObj.original?.image || tweetObj.image,
+        video: tweetObj.video_url || tweetObj.video,
+        createdAt: tweetObj.createdAt,
+      },
+    });
+    if (res.error) {
+      showToast(res.error);
+      return;
+    }
+    setBookmarkedPostIds((prev) => {
+      const next = new Set(prev);
+      if (res.saved) next.add(targetId);
+      else next.delete(targetId);
+      return next;
+    });
+    setTweets((prev) =>
+      prev.map((t) => {
+        const tid = String(t.originalId || t.id || '').replace(/^repost-/, '');
+        return tid === targetId ? { ...t, isBookmarked: res.saved } : t;
+      })
+    );
+    setViewingDetailTweet((prev: any) => (prev ? { ...prev, isBookmarked: res.saved } : prev));
+    yrToast.bookmark(res.saved);
+  };
 
   const [showMySentToast, setShowMySentToast] = useState(false);
 
@@ -406,14 +468,37 @@ export const CommunityFeedPage: React.FC = () => {
       ...(inSubSectionsMode ? activeSubSections.map((s) => s.id) : ['forYou', 'latest', ...topLevelOpenSections.map((s) => s.id)])
     ];
 
+    const currentIdx = Math.max(0, tabOrder.indexOf(activeTab as any));
+    document.body.dataset.yrTabIdx = String(currentIdx);
+
+    const isHorizontalScrollTarget = (target: HTMLElement | null) => {
+      let cur: HTMLElement | null = target;
+      while (cur && cur !== document.body) {
+        if (cur.tagName === 'INPUT' || cur.tagName === 'TEXTAREA' || cur.tagName === 'SELECT') return true;
+        const st = window.getComputedStyle(cur);
+        if ((st.overflowX === 'auto' || st.overflowX === 'scroll') && cur.scrollWidth > cur.clientWidth + 4) {
+          return true;
+        }
+        cur = cur.parentElement;
+      }
+      return false;
+    };
+
+    const hasVisibleOverlay = () => {
+      const els = Array.from(document.querySelectorAll('[role="dialog"][aria-modal="true"], .fixed.inset-0'));
+      return els.some((el) => {
+        const st = window.getComputedStyle(el);
+        if (st.display === 'none' || st.visibility === 'hidden' || st.pointerEvents === 'none' || st.opacity === '0') return false;
+        const r = el.getBoundingClientRect();
+        return r.width > 0 && r.height > 120;
+      });
+    };
+
     const handleTouchStart = (e: TouchEvent) => {
       const targetEl = e.target as HTMLElement | null;
-      const hasOpenOverlay = Boolean(
-        document.querySelector('[data-no-tab-swipe="true"], .fixed.inset-0, [role="dialog"], [aria-modal="true"]')
-      );
-      ignoreSwipe = hasOpenOverlay || Boolean(targetEl?.closest('.no-scrollbar, .overflow-x-auto, input, textarea, select'));
       touchStartX = e.touches[0].clientX;
       touchStartY = e.touches[0].clientY;
+      ignoreSwipe = hasVisibleOverlay() || isHorizontalScrollTarget(targetEl);
       setIsSwiping(!ignoreSwipe);
     };
 
@@ -424,11 +509,12 @@ export const CommunityFeedPage: React.FC = () => {
       const distX = touchStartX - currentX;
       const distY = touchStartY - currentY;
 
-      if (Math.abs(distX) > Math.abs(distY)) {
+      // السحب لتبويبات المجتمع من اليسار إلى اليمين (distX < 0 للتقدم)
+      if (Math.abs(distX) > Math.abs(distY) * 1.25) {
         const maxSwipe = window.innerWidth * 0.25;
         const progress = Math.min(1, Math.abs(distX) / maxSwipe);
-        if (activeTab === 'forYou' && distX > 0) setSwipeProgress(progress);
-        else if (activeTab === 'latest' && distX < 0) setSwipeProgress(1 - progress);
+        if (activeTab === 'forYou' && distX < 0) setSwipeProgress(progress);
+        else if (activeTab === 'latest' && distX > 0) setSwipeProgress(1 - progress);
       }
     };
 
@@ -441,11 +527,11 @@ export const CommunityFeedPage: React.FC = () => {
       const distX = touchStartX - touchEndX;
       const distY = touchStartY - touchEndY;
 
-      if (Math.abs(distX) > Math.abs(distY) && Math.abs(distX) > 55) {
+      if (Math.abs(distX) > Math.abs(distY) * 1.25 && Math.abs(distX) > 55) {
         const idx = tabOrder.indexOf(activeTab as any);
         if (idx !== -1) {
-          if (distX > 0 && idx < tabOrder.length - 1) setActiveTab(tabOrder[idx + 1]);
-          else if (distX < 0 && idx > 0) setActiveTab(tabOrder[idx - 1]);
+          if (distX < 0 && idx < tabOrder.length - 1) setActiveTab(tabOrder[idx + 1]);
+          else if (distX > 0 && idx > 0) setActiveTab(tabOrder[idx - 1]);
         }
       } else {
         setSwipeProgress(activeTab === 'forYou' ? 0 : 1);
@@ -457,6 +543,7 @@ export const CommunityFeedPage: React.FC = () => {
     window.addEventListener('touchend', handleTouchEnd, { passive: true });
 
     return () => {
+      delete document.body.dataset.yrTabIdx;
       window.removeEventListener('touchstart', handleTouchStart);
       window.removeEventListener('touchmove', handleTouchMove);
       window.removeEventListener('touchend', handleTouchEnd);
@@ -709,7 +796,7 @@ export const CommunityFeedPage: React.FC = () => {
         )];
 
         // الدفعة 2 (متوازية): التغريدات الأصلية الناقصة + تفاعلات ومتابعات المستخدم
-        const [originalsRes, likesRes, followsRes, userRepostsRes] = await Promise.all([
+        const [originalsRes, likesRes, followsRes, userRepostsRes, myBookmarkedSet] = await Promise.all([
           missingRepostedIds.length > 0
             ? supabase
                 .from('posts')
@@ -720,7 +807,9 @@ export const CommunityFeedPage: React.FC = () => {
           uid ? supabase.from('post_likes').select('post_id').eq('user_id', uid) : Promise.resolve({ data: [] as any[] }),
           uid ? supabase.from('follows').select('following_id').eq('follower_id', uid) : Promise.resolve({ data: [] as any[] }),
           uid ? supabase.from('post_reposts').select('post_id').eq('user_id', uid) : Promise.resolve({ data: [] as any[] }),
+          uid ? getUserBookmarkedPostIds(uid) : Promise.resolve(new Set<string>()),
         ]);
+        if (myBookmarkedSet instanceof Set) setBookmarkedPostIds(myBookmarkedSet);
 
         if (uid && followsRes.data) {
           setFollowingIds(followsRes.data.map((f: any) => f.following_id));
@@ -799,6 +888,7 @@ export const CommunityFeedPage: React.FC = () => {
             createdAtDisplay: new Date(p.created_at).toLocaleTimeString("ar-YE", { hour: "2-digit", minute: "2-digit" }),
             likes: p.likes_count || 0,
             isLiked: myLikedPostIds.has(p.id),
+            isBookmarked: myBookmarkedSet instanceof Set ? myBookmarkedSet.has(p.id) : false,
             likedBy: myLikedPostIds.has(p.id) ? [uid] : [],
             isReposted: myRepostedPostIds.has(p.id),
             reposts: p.reposts_count || 0,
@@ -1933,24 +2023,10 @@ const handleAddComment = async (e?: React.FormEvent) => {
             : myName;
           return (
             <button
-              onClick={() => {
-                if (!currentUserId) {
-                  navigate("/account");
-                } else if (isBizHeader && myBusinessPage) {
-                  navigate(`/business-page/${myBusinessPage.id}`, {
-                    state: {
-                      ...myBusinessPage,
-                      isOwner: true,
-                      viewerName: myName,
-                      viewerUsername: myUsername,
-                      viewerAvatar: myAvatar,
-                    },
-                  });
-                } else {
-                  navigate("/account");
-                }
-              }}
-              title={isBizHeader ? (myBusinessPage?.name || "صفحة المنشأة") : "ملفي الشخصي"}
+              type="button"
+              onClick={() => window.dispatchEvent(new CustomEvent('yr-open-side-drawer'))}
+              title="القائمة الجانبية"
+              aria-label="فتح القائمة الجانبية"
               className="relative group flex-shrink-0"
             >
               <div className="w-[38px] h-[38px] rounded-full bg-zinc-900 border border-[#2F3336] overflow-hidden flex items-center justify-center font-bold shrink-0 shadow-sm">
@@ -2392,7 +2468,7 @@ displayedTweets.slice(0, visibleTweetsCount).map((tweet, tweetIdx, visibleList) 
                           onViewEngagements={() => setViewingEngagementsPost(tweet)}
                           onRepost={() => setRepostMenu(tweet)}
                           onShare={(t) => setShareMenuPost(t)}
-                          onBookmark={() => showToast('تمت الإضافة إلى العلامات المرجعية')}
+                          onBookmark={() => handleToggleBookmark(tweet)}
                         />
                       </div>
                     )}
@@ -2410,7 +2486,7 @@ displayedTweets.slice(0, visibleTweetsCount).map((tweet, tweetIdx, visibleList) 
                       onReply={() => setViewingDetailTweet(tweet)}
                       onRepost={(p) => setRepostMenu(p)}
                       onLike={() => handleLike(tweet.id)}
-                      onBookmark={() => {}}
+                      onBookmark={() => handleToggleBookmark(tweet)}
                       onRate={(t) => setRatingTargetTweet(t)}
                       onShare={(t) => setShareMenuPost(t)}
                       currentUserId={currentUserId}
@@ -2650,7 +2726,7 @@ displayedTweets.slice(0, visibleTweetsCount).map((tweet, tweetIdx, visibleList) 
                   onReply={() => { /* التفاعل المباشر مع شريط الرد الحديث */ }}
                   onRepost={() => handleRepost(viewingDetailTweet.id)}
                   onLike={() => handleLike(viewingDetailTweet.id)}
-                  onBookmark={() => showToast("تمت الإضافة إلى العلامات المرجعية")}
+                  onBookmark={() => handleToggleBookmark(viewingDetailTweet)}
                   onShare={(t) => setShareMenuPost(t)}
                   currentUserId={currentUserId}
                 />
@@ -2916,6 +2992,7 @@ displayedTweets.slice(0, visibleTweetsCount).map((tweet, tweetIdx, visibleList) 
       )}
 
       {!reportingItem && !viewingDetailTweet && <MobileBottomNav onNavigate={(path) => navigate(path)} />}
+
       <AuthModal
         isOpen={isAuthOpen}
         onClose={() => {

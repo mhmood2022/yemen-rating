@@ -3,7 +3,7 @@ import { NotificationsPage } from './pages/NotificationsPage';
 import { CommunityFeedPage } from './pages/CommunityFeedPage';
 import PostEngagementsPage from './pages/PostEngagementsPage';
 import { SearchPage } from './pages/SearchPage';
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 
 // الهيكل الموحد App Shell
@@ -13,6 +13,8 @@ import { ModalProvider } from './context/ModalContext';
 import { ToastProvider } from './components/ui/Toast';
 import { AppShell } from './components/layout/AppShell';
 import { NetworkStatusBanner } from './components/common/NetworkStatusBanner';
+import { SideDrawer } from './components/navigation/SideDrawer';
+import { AuthModal } from './components/auth/AuthModal';
 
 // الصفحات الرئيسية والأدلة
 import { BanksPage } from './pages/public/banks/BanksPage';
@@ -68,7 +70,159 @@ import { CleaningManager } from './pages/admin/cleaning/CleaningManager';
 import { AnalyticsFinanceManager } from './pages/admin/analytics/AnalyticsFinanceManager';
 import { SectionsManager } from './pages/admin/sections/SectionsManager';
 import FollowersPage from './pages/social/FollowersPage';
+import { BookmarksPage } from './pages/BookmarksPage';
+import { SubscriptionsPage } from './pages/SubscriptionsPage';
+import { SettingsPage } from './pages/SettingsPage';
+import { HelpCenterPage } from './pages/HelpCenterPage';
+import { SupportPage } from './pages/SupportPage';
+import { HelpCenterManager } from './pages/admin/help/HelpCenterManager';
 
+
+const GlobalSideDrawerHost: React.FC = () => {
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [openDragPx, setOpenDragPx] = useState<number | null>(null);
+  const [authOpen, setAuthOpen] = useState(false);
+  const drawerOpenRef = useRef(false);
+  drawerOpenRef.current = drawerOpen;
+
+  useEffect(() => {
+    const openHandler = () => {
+      setOpenDragPx(null);
+      setDrawerOpen(true);
+    };
+    window.addEventListener('yr-open-side-drawer', openHandler);
+
+    let startX = 0;
+    let startY = 0;
+    let startTime = 0;
+    let tracking = false;
+    let engaged = false;
+
+    const hasBlockingModal = () => {
+      const els = Array.from(document.querySelectorAll('[role="dialog"][aria-modal="true"], .fixed.inset-0, [data-no-drawer-swipe="true"]'));
+      return els.some((el) => {
+        if (el.closest('[data-global-drawer="true"]')) return false;
+        const st = window.getComputedStyle(el);
+        if (st.display === 'none' || st.visibility === 'hidden' || st.pointerEvents === 'none' || st.opacity === '0') return false;
+        const r = el.getBoundingClientRect();
+        return r.width > 0 && r.height > 120;
+      });
+    };
+
+    const isHorizontalTarget = (target: HTMLElement | null) => {
+      let cur: HTMLElement | null = target;
+      while (cur && cur !== document.body) {
+        if (cur.tagName === 'INPUT' || cur.tagName === 'TEXTAREA' || cur.tagName === 'SELECT') return true;
+        const st = window.getComputedStyle(cur);
+        if ((st.overflowX === 'auto' || st.overflowX === 'scroll') && cur.scrollWidth > cur.clientWidth + 4) {
+          return true;
+        }
+        cur = cur.parentElement;
+      }
+      return false;
+    };
+
+    const onTouchStart = (e: TouchEvent) => {
+      if (drawerOpenRef.current || e.touches.length !== 1) {
+        tracking = false;
+        engaged = false;
+        return;
+      }
+      if (hasBlockingModal() || isHorizontalTarget(e.target as HTMLElement | null)) {
+        tracking = false;
+        engaged = false;
+        return;
+      }
+      startX = e.touches[0].clientX;
+      startY = e.touches[0].clientY;
+      startTime = Date.now();
+      tracking = true;
+      engaged = false;
+    };
+
+    const onTouchMove = (e: TouchEvent) => {
+      if (!tracking) return;
+      const dx = startX - e.touches[0].clientX; // موجب = سحب من اليمين إلى اليسار
+      const dy = Math.abs(e.touches[0].clientY - startY);
+
+      if (!engaged) {
+        if (dy > 18 && dy >= Math.abs(dx)) {
+          tracking = false;
+          return;
+        }
+        if (dx < -14 && Math.abs(dx) > dy) {
+          // سحب من اليسار إلى اليمين (مخصص لتبويبات المجتمع)
+          tracking = false;
+          return;
+        }
+        if (dx > 16 && dx > dy * 1.2) {
+          const tabIdx = Number(document.body.dataset.yrTabIdx || '0');
+          if (tabIdx > 0 && startX < window.innerWidth - 70) {
+            tracking = false;
+            return;
+          }
+          engaged = true;
+        }
+      }
+
+      if (engaged) {
+        setOpenDragPx(Math.min(320, Math.max(0, dx)));
+      }
+    };
+
+    const onTouchEnd = (e: TouchEvent) => {
+      if (!tracking) return;
+      const dx = startX - e.changedTouches[0].clientX;
+      const dy = Math.abs(e.changedTouches[0].clientY - startY);
+      const dt = Math.max(1, Date.now() - startTime);
+      const velocity = dx / dt;
+      const wasEngaged = engaged;
+
+      tracking = false;
+      engaged = false;
+      setOpenDragPx(null);
+
+      if (wasEngaged && dx > dy && (dx > 60 || (dx > 28 && velocity > 0.35))) {
+        setDrawerOpen(true);
+      }
+    };
+
+    window.addEventListener('touchstart', onTouchStart, { passive: true });
+    window.addEventListener('touchmove', onTouchMove, { passive: true });
+    window.addEventListener('touchend', onTouchEnd, { passive: true });
+    window.addEventListener('touchcancel', () => {
+      tracking = false;
+      engaged = false;
+      setOpenDragPx(null);
+    }, { passive: true });
+
+    return () => {
+      window.removeEventListener('yr-open-side-drawer', openHandler);
+      window.removeEventListener('touchstart', onTouchStart);
+      window.removeEventListener('touchmove', onTouchMove);
+      window.removeEventListener('touchend', onTouchEnd);
+    };
+  }, []);
+
+  return (
+    <>
+      <SideDrawer
+        isOpen={drawerOpen}
+        openDragPx={openDragPx}
+        onClose={() => {
+          setOpenDragPx(null);
+          setDrawerOpen(false);
+        }}
+        onRequireAuth={() => setAuthOpen(true)}
+      />
+      <AuthModal
+        isOpen={authOpen}
+        onClose={() => setAuthOpen(false)}
+        defaultMode="login"
+      />
+    </>
+  );
+};
 
 export function App() {
   useEffect(() => {
@@ -194,6 +348,7 @@ export function App() {
           <Route path="gold-currency" element={<GoldCurrencyManager />} />
           <Route path="matching" element={<MatchingAIManager />} />
           <Route path="sections" element={<SectionsManager />} />
+          <Route path="help" element={<HelpCenterManager />} />
           <Route path="settings" element={<SettingsAuditManager />} />
         </Route>
 
@@ -214,8 +369,15 @@ export function App() {
         <Route path="/premium" element={<PremiumPage />} />
         <Route path="/premium/checkout/:planId" element={<PremiumCheckout />} />
         <Route path="/my-payments" element={<MyPaymentsPage />} />
+        <Route path="/bookmarks" element={<BookmarksPage />} />
+        <Route path="/favorites" element={<BookmarksPage />} />
+        <Route path="/subscriptions" element={<SubscriptionsPage />} />
+        <Route path="/settings" element={<SettingsPage />} />
+        <Route path="/help" element={<HelpCenterPage />} />
+        <Route path="/support" element={<SupportPage />} />
         <Route path="/login" element={<AppShell><AccountPage /></AppShell>} />
       </Routes>
+      <GlobalSideDrawerHost />
       <NetworkStatusBanner />
     </BrowserRouter>
           <ToastProvider />

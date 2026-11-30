@@ -5,6 +5,7 @@ import { ArrowRight, Repeat2, Edit3, ArrowUpDown } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { XActionBar } from '../components/feed/XActionBar';
 import { yrToast } from '../components/ui/Toast';
+import { toggleBookmarkItem } from '../services/bookmarksService';
 import { XImagePlayer } from '../components/feed/XImagePlayer';
 import { XVideoPlayer } from '../components/feed/XVideoPlayer';
 import { VerifiedBadge } from '../components/common/VerifiedBadge'; 
@@ -302,7 +303,27 @@ export default function PostEngagementsPage() {
                           onReply={() => setViewingDetailTweet(tweet)}
                           onRepost={(t: any) => setRepostMenu(t)}
                           onLike={() => handleLike(tweet.id)}
-                          onBookmark={() => showToast("تمت الإضافة إلى العلامات المرجعية 🔖")}
+                          onBookmark={async () => {
+                            if (!currentUserId) { showToast('يرجى تسجيل الدخول أولاً'); return; }
+                            const targetId = String(tweet.originalId || tweet.id || '').replace(/^repost-/, '');
+                            const res = await toggleBookmarkItem({
+                              userId: currentUserId,
+                              itemType: 'post',
+                              itemId: targetId,
+                              snapshot: {
+                                id: targetId,
+                                originalId: targetId,
+                                authorName: tweet.authorName,
+                                authorUsername: tweet.authorUsername,
+                                authorAvatar: tweet.authorAvatar,
+                                text: tweet.text,
+                                image: tweet.image,
+                                createdAt: tweet.createdAt,
+                              },
+                            });
+                            if (res.error) showToast(res.error);
+                            else yrToast.bookmark(res.saved);
+                          }}
                           onShare={() => {
                             if (navigator.clipboard) {
                               navigator.clipboard.writeText(window.location.href);
