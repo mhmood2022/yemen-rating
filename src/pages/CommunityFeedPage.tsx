@@ -2055,8 +2055,8 @@ const handleAddComment = async (e?: React.FormEvent) => {
           </button>
         </div>
 
-        {/* التبويبات بتصميم صفحة المنشأة */}
-        <div className="bg-black border-b border-[#2F3336]/40 flex items-center justify-around text-[14px] overflow-x-auto no-scrollbar">
+        {/* التبويبات بتصميم صفحة المنشأة (نافذة من 3 تبويبات فقط) */}
+        <div className="bg-black border-b border-[#2F3336]/40 flex items-center justify-around text-[14px] overflow-hidden">
           {inSubSectionsMode && (
             <button
               type="button"
@@ -2072,22 +2072,28 @@ const handleAddComment = async (e?: React.FormEvent) => {
               <ArrowRight className="w-4 h-4" />
             </button>
           )}
-          {(inSubSectionsMode
-            ? activeSubSections.map((sec) => ({
-                id: sec.id,
-                label: sec.label,
-                icon: getSectionIcon(sec.iconName),
-              }))
-            : [
-                { id: 'forYou', label: 'لك', icon: Sparkles },
-                { id: 'latest', label: 'متابعة', icon: Users },
-                ...topLevelOpenSections.map((sec) => ({
+          {(() => {
+            const allTabs = inSubSectionsMode
+              ? activeSubSections.map((sec) => ({
                   id: sec.id,
                   label: sec.label,
                   icon: getSectionIcon(sec.iconName),
-                })),
-              ]
-          ).map((tab) => {
+                }))
+              : [
+                  { id: 'forYou', label: 'لك', icon: Sparkles },
+                  { id: 'latest', label: 'متابعة', icon: Users },
+                  ...topLevelOpenSections.map((sec) => ({
+                    id: sec.id,
+                    label: sec.label,
+                    icon: getSectionIcon(sec.iconName),
+                  })),
+                ];
+            const curIdx = Math.max(0, allTabs.findIndex((t) => t.id === activeTab));
+            const winStart = allTabs.length <= 3
+              ? 0
+              : Math.min(Math.max(0, curIdx - 1), allTabs.length - 3);
+            return allTabs.slice(winStart, winStart + 3);
+          })().map((tab) => {
             const Icon = tab.icon;
             const isActive = activeTab === tab.id;
             return (
