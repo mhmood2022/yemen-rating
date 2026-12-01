@@ -36,7 +36,7 @@ export async function registerWithApi(params: {
   email?: string;
   password: string;
 }) {
-  return apiJson<{ ok: boolean; session: any }>('/api/auth/register', {
+  return apiJson<{ ok: boolean; session: any; recoveryCode?: string }>('/api/auth/register', {
     method: 'POST',
     body: JSON.stringify(params),
   });
@@ -210,7 +210,7 @@ export async function registerPasskeyOnDevice(deviceLabel: string) {
   return res;
 }
 
-export async function loginWithPasskeyOnDevice() {
+export async function loginWithPasskeyOnDevice(options?: { revealRecoveryCode?: boolean; expectedPhone?: string }) {
   const allowCredentialIds = getRememberedPasskeyIds();
   const opts = await apiJson<any>('/api/webauthn/options', {
     method: 'POST',
@@ -239,6 +239,8 @@ export async function loginWithPasskeyOnDevice() {
   const resp = cred.response as AuthenticatorAssertionResponse;
   const payload = {
     purpose: 'login',
+    ...(options?.revealRecoveryCode ? { revealRecoveryCode: true } : {}),
+    ...(options?.expectedPhone ? { expectedPhone: options.expectedPhone } : {}),
     credential: {
       id: cred.id,
       rawId: bufferToBase64Url(cred.rawId),
@@ -252,7 +254,7 @@ export async function loginWithPasskeyOnDevice() {
     },
   };
 
-  return apiJson<{ ok: boolean; session: any }>('/api/webauthn/verify', {
+  return apiJson<{ ok: boolean; session: any; recoveryCode?: string }>('/api/webauthn/verify', {
     method: 'POST',
     body: JSON.stringify(payload),
   });

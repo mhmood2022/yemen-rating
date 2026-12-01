@@ -2,6 +2,11 @@ import crypto from 'node:crypto';
 import { getSupabaseAdmin, getSupabaseAnonClient, readJsonBody, requireAuthenticatedUser, getClientIp } from '../_lib/supabaseAdmin.js';
 import { checkRateLimit } from '../_lib/rateLimit.js';
 import {
+  decryptRecoveryCode,
+  ensureFixedRecoveryCode,
+  normalizeYemeniPhone,
+} from '../_lib/crypto.js';
+import {
   base64UrlToBuffer,
   decodeCbor,
   isAllowedOrigin,
@@ -144,6 +149,24 @@ export default async function handler(req, res) {
       })
       .eq('id', passkey.id);
 
+    let revealedRecoveryCode;
+    if (body.revealRecoveryCode === true) {
+      const { data: prof } = await supabaseAdmin
+        .from('profiles')
+        .select('normalized_phone, phone')
+        .eq('id', passkey.user_id)
+        .maybeSingle();
+      const acctPhone = prof?.normalized_phone || normalizeYemeniPhone(prof?.phone);
+      if (body.expectedPhone) {
+        const expNorm = normalizeYemeniPhone(body.expectedPhone);
+        if (!expNorm || acctPhone !== expNorm) {
+          return res.status(403).json({ error: 'وسيلة البصمة لا تطابق رقم الهاتف المدخل' });
+        }
+      }
+      const codeRow = await ensureFixedRecoveryCode(supabaseAdmin, passkey.user_id, acctPhone);
+      revealedRecoveryCode = decryptRecoveryCode(codeRow);
+    }
+
     const { data: authUserRes } = await supabaseAdmin.auth.admin.getUserById(passkey.user_id);
     const authEmail = authUserRes?.user?.email;
     if (!authEmail) {
@@ -167,7 +190,7 @@ export default async function handler(req, res) {
       return res.status(500).json({ error: 'تعذر تفعيل جلسة الدخول' });
     }
 
-    return res.status(200).json({ ok: true, session: otpData.session });
+    return res.status(200).json({ ok: true, session: otpData.session, ...(revealedRecoveryCode ? { recoveryCode: revealedRecoveryCode } : {}) });
   } catch (err) {
     return res.status(err.statusCode || 500).json({ error: err.message || 'تعذر إتمام التحقق البيومتري' });
   }

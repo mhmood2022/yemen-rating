@@ -4,6 +4,7 @@ import {
   phoneToInternalEmail,
   isStrictValidEmail,
   ensureFixedRecoveryCode,
+  decryptRecoveryCode,
 } from '../_lib/crypto.js';
 import { checkRateLimit } from '../_lib/rateLimit.js';
 
@@ -116,7 +117,8 @@ export default async function handler(req, res) {
     });
     if (profErr) throw profErr;
 
-    await ensureFixedRecoveryCode(supabaseAdmin, uid, normalizedPhone);
+    const codeRow = await ensureFixedRecoveryCode(supabaseAdmin, uid, normalizedPhone);
+    const plainRecoveryCode = decryptRecoveryCode(codeRow);
 
     const { data: signInData, error: signInErr } = await supabaseAnon.auth.signInWithPassword({
       email: authEmail,
@@ -124,10 +126,10 @@ export default async function handler(req, res) {
     });
 
     if (signInErr || !signInData?.session) {
-      return res.status(200).json({ ok: true, session: null });
+      return res.status(200).json({ ok: true, session: null, recoveryCode: plainRecoveryCode });
     }
 
-    return res.status(200).json({ ok: true, session: signInData.session });
+    return res.status(200).json({ ok: true, session: signInData.session, recoveryCode: plainRecoveryCode });
   } catch (err) {
     return res.status(err.statusCode || 500).json({ error: err.message || 'تعذر إنشاء الحساب' });
   }
