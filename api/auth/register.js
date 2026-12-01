@@ -2,7 +2,7 @@ import { getSupabaseAdmin, getSupabaseAnonClient, readJsonBody, getClientIp } fr
 import {
   normalizeYemeniPhone,
   phoneToInternalEmail,
-  isStrictValidEmail,
+  isStrictGmailEmail,
   ensureFixedRecoveryCode,
   decryptRecoveryCode,
 } from '../_lib/crypto.js';
@@ -56,8 +56,8 @@ export default async function handler(req, res) {
       authEmail = phoneToInternalEmail(normalizedPhone);
     } else {
       const emailClean = String(body.email || '').trim().toLowerCase();
-      if (!isStrictValidEmail(emailClean)) {
-        return res.status(400).json({ error: 'البريد الإلكتروني غير صحيح' });
+      if (!isStrictGmailEmail(emailClean)) {
+        return res.status(400).json({ error: 'يرجى إدخال بريد Gmail صحيح (name@gmail.com) بأحرف وأرقام فقط دون رموز أو شرطات' });
       }
       const { data: existingEmail } = await supabaseAdmin
         .from('profiles')

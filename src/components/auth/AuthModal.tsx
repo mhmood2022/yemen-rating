@@ -17,7 +17,7 @@ import {
   Eye,
   EyeOff,
 } from 'lucide-react';
-import { isStrictValidEmail, normalizeYemeniPhone, toAsciiDigits } from '../../utils/validation';
+import { isStrictGmailEmail, isStrictValidEmail, normalizeYemeniPhone, toAsciiDigits } from '../../utils/validation';
 import {
   checkBiometricSupport,
   fetchOwnRecoveryCode,
@@ -142,7 +142,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   ) => {
     const ascii = toAsciiDigits(rawVal);
 
-    if (ascii.includes('@') || /^[a-zA-Z]/.test(ascii.trim())) {
+    if (ascii.includes('@') || /[a-zA-Z]/.test(ascii)) {
       setter(ascii);
       setErrors((prev) => ({ ...prev, [fieldKey]: undefined, form: undefined }));
       return;
@@ -227,8 +227,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       if (!normalizedPhone) {
         nextErrs.contact = 'رقم الهاتف غير صحيح';
       }
-    } else if (!isStrictValidEmail(rawContact)) {
-      nextErrs.contact = 'البريد الإلكتروني غير صحيح';
+    } else if (!isStrictGmailEmail(rawContact)) {
+      nextErrs.contact = 'يرجى إدخال بريد Gmail صحيح (name@gmail.com) بأحرف وأرقام فقط دون رموز أو شرطات';
     }
 
     if (password.length < 6) {

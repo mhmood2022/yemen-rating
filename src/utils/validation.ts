@@ -37,3 +37,14 @@ export function isStrictValidEmail(raw: string): boolean {
   if (domain.toLowerCase().endsWith('.local')) return false;
   return true;
 }
+
+export function isStrictGmailEmail(raw: string): boolean {
+  const email = String(raw || '').trim().toLowerCase();
+  if (email.length < 13 || email.length > 74) return false;
+  const parts = email.split('@');
+  if (parts.length !== 2) return false;
+  const [local, domain] = parts;
+  if (domain !== 'gmail.com') return false;
+  if (!local || local.length < 3 || local.length > 64) return false;
+  return /^[a-z0-9]+(\.[a-z0-9]+)*$/.test(local);
+}
