@@ -33,6 +33,20 @@ interface AuthModalProps {
   defaultMode?: 'register' | 'login';
 }
 
+type FieldErrors = {
+  fullName?: string;
+  contact?: string;
+  password?: string;
+  confirmPassword?: string;
+  recoveryInput?: string;
+  recoveryCode?: string;
+  newPassword?: string;
+  confirmNewPassword?: string;
+  viewId?: string;
+  viewPassword?: string;
+  form?: string;
+};
+
 export const AuthModal: React.FC<AuthModalProps> = ({
   isOpen,
   onClose,
@@ -69,8 +83,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const [bioLoading, setBioLoading] = useState(false);
   const [bioSupported, setBioSupported] = useState(false);
 
-  const [fieldError, setFieldError] = useState<string | null>(null);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [errors, setErrors] = useState<FieldErrors>({});
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
   useEffect(() => {
@@ -83,8 +96,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       setSignupRecoveryCode(null);
       setViewPassword('');
       setCopiedCode(false);
-      setFieldError(null);
-      setErrorMsg(null);
+      setErrors({});
       setSuccessMsg(null);
       setRecoveryStep(1);
       setCountdownSec(299);
@@ -114,46 +126,49 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   };
 
   const clearErrors = () => {
-    setFieldError(null);
-    setErrorMsg(null);
+    setErrors({});
     setSuccessMsg(null);
   };
 
-  // تقييد صارم للأرقام اليمنية داخل الحقل بـ 9 أرقام وبداية 77/78/73/71 مع إبقاء الإيميل حراً
+  const isPhoneEntry = (val: string) => {
+    const t = toAsciiDigits(val).trim();
+    return t.length > 0 && !t.includes('@') && /^[+0-9]/.test(t);
+  };
+
   const handleSmartIdentifierChange = (
     rawVal: string,
-    setter: (v: string) => void
+    setter: (v: string) => void,
+    fieldKey: keyof FieldErrors
   ) => {
     const ascii = toAsciiDigits(rawVal);
-    const hasEmailChars = /[@a-zA-Z._-]/.test(ascii) && !/^(\+?967|00967)?[0-9\s\-().]+$/.test(ascii);
 
-    if (hasEmailChars || ascii.includes('@')) {
+    if (ascii.includes('@') || /^[a-zA-Z]/.test(ascii.trim())) {
       setter(ascii);
-      if (fieldError === 'رقم الهاتف غير صحيح') setFieldError(null);
+      setErrors((prev) => ({ ...prev, [fieldKey]: undefined, form: undefined }));
       return;
     }
 
     let digits = ascii.replace(/\D/g, '');
     if (digits.startsWith('00967') && digits.length > 5) digits = digits.slice(5);
     else if (digits.startsWith('967') && digits.length > 9) digits = digits.slice(3);
-
     if (digits.length > 9) digits = digits.slice(0, 9);
+
     setter(digits);
 
     if (digits.length === 0) {
-      if (fieldError === 'رقم الهاتف غير صحيح') setFieldError(null);
+      setErrors((prev) => ({ ...prev, [fieldKey]: undefined, form: undefined }));
       return;
     }
 
-    const validPrefixSoFar =
+    const validPrefix =
       (digits.length === 1 && digits[0] === '7') ||
       (digits.length >= 2 && /^(77|78|73|71)/.test(digits));
 
-    if (!validPrefixSoFar) {
-      setFieldError('رقم الهاتف غير صحيح');
-    } else if (fieldError === 'رقم الهاتف غير صحيح') {
-      setFieldError(null);
-    }
+    setErrors((prev) => ({
+      ...prev,
+      [fieldKey]: validPrefix ? undefined : 'رقم الهاتف غير صحيح',
+      form: undefined,
+    }));
   };
 
   const handleBackdropClick = (e: React.MouseEvent<HTMLDivElement>) => {
@@ -167,52 +182,64 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         refresh_token: session.refresh_token,
       });
     }
-    setSuccessMsg('تم تسجيل الدخول بنجاح! جاري التوجيه...');
+    setSuccessMsg('تم تسجيل الدخول بنجاح. جاري فتح حسابك...');
     setTimeout(() => {
       onClose();
       navigate('/account');
       window.location.reload();
-    }, 350);
+    }, 400);
   };
 
-  const looksLikePhoneInput = contact.trim().length > 0 && !contact.includes('@') && /^[0-9]/.test(toAsciiDigits(contact.trim()));
+  const renderFieldError = (msg?: string) => {
+    if (!msg) return null;
+    return (
+      <p className="mt-1.5 flex items-center gap-1.5 text-[11px] font-medium text-[#F28B82]">
+        <AlertCircle size={13} className="shrink-0" />
+        <span>{msg}</span>
+      </p>
+    );
+  };
+
+  const inputCls = (hasErr?: string, withIcons = false) =>
+    `w-full ${withIcons ? 'px-9 pr-9' : 'px-3.5'} py-2.5 rounded-xl bg-black border text-[12.5px] text-white placeholder-[#71767B] outline-none transition ${
+      hasErr ? 'border-[#F28B82] focus:border-[#F28B82]' : 'border-[#2F3336] focus:border-white'
+    }`;
+
+  const looksLikePhoneInput = isPhoneEntry(contact);
 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
     clearErrors();
 
+    const nextErrs: FieldErrors = {};
     if (fullName.trim().length < 2) {
-      setFieldError('يرجى إدخال الاسم الكامل');
-      return;
+      nextErrs.fullName = 'يرجى إدخال الاسم الكامل';
     }
 
     const rawContact = contact.trim();
-    if (!rawContact) {
-      setFieldError('يرجى إدخال البريد الإلكتروني أو رقم الهاتف');
-      return;
-    }
-
-    const isEmailInput = rawContact.includes('@');
-    const method: 'phone' | 'email' = isEmailInput ? 'email' : 'phone';
+    let method: 'phone' | 'email' = rawContact.includes('@') ? 'email' : 'phone';
     let normalizedPhone: string | null = null;
 
-    if (method === 'phone') {
+    if (!rawContact) {
+      nextErrs.contact = 'يرجى إدخال البريد الإلكتروني أو رقم الهاتف';
+    } else if (method === 'phone') {
       normalizedPhone = normalizeYemeniPhone(rawContact);
       if (!normalizedPhone) {
-        setFieldError('رقم الهاتف غير صحيح');
-        return;
+        nextErrs.contact = 'رقم الهاتف غير صحيح';
       }
     } else if (!isStrictValidEmail(rawContact)) {
-      setFieldError('البريد الإلكتروني غير صحيح');
-      return;
+      nextErrs.contact = 'البريد الإلكتروني غير صحيح';
     }
 
     if (password.length < 6) {
-      setFieldError('كلمة المرور يجب أن تكون 6 أحرف على الأقل');
-      return;
+      nextErrs.password = 'استخدم 6 أحرف أو أكثر لكلمة المرور';
     }
-    if (password !== confirmPassword) {
-      setFieldError('كلمتا المرور غير متطابقتين');
+    if (!confirmPassword || password !== confirmPassword) {
+      nextErrs.confirmPassword = 'كلمتا المرور غير متطابقتين';
+    }
+
+    if (Object.keys(nextErrs).length > 0) {
+      setErrors(nextErrs);
       return;
     }
 
@@ -235,6 +262,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
       if (res?.recoveryCode) {
         setSignupRecoveryCode(res.recoveryCode);
+        setSuccessMsg('تم إنشاء حسابك بنجاح');
         setAuthMode('registerSuccess');
         return;
       }
@@ -242,7 +270,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       if (res?.session) {
         await completeSession(res.session);
       } else {
-        setSuccessMsg('تم إنشاء حسابك بنجاح! يمكنك تسجيل الدخول الآن.');
+        setSuccessMsg('تم إنشاء حسابك بنجاح. يمكنك تسجيل الدخول الآن.');
         setAuthMode('login');
       }
     } catch (err: any) {
@@ -254,15 +282,15 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           options: { data: { full_name: fullName.trim() } },
         });
         if (error) {
-          setErrorMsg('تعذر إتمام التسجيل بهذه البيانات، يرجى التحقق والمحاولة مرة أخرى');
+          setErrors({ form: 'تعذر إتمام التسجيل بهذه البيانات، يرجى التحقق والمحاولة مرة أخرى' });
         } else if (data.session) {
           await completeSession(data.session);
         } else {
-          setSuccessMsg('تم إنشاء حسابك بنجاح! يمكنك الآن تسجيل الدخول.');
+          setSuccessMsg('تم إنشاء حسابك بنجاح. يمكنك الآن تسجيل الدخول.');
           setAuthMode('login');
         }
       } else {
-        setErrorMsg(msg || 'تعذر إنشاء الحساب');
+        setErrors({ form: msg || 'تعذر إنشاء الحساب' });
       }
     } finally {
       setLoading(false);
@@ -274,21 +302,27 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     clearErrors();
 
     const rawId = contact.trim();
-    if (!rawId || !password) {
-      setFieldError('يرجى إدخال بيانات الدخول وكلمة المرور');
-      return;
-    }
-
+    const nextErrs: FieldErrors = {};
     const isEmailInput = rawId.includes('@');
     const method: 'phone' | 'email' = isEmailInput ? 'email' : 'phone';
     let normalizedPhone: string | null = null;
 
-    if (method === 'phone') {
+    if (!rawId) {
+      nextErrs.contact = 'يرجى إدخال البريد الإلكتروني أو رقم الهاتف';
+    } else if (method === 'phone') {
       normalizedPhone = normalizeYemeniPhone(rawId);
       if (!normalizedPhone) {
-        setFieldError('رقم الهاتف غير صحيح');
-        return;
+        nextErrs.contact = 'رقم الهاتف غير صحيح';
       }
+    }
+
+    if (!password) {
+      nextErrs.password = 'يرجى إدخال كلمة المرور';
+    }
+
+    if (Object.keys(nextErrs).length > 0) {
+      setErrors(nextErrs);
+      return;
     }
 
     try {
@@ -325,12 +359,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           password,
         });
         if (error || !data?.session) {
-          setErrorMsg('بيانات الدخول أو كلمة المرور غير صحيحة');
+          setErrors({ form: 'بيانات الدخول أو كلمة المرور غير صحيحة' });
         } else {
           await completeSession(data.session);
         }
       } else {
-        setErrorMsg(msg || 'بيانات الدخول أو كلمة المرور غير صحيحة');
+        setErrors({ form: msg || 'بيانات الدخول أو كلمة المرور غير صحيحة' });
       }
     } finally {
       setLoading(false);
@@ -342,13 +376,13 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     clearErrors();
     const raw = recoveryInput.trim();
     if (!raw) {
-      setFieldError('يرجى إدخال البريد الإلكتروني أو رقم الهاتف');
+      setErrors({ recoveryInput: 'يرجى إدخال البريد الإلكتروني أو رقم الهاتف' });
       return;
     }
 
     if (raw.includes('@')) {
       if (!isStrictValidEmail(raw)) {
-        setFieldError('البريد الإلكتروني غير صحيح');
+        setErrors({ recoveryInput: 'البريد الإلكتروني غير صحيح' });
         return;
       }
       setLoading(true);
@@ -357,16 +391,16 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       });
       setLoading(false);
       if (error) {
-        setErrorMsg('تعذر إرسال رابط الاستعادة، تأكد من صحة البريد.');
+        setErrors({ form: 'تعذر إرسال رابط الاستعادة، تأكد من صحة البريد.' });
       } else {
-        setSuccessMsg('إذا كان البريد مسجلاً لدينا، فقد تم إرسال رابط إعادة التعيين إليه.');
+        setSuccessMsg('إذا كان البريد الإلكتروني مسجلًا لدينا، فقد أرسلنا إليه رابط إعادة تعيين كلمة المرور.');
       }
       return;
     }
 
     const norm = normalizeYemeniPhone(raw);
     if (!norm) {
-      setFieldError('رقم الهاتف غير صحيح');
+      setErrors({ recoveryInput: 'رقم الهاتف غير صحيح' });
       return;
     }
     setRecoveryPhone(norm);
@@ -386,11 +420,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       if (res?.recoveryCode) {
         setFetchedRecoveryCode(res.recoveryCode);
         setRecoveryCode(res.recoveryCode);
+        setSuccessMsg('تم التحقق من هويتك عبر البصمة بنجاح');
       } else {
-        setErrorMsg('تعذر جلب رمز الاسترداد بعد التحقق');
+        setErrors({ form: 'تعذر جلب رمز الاسترداد بعد التحقق' });
       }
     } catch (err: any) {
-      setErrorMsg(err?.message || 'تعذر التحقق بالبصمة');
+      setErrors({ form: err?.message || 'تعذر التحقق بالبصمة' });
     } finally {
       setBioLoading(false);
     }
@@ -400,12 +435,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     e.preventDefault();
     clearErrors();
     if (countdownSec <= 0) {
-      setFieldError('انتهت صلاحية الجلسة المؤقتة، يرجى البدء من جديد');
+      setErrors({ recoveryCode: 'انتهت مهلة الجلسة المؤقتة، يرجى البدء من جديد' });
       return;
     }
     const clean = recoveryCode.trim().toUpperCase().replace(/\s+/g, '');
     if (clean.length < 6) {
-      setFieldError('يرجى إدخال كود استرداد الحساب الصحيح');
+      setErrors({ recoveryCode: 'يرجى إدخال رمز التحقق كاملًا' });
       return;
     }
     setRecoveryStep(4);
@@ -414,12 +449,15 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const handleRecoveryStep4 = async (e: React.FormEvent) => {
     e.preventDefault();
     clearErrors();
+    const nextErrs: FieldErrors = {};
     if (newPassword.length < 6) {
-      setFieldError('كلمة المرور الجديدة يجب أن تكون 6 أحرف على الأقل');
-      return;
+      nextErrs.newPassword = 'استخدم 6 أحرف أو أكثر لكلمة المرور';
     }
-    if (newPassword !== confirmNewPassword) {
-      setFieldError('كلمتا المرور غير متطابقتين');
+    if (!confirmNewPassword || newPassword !== confirmNewPassword) {
+      nextErrs.confirmNewPassword = 'كلمتا المرور غير متطابقتين';
+    }
+    if (Object.keys(nextErrs).length > 0) {
+      setErrors(nextErrs);
       return;
     }
 
@@ -430,16 +468,16 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         recoveryCode: recoveryCode.trim(),
         newPassword,
       });
-      setSuccessMsg(res.message || 'تم حفظ كلمة المرور الجديدة بنجاح.');
+      setSuccessMsg(res.message || 'تم تحديث كلمة المرور بنجاح. يمكنك الآن تسجيل الدخول.');
       setRecoveryCode('');
       setNewPassword('');
       setConfirmNewPassword('');
       setTimeout(() => {
         setRecoveryStep(1);
         setAuthMode('login');
-      }, 1400);
+      }, 1500);
     } catch (err: any) {
-      setErrorMsg(err?.message || 'تعذر التحقق من البيانات المدخلة');
+      setErrors({ form: err?.message || 'تعذر التحقق من البيانات المدخلة' });
     } finally {
       setLoading(false);
     }
@@ -448,27 +486,29 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const handleViewOwnRecoveryCode = async (e: React.FormEvent) => {
     e.preventDefault();
     clearErrors();
+    const nextErrs: FieldErrors = {};
+
+    let accessTokenOverride: string | undefined;
+    const raw = viewId.trim();
+    if (!hasActiveSession) {
+      if (!raw) {
+        nextErrs.viewId = 'يرجى إدخال رقم الهاتف أو البريد الإلكتروني';
+      } else if (!raw.includes('@') && !normalizeYemeniPhone(raw)) {
+        nextErrs.viewId = 'رقم الهاتف غير صحيح';
+      }
+    }
     if (!viewPassword.trim()) {
-      setFieldError('يرجى إدخال كلمة المرور الحالية للتحقق');
+      nextErrs.viewPassword = 'يرجى إدخال كلمة المرور الحالية';
+    }
+    if (Object.keys(nextErrs).length > 0) {
+      setErrors(nextErrs);
       return;
     }
 
     setLoading(true);
     try {
-      let accessTokenOverride: string | undefined;
       if (!hasActiveSession) {
-        const raw = viewId.trim();
-        if (!raw) {
-          setFieldError('يرجى إدخال رقم الهاتف أو البريد الإلكتروني');
-          setLoading(false);
-          return;
-        }
         const normPhone = normalizeYemeniPhone(raw);
-        if (!normPhone && !raw.includes('@')) {
-          setFieldError('رقم الهاتف غير صحيح');
-          setLoading(false);
-          return;
-        }
         const loginRes = await loginWithApi({
           method: normPhone ? 'phone' : 'email',
           identifier: normPhone || raw,
@@ -479,8 +519,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       }
       const res = await fetchOwnRecoveryCode(viewPassword, accessTokenOverride);
       setFetchedRecoveryCode(res.recoveryCode);
+      setSuccessMsg('تم التحقق من هويتك بنجاح');
     } catch (err: any) {
-      setErrorMsg(err?.message || 'تعذر التحقق من الهوية');
+      setErrors({ form: err?.message || 'بيانات التحقق غير صحيحة' });
     } finally {
       setLoading(false);
     }
@@ -495,7 +536,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         await completeSession(res.session);
       }
     } catch (err: any) {
-      setErrorMsg(err?.message || 'تعذر التحقق بالبصمة، يمكنك استخدام كلمة المرور دائماً');
+      setErrors({ form: err?.message || 'تعذر التحقق بالبصمة، يمكنك استخدام كلمة المرور دائماً' });
     } finally {
       setBioLoading(false);
     }
@@ -536,16 +577,17 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           />
         </div>
 
-        {(errorMsg || fieldError) && (
-          <div className="mb-3 p-2 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-[11.5px] flex items-center gap-2 font-bold">
-            <AlertCircle size={14} className="shrink-0 text-rose-400" />
-            <span className="leading-snug">{fieldError || errorMsg}</span>
+        {/* رسالة عامة للخادم أو النجاح بأسلوب Google */}
+        {errors.form && (
+          <div className="mb-3 p-2.5 rounded-xl bg-[#F28B82]/10 border border-[#F28B82]/30 text-[#F28B82] text-[11.5px] flex items-start gap-2 font-medium">
+            <AlertCircle size={15} className="shrink-0 mt-0.5" />
+            <span className="leading-snug">{errors.form}</span>
           </div>
         )}
 
         {successMsg && (
-          <div className="mb-3 p-2 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-[11.5px] flex items-center gap-2 font-bold">
-            <CheckCircle2 size={14} className="shrink-0 text-emerald-400" />
+          <div className="mb-3 p-2.5 rounded-xl bg-[#81C995]/10 border border-[#81C995]/30 text-[#81C995] text-[11.5px] flex items-start gap-2 font-medium">
+            <CheckCircle2 size={15} className="shrink-0 mt-0.5" />
             <span className="leading-snug">{successMsg}</span>
           </div>
         )}
@@ -556,16 +598,20 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             <h2 className="text-center text-[16.5px] font-black text-white mb-4">
               أنشئ حسابك وابدأ المشاركة
             </h2>
-            <form onSubmit={handleRegister} className="space-y-3 text-right">
+            <form onSubmit={handleRegister} noValidate className="space-y-3 text-right">
               <div>
                 <label className="block text-[12px] font-bold text-[#E7E9EA] mb-1">الاسم الكامل</label>
                 <input
                   type="text"
                   placeholder="الاسم"
                   value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-black border border-[#2F3336] focus:border-white text-[12.5px] text-white placeholder-[#71767B] outline-none transition"
+                  onChange={(e) => {
+                    setFullName(e.target.value);
+                    if (errors.fullName) setErrors((p) => ({ ...p, fullName: undefined }));
+                  }}
+                  className={inputCls(errors.fullName)}
                 />
+                {renderFieldError(errors.fullName)}
               </div>
 
               <div>
@@ -573,11 +619,14 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 <input
                   type="text"
                   dir="ltr"
+                  inputMode={looksLikePhoneInput ? 'numeric' : 'text'}
+                  maxLength={looksLikePhoneInput ? 9 : 254}
                   placeholder="رقم الهاتف أو البريد الإلكتروني"
                   value={contact}
-                  onChange={(e) => handleSmartIdentifierChange(e.target.value, setContact)}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-black border border-[#2F3336] focus:border-white text-[12.5px] text-white placeholder-[#71767B] outline-none text-right transition"
+                  onChange={(e) => handleSmartIdentifierChange(e.target.value, setContact, 'contact')}
+                  className={`${inputCls(errors.contact)} text-right`}
                 />
+                {renderFieldError(errors.contact)}
                 {looksLikePhoneInput && (
                   <div className="mt-1.5 p-2 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-200 text-[10.5px] leading-relaxed flex items-start gap-1.5">
                     <ShieldAlert size={14} className="text-[#FFC500] shrink-0 mt-0.5" />
@@ -595,8 +644,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     type={showPassword ? 'text' : 'password'}
                     placeholder="أدخل كلمة المرور"
                     value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    className="w-full px-9 py-2.5 pr-9 rounded-xl bg-black border border-[#2F3336] focus:border-white text-[12.5px] text-white placeholder-[#71767B] outline-none transition"
+                    onChange={(e) => {
+                      setPassword(e.target.value);
+                      if (errors.password) setErrors((p) => ({ ...p, password: undefined }));
+                    }}
+                    className={inputCls(errors.password, true)}
                   />
                   <Lock size={15} className="text-[#71767B] absolute right-3 top-3" />
                   <button
@@ -608,6 +660,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
                   </button>
                 </div>
+                {renderFieldError(errors.password)}
               </div>
 
               <div>
@@ -617,8 +670,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     type={showConfirmPassword ? 'text' : 'password'}
                     placeholder="أعد إدخال كلمة المرور"
                     value={confirmPassword}
-                    onChange={(e) => setConfirmPassword(e.target.value)}
-                    className="w-full px-9 py-2.5 pr-9 rounded-xl bg-black border border-[#2F3336] focus:border-white text-[12.5px] text-white placeholder-[#71767B] outline-none transition"
+                    onChange={(e) => {
+                      setConfirmPassword(e.target.value);
+                      if (errors.confirmPassword) setErrors((p) => ({ ...p, confirmPassword: undefined }));
+                    }}
+                    className={inputCls(errors.confirmPassword, true)}
                   />
                   <Lock size={15} className="text-[#71767B] absolute right-3 top-3" />
                   <button
@@ -630,6 +686,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     {showConfirmPassword ? <EyeOff size={15} /> : <Eye size={15} />}
                   </button>
                 </div>
+                {renderFieldError(errors.confirmPassword)}
               </div>
 
               <button
@@ -654,14 +711,14 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           </>
         )}
 
-        {/* شاشة عرض كود الاسترداد فور التسجيل لحفظه للطوارئ */}
+        {/* شاشة حفظ كود الاسترداد فور التسجيل */}
         {authMode === 'registerSuccess' && signupRecoveryCode && (
           <div className="space-y-3 text-center">
             <h2 className="text-[16px] font-black text-white">احفظ كود استرداد حسابك</h2>
             <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-200 text-[11px] leading-relaxed flex items-start gap-2 text-right">
               <ShieldAlert size={15} className="text-[#FFC500] shrink-0 mt-0.5" />
               <span>
-                تم إنشاء حسابك بنجاح! انسخ هذا الكود الثابت واحفظه في مكان آمن؛ فهو وسيلتك لاستعادة حسابك إذا نسيت كلمة المرور.
+                انسخ هذا الكود الثابت واحفظه في مكان آمن؛ فهو وسيلتك لاستعادة حسابك إذا نسيت كلمة المرور.
               </span>
             </div>
 
@@ -677,12 +734,13 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               onClick={() => {
                 navigator.clipboard?.writeText(signupRecoveryCode);
                 setCopiedCode(true);
+                setSuccessMsg('تم نسخ رمز الاسترداد بنجاح');
                 setTimeout(() => setCopiedCode(false), 2000);
               }}
               className="w-full py-2.5 rounded-full bg-[#16181C] border border-[#2F3336] text-white font-bold text-xs flex items-center justify-center gap-1.5 hover:border-white transition"
             >
-              {copiedCode ? <Check size={14} className="text-emerald-400" /> : <Copy size={14} />}
-              <span>{copiedCode ? 'تم نسخ الكود بنجاح' : 'نسخ كود الاسترداد'}</span>
+              {copiedCode ? <Check size={14} className="text-[#81C995]" /> : <Copy size={14} />}
+              <span>{copiedCode ? 'تم نسخ الكود' : 'نسخ كود الاسترداد'}</span>
             </button>
 
             <button
@@ -705,17 +763,20 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             <h2 className="text-center text-[16.5px] font-black text-white mb-4">
               مرحباً بك في منصة يمن ريتنج
             </h2>
-            <form onSubmit={handleLogin} className="space-y-3 text-right">
+            <form onSubmit={handleLogin} noValidate className="space-y-3 text-right">
               <div>
                 <label className="block text-[12px] font-bold text-[#E7E9EA] mb-1">البريد الإلكتروني أو رقم الهاتف</label>
                 <input
                   type="text"
                   dir="ltr"
+                  inputMode={looksLikePhoneInput ? 'numeric' : 'text'}
+                  maxLength={looksLikePhoneInput ? 9 : 254}
                   placeholder="البريد الإلكتروني أو رقم الهاتف"
                   value={contact}
-                  onChange={(e) => handleSmartIdentifierChange(e.target.value, setContact)}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-black border border-[#2F3336] focus:border-white text-[12.5px] text-white placeholder-[#71767B] outline-none text-right transition"
+                  onChange={(e) => handleSmartIdentifierChange(e.target.value, setContact, 'contact')}
+                  className={`${inputCls(errors.contact)} text-right`}
                 />
+                {renderFieldError(errors.contact)}
               </div>
 
               <div>
@@ -734,8 +795,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     type={showPassword ? 'text' : 'password'}
                     placeholder="أدخل كلمة المرور"
                     value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    className="w-full px-9 py-2.5 pr-9 rounded-xl bg-black border border-[#2F3336] focus:border-white text-[12.5px] text-white placeholder-[#71767B] outline-none transition"
+                    onChange={(e) => {
+                      setPassword(e.target.value);
+                      if (errors.password) setErrors((p) => ({ ...p, password: undefined }));
+                    }}
+                    className={inputCls(errors.password, true)}
                   />
                   <Lock size={15} className="text-[#71767B] absolute right-3 top-3" />
                   <button
@@ -747,6 +811,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
                   </button>
                 </div>
+                {renderFieldError(errors.password)}
               </div>
 
               <button
@@ -806,11 +871,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           </>
         )}
 
-        {/* تدفق استعادة كلمة المرور من 4 واجهات متسلسلة وفق السياسة الأمنية */}
+        {/* تدفق استعادة كلمة المرور من 4 واجهات */}
         {authMode === 'recovery' && (
           <div className="text-right">
             {recoveryStep === 1 && (
-              <form onSubmit={handleRecoveryStep1} className="space-y-3">
+              <form onSubmit={handleRecoveryStep1} noValidate className="space-y-3">
                 <div className="text-center space-y-1 mb-3">
                   <h2 className="text-[16.5px] font-black text-white">إعادة تعيين كلمة المرور</h2>
                   <p className="text-[12px] text-[#D6D9DB]">أدخل رقم هاتفك أو بريدك الإلكتروني المسجل</p>
@@ -821,11 +886,14 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   <input
                     type="text"
                     dir="ltr"
+                    inputMode={isPhoneEntry(recoveryInput) ? 'numeric' : 'text'}
+                    maxLength={isPhoneEntry(recoveryInput) ? 9 : 254}
                     placeholder="رقم الهاتف أو البريد الإلكتروني"
                     value={recoveryInput}
-                    onChange={(e) => handleSmartIdentifierChange(e.target.value, setRecoveryInput)}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-black border border-[#2F3336] focus:border-white text-[12.5px] text-white placeholder-[#71767B] outline-none text-right transition"
+                    onChange={(e) => handleSmartIdentifierChange(e.target.value, setRecoveryInput, 'recoveryInput')}
+                    className={`${inputCls(errors.recoveryInput)} text-right`}
                   />
+                  {renderFieldError(errors.recoveryInput)}
                 </div>
 
                 <button
@@ -872,11 +940,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                         navigator.clipboard?.writeText(fetchedRecoveryCode);
                         setCopiedCode(true);
                         setRecoveryCode(fetchedRecoveryCode);
+                        setSuccessMsg('تم نسخ رمز التحقق بنجاح');
                         setTimeout(() => setCopiedCode(false), 2000);
                       }}
                       className="mx-auto px-3 py-1.5 rounded-lg bg-[#16181C] border border-[#2F3336] text-[11.5px] text-[#D6D9DB] hover:text-white inline-flex items-center gap-1.5 transition"
                     >
-                      {copiedCode ? <Check size={13} className="text-emerald-400" /> : <Copy size={13} />}
+                      {copiedCode ? <Check size={13} className="text-[#81C995]" /> : <Copy size={13} />}
                       <span>{copiedCode ? 'تم نسخ الرمز' : 'نسخ رمز التحقق'}</span>
                     </button>
                   </div>
@@ -885,7 +954,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     <div className="flex items-start gap-2 text-[11px] text-[#D6D9DB] leading-relaxed">
                       <ShieldAlert size={15} className="text-[#FFC500] shrink-0 mt-0.5" />
                       <span>
-                        وفق سياسة الحماية، كود الاسترداد الثابت لا يُعرض دون تحقق آمن من هويتك. يمكنك كشفه هنا عبر بصمة جهازك الموثق، أو إدخال الكود الذي حفظته مسبقًا في الخطوة التالية.
+                        وفق سياسة الحماية، كود الاسترداد الثابت لا يُعرض دون تحقق آمن من هويتك. يمكنك كشفه عبر بصمة جهازك الموثق، أو إدخال الكود الذي حفظته مسبقًا في الخطوة التالية.
                       </span>
                     </div>
 
@@ -943,21 +1012,27 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             )}
 
             {recoveryStep === 3 && (
-              <form onSubmit={handleRecoveryStep3} className="space-y-3.5 text-center">
+              <form onSubmit={handleRecoveryStep3} noValidate className="space-y-3.5 text-center">
                 <div className="space-y-1">
                   <h2 className="text-[17px] font-black text-white">أدخل رمز التحقق</h2>
                   <p className="text-[11.5px] text-[#D6D9DB]">أدخل الرمز الذي نسخته للتأكد من هويتك.</p>
                 </div>
 
-                <div className="relative">
+                <div>
                   <input
                     type="text"
                     dir="ltr"
                     placeholder="YR - XXXX - XXXX - XXXX"
                     value={recoveryCode}
-                    onChange={(e) => setRecoveryCode(e.target.value.toUpperCase())}
-                    className="w-full px-3 py-2.5 bg-transparent border-b-2 border-[#2F3336] focus:border-white text-center text-[15px] font-black tracking-[0.2em] text-white placeholder-[#71767B]/70 outline-none uppercase"
+                    onChange={(e) => {
+                      setRecoveryCode(e.target.value.toUpperCase());
+                      if (errors.recoveryCode) setErrors((p) => ({ ...p, recoveryCode: undefined }));
+                    }}
+                    className={`w-full px-3 py-2.5 bg-transparent border-b-2 text-center text-[15px] font-black tracking-[0.2em] text-white placeholder-[#71767B]/70 outline-none uppercase ${
+                      errors.recoveryCode ? 'border-[#F28B82]' : 'border-[#2F3336] focus:border-white'
+                    }`}
                   />
+                  <div className="flex justify-center">{renderFieldError(errors.recoveryCode)}</div>
                 </div>
 
                 <div className="text-[11px] text-[#71767B] tabular-nums" dir="ltr">
@@ -984,7 +1059,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             )}
 
             {recoveryStep === 4 && (
-              <form onSubmit={handleRecoveryStep4} className="space-y-3 text-right">
+              <form onSubmit={handleRecoveryStep4} noValidate className="space-y-3 text-right">
                 <div className="text-center space-y-1 mb-2">
                   <h2 className="text-[16.5px] font-black text-white">تعيين كلمة مرور جديدة</h2>
                   <p className="text-[11.5px] text-[#D6D9DB]">أنشئ كلمة مرور جديدة لحماية حسابك.</p>
@@ -997,8 +1072,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                       type={showNewPassword ? 'text' : 'password'}
                       placeholder="أدخل كلمة المرور الجديدة"
                       value={newPassword}
-                      onChange={(e) => setNewPassword(e.target.value)}
-                      className="w-full px-9 py-2.5 pr-9 rounded-xl bg-black border border-[#2F3336] focus:border-white text-[12.5px] text-white placeholder-[#71767B] outline-none transition"
+                      onChange={(e) => {
+                        setNewPassword(e.target.value);
+                        if (errors.newPassword) setErrors((p) => ({ ...p, newPassword: undefined }));
+                      }}
+                      className={inputCls(errors.newPassword, true)}
                     />
                     <Lock size={15} className="text-[#71767B] absolute right-3 top-3" />
                     <button
@@ -1010,6 +1088,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                       {showNewPassword ? <EyeOff size={15} /> : <Eye size={15} />}
                     </button>
                   </div>
+                  {renderFieldError(errors.newPassword)}
                 </div>
 
                 <div>
@@ -1019,8 +1098,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                       type={showConfirmNewPassword ? 'text' : 'password'}
                       placeholder="أعد إدخال كلمة المرور الجديدة"
                       value={confirmNewPassword}
-                      onChange={(e) => setConfirmNewPassword(e.target.value)}
-                      className="w-full px-9 py-2.5 pr-9 rounded-xl bg-black border border-[#2F3336] focus:border-white text-[12.5px] text-white placeholder-[#71767B] outline-none transition"
+                      onChange={(e) => {
+                        setConfirmNewPassword(e.target.value);
+                        if (errors.confirmNewPassword) setErrors((p) => ({ ...p, confirmNewPassword: undefined }));
+                      }}
+                      className={inputCls(errors.confirmNewPassword, true)}
                     />
                     <Lock size={15} className="text-[#71767B] absolute right-3 top-3" />
                     <button
@@ -1032,6 +1114,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                       {showConfirmNewPassword ? <EyeOff size={15} /> : <Eye size={15} />}
                     </button>
                   </div>
+                  {renderFieldError(errors.confirmNewPassword)}
                 </div>
 
                 <button
@@ -1057,7 +1140,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           </div>
         )}
 
-        {/* شاشة عرض كود استرداد الحساب (بعد التحقق الآمن) */}
+        {/* شاشة عرض كود استرداد الحساب */}
         {authMode === 'viewRecoveryCode' && (
           <div className="space-y-3 text-right">
             <h2 className="text-center text-[16px] font-black text-white">كود استرداد الحساب</h2>
@@ -1069,18 +1152,21 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             </div>
 
             {!fetchedRecoveryCode ? (
-              <form onSubmit={handleViewOwnRecoveryCode} className="space-y-2.5">
+              <form onSubmit={handleViewOwnRecoveryCode} noValidate className="space-y-2.5">
                 {!hasActiveSession && (
                   <div>
                     <label className="block text-[11.5px] font-bold text-white mb-1">رقم الهاتف أو البريد الإلكتروني</label>
                     <input
                       type="text"
                       dir="ltr"
+                      inputMode={isPhoneEntry(viewId) ? 'numeric' : 'text'}
+                      maxLength={isPhoneEntry(viewId) ? 9 : 254}
                       placeholder="رقم الهاتف أو البريد الإلكتروني"
                       value={viewId}
-                      onChange={(e) => handleSmartIdentifierChange(e.target.value, setViewId)}
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-black border border-[#2F3336] focus:border-white text-[12px] text-white outline-none text-right"
+                      onChange={(e) => handleSmartIdentifierChange(e.target.value, setViewId, 'viewId')}
+                      className={`${inputCls(errors.viewId)} text-right`}
                     />
+                    {renderFieldError(errors.viewId)}
                   </div>
                 )}
                 <div>
@@ -1089,9 +1175,13 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     type="password"
                     placeholder="أدخل كلمة المرور للتحقق"
                     value={viewPassword}
-                    onChange={(e) => setViewPassword(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-black border border-[#2F3336] focus:border-white text-[12px] text-white outline-none"
+                    onChange={(e) => {
+                      setViewPassword(e.target.value);
+                      if (errors.viewPassword) setErrors((p) => ({ ...p, viewPassword: undefined }));
+                    }}
+                    className={inputCls(errors.viewPassword)}
                   />
+                  {renderFieldError(errors.viewPassword)}
                 </div>
                 <button
                   type="submit"
@@ -1114,6 +1204,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   onClick={() => {
                     navigator.clipboard?.writeText(fetchedRecoveryCode);
                     setCopiedCode(true);
+                    setSuccessMsg('تم نسخ رمز الاسترداد بنجاح');
                     setTimeout(() => setCopiedCode(false), 2000);
                   }}
                   className="w-full py-2.5 rounded-full bg-white text-black font-black text-xs flex items-center justify-center gap-1.5 hover:bg-zinc-200 transition"
