@@ -88,8 +88,7 @@ const GlobalSideDrawerHost: React.FC = () => {
     const tabAttrObserver = new MutationObserver(() => {
       if (
         !isForYouActive() ||
-        document.body.dataset.yrDetailOpen === '1' ||
-        document.body.classList.contains('yr-modal-scroll-lock')
+        document.body.dataset.yrDetailOpen === '1'
       ) {
         setDrawerOpen(false);
         setOpenDragPx(null);
@@ -97,7 +96,7 @@ const GlobalSideDrawerHost: React.FC = () => {
     });
     tabAttrObserver.observe(document.body, {
       attributes: true,
-      attributeFilter: ['data-yr-for-you-tab', 'data-yr-detail-open', 'class'],
+      attributeFilter: ['data-yr-for-you-tab', 'data-yr-detail-open'],
     });
 
     const openHandler = () => {
@@ -114,10 +113,7 @@ const GlobalSideDrawerHost: React.FC = () => {
     let engaged = false;
 
     const hasBlockingModal = () => {
-      if (
-        document.body.dataset.yrDetailOpen === '1' ||
-        document.body.classList.contains('yr-modal-scroll-lock')
-      ) {
+      if (document.body.dataset.yrDetailOpen === '1') {
         return true;
       }
       const els = Array.from(document.querySelectorAll('[role="dialog"][aria-modal="true"], [role="dialog"], .fixed.inset-0, [data-no-drawer-swipe="true"], [data-no-tab-swipe="true"]'));

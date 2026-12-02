@@ -661,11 +661,11 @@ export const CommunityFeedPage: React.FC = () => {
       editingTweet ||
       viewingEngagementsPost ||
       repostMenu ||
-      isComposerOpen
+      isPostModalOpen
     );
     document.body.dataset.yrDetailOpen = anyModalOpen ? '1' : '0';
     return () => { delete document.body.dataset.yrDetailOpen; };
-  }, [viewingDetailTweet, reportingItem, activeCommentTweet, shareMenuPost, editingTweet, viewingEngagementsPost, repostMenu, isComposerOpen]);
+  }, [viewingDetailTweet, reportingItem, activeCommentTweet, shareMenuPost, editingTweet, viewingEngagementsPost, repostMenu, isPostModalOpen]);
   const [reportReason, setReportReason] = useState('محتوى غير لائق أو مسيء');
   const [reportDetails, setReportDetails] = useState('');
   const [submittingReport, setSubmittingReport] = useState(false);
