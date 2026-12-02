@@ -57,7 +57,7 @@ export const Modal: React.FC<ModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
       {/* Overlay - Pure Black */}
       <div
         className="fixed inset-0 bg-black  transition-opacity"
@@ -68,7 +68,7 @@ export const Modal: React.FC<ModalProps> = ({
       {/* Modal Box - Pure Black with clean #222222 border */}
       <div
         className={cn(
-          'relative w-full rounded-[14px] shadow-2xl border overflow-hidden z-10 flex flex-col max-h-[90vh] animate-in fade-in zoom-in-95 duration-150',
+          'relative w-full rounded-t-3xl sm:rounded-[14px] shadow-2xl border overflow-hidden z-10 flex flex-col max-h-[90vh] animate-in fade-in zoom-in-95 duration-150',
           'bg-white dark:bg-[#000000] border-[#E2E8F0] dark:border-[#222222] text-[#000000] dark:text-white',
           maxWidthClasses[maxWidth]
         )}

@@ -5,7 +5,8 @@ import {
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { checkUserActionAllowed } from '../../services/socialService';
-import type { CommunitySection } from '../../services/sectionsService';
+import { resolveSpecializedMarketKind, type CommunitySection } from '../../services/sectionsService';
+import { TierMarketSectionView } from './TierMarketSectionView';
 import {
   createTabSpecializedListing, fetchTabFormSchema, fetchTabListings, type TabFormField,
 } from '../../services/communityTabsAdminService';
@@ -30,14 +31,19 @@ interface CustomSectionSpecializedFeedProps {
     filteredCount: number;
   }) => void;
   externalOpenComposerSignal?: number;
+  externalOpenFilterSignal?: number;
+  onActiveFiltersCountChange?: (count: number) => void;
 }
 
 export const CustomSectionSpecializedFeed: React.FC<CustomSectionSpecializedFeedProps> = ({
   section, searchQuery, cityFilter, sortBy, bizTypeFilter = 'all', onShowcaseMetaChange, externalOpenComposerSignal = 0,
+  externalOpenFilterSignal = 0,
+  onActiveFiltersCountChange,
 }) => {
   const navigate = useNavigate();
   const cardStyle = section.specializedCardStyle || 'custom';
   const isShowcaseMode = cardStyle === 'showcase';
+  const tierMarketKind = resolveSpecializedMarketKind(section);
 
   const [businesses, setBusinesses] = useState<any[]>([]);
   const [hiddenBizRefs, setHiddenBizRefs] = useState<{ name: string; slug: string }[]>([]);
@@ -141,8 +147,12 @@ export const CustomSectionSpecializedFeed: React.FC<CustomSectionSpecializedFeed
   };
 
   useEffect(() => {
+    if (tierMarketKind) {
+      setLoading(false);
+      return;
+    }
     loadData();
-  }, [section.id, isShowcaseMode]);
+  }, [section.id, isShowcaseMode, tierMarketKind]);
 
   useEffect(() => {
     if (externalOpenComposerSignal > 0 && section.allowPosting !== false && section.allowSpecializedAds !== false) {
@@ -258,6 +268,21 @@ export const CustomSectionSpecializedFeed: React.FC<CustomSectionSpecializedFeed
       setImageFile(null); setImagePreview(''); setIsComposerOpen(false); await loadData();
     } finally { setSubmitting(false); }
   };
+
+  if (tierMarketKind) {
+    return (
+      <TierMarketSectionView
+        section={section}
+        marketKind={tierMarketKind}
+        searchQuery={searchQuery}
+        cityFilter={cityFilter}
+        sortBy={sortBy}
+        externalOpenComposerSignal={externalOpenComposerSignal}
+        externalOpenFilterSignal={externalOpenFilterSignal}
+        onActiveFiltersCountChange={onActiveFiltersCountChange}
+      />
+    );
+  }
 
   if (isShowcaseMode) {
     return (

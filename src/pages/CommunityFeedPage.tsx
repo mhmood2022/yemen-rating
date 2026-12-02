@@ -27,7 +27,7 @@ import { JobsPage } from '../components/pages/JobsPage';
 import { RealEstatePage } from '../components/pages/RealEstatePage';
 import { AuctionsPage } from '../components/pages/AuctionsPage';
 import { CommunityBusinessesDirectory } from '../components/community/CommunityBusinessesDirectory';
-import { CommunitySection, SECTIONS_UPDATED_EVENT, fetchCommunitySections, getCachedCommunitySections, getSectionIcon } from '../services/sectionsService';
+import { CommunitySection, SECTIONS_UPDATED_EVENT, fetchCommunitySections, getCachedCommunitySections, getSectionIcon , resolveSpecializedMarketKind } from '../services/sectionsService';
 import { XSearchFilterBar, XFilterModal, YEMEN_GOV_FILTER_OPTIONS } from '../components/common/XMarketUI';
 import { AdBanner } from '../components/common/AdBanner';
 import { MarketSponsorSlot } from '../components/ads/MarketSponsorSlot';
@@ -382,6 +382,8 @@ export const CommunityFeedPage: React.FC = () => {
   }>({ categories: [], totalCount: 0, filteredCount: 0 });
   const [customSlot1AdId, setCustomSlot1AdId] = useState<string | null | undefined>(undefined);
   const [specializedComposerTick, setSpecializedComposerTick] = useState(0);
+  const [specializedFilterTick, setSpecializedFilterTick] = useState(0);
+  const [tierMarketFiltersCount, setTierMarketFiltersCount] = useState(0);
 
   const isSectionTab = !['forYou', 'latest', 'trending'].includes(activeTab);
   const isBuiltInMarketTab = ['phones', 'jobs', 'properties', 'auctions'].includes(activeTab);
@@ -404,6 +406,7 @@ export const CommunityFeedPage: React.FC = () => {
     setCustomSearchQuery('');
     setCustomCityFilter('all');
     setCustomBizTypeFilter('all');
+    setTierMarketFiltersCount(0);
     setCustomSortBy(isShowcase ? 'rating' : 'newest');
   }, [activeTab]);
 
@@ -1825,7 +1828,7 @@ const handleAddComment = async (e?: React.FormEvent) => {
       .filter(t => !hiddenTweetIds.includes(t.id))
       .filter(t => {
         if (isCustomSectionTab && currentCustomSection) {
-          if (currentCustomSection.allowFreeTweets === false) return false;
+          if (currentCustomSection.allowFreeTweets === false || resolveSpecializedMarketKind(currentCustomSection) !== null) return false;
           const text = String(t.text || '').toLowerCase();
           const author = String(t.authorName || '').toLowerCase();
           const labelLower = currentCustomSection.label.toLowerCase();
@@ -2135,6 +2138,7 @@ const handleAddComment = async (e?: React.FormEvent) => {
         {isCustomSectionTab && currentCustomSection && (() => {
           const SecIcon = getSectionIcon(currentCustomSection.iconName);
           const isShowcaseSection = currentCustomSection.specializedCardStyle === 'showcase';
+          const isTierMarketSection = resolveSpecializedMarketKind(currentCustomSection) !== null;
           const defaultCustomSort = isShowcaseSection ? 'rating' : 'newest';
           const customActiveFiltersCount =
             (isShowcaseSection && customBizTypeFilter !== 'all' ? 1 : 0) +
@@ -2164,8 +2168,8 @@ const handleAddComment = async (e?: React.FormEvent) => {
                   searchQuery={customSearchQuery}
                   onSearchChange={setCustomSearchQuery}
                   placeholder={`ابحث في ${currentCustomSection.label}...`}
-                  activeFiltersCount={customActiveFiltersCount}
-                  onOpenFilter={() => setShowCustomFilterModal(true)}
+                  activeFiltersCount={isTierMarketSection ? tierMarketFiltersCount : customActiveFiltersCount}
+                  onOpenFilter={() => isTierMarketSection ? setSpecializedFilterTick((n) => n + 1) : setShowCustomFilterModal(true)}
                   sectionIcon={<SecIcon size={18} className="text-[#FFC500]" />}
                 />
               </div>
@@ -2183,8 +2187,11 @@ const handleAddComment = async (e?: React.FormEvent) => {
                   bizTypeFilter={customBizTypeFilter}
                   onShowcaseMetaChange={setShowcaseMeta}
                   externalOpenComposerSignal={specializedComposerTick}
+                  externalOpenFilterSignal={specializedFilterTick}
+                  onActiveFiltersCountChange={setTierMarketFiltersCount}
                 />
               )}
+{!isTierMarketSection && (
               <XFilterModal
                 isOpen={showCustomFilterModal}
                 onClose={() => setShowCustomFilterModal(false)}
@@ -2237,6 +2244,7 @@ const handleAddComment = async (e?: React.FormEvent) => {
                   },
                 ]}
               />
+              )}
             </>
           );
         })()}
@@ -2309,7 +2317,7 @@ const handleAddComment = async (e?: React.FormEvent) => {
             <div className="py-24 flex items-center justify-center">
               <XSpinner size={28} />
             </div>
-          ) : isCustomSectionTab && currentCustomSection?.specializedCardStyle === 'showcase' ? null : (
+          ) : isCustomSectionTab && (currentCustomSection?.specializedCardStyle === 'showcase' || resolveSpecializedMarketKind(currentCustomSection) !== null) ? null : (
             <div className="text-center py-20 text-zinc-500 text-xs px-4">
             {isCustomSectionTab && currentCustomSection ? (
               <div className="space-y-4">
@@ -3048,7 +3056,7 @@ displayedTweets.slice(0, visibleTweetsCount).map((tweet, tweetIdx, visibleList) 
       <button
         onClick={() => {
           if (isCustomSectionTab && currentCustomSection) {
-            if (currentCustomSection.allowFreeTweets === false && currentCustomSection.allowSpecializedAds !== false) {
+            if ((currentCustomSection.allowFreeTweets === false || resolveSpecializedMarketKind(currentCustomSection) !== null) && currentCustomSection.allowSpecializedAds !== false) {
               setSpecializedComposerTick((n) => n + 1);
               return;
             }

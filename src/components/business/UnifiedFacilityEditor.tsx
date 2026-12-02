@@ -990,7 +990,7 @@ export const UnifiedFacilityEditor: React.FC<UnifiedFacilityEditorProps> = ({ bu
 
             <div className="p-4 rounded-2xl bg-black border border-[#2F3336] space-y-2">
               <label className="text-white font-bold flex items-center gap-1.5">
-                <Clock size={15} className="text-[#FFC500]" />
+                <Clock size={18} className="text-white" />
                 مواعيد وساعات الدوام اليومي:
               </label>
               <div className="flex gap-2 overflow-x-auto no-scrollbar py-1">

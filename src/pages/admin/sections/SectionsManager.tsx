@@ -51,6 +51,8 @@ type AdminMainTab = 'tabs' | 'content' | 'forms' | 'analytics' | 'permissions';
 const CARD_STYLE_OPTIONS: Array<{ value: SpecializedCardStyle; label: string }> = [
   { value: 'showcase', label: 'بطاقة منشأة / دليل احترافية (أسلوب X)' },
   { value: 'phone', label: 'بطاقة هواتف' },
+  { value: 'energy', label: 'سوق الطاقة (ثلاث باقات ملوّنة بدون تغريدات)' },
+  { value: 'cars', label: 'سوق السيارات (ثلاث باقات ملوّنة بدون تغريدات)' },
   { value: 'property', label: 'بطاقة عقارات' },
   { value: 'job', label: 'بطاقة وظائف' },
   { value: 'auction', label: 'بطاقة مزادات' },
@@ -276,7 +278,8 @@ export const SectionsManager: React.FC = () => {
       targetRoute: newTargetRoute.trim(),
       isVisiblePublic: true,
       allowPosting: true,
-      allowFreeTweets: newAllowFreeTweets,
+      allowFreeTweets: (newCardStyle === 'energy' || newCardStyle === 'cars') ? false : newAllowFreeTweets,
+      showTierCards: true,
       allowSpecializedAds: newAllowSpecializedAds,
       allowSponsorAndBanners: newAllowSponsorAndBanners,
       allowHeaderSponsor: newAllowSponsorAndBanners,
@@ -457,7 +460,7 @@ export const SectionsManager: React.FC = () => {
   };
 
   return (
-    <div dir="rtl" className="min-h-screen bg-[#000000] text-white font-['Cairo',sans-serif] max-w-5xl mx-auto pb-20">
+    <div dir="rtl" className="min-h-screen bg-[#000000] text-white max-w-5xl mx-auto pb-20">
       {/* الترويسة الموحدة */}
       <div className="sticky top-16 z-20 bg-[#000000]/95 backdrop-blur-md border-b border-[#2F3336]">
         <div className="px-4 py-3 flex items-center justify-between gap-2 flex-wrap">
@@ -1056,12 +1059,14 @@ export const SectionsManager: React.FC = () => {
                   <label className="block text-xs font-bold text-white mb-1">نمط بطاقة الإعلان المتخصص</label>
                   <select
                     value={editingSection.specializedCardStyle || 'custom'}
-                    onChange={(e) =>
+                    onChange={(e) => {
+                      const nextStyle = e.target.value as SpecializedCardStyle;
                       setEditingSection({
                         ...editingSection,
-                        specializedCardStyle: e.target.value as SpecializedCardStyle,
-                      })
-                    }
+                        specializedCardStyle: nextStyle,
+                        allowFreeTweets: (nextStyle === 'energy' || nextStyle === 'cars') ? false : editingSection.allowFreeTweets,
+                      });
+                    }}
                     className="w-full bg-black border border-[#2F3336] focus:border-white rounded-xl px-3 py-2 text-xs text-white outline-none"
                   >
                     {CARD_STYLE_OPTIONS.map((opt) => (
@@ -1152,6 +1157,12 @@ export const SectionsManager: React.FC = () => {
                     key: 'allowSpecializedAds',
                     label: 'السماح بالإعلانات المتخصصة المدفوعة',
                     val: editingSection.allowSpecializedAds !== false,
+                    icon: Sparkles,
+                  },
+                  {
+                    key: 'showTierCards',
+                    label: 'إظهار بطاقات الثلاثة ألوان (VIP / مميز / ممول)',
+                    val: editingSection.showTierCards !== false,
                     icon: Sparkles,
                   },
                   {

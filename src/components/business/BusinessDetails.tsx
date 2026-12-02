@@ -319,7 +319,7 @@ export const BusinessDetails: React.FC<BusinessDetailsProps> = ({ business, onBa
               )}
             </div>
 
-            <div className="space-y-3 text-xs text-zinc-300 border-t border-zinc-800 pt-4">
+            <div className="space-y-3 text-xs text-zinc-300 border-t border-[#222222]/60 pt-4">
               <div className="flex items-center justify-between">
                 <span className="text-zinc-500">ساعات العمل:</span>
                 <span className="font-bold text-zinc-200">

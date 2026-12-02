@@ -32,7 +32,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 
-export type SpecializedCardStyle = 'showcase' | 'phone' | 'property' | 'job' | 'auction' | 'custom';
+export type SpecializedCardStyle = 'showcase' | 'phone' | 'energy' | 'cars' | 'property' | 'job' | 'auction' | 'custom';
 
 export interface CommunitySection {
   id: string;
@@ -54,6 +54,7 @@ export interface CommunitySection {
   allowSlot1Banner?: boolean;
   allowSlot2Banner?: boolean;
   specializedCardStyle?: SpecializedCardStyle;
+  showTierCards?: boolean;
   requireApproval?: boolean;
   isArchived?: boolean;
 }
@@ -249,6 +250,7 @@ export function normalizeSections(raw: unknown): CommunitySection[] {
         allowSlot1Banner: typeof item.allowSlot1Banner === 'boolean' ? item.allowSlot1Banner : true,
         allowSlot2Banner: typeof item.allowSlot2Banner === 'boolean' ? item.allowSlot2Banner : true,
         specializedCardStyle: item.specializedCardStyle || DEFAULT_CARD_STYLE_MAP[id] || 'custom',
+        showTierCards: typeof item.showTierCards === 'boolean' ? item.showTierCards : true,
         requireApproval: Boolean(item.requireApproval),
         isArchived: Boolean(item.isArchived),
       };
@@ -355,4 +357,17 @@ export async function saveCommunitySections(
       error: err?.message || 'تعذر المزامنة السحابية',
     };
   }
+}
+
+
+export type SpecializedMarketKind = 'energy' | 'cars' | null;
+
+export function resolveSpecializedMarketKind(section?: CommunitySection | null): SpecializedMarketKind {
+  if (!section) return null;
+  if (section.specializedCardStyle === 'energy') return 'energy';
+  if (section.specializedCardStyle === 'cars') return 'cars';
+  const hay = `${section.id || ''} ${section.label || ''}`.toLowerCase();
+  if (/طاقة|شمس|انفرتر|بطاري|energy|solar/.test(hay)) return 'energy';
+  if (/سيار|حراج|مركب|دراج|cars|car|auto|vehicle/.test(hay)) return 'cars';
+  return null;
 }

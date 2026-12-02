@@ -69,6 +69,7 @@ export interface PhoneCardData {
   repliesCount?: number;
   likedBy?: string[];
   repostedBy?: string[];
+  customSpecs?: PhoneCardSpec[];
 }
 
 interface CommonCardProps {
@@ -93,24 +94,27 @@ export const buildPhoneWaText = (item: PhoneCardData, categoryLabel: string): st
   if (item.price > 0) lines.push(`السعر: ${item.price.toLocaleString()} ر.ي`);
   const loc = [item.city, item.location].filter(Boolean).join(' - ');
   if (loc) lines.push(`الموقع: ${loc}`);
-  const specRows: [string, string | undefined][] = [
-    ['الشركة', item.brand],
-    ['الحالة', item.condition],
-    ['التخزين', item.storage],
-    ['الرام', item.ram],
-    ['المعالج', item.processor],
-    ['الشريحة', item.simSupport],
-    ['اللون', item.color],
-    ['التوصيل', item.delivery],
-    ['التفاوض', item.negotiable],
-  ];
+  const specRows: [string, string | undefined][] =
+    item.customSpecs && item.customSpecs.length > 0
+      ? item.customSpecs.map((s) => [s.k, s.v])
+      : [
+          ['الشركة', item.brand],
+          ['الحالة', item.condition],
+          ['التخزين', item.storage],
+          ['الرام', item.ram],
+          ['المعالج', item.processor],
+          ['الشريحة', item.simSupport],
+          ['اللون', item.color],
+          ['التوصيل', item.delivery],
+          ['التفاوض', item.negotiable],
+        ];
   const validSpecs = specRows.filter(([, v]) => v && !['لا ينطبق', 'غير محدد', 'غير موجود', '-'].includes(v.trim()));
   if (validSpecs.length > 0) {
     lines.push('المواصفات:');
     validSpecs.forEach(([k, v]) => lines.push(`• ${k}: ${v}`));
   }
   if (item.description && item.description.trim()) {
-    lines.push(`الوصف: ${item.description.trim().slice(0, 220)}`);
+    lines.push(`ملاحظة: ${item.description.trim().slice(0, 220)}`);
   }
   return lines.join('\n');
 };
@@ -159,12 +163,12 @@ const AdAutoImageSlider: React.FC<{
         e.stopPropagation();
         onOpenImage();
       }}
-      className={`mt-2.5 rounded-2xl overflow-hidden border ${borderClass} max-h-80 bg-zinc-950 relative cursor-pointer`}
+      className={`mt-2.5 rounded-2xl overflow-hidden border ${borderClass} bg-black relative cursor-pointer`}
     >
       <img
         src={validImages[safeIdx]}
         alt={alt}
-        className="w-full max-h-80 object-cover transition-opacity duration-500"
+        className="w-full h-auto block transition-opacity duration-500"
         loading="lazy"
       />
       {validImages.length > 1 && (
