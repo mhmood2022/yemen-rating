@@ -332,6 +332,10 @@ export const XMarketDetailView: React.FC<{
 }> = ({ item, activeImageIndex, onChangeImageIndex, onBack, onOpenLightbox, onShare }) => {
   const navigate = useNavigate();
   const touchX = useRef<number | null>(null);
+  useEffect(() => {
+    document.body.dataset.yrDetailOpen = '1';
+    return () => { document.body.dataset.yrDetailOpen = '0'; };
+  }, []);
   const cleanImages = (Array.isArray(item.images) ? item.images : [])
     .map((u) => (u || '').trim())
     .filter((u) => Boolean(u && !u.includes('yr-logo')));

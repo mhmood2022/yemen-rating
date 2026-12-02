@@ -471,8 +471,8 @@ export const CommunityFeedPage: React.FC = () => {
       ...(inSubSectionsMode ? activeSubSections.map((s) => s.id) : ['forYou', 'latest', ...topLevelOpenSections.map((s) => s.id)])
     ];
 
-    const currentIdx = Math.max(0, tabOrder.indexOf(activeTab as any));
-    document.body.dataset.yrTabIdx = String(currentIdx);
+    const isStrictlyForYou = !inSubSectionsMode && activeTab === 'forYou';
+    document.body.dataset.yrForYouTab = isStrictlyForYou ? '1' : '0';
 
     const isHorizontalScrollTarget = (target: HTMLElement | null) => {
       let cur: HTMLElement | null = target;
@@ -491,7 +491,7 @@ export const CommunityFeedPage: React.FC = () => {
       if (document.body.dataset.yrDetailOpen === '1') return true;
       if (document.body.classList.contains('yr-modal-scroll-lock')) return true;
       if (targetEl?.closest('[data-no-tab-swipe="true"], [data-no-drawer-swipe="true"], [role="dialog"], [aria-modal="true"]')) return true;
-      const els = Array.from(document.querySelectorAll('[role="dialog"][aria-modal="true"], .fixed.inset-0, [data-no-tab-swipe="true"]'));
+      const els = Array.from(document.querySelectorAll('[role="dialog"][aria-modal="true"], [role="dialog"], .fixed.inset-0, [data-no-tab-swipe="true"], [data-no-drawer-swipe="true"]'));
       return els.some((el) => {
         const st = window.getComputedStyle(el);
         if (st.display === 'none' || st.visibility === 'hidden' || st.pointerEvents === 'none' || st.opacity === '0') return false;
@@ -509,7 +509,11 @@ export const CommunityFeedPage: React.FC = () => {
     };
 
     const handleTouchMove = (e: TouchEvent) => {
-      if (ignoreSwipe) return;
+      if (ignoreSwipe || hasVisibleOverlay(e.target as HTMLElement | null)) {
+        ignoreSwipe = true;
+        setIsSwiping(false);
+        return;
+      }
       const currentX = e.touches[0].clientX;
       const currentY = e.touches[0].clientY;
       const distX = touchStartX - currentX;
@@ -526,7 +530,7 @@ export const CommunityFeedPage: React.FC = () => {
 
     const handleTouchEnd = (e: TouchEvent) => {
       setIsSwiping(false);
-      if (ignoreSwipe) return;
+      if (ignoreSwipe || hasVisibleOverlay(e.target as HTMLElement | null)) return;
       const touchEndX = e.changedTouches[0].clientX;
       const touchEndY = e.changedTouches[0].clientY;
 
@@ -549,7 +553,7 @@ export const CommunityFeedPage: React.FC = () => {
     window.addEventListener('touchend', handleTouchEnd, { passive: true });
 
     return () => {
-      delete document.body.dataset.yrTabIdx;
+      document.body.dataset.yrForYouTab = '0';
       window.removeEventListener('touchstart', handleTouchStart);
       window.removeEventListener('touchmove', handleTouchMove);
       window.removeEventListener('touchend', handleTouchEnd);
@@ -649,9 +653,19 @@ export const CommunityFeedPage: React.FC = () => {
   } | null>(null);
 
   useEffect(() => {
-    document.body.dataset.yrDetailOpen = (viewingDetailTweet || reportingItem) ? '1' : '0';
+    const anyModalOpen = Boolean(
+      viewingDetailTweet ||
+      reportingItem ||
+      activeCommentTweet ||
+      shareMenuPost ||
+      editingTweet ||
+      viewingEngagementsPost ||
+      repostMenu ||
+      isComposerOpen
+    );
+    document.body.dataset.yrDetailOpen = anyModalOpen ? '1' : '0';
     return () => { delete document.body.dataset.yrDetailOpen; };
-  }, [viewingDetailTweet, reportingItem]);
+  }, [viewingDetailTweet, reportingItem, activeCommentTweet, shareMenuPost, editingTweet, viewingEngagementsPost, repostMenu, isComposerOpen]);
   const [reportReason, setReportReason] = useState('محتوى غير لائق أو مسيء');
   const [reportDetails, setReportDetails] = useState('');
   const [submittingReport, setSubmittingReport] = useState(false);
@@ -2035,7 +2049,7 @@ const handleAddComment = async (e?: React.FormEvent) => {
           return (
             <button
               type="button"
-              onClick={() => window.dispatchEvent(new CustomEvent('yr-open-side-drawer'))}
+              onClick={() => { if (!inSubSectionsMode && activeTab === 'forYou') window.dispatchEvent(new CustomEvent('yr-open-side-drawer')); }}
               title="القائمة الجانبية"
               aria-label="فتح القائمة الجانبية"
               className="relative group flex-shrink-0"

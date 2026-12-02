@@ -435,6 +435,14 @@ export const TierMarketSectionView: React.FC<TierMarketSectionViewProps> = ({
   const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);
+  useEffect(() => {
+    if (selectedItemId || isLightboxOpen) {
+      document.body.dataset.yrDetailOpen = '1';
+    } else {
+      document.body.dataset.yrDetailOpen = '0';
+    }
+    return () => { document.body.dataset.yrDetailOpen = '0'; };
+  }, [selectedItemId, isLightboxOpen]);
   const [showLightboxControls, setShowLightboxControls] = useState(true);
 
   const [toastMsg, setToastMsg] = useState<{ text: string; type: 'success' | 'error' } | null>(null);

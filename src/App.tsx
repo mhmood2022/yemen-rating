@@ -82,18 +82,26 @@ const GlobalSideDrawerHost: React.FC = () => {
   }, [isCommunityPage]);
 
   useEffect(() => {
-    const isForYouActive = () => Number(document.body.dataset.yrTabIdx || '0') === 0;
+    const isForYouActive = () =>
+      isCommunityRef.current && document.body.dataset.yrForYouTab === '1';
 
     const tabAttrObserver = new MutationObserver(() => {
-      if (!isForYouActive()) {
+      if (
+        !isForYouActive() ||
+        document.body.dataset.yrDetailOpen === '1' ||
+        document.body.classList.contains('yr-modal-scroll-lock')
+      ) {
         setDrawerOpen(false);
         setOpenDragPx(null);
       }
     });
-    tabAttrObserver.observe(document.body, { attributes: true, attributeFilter: ['data-yr-tab-idx'] });
+    tabAttrObserver.observe(document.body, {
+      attributes: true,
+      attributeFilter: ['data-yr-for-you-tab', 'data-yr-detail-open', 'class'],
+    });
 
     const openHandler = () => {
-      if (!isCommunityRef.current || !isForYouActive()) return;
+      if (!isForYouActive() || hasBlockingModal()) return;
       setOpenDragPx(null);
       setDrawerOpen(true);
     };
@@ -106,7 +114,13 @@ const GlobalSideDrawerHost: React.FC = () => {
     let engaged = false;
 
     const hasBlockingModal = () => {
-      const els = Array.from(document.querySelectorAll('[role="dialog"][aria-modal="true"], .fixed.inset-0, [data-no-drawer-swipe="true"], [data-no-tab-swipe="true"]'));
+      if (
+        document.body.dataset.yrDetailOpen === '1' ||
+        document.body.classList.contains('yr-modal-scroll-lock')
+      ) {
+        return true;
+      }
+      const els = Array.from(document.querySelectorAll('[role="dialog"][aria-modal="true"], [role="dialog"], .fixed.inset-0, [data-no-drawer-swipe="true"], [data-no-tab-swipe="true"]'));
       return els.some((el) => {
         if (el.closest('[data-global-drawer="true"]')) return false;
         const st = window.getComputedStyle(el);
@@ -148,7 +162,12 @@ const GlobalSideDrawerHost: React.FC = () => {
     };
 
     const onTouchMove = (e: TouchEvent) => {
-      if (!tracking) return;
+      if (!tracking || !isForYouActive() || hasBlockingModal()) {
+        tracking = false;
+        engaged = false;
+        setOpenDragPx(null);
+        return;
+      }
       const dx = startX - e.touches[0].clientX; // موجب = سحب من اليمين إلى اليسار
       const dy = Math.abs(e.touches[0].clientY - startY);
 
@@ -188,7 +207,7 @@ const GlobalSideDrawerHost: React.FC = () => {
       engaged = false;
       setOpenDragPx(null);
 
-      if (wasEngaged && dx > dy && (dx > 60 || (dx > 28 && velocity > 0.35))) {
+      if (isForYouActive() && !hasBlockingModal() && wasEngaged && dx > dy && (dx > 60 || (dx > 28 && velocity > 0.35))) {
         setDrawerOpen(true);
       }
     };

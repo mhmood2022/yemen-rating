@@ -540,6 +540,14 @@ export const PhoneMarketPage: React.FC<{ onNavigate: (path: string) => void; emb
   const [selectedPhone, setSelectedPhone] = useState<PhoneDeviceItem | null>(null);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);
+  useEffect(() => {
+    if (selectedPhone || isLightboxOpen) {
+      document.body.dataset.yrDetailOpen = '1';
+    } else {
+      document.body.dataset.yrDetailOpen = '0';
+    }
+    return () => { document.body.dataset.yrDetailOpen = '0'; };
+  }, [selectedPhone, isLightboxOpen]);
   const [toastMessage, setToastMessage] = useState<XToastState | null>(null);
   const showToast = (text: string, type: 'success' | 'error' = 'success', ms = 3500) => {
     setToastMessage({ type, text });

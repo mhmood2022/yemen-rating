@@ -76,6 +76,14 @@ export const CustomSectionSpecializedFeed: React.FC<CustomSectionSpecializedFeed
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState('');
   const [detailItem, setDetailItem] = useState<any | null>(null);
+  useEffect(() => {
+    if (detailItem || isComposerOpen) {
+      document.body.dataset.yrDetailOpen = '1';
+    } else {
+      document.body.dataset.yrDetailOpen = '0';
+    }
+    return () => { document.body.dataset.yrDetailOpen = '0'; };
+  }, [detailItem, isComposerOpen]);
   const activeFormFields = useMemo(() => schema.filter((f) => f.is_active && f.is_visible).sort((a, b) => a.sort_order - b.sort_order), [schema]);
   const filteredListings = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -451,7 +459,7 @@ export const CustomSectionSpecializedFeed: React.FC<CustomSectionSpecializedFeed
         </div>
       )}
       {detailItem && (
-        <div className="fixed inset-0 z-[150] bg-black/85 flex items-center justify-center p-4" dir="rtl" onClick={() => setDetailItem(null)}>
+        <div data-no-tab-swipe="true" className="fixed inset-0 z-[150] bg-black/85 flex items-center justify-center p-4" dir="rtl" onClick={() => setDetailItem(null)}>
           <div className="w-full max-w-lg bg-black border border-[#2F3336] rounded-2xl p-4 text-white space-y-3" onClick={(e) => e.stopPropagation()}>
             <div className="flex justify-between items-center"><h3 className="font-bold">{detailItem.title}</h3><button onClick={() => setDetailItem(null)}><X size={16} /></button></div>
             {detailItem.description && <p className="text-xs text-zinc-300">{detailItem.description}</p>}
