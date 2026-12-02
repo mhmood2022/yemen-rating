@@ -54,8 +54,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       
       // تحديث last_seen
       if (session?.user) {
-        await supabase.from('profiles').update({ last_seen: new Date().toISOString() }).eq('id', session.user.id);
-      }
+          void supabase.from('profiles').update({ last_seen: new Date().toISOString() }).eq('id', session.user.id);
+        }
         if (session?.user) {
           setUser(session.user);
           await fetchProfile(session.user.id);
@@ -103,10 +103,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const signOut = async () => {
-    await supabase.auth.signOut();
+    try { await supabase.auth.signOut({ scope: 'local' }); } catch {}
     setUser(null);
     setProfile(null);
-    window.location.href = '/account';
   };
 
   const loginAdmin = async (email: string, password: string) => {

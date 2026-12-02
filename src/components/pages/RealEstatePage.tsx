@@ -34,8 +34,18 @@ const CURRENCIES = [
 ];
 
 export const RealEstatePage: React.FC<{ onBack?: () => void; embedded?: boolean }> = ({ onBack, embedded = false }) => {
-  const [properties, setProperties] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [properties, setProperties] = useState<any[]>(() => {
+    try {
+      const c = JSON.parse(localStorage.getItem('yr_properties_cache_v1') || 'null');
+      return Array.isArray(c?.items) ? c.items : [];
+    } catch { return []; }
+  });
+  const [loading, setLoading] = useState(() => {
+    try {
+      const c = JSON.parse(localStorage.getItem('yr_properties_cache_v1') || 'null');
+      return !(Array.isArray(c?.items) && c.items.length > 0);
+    } catch { return true; }
+  });
   const [searchQuery, setSearchQuery] = useState('');
   const [dealTypeFilter, setDealTypeFilter] = useState<'all' | 'بيع' | 'إيجار'>('all');
   const [typeFilter, setTypeFilter] = useState('all');
@@ -53,8 +63,18 @@ export const RealEstatePage: React.FC<{ onBack?: () => void; embedded?: boolean 
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const bottomSentinelRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => { if (!embedded) window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior }); }, [embedded]);
-  const [businessesList, setBusinessesList] = useState<BusinessPageRecord[]>([]);
-  const [profilesMap, setProfilesMap] = useState<Record<string, any>>({});
+  const [businessesList, setBusinessesList] = useState<BusinessPageRecord[]>(() => {
+    try {
+      const c = JSON.parse(localStorage.getItem('yr_properties_cache_v1') || 'null');
+      return Array.isArray(c?.businesses) ? c.businesses : [];
+    } catch { return []; }
+  });
+  const [profilesMap, setProfilesMap] = useState<Record<string, any>>(() => {
+    try {
+      const c = JSON.parse(localStorage.getItem('yr_properties_cache_v1') || 'null');
+      return c?.profiles && typeof c.profiles === 'object' ? c.profiles : {};
+    } catch { return {}; }
+  });
   const [myBusinessPage, setMyBusinessPage] = useState<BusinessPageRecord | null>(null);
   const [myProfile, setMyProfile] = useState<any>(null);
   const [formError, setFormError] = useState('');
@@ -153,20 +173,31 @@ export const RealEstatePage: React.FC<{ onBack?: () => void; embedded?: boolean 
 
   const fetchProperties = async () => {
     try {
-      setLoading(true);
-      const [{ data, error }, { data: bizData }, { data: profData }] = await Promise.all([
-        supabase.from('properties').select('*').order('created_at', { ascending: false }),
-        supabase.from('businesses').select('*').limit(200),
-        supabase.from('profiles').select('id, full_name, username, avatar_url, phone, email').limit(200),
+      if (properties.length === 0) setLoading(true);
+      const queryPromise = Promise.all([
+        supabase.from('properties').select('*').order('created_at', { ascending: false }).limit(50),
+        supabase.from('businesses').select('id, owner_id, name, slug, username, logo_url, cover_url, city, phone, whatsapp, is_verified, badge_type, verification_type, status').limit(120),
+        supabase.from('profiles').select('id, full_name, username, avatar_url, phone, email, verification_type, is_verified').limit(120),
       ]);
+      const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 7000));
+      const [{ data, error }, { data: bizData }, { data: profData }] = await Promise.race([queryPromise, timeoutPromise]) as any;
       if (error) throw error;
-      if (bizData) setBusinessesList(bizData.map(mapBusinessToPage));
+      const mappedBiz = bizData ? bizData.map(mapBusinessToPage) : [];
+      if (bizData) setBusinessesList(mappedBiz);
+      const pm: Record<string, any> = {};
       if (profData) {
-        const pm: Record<string, any> = {};
         profData.forEach((x: any) => { if (x?.id) pm[x.id] = x; });
         setProfilesMap(pm);
       }
-      setProperties(data || []);
+      const rows = data || [];
+      setProperties(rows);
+      try {
+        localStorage.setItem('yr_properties_cache_v1', JSON.stringify({
+          items: rows.slice(0, 35),
+          businesses: mappedBiz.slice(0, 80),
+          profiles: pm,
+        }));
+      } catch {}
     } catch (err) {
       console.error('Error fetching properties:', err);
     } finally {
@@ -274,8 +305,6 @@ export const RealEstatePage: React.FC<{ onBack?: () => void; embedded?: boolean 
   const handleAddProperty = async (e: React.FormEvent) => {
     e.preventDefault(); setFormError('');
     if (!newTitle.trim()) { setFormError('يرجى كتابة عنوان العقار'); showToast('يرجى كتابة عنوان العقار', 'error', 3500); return; }
-    if (!agreedToCommission) { setFormError('يرجى الموافقة على عمولة الوساطة أولاً'); showToast('يرجى الموافقة على عمولة الوساطة أولاً', 'error', 3500); return; }
-
     const effPh = ownerPhone.trim() || (myBusinessPage?.phone || myProfile?.phone || '').replace(/\D/g, '').slice(-9);
     if (effPh.length !== 9) {
       setFormError('يرجى إدخال رقم هاتف مكون من 9 أرقام بالضبط');
@@ -374,7 +403,7 @@ export const RealEstatePage: React.FC<{ onBack?: () => void; embedded?: boolean 
       setVideoUrl('');
       setMapUrl('');
       setAgreedToCommission(false);
-      showToast('تم إرسال العقار بنجاح وتوثيق الصور', 'success', 4000);
+      showToast('تم نشر العقار بنجاح', 'success', 4000);
       fetchProperties();
     } catch (err: any) {
       const arMsg = toArabicMarketError(err, 'حدث خطأ أثناء إرسال العقار');
@@ -822,20 +851,11 @@ export const RealEstatePage: React.FC<{ onBack?: () => void; embedded?: boolean 
                 <span className="text-[10px] text-slate-300 block mt-0.5">تم إدخال: {ownerPhone.length} من 9 أرقام</span>
               </div>
 
-              <div className="p-3.5 rounded-xl bg-[#16A34A]/15 border border-[#16A34A]/40 space-y-2 text-right">
-                <div className="flex items-center gap-1.5 text-[#16A34A] font-bold text-xs"><ShieldCheck size={16} /><span>تنبيه وساطة يمن ريتغ:</span></div>
-                <p className="text-[11px] text-gray-200 leading-relaxed">تطبق المنصة عمولة الوساطة المعتمدة عند إتمام المعاملة العقارية عبر وساطة المنصة.</p>
-                <label className="flex items-center gap-2 pt-1 cursor-pointer select-none">
-                  <input type="checkbox" checked={agreedToCommission} onChange={(e) => setAgreedToCommission(e.target.checked)} className="w-4 h-4 accent-[#16A34A] rounded cursor-pointer" />
-                  <span className="text-[11px] font-bold text-white">أوافق على شروط وسياسة وساطة يمن ريتغ</span>
-                </label>
-              </div>
-
               {formError && <div className="p-2.5 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-300 font-bold text-xs">{formError}</div>}
               <div className="flex justify-end gap-2 pt-1 border-t border-[#2F3336]">
                 <button type="button" onClick={() => setIsAddModalOpen(false)} className="px-4 py-2 rounded-xl bg-black border border-[#2F3336] text-white text-xs font-bold">إلغاء</button>
-                <button type="submit" disabled={!agreedToCommission || ownerPhone.length !== 9 || submitting} className="px-5 py-2 bg-[#FFC500] disabled:opacity-40 text-black font-bold text-xs rounded-full transition-colors shadow-md">
-                  {submitting ? 'جاري الإرسال...' : 'إرسال العقار للاعتماد'}
+                <button type="submit" disabled={ownerPhone.length !== 9 || submitting} className="px-5 py-2 bg-[#FFC500] disabled:opacity-40 text-black font-bold text-xs rounded-full transition-colors shadow-md">
+                  {submitting ? 'جاري النشر...' : 'نشر العقار'}
                 </button>
               </div>
             </form>

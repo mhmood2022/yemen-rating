@@ -11,30 +11,14 @@ import { ThemeProvider } from './context/ThemeContext';
 import { AuthProvider } from './context/AuthContext';
 import { ModalProvider } from './context/ModalContext';
 import { ToastProvider } from './components/ui/Toast';
-import { AppShell } from './components/layout/AppShell';
 import { NetworkStatusBanner } from './components/common/NetworkStatusBanner';
 import { SideDrawer } from './components/navigation/SideDrawer';
 import { AuthModal } from './components/auth/AuthModal';
 
-// الصفحات الرئيسية والأدلة
-import { BanksPage } from './pages/public/banks/BanksPage';
-import { BusinessesPage } from './pages/public/businesses/BusinessesPage';
-import { PhoneMarketPage } from './pages/PhoneMarketPage';
-import { AuctionsPage } from './components/pages/AuctionsPage';
-import { RealEstatePage } from './components/pages/RealEstatePage';
-import { JobsPage } from './components/pages/JobsPage';
-import { ExchangeRatesPage } from './components/pages/ExchangeRatesPage';
 
-// القوالب الديناميكية الموحدة Master Templates
-import { BankProfilePage } from './pages/templates/BankProfilePage';
-import { BusinessProfilePage } from './pages/templates/BusinessProfilePage';
-import { JobDetailsPage } from './pages/templates/JobDetailsPage';
-import { PropertyDetailsPage } from './pages/templates/PropertyDetailsPage';
-import { AuctionDetailsPage } from './pages/templates/AuctionDetailsPage';
 
 // لوحة تحكم مالك المنشأة المعتمد
 import { OwnerDashboardPage } from './pages/owner/OwnerDashboardPage';
-import { UserProfilePage } from './pages/user/UserProfilePage';
 import { PremiumPage } from './pages/premium/PremiumPage';
 import { PremiumCheckout } from './pages/premium/PremiumCheckout';
 import { SubscriptionsManager } from './pages/admin/subscriptions/SubscriptionsManager';
@@ -98,8 +82,18 @@ const GlobalSideDrawerHost: React.FC = () => {
   }, [isCommunityPage]);
 
   useEffect(() => {
+    const isForYouActive = () => Number(document.body.dataset.yrTabIdx || '0') === 0;
+
+    const tabAttrObserver = new MutationObserver(() => {
+      if (!isForYouActive()) {
+        setDrawerOpen(false);
+        setOpenDragPx(null);
+      }
+    });
+    tabAttrObserver.observe(document.body, { attributes: true, attributeFilter: ['data-yr-tab-idx'] });
+
     const openHandler = () => {
-      if (!isCommunityRef.current) return;
+      if (!isCommunityRef.current || !isForYouActive()) return;
       setOpenDragPx(null);
       setDrawerOpen(true);
     };
@@ -112,7 +106,7 @@ const GlobalSideDrawerHost: React.FC = () => {
     let engaged = false;
 
     const hasBlockingModal = () => {
-      const els = Array.from(document.querySelectorAll('[role="dialog"][aria-modal="true"], .fixed.inset-0, [data-no-drawer-swipe="true"]'));
+      const els = Array.from(document.querySelectorAll('[role="dialog"][aria-modal="true"], .fixed.inset-0, [data-no-drawer-swipe="true"], [data-no-tab-swipe="true"]'));
       return els.some((el) => {
         if (el.closest('[data-global-drawer="true"]')) return false;
         const st = window.getComputedStyle(el);
@@ -136,7 +130,7 @@ const GlobalSideDrawerHost: React.FC = () => {
     };
 
     const onTouchStart = (e: TouchEvent) => {
-      if (!isCommunityRef.current || drawerOpenRef.current || e.touches.length !== 1) {
+      if (!isCommunityRef.current || !isForYouActive() || drawerOpenRef.current || e.touches.length !== 1) {
         tracking = false;
         engaged = false;
         return;
@@ -169,8 +163,7 @@ const GlobalSideDrawerHost: React.FC = () => {
           return;
         }
         if (dx > 16 && dx > dy * 1.2) {
-          const tabIdx = Number(document.body.dataset.yrTabIdx || '0');
-          if (tabIdx > 0 && startX < window.innerWidth - 70) {
+          if (!isForYouActive()) {
             tracking = false;
             return;
           }
@@ -210,6 +203,7 @@ const GlobalSideDrawerHost: React.FC = () => {
     }, { passive: true });
 
     return () => {
+      tabAttrObserver.disconnect();
       window.removeEventListener('yr-open-side-drawer', openHandler);
       window.removeEventListener('touchstart', onTouchStart);
       window.removeEventListener('touchmove', onTouchMove);
@@ -302,32 +296,12 @@ export function App() {
         
         {/* المسارات العامة الموحدة داخل الـ App Shell */}
         <Route path="/" element={<CommunityFeedPage />} />
-        <Route path="/prices" element={<AppShell><ExchangeRatesPage onBack={() => window.history.back()} /></AppShell>} />
         
-        {/* مسارات البنوك (دليل + قالب ديناميكي) */}
-        <Route path="/banks" element={<AppShell><BanksPage /></AppShell>} />
-        <Route path="/banks/:slug" element={<AppShell><BankProfilePage /></AppShell>} />
 
-        {/* مسارات المنشآت والشركات (دليل + قالب ديناميكي موحد) */}
-        <Route path="/businesses" element={<AppShell><BusinessesPage /></AppShell>} />
-        <Route path="/directory" element={<AppShell><BusinessesPage /></AppShell>} />
-        <Route path="/businesses/:slug" element={<AppShell><BusinessProfilePage /></AppShell>} />
 
-        {/* مسارات الوظائف (دليل + قالب ديناميكي) */}
-        <Route path="/jobs" element={<AppShell><JobsPage onBack={() => { window.location.href = '/'; }} /></AppShell>} />
-        <Route path="/jobs/:slug" element={<AppShell><JobDetailsPage /></AppShell>} />
 
-        {/* مسارات العقارات (دليل + قالب ديناميكي) */}
-        <Route path="/properties" element={<AppShell><RealEstatePage onBack={() => window.history.back()} /></AppShell>} />
-        <Route path="/properties/:slug" element={<AppShell><PropertyDetailsPage /></AppShell>} />
 
-        {/* مسارات المزادات (دليل + قالب ديناميكي) */}
-        <Route path="/auctions" element={<AppShell><AuctionsPage onBack={() => window.history.back()} /></AppShell>} />
-        <Route path="/auctions/:slug" element={<AppShell><AuctionDetailsPage /></AppShell>} />
 
-        {/* مسارات سوق الهواتف وأسعار الصرف */}
-        <Route path="/phones" element={<AppShell><PhoneMarketPage onNavigate={() => window.history.back()} /></AppShell>} />
-        <Route path="/exchange-rates" element={<AppShell><ExchangeRatesPage onBack={() => window.history.back()} /></AppShell>} />
 
         {/* لوحة تحكم مالك المنشأة */}
         <Route path="/owner" element={<OwnerDashboardPage />} />
@@ -390,7 +364,7 @@ export function App() {
         <Route path="/settings" element={<SettingsPage />} />
         <Route path="/help" element={<HelpCenterPage />} />
         <Route path="/support" element={<SupportPage />} />
-        <Route path="/login" element={<AppShell><AccountPage /></AppShell>} />
+        <Route path="/login" element={<AccountPage />} />
       </Routes>
       <GlobalSideDrawerHost />
       <NetworkStatusBanner />

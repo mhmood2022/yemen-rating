@@ -28,8 +28,18 @@ const AUCTION_CURRENCIES = [
 ];
 
 export const AuctionsPage: React.FC<{ onBack?: () => void; embedded?: boolean }> = ({ onBack, embedded = false }) => {
-  const [auctions, setAuctions] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [auctions, setAuctions] = useState<any[]>(() => {
+    try {
+      const c = JSON.parse(localStorage.getItem('yr_auctions_cache_v1') || 'null');
+      return Array.isArray(c?.items) ? c.items : [];
+    } catch { return []; }
+  });
+  const [loading, setLoading] = useState(() => {
+    try {
+      const c = JSON.parse(localStorage.getItem('yr_auctions_cache_v1') || 'null');
+      return !(Array.isArray(c?.items) && c.items.length > 0);
+    } catch { return true; }
+  });
   const [selectedCat, setSelectedCat] = useState('all');
   const [statusTab, setStatusTab] = useState<'ALL' | 'ACTIVE' | 'ENDED' | 'DIRECT'>('ALL');
   const [currencyFilter, setCurrencyFilter] = useState('all');
@@ -46,7 +56,12 @@ export const AuctionsPage: React.FC<{ onBack?: () => void; embedded?: boolean }>
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const bottomSentinelRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => { if (!embedded) window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior }); }, [embedded]);
-  const [businessesList, setBusinessesList] = useState<BusinessPageRecord[]>([]);
+  const [businessesList, setBusinessesList] = useState<BusinessPageRecord[]>(() => {
+    try {
+      const c = JSON.parse(localStorage.getItem('yr_auctions_cache_v1') || 'null');
+      return Array.isArray(c?.businesses) ? c.businesses : [];
+    } catch { return []; }
+  });
   const [selectedItem, setSelectedItem] = useState<XMarketItem | null>(null);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);
@@ -65,7 +80,12 @@ export const AuctionsPage: React.FC<{ onBack?: () => void; embedded?: boolean }>
   const [publisherUserId, setPublisherUserId] = useState('');
   const [hasAccountPhone, setHasAccountPhone] = useState(false);
   const [formPhoneTouched, setFormPhoneTouched] = useState(false);
-  const [profilesMap, setProfilesMap] = useState<Record<string, any>>({});
+  const [profilesMap, setProfilesMap] = useState<Record<string, any>>(() => {
+    try {
+      const c = JSON.parse(localStorage.getItem('yr_auctions_cache_v1') || 'null');
+      return c?.profiles && typeof c.profiles === 'object' ? c.profiles : {};
+    } catch { return {}; }
+  });
   const normalizeYemenPhone = (v: string) =>
     v.replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/\D/g, '').slice(0, 9);
   const isValidYemenPhone = (v: string) => /^(73|71|77|78)\d{7}$/.test(v);
@@ -101,7 +121,7 @@ export const AuctionsPage: React.FC<{ onBack?: () => void; embedded?: boolean }>
   const [docImage, setDocImage] = useState('');
   const [videoUrl, setVideoUrl] = useState('');
   const [compressing, setCompressing] = useState(false);
-  const [consent, setConsent] = useState(false);
+  const [consent, setConsent] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [publishMsg, setPublishMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [toastMessage, setToastMessage] = useState<XToastState | null>(null);
@@ -148,24 +168,35 @@ export const AuctionsPage: React.FC<{ onBack?: () => void; embedded?: boolean }>
 
   const fetchAuctions = async () => {
     try {
-      setLoading(true);
-      const [{ data, error }, { data: bizData }, { data: profData }] = await Promise.all([
-        supabase.from('auctions').select('*').order('created_at', { ascending: false }),
-        supabase.from('businesses').select('*').limit(200),
-        supabase.from('profiles').select('*').limit(200),
+      if (auctions.length === 0) setLoading(true);
+      const queryPromise = Promise.all([
+        supabase.from('auctions').select('*').order('created_at', { ascending: false }).limit(50),
+        supabase.from('businesses').select('id, owner_id, name, slug, username, logo_url, cover_url, city, phone, whatsapp, is_verified, badge_type, verification_type, status').limit(120),
+        supabase.from('profiles').select('id, full_name, username, avatar_url, phone, verification_type, is_verified').limit(120),
       ]);
+      const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 7000));
+      const [{ data, error }, { data: bizData }, { data: profData }] = await Promise.race([queryPromise, timeoutPromise]) as any;
       if (error) throw error;
-      if (bizData) setBusinessesList(bizData.map(mapBusinessToPage));
+      const mappedBiz = bizData ? bizData.map(mapBusinessToPage) : [];
+      if (bizData) setBusinessesList(mappedBiz);
+      const pm = {};
       if (profData) {
-        const pm: Record<string, any> = {};
-        profData.forEach((pr: any) => {
+        profData.forEach((pr) => {
           if (pr.id) pm[pr.id] = pr;
           if (pr.full_name) pm[String(pr.full_name).trim()] = pr;
           if (pr.username) pm[String(pr.username).trim()] = pr;
         });
         setProfilesMap(pm);
       }
-      setAuctions(data || []);
+      const rows = data || [];
+      setAuctions(rows);
+      try {
+        localStorage.setItem('yr_auctions_cache_v1', JSON.stringify({
+          items: rows.slice(0, 35),
+          businesses: mappedBiz.slice(0, 80),
+          profiles: pm,
+        }));
+      } catch {}
     } catch (err) {
       console.error('Error fetching auctions:', err);
     } finally {
@@ -267,8 +298,8 @@ export const AuctionsPage: React.FC<{ onBack?: () => void; embedded?: boolean }>
       showToast('الرقم خاطئ', 'error', 3500);
       return;
     }
-    if (!formTitle.trim() || !consent) {
-      const m = 'يرجى إكمال عنوان المعروض والموافقة على الشروط';
+    if (!formTitle.trim()) {
+      const m = 'يرجى إكمال عنوان المعروض';
       setPublishMsg({ type: 'error', text: m });
       showToast(m, 'error', 3500);
       return;
@@ -679,10 +710,9 @@ export const AuctionsPage: React.FC<{ onBack?: () => void; embedded?: boolean }>
                 </div>
               )}
               <textarea rows={2} value={formDescription} onChange={(e) => setFormDescription(e.target.value)} placeholder="وصف المعروض (اختياري)..." className="w-full bg-black border border-[#2F3336] focus:border-white caret-white rounded-xl p-2.5 text-white outline-none resize-none" />
-              <label className="flex items-center gap-2 text-[11px] text-[#71767B] cursor-pointer"><input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="accent-[#16A34A]" /><span>أوافق على شروط وسياسة وساطة يمن ريتغ</span></label>
               <button
                 type="submit"
-                disabled={submitting || !consent || (!hasAccountPhone && !isValidYemenPhone(normalizeYemenPhone(formPhone)))}
+                disabled={submitting || (!hasAccountPhone && !isValidYemenPhone(normalizeYemenPhone(formPhone)))}
                 className="w-full py-2.5 rounded-full bg-[#FFC500] disabled:opacity-40 text-black font-black text-xs"
               >
                 {submitting ? 'جاري النشر...' : 'نشر الآن'}

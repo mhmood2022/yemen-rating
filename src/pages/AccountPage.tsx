@@ -745,35 +745,41 @@ const [activeMenuPost, setActiveMenuPost] = useState<Post | null>(null);
 
   useEffect(() => {
     let cancelled = false;
+    const isOAuthCallback =
+      typeof window !== 'undefined' &&
+      (window.location.search.includes('code=') ||
+        window.location.hash.includes('access_token='));
     let attempts = 0;
-    const maxAttempts = 20;
-    
+    const maxAttempts = isOAuthCallback ? 8 : 1;
+
     const tryLoad = async () => {
       if (cancelled) return;
       attempts++;
-      
+
       try {
         const { data: { session } } = await supabase.auth.getSession();
-        
+
         if (session?.user) {
-          
           loadProfile(session.user);
           return;
         }
-        
+
         if (attempts >= maxAttempts) {
-          console.error('🟢 Session not found after', maxAttempts, 'attempts');
           loadProfile(null);
           return;
         }
-        
-        setTimeout(tryLoad, 500);
+
+        setTimeout(tryLoad, 350);
       } catch (e) {
-        console.error('🟢 getSession error:', e);
-        if (attempts < maxAttempts) setTimeout(tryLoad, 500);
+        console.error('getSession error:', e);
+        if (attempts < maxAttempts) {
+          setTimeout(tryLoad, 350);
+        } else {
+          loadProfile(null);
+        }
       }
     };
-    
+
     tryLoad();
     
   
@@ -1540,16 +1546,17 @@ const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>, target: 'avat
 
   const confirmLogout = async () => {
     setShowLogoutConfirm(false);
-    await supabase.auth.signOut();
-    localStorage.removeItem('sb-auth-token');
-    showToast('تم تسجيل الخروج بنجاح 👋');
-    setTimeout(() => {
-      navigate('/account', { replace: true });
-      window.location.reload();
-    }, 300);
+    try { await supabase.auth.signOut({ scope: 'local' }); } catch {}
+    setSessionUser(null);
+    setCurrentUserId('');
+    setProfileId('');
+    setIsOwner(false);
+    setLoading(false);
+    showToast('تم تسجيل الخروج بنجاح');
+    navigate('/account', { replace: true });
   };
 
-  if (loading) {
+if (loading) {
   
 
   return (

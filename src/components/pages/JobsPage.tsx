@@ -11,7 +11,6 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { Briefcase, ArrowRight, RefreshCw, AlertCircle, Plus, CheckCircle2, ShieldCheck, X, Building2, MapPin, Coins, PhoneCall, FileText, Lock, Sparkles, Search } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
-import { adminAuctionsService } from '../../services/adminService';
 import { AdBanner } from '../common/AdBanner';
 import { MarketSponsorSlot } from '../ads/MarketSponsorSlot';
 import { JobCard } from '../jobs/JobCard';
@@ -66,8 +65,18 @@ const SECTORS = [
 ];
 
 export const JobsPage: React.FC<{ onBack?: () => void; embedded?: boolean }> = ({ onBack, embedded = false }) => {
-  const [jobs, setJobs] = useState<any[]>([]);
-  const [businessesList, setBusinessesList] = useState<BusinessPageRecord[]>([]);
+  const [jobs, setJobs] = useState<any[]>(() => {
+    try {
+      const c = JSON.parse(localStorage.getItem('yr_jobs_cache_v1') || 'null');
+      return Array.isArray(c?.items) ? c.items : [];
+    } catch { return []; }
+  });
+  const [businessesList, setBusinessesList] = useState<BusinessPageRecord[]>(() => {
+    try {
+      const c = JSON.parse(localStorage.getItem('yr_jobs_cache_v1') || 'null');
+      return Array.isArray(c?.businesses) ? c.businesses : [];
+    } catch { return []; }
+  });
   const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
   const [slot1AdId, setSlot1AdId] = useState<string | null | undefined>(undefined);
   const [visibleCount, setVisibleCount] = useState(12);
@@ -78,7 +87,12 @@ export const JobsPage: React.FC<{ onBack?: () => void; embedded?: boolean }> = (
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);
   const [applyingJob, setApplyingJob] = useState<any | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => {
+    try {
+      const c = JSON.parse(localStorage.getItem('yr_jobs_cache_v1') || 'null');
+      return !(Array.isArray(c?.items) && c.items.length > 0);
+    } catch { return true; }
+  });
   const [searchQuery, setSearchQuery] = useState('');
   const [cityFilter, setCityFilter] = useState('all');
   const [workTypeFilter, setWorkTypeFilter] = useState('all');
@@ -89,7 +103,12 @@ export const JobsPage: React.FC<{ onBack?: () => void; embedded?: boolean }> = (
   const [commissionSettings, setCommissionSettings] = useState<any>(null);
   const [myProfile, setMyProfile] = useState<any>(null);
   const [myBusinessPage, setMyBusinessPage] = useState<BusinessPageRecord | null>(null);
-  const [profilesMap, setProfilesMap] = useState<Record<string, any>>({});
+  const [profilesMap, setProfilesMap] = useState<Record<string, any>>(() => {
+    try {
+      const c = JSON.parse(localStorage.getItem('yr_jobs_cache_v1') || 'null');
+      return c?.profiles && typeof c.profiles === 'object' ? c.profiles : {};
+    } catch { return {}; }
+  });
 
   // نافذة أضف وظيفة
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
@@ -101,31 +120,42 @@ export const JobsPage: React.FC<{ onBack?: () => void; embedded?: boolean }> = (
   const [newExperienceLevel, setNewExperienceLevel] = useState('1-3 سنوات');
   const [newDescription, setNewDescription] = useState('');
   const [employerPhone, setEmployerPhone] = useState('');
-  const [agreedToEmployerPolicy, setAgreedToEmployerPolicy] = useState(false);
+  const [agreedToEmployerPolicy, setAgreedToEmployerPolicy] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   const fetchJobs = async () => {
     try {
-      setLoading(true);
-      const [{ data, error }, { data: bizData }, { data: profData }] = await Promise.all([
-        supabase.from('jobs').select('*').order('created_at', { ascending: false }),
-        supabase.from('businesses').select('*').limit(200),
-        supabase.from('profiles').select('*').limit(200),
+      if (jobs.length === 0) setLoading(true);
+      const queryPromise = Promise.all([
+        supabase.from('jobs').select('*').order('created_at', { ascending: false }).limit(50),
+        supabase.from('businesses').select('id, owner_id, name, slug, username, logo_url, cover_url, city, phone, whatsapp, is_verified, badge_type, verification_type, status').limit(120),
+        supabase.from('profiles').select('id, full_name, username, avatar_url, phone, verification_type, is_verified').limit(120),
       ]);
+      const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 7000));
+      const [{ data, error }, { data: bizData }, { data: profData }] = await Promise.race([queryPromise, timeoutPromise]) as any;
 
       if (error) throw error;
-      if (bizData) setBusinessesList(bizData.map(mapBusinessToPage));
+      const mappedBiz = bizData ? bizData.map(mapBusinessToPage) : [];
+      if (bizData) setBusinessesList(mappedBiz);
+      const pm = {};
       if (profData) {
-        const pm: Record<string, any> = {};
-        profData.forEach((pr: any) => {
+        profData.forEach((pr) => {
           if (pr.id) pm[pr.id] = pr;
           if (pr.full_name) pm[String(pr.full_name).trim()] = pr;
           if (pr.username) pm[String(pr.username).trim()] = pr;
         });
         setProfilesMap(pm);
       }
-      setJobs(data || []);
+      const rows = data || [];
+      setJobs(rows);
+      try {
+        localStorage.setItem('yr_jobs_cache_v1', JSON.stringify({
+          items: rows.slice(0, 35),
+          businesses: mappedBiz.slice(0, 80),
+          profiles: pm,
+        }));
+      } catch {}
     } catch (err) {
       console.error('Error fetching jobs:', err);
     } finally {
@@ -135,9 +165,6 @@ export const JobsPage: React.FC<{ onBack?: () => void; embedded?: boolean }> = (
 
   useEffect(() => {
     fetchJobs();
-    adminAuctionsService.getPlatformCommissionSettings?.().then((res: any) => {
-      if (res?.data) setCommissionSettings(res.data);
-    }).catch(() => {});
     supabase.auth.getSession().then(async ({ data: { session } }) => {
       const uid = session?.user?.id;
       if (!uid) return;
@@ -318,7 +345,7 @@ export const JobsPage: React.FC<{ onBack?: () => void; embedded?: boolean }> = (
 
   const handleAddJob = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newTitle.trim() || !agreedToEmployerPolicy) return;
+    if (!newTitle.trim()) return;
 
     if (employerPhone.length !== 9) {
       setToastMessage('يرجى إدخال رقم هاتف مسؤول التوظيف (9 أرقام بالضبط)');
@@ -355,8 +382,8 @@ export const JobsPage: React.FC<{ onBack?: () => void; embedded?: boolean }> = (
       setNewSalaryRange('');
       setNewDescription('');
       setEmployerPhone('');
-      setAgreedToEmployerPolicy(false);
-      setToastMessage('تم نشر الوظيفة بنجاح وتوثيق عمولة ووساطة يمن ريتغ');
+      
+      setToastMessage('تم نشر الوظيفة بنجاح');
       setTimeout(() => setToastMessage(null), 4000);
       fetchJobs();
     } catch (err: any) {
@@ -663,7 +690,7 @@ export const JobsPage: React.FC<{ onBack?: () => void; embedded?: boolean }> = (
         ]}
       />
 
-      <XJobApplyModal job={applyingJob} jobItem={applyingJob ? toJobXItem(applyingJob) : null} commissionText={jobCommText} onClose={() => setApplyingJob(null)} onSuccess={(msg) => { setToastMessage(msg); setTimeout(() => setToastMessage(null), 3500); }} />
+      <XJobApplyModal job={applyingJob} jobItem={applyingJob ? toJobXItem(applyingJob) : null} commissionText="" onClose={() => setApplyingJob(null)} onSuccess={(msg) => { setToastMessage(msg); setTimeout(() => setToastMessage(null), 3500); }} />
       <XImageLightbox isOpen={isLightboxOpen} item={selectedItem} activeIndex={activeImageIndex} onChangeIndex={setActiveImageIndex} onClose={() => setIsLightboxOpen(false)} />
       <PublicAddJobModal isOpen={isAddModalOpen} onClose={() => setIsAddModalOpen(false)} onSubmit={handleSaveJobFromModal} />
     </div>

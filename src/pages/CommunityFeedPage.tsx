@@ -487,8 +487,11 @@ export const CommunityFeedPage: React.FC = () => {
       return false;
     };
 
-    const hasVisibleOverlay = () => {
-      const els = Array.from(document.querySelectorAll('[role="dialog"][aria-modal="true"], .fixed.inset-0'));
+    const hasVisibleOverlay = (targetEl?: HTMLElement | null) => {
+      if (document.body.dataset.yrDetailOpen === '1') return true;
+      if (document.body.classList.contains('yr-modal-scroll-lock')) return true;
+      if (targetEl?.closest('[data-no-tab-swipe="true"], [data-no-drawer-swipe="true"], [role="dialog"], [aria-modal="true"]')) return true;
+      const els = Array.from(document.querySelectorAll('[role="dialog"][aria-modal="true"], .fixed.inset-0, [data-no-tab-swipe="true"]'));
       return els.some((el) => {
         const st = window.getComputedStyle(el);
         if (st.display === 'none' || st.visibility === 'hidden' || st.pointerEvents === 'none' || st.opacity === '0') return false;
@@ -501,7 +504,7 @@ export const CommunityFeedPage: React.FC = () => {
       const targetEl = e.target as HTMLElement | null;
       touchStartX = e.touches[0].clientX;
       touchStartY = e.touches[0].clientY;
-      ignoreSwipe = hasVisibleOverlay() || isHorizontalScrollTarget(targetEl);
+      ignoreSwipe = hasVisibleOverlay(targetEl) || isHorizontalScrollTarget(targetEl);
       setIsSwiping(!ignoreSwipe);
     };
 
@@ -644,6 +647,11 @@ export const CommunityFeedPage: React.FC = () => {
     targetName: string;
     targetAuthorId: string;
   } | null>(null);
+
+  useEffect(() => {
+    document.body.dataset.yrDetailOpen = (viewingDetailTweet || reportingItem) ? '1' : '0';
+    return () => { delete document.body.dataset.yrDetailOpen; };
+  }, [viewingDetailTweet, reportingItem]);
   const [reportReason, setReportReason] = useState('محتوى غير لائق أو مسيء');
   const [reportDetails, setReportDetails] = useState('');
   const [submittingReport, setSubmittingReport] = useState(false);

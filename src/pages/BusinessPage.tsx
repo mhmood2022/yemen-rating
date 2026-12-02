@@ -1597,16 +1597,12 @@ const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>, target: 'avat
 
   const confirmLogout = async () => {
     setShowLogoutConfirm(false);
-    await supabase.auth.signOut();
-    localStorage.removeItem('sb-auth-token');
-    showToast('تم تسجيل الخروج بنجاح 👋');
-    setTimeout(() => {
-      navigate('/');
-      window.location.reload();
-    }, 300);
+    try { await supabase.auth.signOut({ scope: 'local' }); } catch {}
+    showToast('تم تسجيل الخروج بنجاح');
+    navigate('/account', { replace: true });
   };
 
-  if (loading) {
+if (loading) {
   
 
   return (
