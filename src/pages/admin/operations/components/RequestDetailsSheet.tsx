@@ -6,9 +6,6 @@ import {
   Phone, Mail, Copy, Check, Building2, Hash, Calendar,
   UserCheck,
 } from 'lucide-react';
-import { Document, Page, pdfjs } from 'react-pdf';
-import 'react-pdf/dist/Page/AnnotationLayer.css';
-import 'react-pdf/dist/Page/TextLayer.css';
 import { useRequestDetails } from '../hooks/useRequestDetails';
 import { useRequestActions, RequestAction } from '../hooks/useRequestActions';
 import { SkeletonCard } from './SkeletonCard';
@@ -16,7 +13,6 @@ import { formatStatus, formatPriority, formatType } from '../i18n';
 import type { AdminRequest } from '../types';
 import { supabase } from '../../../../lib/supabase';
 
-pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs';
 
 interface Props {
   request: AdminRequest;
@@ -76,11 +72,6 @@ const SectionTitle: React.FC<{ children: React.ReactNode }> = ({ children }) => 
 );
 
 const PdfViewer: React.FC<ViewerState & { onClose: () => void }> = ({ url, kind, onClose }) => {
-  const [numPages, setNumPages] = useState(0);
-  const [error, setError] = useState<string | null>(null);
-  const [pageWidth, setPageWidth] = useState(
-    typeof window !== 'undefined' ? window.innerWidth - 24 : 360
-  );
   return (
     <div className="fixed inset-0 z-[200] flex flex-col bg-black" dir="rtl">
       <div className="sticky top-0 z-10 flex items-center justify-between px-4 py-3 bg-black border-b border-zinc-800">
@@ -98,33 +89,22 @@ const PdfViewer: React.FC<ViewerState & { onClose: () => void }> = ({ url, kind,
           <div className="w-full h-full flex items-center justify-center">
             <img src={url} alt="" className="max-w-full object-contain" />
           </div>
-        ) : error ? (
-          <div className="flex flex-col items-center justify-center py-20 gap-3 text-center">
-            <AlertCircle className="w-8 h-8 text-red-400" />
-            <p className="text-sm text-white">تعذر عرض الملف</p>
-            <p className="text-[11px] text-zinc-500">{error}</p>
-            <a href={url} target="_blank" rel="noreferrer"
-              className="px-4 py-2 rounded-lg bg-[#FFC500] text-black text-xs font-bold">
+        ) : (
+          <div className="w-full h-full flex flex-col items-center justify-center gap-3">
+            <iframe
+              src={url}
+              title="معاينة الملف"
+              className="w-full flex-1 rounded-xl border border-zinc-800 bg-white min-h-[70vh]"
+            />
+            <a
+              href={url}
+              target="_blank"
+              rel="noreferrer"
+              className="px-4 py-2 rounded-lg bg-[#FFC500] text-black text-xs font-bold"
+            >
               فتح في تاب جديد
             </a>
           </div>
-        ) : (
-          <Document
-            file={url}
-            onLoadSuccess={({ numPages }) => setNumPages(numPages)}
-            onLoadError={(e) => setError(e?.message || 'فشل تحميل الملف')}
-            loading={
-              <div className="flex items-center justify-center py-20">
-                <XSpinner />
-              </div>
-            }
-          >
-            {Array.from({ length: numPages }, (_, i) => (
-              <div key={i} className="mb-3 flex justify-center">
-                <Page pageNumber={i + 1} width={pageWidth} renderAnnotationLayer={false} renderTextLayer={false} />
-              </div>
-            ))}
-          </Document>
         )}
       </div>
     </div>

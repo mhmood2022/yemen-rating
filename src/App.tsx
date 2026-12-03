@@ -44,7 +44,6 @@ import { CategoriesManager } from './pages/admin/categories/CategoriesManager';
 import { UsersRolesManager } from './pages/admin/users/UsersRolesManager';
 import { AccountsManager } from './pages/admin/accounts/AccountsManager';
 import { PagesManager } from './pages/admin/pages/PagesManager';
-import { GoldCurrencyManager } from './pages/admin/gold-currency/GoldCurrencyManager';
 import { JobsManager } from './pages/admin/jobs/JobsManager';
 import { MatchingAIManager } from './pages/admin/matching/MatchingAIManager';
 import { SettingsAuditManager } from './pages/admin/settings/SettingsAuditManager';
@@ -349,7 +348,6 @@ export function App() {
           <Route path="pages" element={<PagesManager />} />
           <Route path="users" element={<UsersRolesManager />} />
           <Route path="analytics" element={<AnalyticsFinanceManager />} />
-          <Route path="gold-currency" element={<GoldCurrencyManager />} />
           <Route path="matching" element={<MatchingAIManager />} />
           <Route path="sections" element={<SectionsManager />} />
           <Route path="help" element={<HelpCenterManager />} />

@@ -124,8 +124,6 @@ export const AdminSidebar: React.FC<{ isOpen: boolean; onClose: () => void }> = 
         return '/admin/phones';
       case 'cleaning-companies':
         return '/admin/cleaning';
-      case 'exchange-rates':
-        return '/admin/gold-currency';
       default:
         return `/admin/companies?category=${slug}`;
     }
