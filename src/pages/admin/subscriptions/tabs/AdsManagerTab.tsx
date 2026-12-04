@@ -30,25 +30,30 @@ import {
   getCachedCommunitySections,
   type CommunitySection,
 } from '../../../../services/sectionsService';
+import { AdminSelect } from '../../../../components/admin/accounts-pages/AndroidAdminKit';
 
 const TYPE_LABELS: Record<AdProductType, string> = {
-  phone_feed: 'سوق الهاتف',
+  phone_feed: 'إعلان منشور',
   sponsor: 'إعلان راعي',
   banner: 'إعلان بانر',
 };
 
 const STATUS_BADGE: Record<AdOrderStatus, { label: string; cls: string }> = {
-  draft: { label: 'مسودة', cls: 'bg-zinc-800 text-zinc-300' },
-  pending_payment: { label: 'بانتظار الدفع', cls: 'bg-amber-500/20 text-amber-300' },
-  pending_review: { label: 'بانتظار المراجعة', cls: 'bg-sky-500/20 text-sky-300' },
-  approved: { label: 'مقبول / موقوف', cls: 'bg-indigo-500/20 text-indigo-300' },
-  active: { label: 'نشط الآن', cls: 'bg-emerald-500/20 text-emerald-300' },
-  rejected: { label: 'مرفوض', cls: 'bg-rose-500/20 text-rose-300' },
-  expired: { label: 'منتهي', cls: 'bg-zinc-800 text-zinc-500' },
-  cancelled: { label: 'ملغي', cls: 'bg-zinc-900 text-zinc-500' },
+  draft: { label: 'مسودة', cls: 'bg-zinc-900 text-zinc-300 border border-[#2F3336]' },
+  pending_payment: { label: 'بانتظار الدفع', cls: 'bg-amber-500/15 text-amber-300 border border-amber-500/30' },
+  pending_review: { label: 'بانتظار المراجعة', cls: 'bg-sky-500/15 text-sky-300 border border-sky-500/30' },
+  approved: { label: 'مقبول / موقوف', cls: 'bg-indigo-500/15 text-indigo-300 border border-indigo-500/30' },
+  active: { label: 'نشط الآن', cls: 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30' },
+  rejected: { label: 'مرفوض', cls: 'bg-rose-500/15 text-rose-300 border border-rose-500/30' },
+  expired: { label: 'منتهي', cls: 'bg-zinc-900 text-zinc-400 border border-[#2F3336]' },
+  cancelled: { label: 'ملغي', cls: 'bg-zinc-950 text-zinc-500 border border-[#2F3336]' },
 };
 
-export const AdsManagerTab: React.FC = () => {
+interface AdsManagerTabProps {
+  initialOrderId?: string | null;
+}
+
+export const AdsManagerTab: React.FC<AdsManagerTabProps> = ({ initialOrderId }) => {
   const [orders, setOrders] = useState<AdSubscriptionOrder[]>([]);
   const [sections, setSections] = useState<CommunitySection[]>(() => getCachedCommunitySections());
   const [loading, setLoading] = useState(true);
@@ -88,6 +93,16 @@ export const AdsManagerTab: React.FC = () => {
   }, []);
 
   useEffect(() => {
+    if (!initialOrderId || orders.length === 0) return;
+    const target = orders.find((o) => o.id === initialOrderId);
+    if (target) {
+      setSelectedOrder(target);
+      setAdminNotes(target.admin_notes || '');
+      setCustomEndDate(target.ends_at ? target.ends_at.slice(0, 10) : '');
+    }
+  }, [initialOrderId, orders]);
+
+  useEffect(() => {
     if (!selectedOrder?.payment_proof_url) {
       setResolvedProofUrl(null);
       return;
@@ -98,7 +113,6 @@ export const AdsManagerTab: React.FC = () => {
       .catch(() => setResolvedProofUrl(null));
   }, [selectedOrder?.id, selectedOrder?.payment_proof_url]);
 
-  // تقارير وإحصائيات شاملة
   const stats = useMemo(() => {
     const total = orders.length;
     const paid = orders.filter((o) => !o.is_free_order && o.final_price > 0).length;
@@ -132,7 +146,6 @@ export const AdsManagerTab: React.FC = () => {
     return { total, paid, free, active, pendingReview, revenueYer, revenueUsd, topPackage, reservedSlots };
   }, [orders]);
 
-  // اكتشاف الحجوزات المتعارضة في نفس القسم والمساحة
   const conflictOrderIds = useMemo(() => {
     const ids = new Set<string>();
     const activeSlots = orders.filter(
@@ -188,9 +201,24 @@ export const AdsManagerTab: React.FC = () => {
         action === 'extend' ? new Date(customEndDate).toISOString() : undefined
       );
       if (action === 'approve_activate' || action === 'approve_only') {
-        await sendSubscriptionNotification({ userId: order.user_id, scope: order.business_id ? 'business' : 'account', businessId: order.business_id, entityName: order.business_name || order.user_name, serviceName: order.package_name_snapshot, status: 'approved' });
+        await sendSubscriptionNotification({
+          userId: order.user_id,
+          scope: order.business_id ? 'business' : 'account',
+          businessId: order.business_id,
+          entityName: order.business_name || order.user_name,
+          serviceName: order.package_name_snapshot,
+          status: 'approved',
+        });
       } else if (action === 'reject') {
-        await sendSubscriptionNotification({ userId: order.user_id, scope: order.business_id ? 'business' : 'account', businessId: order.business_id, entityName: order.business_name || order.user_name, serviceName: order.package_name_snapshot, status: 'rejected', reason: adminNotes || null });
+        await sendSubscriptionNotification({
+          userId: order.user_id,
+          scope: order.business_id ? 'business' : 'account',
+          businessId: order.business_id,
+          entityName: order.business_name || order.user_name,
+          serviceName: order.package_name_snapshot,
+          status: 'rejected',
+          reason: adminNotes || null,
+        });
       }
       showToast('تم تنفيذ الإجراء وتحديث الحالة بنجاح');
       setSelectedOrder(null);
@@ -215,7 +243,7 @@ export const AdsManagerTab: React.FC = () => {
   };
 
   return (
-    <div className="space-y-5" dir="rtl">
+    <div className="space-y-5 text-white" dir="rtl">
       {toast && (
         <div
           className={`fixed top-4 left-4 right-4 md:left-auto md:right-4 md:w-96 z-[250] p-3.5 rounded-xl text-xs font-bold shadow-2xl border ${
@@ -231,39 +259,40 @@ export const AdsManagerTab: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h2 className="text-lg font-black text-white flex items-center gap-2">
-            <Megaphone className="w-5 h-5 text-[#FFC500]" />
+            <Megaphone className="w-5 h-5 text-white" />
             <span>إدارة الاشتراكات الإعلانية والحجوزات</span>
           </h2>
-          <p className="text-xs text-zinc-400 mt-0.5">
-            مراجعة الطلبات وإيصالات الدفع، تفعيل إعلانات الراعي والبانر وسوق الهاتف، ومتابعة الإيرادات.
+          <p className="text-xs text-[#71767B] mt-0.5">
+            مراجعة الطلبات وإيصالات الدفع، تفعيل إعلانات المنشورات والراعي والبانر، ومتابعة الإيرادات.
           </p>
         </div>
 
         <button
+          type="button"
           onClick={handleExpireElapsed}
-          className="px-3.5 py-2 rounded-xl bg-zinc-900 border border-[#2A2B30] hover:border-[#FFC500]/50 text-xs font-bold text-zinc-200 flex items-center gap-1.5 self-start sm:self-auto"
+          className="px-4 py-2 rounded-full bg-white hover:bg-zinc-200 text-xs font-black text-black flex items-center gap-1.5 self-start sm:self-auto cursor-pointer transition"
         >
-          <RefreshCw className="w-3.5 h-3.5 text-[#FFC500]" />
+          <RefreshCw className="w-3.5 h-3.5" />
           <span>تحديث الاشتراكات المنتهية</span>
         </button>
       </div>
 
       {/* لوحة التقارير والإيرادات */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
-        <div className="p-3 rounded-xl bg-[#0A0A0C] border border-[#2A2B30]">
-          <p className="text-[10px] text-zinc-400">إجمالي الطلبات</p>
+        <div className="p-3 rounded-xl bg-black border border-[#2F3336]">
+          <p className="text-[10px] text-[#71767B]">إجمالي الطلبات</p>
           <p className="text-xl font-black text-white mt-0.5">{stats.total}</p>
         </div>
-        <div className="p-3 rounded-xl bg-[#0A0A0C] border border-[#2A2B30]">
-          <p className="text-[10px] text-zinc-400">بانتظار المراجعة</p>
+        <div className="p-3 rounded-xl bg-black border border-[#2F3336]">
+          <p className="text-[10px] text-[#71767B]">بانتظار المراجعة</p>
           <p className="text-xl font-black text-sky-400 mt-0.5">{stats.pendingReview}</p>
         </div>
-        <div className="p-3 rounded-xl bg-[#0A0A0C] border border-[#2A2B30]">
-          <p className="text-[10px] text-zinc-400">إعلانات نشطة</p>
+        <div className="p-3 rounded-xl bg-black border border-[#2F3336]">
+          <p className="text-[10px] text-[#71767B]">إعلانات نشطة</p>
           <p className="text-xl font-black text-emerald-400 mt-0.5">{stats.active}</p>
         </div>
-        <div className="p-3 rounded-xl bg-[#0A0A0C] border border-[#2A2B30]">
-          <p className="text-[10px] text-zinc-400 flex items-center gap-1">
+        <div className="p-3 rounded-xl bg-black border border-[#2F3336]">
+          <p className="text-[10px] text-[#71767B] flex items-center gap-1">
             <Gift className="w-3 h-3 text-emerald-400" /> مدفوعة / مجانية
           </p>
           <p className="text-base font-black text-white mt-0.5">
@@ -271,82 +300,79 @@ export const AdsManagerTab: React.FC = () => {
             <span className="text-emerald-400">{stats.free}</span>
           </p>
         </div>
-        <div className="p-3 rounded-xl bg-[#0A0A0C] border border-[#2A2B30]">
-          <p className="text-[10px] text-zinc-400 flex items-center gap-1">
-            <DollarSign className="w-3 h-3 text-[#FFC500]" /> الإيرادات
+        <div className="p-3 rounded-xl bg-black border border-[#2F3336]">
+          <p className="text-[10px] text-[#71767B] flex items-center gap-1">
+            <DollarSign className="w-3 h-3 text-white" /> الإيرادات
           </p>
-          <p className="text-sm font-black text-[#FFC500] mt-0.5" dir="ltr">
+          <p className="text-sm font-black text-white mt-0.5" dir="ltr">
             {stats.revenueYer.toLocaleString()} YER
           </p>
           {stats.revenueUsd > 0 && (
-            <p className="text-[10px] text-zinc-400" dir="ltr">${stats.revenueUsd}</p>
+            <p className="text-[10px] text-[#71767B]" dir="ltr">${stats.revenueUsd}</p>
           )}
         </div>
-        <div className="p-3 rounded-xl bg-[#0A0A0C] border border-[#2A2B30]">
-          <p className="text-[10px] text-zinc-400 flex items-center gap-1">
-            <Sparkles className="w-3 h-3 text-[#FFC500]" /> الأكثر طلباً
+        <div className="p-3 rounded-xl bg-black border border-[#2F3336]">
+          <p className="text-[10px] text-[#71767B] flex items-center gap-1">
+            <Sparkles className="w-3 h-3 text-white" /> الأكثر طلباً
           </p>
           <p className="text-xs font-black text-white mt-1 truncate">{stats.topPackage}</p>
-          <p className="text-[10px] text-zinc-500">مساحات محجوزة: {stats.reservedSlots}</p>
+          <p className="text-[10px] text-[#71767B]">مساحات محجوزة: {stats.reservedSlots}</p>
         </div>
       </div>
 
-      {/* الفلاتر */}
+      {/* الفلاتر عبر AdminSelect */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
         <div className="relative">
-          <Search className="w-4 h-4 text-zinc-500 absolute right-3 top-3" />
+          <Search className="w-4 h-4 text-[#71767B] absolute right-3 top-3" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="بحث بالمعلن أو المرجع أو الباقة..."
-            className="w-full bg-[#0A0A0C] border border-[#2A2B30] rounded-xl pr-9 pl-3 py-2 text-xs text-white"
+            className="w-full h-10 bg-[#0B0B0B] border border-[#2F3336] focus:border-white rounded pr-9 pl-3 text-xs text-white outline-none caret-white"
           />
         </div>
 
-        <select
+        <AdminSelect
+          title="نوع الإعلان"
           value={typeFilter}
-          onChange={(e) => setTypeFilter(e.target.value as any)}
-          className="bg-[#0A0A0C] border border-[#2A2B30] rounded-xl px-3 py-2 text-xs text-white"
-        >
-          <option value="all">كل الأنواع</option>
-          <option value="phone_feed">إعلانات سوق الهاتف</option>
-          <option value="sponsor">إعلانات الراعي</option>
-          <option value="banner">إعلانات البانر</option>
-        </select>
+          onChange={(v) => setTypeFilter(v as any)}
+          options={[
+            { value: 'all', label: 'كل الأنواع' },
+            { value: 'phone_feed', label: 'إعلانات المنشورات' },
+            { value: 'sponsor', label: 'إعلانات الرعاة' },
+            { value: 'banner', label: 'إعلانات البانر' },
+          ]}
+        />
 
-        <select
+        <AdminSelect
+          title="القسم"
           value={sectionFilter}
-          onChange={(e) => setSectionFilter(e.target.value)}
-          className="bg-[#0A0A0C] border border-[#2A2B30] rounded-xl px-3 py-2 text-xs text-white"
-        >
-          <option value="all">كل الأقسام</option>
-          {marketSections.map((s) => (
-            <option key={s.id} value={s.id}>
-              {s.label}
-            </option>
-          ))}
-        </select>
+          onChange={setSectionFilter}
+          options={[
+            { value: 'all', label: 'كل الأقسام' },
+            ...marketSections.map((s) => ({ value: s.id, label: s.label })),
+          ]}
+        />
 
-        <select
+        <AdminSelect
+          title="الحالة"
           value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value as any)}
-          className="bg-[#0A0A0C] border border-[#2A2B30] rounded-xl px-3 py-2 text-xs text-white"
-        >
-          <option value="all">كل الحالات</option>
-          {Object.entries(STATUS_BADGE).map(([k, v]) => (
-            <option key={k} value={k}>
-              {v.label}
-            </option>
-          ))}
-        </select>
+          onChange={(v) => setStatusFilter(v as any)}
+          options={[
+            { value: 'all', label: 'كل الحالات' },
+            ...Object.entries(STATUS_BADGE).map(([k, v]) => ({ value: k, label: v.label })),
+          ]}
+        />
       </div>
 
       {/* قائمة الطلبات */}
       {loading ? (
-        <div className="py-12 text-center text-zinc-500 text-xs">جاري تحميل الطلبات...</div>
+        <div className="py-12 text-center text-[#71767B] text-xs bg-black border border-[#2F3336] rounded-xl">
+          جاري تحميل الطلبات...
+        </div>
       ) : filteredOrders.length === 0 ? (
-        <div className="py-12 text-center text-zinc-500 text-xs border border-[#2A2B30] rounded-2xl">
+        <div className="py-12 text-center text-[#71767B] text-xs bg-black border border-[#2F3336] rounded-2xl">
           لا توجد اشتراكات إعلانية مطابقة للتصفية الحالية.
         </div>
       ) : (
@@ -357,11 +383,11 @@ export const AdsManagerTab: React.FC = () => {
             return (
               <div
                 key={order.id}
-                className="p-4 rounded-2xl border border-[#2A2B30] bg-[#0A0A0C] space-y-3"
+                className="p-4 rounded-2xl border border-[#2F3336] bg-[#0B0B0B] space-y-3"
               >
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                  <div className="flex items-center gap-2.5 flex-wrap">
-                    <span className="px-2.5 py-0.5 rounded-full bg-[#FFC500]/15 text-[#FFC500] text-[11px] font-black">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="px-2.5 py-0.5 rounded-full bg-white text-black text-[11px] font-black">
                       {TYPE_LABELS[order.ad_type]}
                     </span>
                     <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${st.cls}`}>
@@ -379,29 +405,29 @@ export const AdsManagerTab: React.FC = () => {
                     )}
                   </div>
 
-                  <span className="text-[11px] text-zinc-500">
+                  <span className="text-[11px] text-[#71767B]">
                     {new Date(order.created_at).toLocaleString('ar-YE')}
                   </span>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
                   <div>
-                    <p className="text-zinc-400">المعلن</p>
+                    <p className="text-[#71767B]">المعلن</p>
                     <p className="font-bold text-white mt-0.5">
                       {order.user_name}
                       {order.business_name ? ` · (${order.business_name})` : ''}
                     </p>
-                    <p className="text-[11px] text-zinc-500">
+                    <p className="text-[11px] text-[#71767B]">
                       القسم: {getDynamicSectionLabel(order.section_id, sections)} · المساحة: {order.slot_key}
                     </p>
                   </div>
 
                   <div>
-                    <p className="text-zinc-400">الباقة والتسعير</p>
+                    <p className="text-[#71767B]">الباقة والتسعير</p>
                     <p className="font-bold text-white mt-0.5">
                       {order.package_name_snapshot} ({order.duration_days} يوم)
                     </p>
-                    <p className="text-[11px] text-[#FFC500] font-bold">
+                    <p className="text-[11px] text-white font-bold">
                       {order.is_free_order
                         ? 'مجاني (0)'
                         : `${order.final_price.toLocaleString()} ${order.currency}`}
@@ -416,38 +442,40 @@ export const AdsManagerTab: React.FC = () => {
                   </div>
 
                   <div>
-                    <p className="text-zinc-400">الدفع والصلاحية</p>
+                    <p className="text-[#71767B]">الدفع والصلاحية</p>
                     <p className="text-white mt-0.5">
                       {order.is_free_order
                         ? 'لا يتطلب إيصال تحويل'
                         : `${order.payment_method_name || 'دفع يدوي'} · مرجع: ${order.payment_reference || '—'}`}
                     </p>
                     {order.ends_at && (
-                      <p className="text-[11px] text-zinc-400">
+                      <p className="text-[11px] text-[#71767B]">
                         ينتهي: {new Date(order.ends_at).toLocaleDateString('ar-YE')}
                       </p>
                     )}
                   </div>
                 </div>
 
-                <div className="flex flex-wrap gap-2 pt-2 border-t border-[#222]">
+                <div className="flex flex-wrap gap-2 pt-2 border-t border-[#2F3336]">
                   <button
+                    type="button"
                     onClick={() => {
                       setSelectedOrder(order);
                       setAdminNotes(order.admin_notes || '');
                       setCustomEndDate(order.ends_at ? order.ends_at.slice(0, 10) : '');
                     }}
-                    className="px-3 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-xs font-bold text-white flex items-center gap-1.5"
+                    className="px-3.5 py-1.5 rounded-full bg-white hover:bg-zinc-200 text-xs font-black text-black flex items-center gap-1.5 cursor-pointer transition"
                   >
-                    <Eye className="w-3.5 h-3.5 text-[#FFC500]" />
+                    <Eye className="w-3.5 h-3.5" />
                     <span>معاينة الإعلان والإيصال والإجراءات</span>
                   </button>
 
                   {order.status !== 'active' && order.status !== 'rejected' && (
                     <button
+                      type="button"
                       disabled={busyId === order.id}
                       onClick={() => runAction(order, 'approve_activate')}
-                      className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-black text-white flex items-center gap-1"
+                      className="px-3.5 py-1.5 rounded-full bg-emerald-600 hover:bg-emerald-500 text-xs font-black text-white flex items-center gap-1 cursor-pointer"
                     >
                       <CheckCircle2 className="w-3.5 h-3.5" />
                       <span>اعتماد وتفعيل</span>
@@ -456,9 +484,10 @@ export const AdsManagerTab: React.FC = () => {
 
                   {order.status === 'active' && (
                     <button
+                      type="button"
                       disabled={busyId === order.id}
                       onClick={() => runAction(order, 'pause')}
-                      className="px-3 py-1.5 rounded-lg bg-amber-500/20 text-amber-300 text-xs font-bold flex items-center gap-1"
+                      className="px-3.5 py-1.5 rounded-full bg-black border border-[#2F3336] hover:border-white text-white text-xs font-bold flex items-center gap-1 cursor-pointer"
                     >
                       <PauseCircle className="w-3.5 h-3.5" />
                       <span>إيقاف مؤقت</span>
@@ -479,26 +508,29 @@ export const AdsManagerTab: React.FC = () => {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-xl max-h-[92vh] overflow-y-auto bg-[#09090B] border border-[#2A2B30] rounded-2xl p-5 space-y-4 text-xs"
+            className="w-full max-w-xl max-h-[92vh] overflow-y-auto bg-black border border-[#2F3336] rounded-2xl p-5 space-y-4 text-xs"
             dir="rtl"
           >
-            <div className="flex items-center justify-between border-b border-[#222] pb-3">
+            <div className="flex items-center justify-between border-b border-[#2F3336] pb-3">
               <h3 className="text-sm font-black text-white">
                 تفاصيل الطلب: {selectedOrder.package_name_snapshot}
               </h3>
-              <button onClick={() => setSelectedOrder(null)} className="text-zinc-400 hover:text-white">
-                <X className="w-5 h-5" />
+              <button
+                type="button"
+                onClick={() => setSelectedOrder(null)}
+                className="w-8 h-8 rounded-full bg-[#0B0B0B] border border-[#2F3336] text-zinc-300 hover:text-white flex items-center justify-center cursor-pointer"
+              >
+                <X className="w-4 h-4" />
               </button>
             </div>
 
-            {/* معاينة محتوى الإعلان */}
-            <div className="p-3.5 rounded-xl bg-black border border-[#222] space-y-2">
-              <p className="font-bold text-[#FFC500]">معاينة محتوى الإعلان</p>
+            <div className="p-3.5 rounded-xl bg-[#0B0B0B] border border-[#2F3336] space-y-2">
+              <p className="font-bold text-white">معاينة محتوى الإعلان</p>
               {selectedOrder.ad_payload?.mediaUrl && (
                 <img
                   src={selectedOrder.ad_payload.mediaUrl}
                   alt="معاينة الإعلان"
-                  className="w-full max-h-48 object-contain rounded-xl border border-[#222] bg-zinc-950"
+                  className="w-full max-h-48 object-contain rounded-xl border border-[#2F3336] bg-black"
                 />
               )}
               <div className="space-y-1 text-zinc-300">
@@ -522,10 +554,9 @@ export const AdsManagerTab: React.FC = () => {
               </div>
             </div>
 
-            {/* معاينة إيصال الدفع */}
             {!selectedOrder.is_free_order && (
-              <div className="p-3.5 rounded-xl bg-black border border-[#222] space-y-2">
-                <p className="font-bold text-[#FFC500]">بيانات الدفع والإيصال</p>
+              <div className="p-3.5 rounded-xl bg-[#0B0B0B] border border-[#2F3336] space-y-2">
+                <p className="font-bold text-white">بيانات الدفع والإيصال</p>
                 <p>الطريقة: {selectedOrder.payment_method_name || '—'}</p>
                 <p dir="ltr">المرجع: {selectedOrder.payment_reference || 'لم يُدخل بعد'}</p>
                 {resolvedProofUrl ? (
@@ -533,42 +564,43 @@ export const AdsManagerTab: React.FC = () => {
                     <img
                       src={resolvedProofUrl}
                       alt="إيصال التحويل"
-                      className="w-full max-h-56 object-contain rounded-xl border border-[#222]"
+                      className="w-full max-h-56 object-contain rounded-xl border border-[#2F3336]"
                     />
                   </a>
                 ) : (
-                  <p className="text-zinc-500">لم يتم رفع صورة سند تحويل.</p>
+                  <p className="text-[#71767B]">لم يتم رفع صورة سند تحويل.</p>
                 )}
               </div>
             )}
 
-            {/* تمديد تاريخ الانتهاء وملاحظات الإدارة */}
             <div className="space-y-3">
               <div>
-                <label className="text-zinc-400 block mb-1">ملاحظات الإدارة (تظهر للمعلن عند الرفض)</label>
+                <label className="text-[#71767B] block mb-1">ملاحظات الإدارة (تظهر للمعلن عند الرفض)</label>
                 <textarea
                   rows={2}
                   value={adminNotes}
                   onChange={(e) => setAdminNotes(e.target.value)}
-                  className="w-full bg-black border border-[#2A2B30] rounded-xl p-2.5 text-white resize-none"
+                  className="w-full bg-[#0B0B0B] border border-[#2F3336] focus:border-white rounded-xl p-2.5 text-white resize-none outline-none"
                 />
               </div>
 
               <div className="flex items-end gap-2">
                 <div className="flex-1">
-                  <label className="text-zinc-400 block mb-1">تعديل/تمديد تاريخ الانتهاء</label>
+                  <label className="text-[#71767B] block mb-1">تعديل/تمديد تاريخ الانتهاء</label>
                   <input
                     type="date"
                     value={customEndDate}
                     onChange={(e) => setCustomEndDate(e.target.value)}
-                    className="w-full bg-black border border-[#2A2B30] rounded-xl p-2 text-white"
+                    style={{ colorScheme: 'dark' }}
+                    className="w-full h-10 bg-[#0B0B0B] border border-[#2F3336] focus:border-white rounded-xl px-3 text-white outline-none"
                     dir="ltr"
                   />
                 </div>
                 <button
+                  type="button"
                   disabled={busyId === selectedOrder.id}
                   onClick={() => runAction(selectedOrder, 'extend')}
-                  className="px-3.5 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold flex items-center gap-1"
+                  className="h-10 px-4 rounded-full bg-white hover:bg-zinc-200 text-black font-black flex items-center gap-1 cursor-pointer transition"
                 >
                   <CalendarClock className="w-4 h-4" />
                   <span>تمديد</span>
@@ -576,34 +608,38 @@ export const AdsManagerTab: React.FC = () => {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 border-t border-[#222]">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 border-t border-[#2F3336]">
               <button
+                type="button"
                 disabled={busyId === selectedOrder.id}
                 onClick={() => runAction(selectedOrder, 'approve_activate')}
-                className="py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black flex items-center justify-center gap-1"
+                className="py-2.5 rounded-full bg-white hover:bg-zinc-200 text-black font-black flex items-center justify-center gap-1 cursor-pointer transition"
               >
                 <CheckCircle2 className="w-4 h-4" />
                 <span>اعتماد وتفعيل</span>
               </button>
               <button
+                type="button"
                 disabled={busyId === selectedOrder.id}
                 onClick={() => runAction(selectedOrder, 'pause')}
-                className="py-2.5 rounded-xl bg-amber-500/20 text-amber-300 font-bold"
+                className="py-2.5 rounded-full bg-[#0B0B0B] border border-[#2F3336] hover:border-white text-white font-bold cursor-pointer"
               >
                 إيقاف مؤقت
               </button>
               <button
+                type="button"
                 disabled={busyId === selectedOrder.id}
                 onClick={() => runAction(selectedOrder, 'reject')}
-                className="py-2.5 rounded-xl bg-rose-600/20 text-rose-300 border border-rose-500/30 font-bold flex items-center justify-center gap-1"
+                className="py-2.5 rounded-full bg-rose-600/20 text-rose-300 border border-rose-500/30 font-bold flex items-center justify-center gap-1 cursor-pointer"
               >
                 <XCircle className="w-4 h-4" />
                 <span>رفض</span>
               </button>
               <button
+                type="button"
                 disabled={busyId === selectedOrder.id}
                 onClick={() => runAction(selectedOrder, 'cancel')}
-                className="py-2.5 rounded-xl bg-zinc-900 text-zinc-400 font-bold"
+                className="py-2.5 rounded-full bg-[#0B0B0B] border border-[#2F3336] text-zinc-400 font-bold cursor-pointer"
               >
                 إلغاء الطلب
               </button>

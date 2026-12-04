@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { NavLink } from 'react-router-dom';
+import { NavLink, useSearchParams } from 'react-router-dom';
 import {
   Sparkles,
   ExternalLink,
@@ -19,6 +19,7 @@ import {
   Calendar,
   Layers,
   Sliders,
+  Info,
 } from 'lucide-react';
 import { supabase } from '../../../lib/supabase';
 import {
@@ -35,6 +36,7 @@ import {
   getCachedCommunitySections,
   type CommunitySection,
 } from '../../../services/sectionsService';
+import { AdminSelect } from '../../../components/admin/accounts-pages/AndroidAdminKit';
 
 interface ToastState {
   type: 'success' | 'error' | 'warning';
@@ -60,13 +62,27 @@ const ANIMATION_OPTIONS = [
 ];
 
 const PRIORITY_OPTIONS = [
-  { value: 1, label: 'عادية (1x)' },
-  { value: 2, label: 'متوسطة (2x)' },
-  { value: 3, label: 'مرتفعة (3x)' },
-  { value: 5, label: 'أولوية قصوى (5x)' },
+  { value: '1', label: 'عادية (1x)' },
+  { value: '2', label: 'متوسطة (2x)' },
+  { value: '3', label: 'مرتفعة (3x)' },
+  { value: '5', label: 'أولوية قصوى (5x)' },
 ];
 
+type SectionKey = 'sections' | 'elements' | 'content' | 'link' | 'media' | 'style';
+
+const ALL_CLOSED: Record<SectionKey, boolean> = {
+  sections: false,
+  elements: false,
+  content: false,
+  link: false,
+  media: false,
+  style: false,
+};
+
 export const SponsorManager: React.FC = () => {
+  const [searchParams] = useSearchParams();
+  const editIdParam = searchParams.get('editId');
+
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState<ToastState | null>(null);
@@ -85,52 +101,46 @@ export const SponsorManager: React.FC = () => {
   const [viewsCount, setViewsCount] = useState(0);
   const [clicksCount, setClicksCount] = useState(0);
 
-  // الاستهداف والجدولة والأولوية
-  const [targetSections, setTargetSections] = useState<string[]>(['phones']);
+  const [targetSections, setTargetSections] = useState<string[]>([]);
   const [priority, setPriority] = useState<number>(1);
   const [startDate, setStartDate] = useState<string>('');
   const [endDate, setEndDate] = useState<string>('');
 
-  // بيانات الراعي الأساسية
   const [advertiserName, setAdvertiserName] = useState('');
   const [sponsorTag, setSponsorTag] = useState('الراعي الرسمي');
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
 
-  // التحكم بإظهار وإخفاء عناصر البانر
-  const [showTag, setShowTag] = useState(true);
-  const [showButton, setShowButton] = useState(true);
-  const [showText, setShowText] = useState(true);
-  const [showAdInfo, setShowAdInfo] = useState(true);
+  // الخيارات مغلقة افتراضياً عند إضافة إعلان جديد
+  const [showTag, setShowTag] = useState(false);
+  const [showButton, setShowButton] = useState(false);
+  const [showText, setShowText] = useState(false);
+  const [showAdInfo, setShowAdInfo] = useState(false);
 
-  // الرابط الذكي
   const [linkType, setLinkType] = useState<'whatsapp' | 'website'>('whatsapp');
   const [whatsappNumber, setWhatsappNumber] = useState('');
   const [websiteUrl, setWebsiteUrl] = useState('');
-  const [ctaText, setCtaText] = useState('تواصل واتساب');
+  const [ctaText, setCtaText] = useState('');
 
-  // الوسائط
   const [logoUrl, setLogoUrl] = useState('');
   const [mediaUrl, setMediaUrl] = useState('');
   const [mediaType, setMediaType] = useState<'image' | 'video'>('image');
 
-  // التخصيص البصري
-  const [bgColor, setBgColor] = useState('#090E1A');
-  const [accentColor, setAccentColor] = useState('#F5C400');
+  const [bgColor, setBgColor] = useState('#000000');
+  const [accentColor, setAccentColor] = useState('#FFFFFF');
   const [textColor, setTextColor] = useState('#FFFFFF');
-  const [btnBgColor, setBtnBgColor] = useState('#16A34A');
-  const [btnTextColor, setBtnTextColor] = useState('#FFFFFF');
-  const [animationEffect, setAnimationEffect] = useState<'none' | 'shimmer' | 'pulse' | 'glow'>('shimmer');
+  const [btnBgColor, setBtnBgColor] = useState('#FFFFFF');
+  const [btnTextColor, setBtnTextColor] = useState('#000000');
+  const [animationEffect, setAnimationEffect] = useState<'none' | 'shimmer' | 'pulse' | 'glow'>('none');
   const [customHeight, setCustomHeight] = useState(112);
+
+  const [openSections, setOpenSections] = useState<Record<SectionKey, boolean>>(ALL_CLOSED);
+  const toggleAccordion = (k: SectionKey) =>
+    setOpenSections((prev) => ({ ...prev, [k]: !prev[k] }));
 
   const logoGalleryRef = useRef<HTMLInputElement>(null);
   const mediaGalleryRef = useRef<HTMLInputElement>(null);
   const mediaVideoRef = useRef<HTMLInputElement>(null);
-
-  const [openTagDropdown, setOpenTagDropdown] = useState(false);
-  const [openAnimDropdown, setOpenAnimDropdown] = useState(false);
-  const tagDropdownRef = useRef<HTMLDivElement>(null);
-  const animDropdownRef = useRef<HTMLDivElement>(null);
 
   const showToast = (type: 'success' | 'error' | 'warning', text: string) => {
     setToast({ type, text });
@@ -142,7 +152,7 @@ export const SponsorManager: React.FC = () => {
     setIsActive(true);
     setViewsCount(0);
     setClicksCount(0);
-    setTargetSections(['phones']);
+    setTargetSections([]);
     setPriority(1);
     setStartDate('');
     setEndDate('');
@@ -150,86 +160,113 @@ export const SponsorManager: React.FC = () => {
     setSponsorTag('الراعي الرسمي');
     setTitle('');
     setDescription('');
-    setShowTag(true);
-    setShowButton(true);
-    setShowText(true);
-    setShowAdInfo(true);
+    setShowTag(false);
+    setShowButton(false);
+    setShowText(false);
+    setShowAdInfo(false);
     setLinkType('whatsapp');
     setWhatsappNumber('');
     setWebsiteUrl('');
-    setCtaText('تواصل واتساب');
+    setCtaText('');
     setLogoUrl('');
     setMediaUrl('');
     setMediaType('image');
-    setBgColor('#090E1A');
-    setAccentColor('#F5C400');
+    setBgColor('#000000');
+    setAccentColor('#FFFFFF');
     setTextColor('#FFFFFF');
-    setBtnBgColor('#16A34A');
-    setBtnTextColor('#FFFFFF');
-    setAnimationEffect('shimmer');
+    setBtnBgColor('#FFFFFF');
+    setBtnTextColor('#000000');
+    setAnimationEffect('none');
     setCustomHeight(112);
+    setOpenSections(ALL_CLOSED);
   };
 
   const loadSponsorIntoForm = (sp: ExtendedAdRecord) => {
     const d: any = sp;
     const styles = d.styles || {};
+    const secs = Array.isArray(sp.targetSections) && sp.targetSections.length > 0 ? sp.targetSections : [];
+    const sDate = sp.startDate || '';
+    const eDate = sp.endDate || sp.contractExpiry || '';
+    const prio = Number(sp.priority || 1);
+
+    const sTag = d.showTag === true;
+    const sBtn = d.showButton === true;
+    const sTxt = d.showText === true;
+    const sInfo = d.showAdInfo === true;
+
+    const advName = d.advertiserName || '';
+    const ttl = d.title || d.headline || '';
+    const desc = d.description || '';
+
+    const savedUrl = d.targetUrl || '';
+    let hasWa = false;
+    let hasWeb = false;
+    if (savedUrl.includes('wa.me/')) {
+      const num = savedUrl.split('wa.me/')[1]?.split('?')[0]?.replace(/^967/, '') || '';
+      hasWa = Boolean(num);
+      setLinkType('whatsapp');
+      setWhatsappNumber(num);
+      setWebsiteUrl('');
+    } else {
+      const cleanWeb = savedUrl.replace(/^https?:\/\//, '');
+      hasWeb = Boolean(cleanWeb);
+      setLinkType('website');
+      setWebsiteUrl(cleanWeb);
+      setWhatsappNumber('');
+    }
+
+    const lUrl = d.logoUrl || '';
+    const mUrl = d.mediaUrl || '';
+    const anim = (styles.animationEffect || d.animationEffect || 'none') as 'none' | 'shimmer' | 'pulse' | 'glow';
+    const cHeight = Number(styles.customHeight || d.customHeight || 112);
+
     setSponsorRecordId(sp.id);
     setIsActive(sp.status === 'active');
     setViewsCount(sp.views || 0);
     setClicksCount(sp.clicks || 0);
-    setTargetSections(
-      Array.isArray(sp.targetSections) && sp.targetSections.length > 0
-        ? sp.targetSections
-        : ['all']
-    );
-    setPriority(Number(sp.priority || 1));
-    setStartDate(sp.startDate || '');
-    setEndDate(sp.endDate || sp.contractExpiry || '');
-    setAdvertiserName(d.advertiserName || '');
+    setTargetSections(secs);
+    setPriority(prio);
+    setStartDate(sDate);
+    setEndDate(eDate);
+    setAdvertiserName(advName);
     setSponsorTag(d.sponsorTag || 'الراعي الرسمي');
-    setTitle(d.title || d.headline || '');
-    setDescription(d.description || '');
-    setShowTag(d.showTag !== false);
-    setShowButton(d.showButton !== false);
-    setShowText(d.showText !== false);
-    setShowAdInfo(d.showAdInfo !== false);
-
-    const savedUrl = d.targetUrl || '';
-    if (savedUrl.includes('wa.me/')) {
-      setLinkType('whatsapp');
-      const num = savedUrl.split('wa.me/')[1]?.split('?')[0]?.replace(/^967/, '') || '';
-      setWhatsappNumber(num);
-      setWebsiteUrl('');
-    } else {
-      setLinkType('website');
-      setWebsiteUrl(savedUrl.replace(/^https?:\/\//, ''));
-      setWhatsappNumber('');
-    }
-
-    setCtaText(d.ctaText || 'تواصل واتساب');
-    setLogoUrl(d.logoUrl || '');
-    setMediaUrl(d.mediaUrl || '');
-    setMediaType(d.mediaType || (String(d.mediaUrl || '').endsWith('.mp4') ? 'video' : 'image'));
-
-    setBgColor(styles.bgColor || d.bgColor || '#090E1A');
-    setAccentColor(styles.accentColor || d.accentColor || '#F5C400');
+    setTitle(ttl);
+    setDescription(desc);
+    setShowTag(sTag);
+    setShowButton(sBtn);
+    setShowText(sTxt);
+    setShowAdInfo(sInfo);
+    setCtaText(d.ctaText || '');
+    setLogoUrl(lUrl);
+    setMediaUrl(mUrl);
+    setMediaType(d.mediaType || (String(mUrl).endsWith('.mp4') ? 'video' : 'image'));
+    setBgColor(styles.bgColor || d.bgColor || '#000000');
+    setAccentColor(styles.accentColor || d.accentColor || '#FFFFFF');
     setTextColor(styles.textColor || d.textColor || '#FFFFFF');
-    setBtnBgColor(styles.btnBgColor || d.btnBgColor || '#16A34A');
-    setBtnTextColor(styles.btnTextColor || d.btnTextColor || '#FFFFFF');
-    setAnimationEffect(styles.animationEffect || d.animationEffect || 'shimmer');
-    setCustomHeight(Number(styles.customHeight || d.customHeight || 112));
+    setBtnBgColor(styles.btnBgColor || d.btnBgColor || '#FFFFFF');
+    setBtnTextColor(styles.btnTextColor || d.btnTextColor || '#000000');
+    setAnimationEffect(anim);
+    setCustomHeight(cHeight);
+
+    setOpenSections({
+      sections: secs.length > 0 || Boolean(sDate || eDate || prio > 1),
+      elements: sTag || sBtn || sTxt || sInfo,
+      content: Boolean(advName || ttl || desc),
+      link: hasWa || hasWeb,
+      media: Boolean(lUrl || mUrl),
+      style: anim !== 'none' || cHeight !== 112,
+    });
   };
 
-  const loadSponsors = async (selectId?: string) => {
+  const loadSponsors = async (selectId?: string | null) => {
     try {
       setLoading(true);
       const list = await adsDatabaseService.getAllAds('sponsor');
       setSponsorsList(list);
-      if (selectId) {
-        const found = list.find((s) => s.id === selectId);
+      const targetId = selectId || editIdParam;
+      if (targetId) {
+        const found = list.find((s) => s.id === targetId);
         if (found) loadSponsorIntoForm(found);
-      } else if (list.length > 0 && !sponsorRecordId) {
-        loadSponsorIntoForm(list[0]);
       }
     } catch {
       showToast('error', 'تعذر تحميل قائمة الرعاة');
@@ -239,21 +276,8 @@ export const SponsorManager: React.FC = () => {
   };
 
   useEffect(() => {
-    loadSponsors();
-  }, []);
-
-  useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (tagDropdownRef.current && !tagDropdownRef.current.contains(e.target as Node)) {
-        setOpenTagDropdown(false);
-      }
-      if (animDropdownRef.current && !animDropdownRef.current.contains(e.target as Node)) {
-        setOpenAnimDropdown(false);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
+    loadSponsors(editIdParam);
+  }, [editIdParam]);
 
   const toggleSectionSelection = (secId: string) => {
     if (secId === 'all') {
@@ -262,8 +286,7 @@ export const SponsorManager: React.FC = () => {
     }
     const withoutAll = targetSections.filter((s) => s !== 'all');
     if (withoutAll.includes(secId)) {
-      const next = withoutAll.filter((s) => s !== secId);
-      setTargetSections(next.length > 0 ? next : [secId]);
+      setTargetSections(withoutAll.filter((s) => s !== secId));
     } else {
       setTargetSections([...withoutAll, secId]);
     }
@@ -325,16 +348,13 @@ export const SponsorManager: React.FC = () => {
   ) => {
     const file = e.target.files?.[0];
     if (!file) return;
-
     const isVideo = forcedType === 'video' || file.type.startsWith('video/');
     if (isVideo && file.size > 10 * 1024 * 1024) {
       showToast('error', 'حجم الفيديو أكبر من 10 ميجابايت.');
       e.target.value = '';
       return;
     }
-
-    showToast('warning', `جارِ معالجة ورفع ${isVideo ? 'فيديو' : 'صورة'} الراعي...`);
-
+    showToast('warning', `جارٍ معالجة ورفع ${isVideo ? 'فيديو' : 'صورة'} الراعي...`);
     try {
       let body: Blob | File = file;
       let fallbackBase64 = '';
@@ -343,30 +363,19 @@ export const SponsorManager: React.FC = () => {
         body = compressed.blob;
         fallbackBase64 = compressed.base64;
       }
-
       const fileExt = isVideo ? file.name.split('.').pop() || 'mp4' : 'webp';
       const fileName = `ads/sponsors_${target}_${Date.now()}.${fileExt}`;
-
       const { error: uploadError } = await supabase.storage
         .from('businesses')
         .upload(fileName, body, { upsert: true, contentType: isVideo ? file.type : 'image/webp' });
-
       if (!uploadError) {
-        const {
-          data: { publicUrl },
-        } = supabase.storage.from('businesses').getPublicUrl(fileName);
+        const { data: { publicUrl } } = supabase.storage.from('businesses').getPublicUrl(fileName);
         if (target === 'logo') setLogoUrl(publicUrl);
-        else {
-          setMediaUrl(publicUrl);
-          setMediaType(isVideo ? 'video' : 'image');
-        }
+        else { setMediaUrl(publicUrl); setMediaType(isVideo ? 'video' : 'image'); }
         showToast('success', 'تم رفع الوسائط للسحابة بنجاح');
       } else if (!isVideo && fallbackBase64) {
         if (target === 'logo') setLogoUrl(fallbackBase64);
-        else {
-          setMediaUrl(fallbackBase64);
-          setMediaType('image');
-        }
+        else { setMediaUrl(fallbackBase64); setMediaType('image'); }
         showToast('success', 'تم حفظ الصورة بنجاح');
       } else {
         throw uploadError;
@@ -384,83 +393,35 @@ export const SponsorManager: React.FC = () => {
       showToast('warning', 'يرجى كتابة اسم الراعي أو رفع صورة للبانر');
       return;
     }
-
     try {
       setSaving(true);
-      const id =
-        sponsorRecordId ||
-        (typeof crypto !== 'undefined' && crypto.randomUUID
-          ? crypto.randomUUID()
-          : `sponsor_${Date.now()}`);
-
-      const stylesData = {
-        bgColor,
-        accentColor,
-        textColor,
-        btnBgColor,
-        btnTextColor,
-        animationEffect,
-        customHeight,
-      };
-
+      const id = sponsorRecordId || (typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `sponsor_${Date.now()}`);
+      const stylesData = { bgColor, accentColor, textColor, btnBgColor, btnTextColor, animationEffect, customHeight };
       const targetUrl = getFinalTargetUrl();
-      const normalizedTargets = targetSections.map(normalizeAdTargetSection);
+      const effectiveSections = targetSections.length > 0 ? targetSections : ['all'];
+      const normalizedTargets = effectiveSections.map(normalizeAdTargetSection);
       const firstSec = normalizedTargets[0] || 'all';
       const secObj = marketSectionOptions.find((m) => m.id === firstSec);
 
       const record: any = {
-        id,
-        placementId: secObj?.legacyPlacementId || 'home_sponsor',
+        id, placementId: secObj?.legacyPlacementId || 'home_sponsor',
         placementName: `راعي: ${normalizedTargets.map((s) => getDynamicSectionLabel(s, dynamicSections)).join('، ')}`,
-        status: statusToSave ? 'active' : 'paused',
-        adKind: 'sponsor',
-        isSponsor: true,
-        targetSections,
-        slotKey: 'header_sponsor',
-        priority,
-        startDate,
-        endDate,
-        contractExpiry: endDate,
-        advertiserName: advertiserName.trim(),
-        sponsorTag: sponsorTag.trim() || 'الراعي الرسمي',
-        title: title.trim(),
-        headline: title.trim() || advertiserName.trim(),
-        description: description.trim(),
-        targetUrl,
-        ctaText: ctaText.trim() || (linkType === 'whatsapp' ? 'تواصل واتساب' : 'زيارة الموقع'),
-        logoUrl,
-        mediaUrl,
-        mediaType,
-        showTag,
-        showButton,
-        showText,
-        showAdInfo,
-        styles: stylesData,
-        bgColor,
-        accentColor,
-        textColor,
-        btnBgColor,
-        btnTextColor,
-        animationEffect,
-        customHeight,
-        views: viewsCount,
-        clicks: clicksCount,
-        createdAt: new Date().toISOString(),
+        status: statusToSave ? 'active' : 'paused', adKind: 'sponsor', isSponsor: true,
+        targetSections: effectiveSections, slotKey: 'header_sponsor', priority, startDate, endDate,
+        contractExpiry: endDate, advertiserName: advertiserName.trim(), sponsorTag: sponsorTag.trim() || 'الراعي الرسمي',
+        title: title.trim(), headline: title.trim() || advertiserName.trim(), description: description.trim(),
+        targetUrl, ctaText: ctaText.trim() || (linkType === 'whatsapp' ? 'تواصل واتساب' : 'زيارة الموقع'),
+        logoUrl, mediaUrl, mediaType, showTag, showButton, showText, showAdInfo,
+        styles: stylesData, bgColor, accentColor, textColor, btnBgColor, btnTextColor,
+        animationEffect, customHeight, views: viewsCount, clicks: clicksCount, createdAt: new Date().toISOString(),
       };
 
       const ok = await adsDatabaseService.publishAd(record as ExtendedAdRecord);
-      if (!ok) {
-        showToast('error', 'فشل حفظ إعلان الراعي في قاعدة البيانات');
-        return;
-      }
-
+      if (!ok) { showToast('error', 'فشل حفظ إعلان الراعي في قاعدة البيانات'); return; }
       setSponsorRecordId(id);
       setIsActive(statusToSave);
       await loadSponsors(id);
-      showToast(
-        'success',
-        statusToSave ? 'تم حفظ وتفعيل الراعي بنجاح' : 'تم حفظ الراعي وإيقافه مؤقتاً'
-      );
+      showToast('success', statusToSave ? 'تم حفظ وتفعيل الراعي بنجاح' : 'تم حفظ الراعي وإيقافه مؤقتاً');
     } catch (err: any) {
       showToast('error', `فشل الحفظ: ${err?.message || 'خطأ غير معروف'}`);
     } finally {
@@ -482,7 +443,7 @@ export const SponsorManager: React.FC = () => {
     const ok = await adsDatabaseService.deleteAd(spId);
     if (ok) {
       if (sponsorRecordId === spId) resetFormForNew();
-      await loadSponsors();
+      await loadSponsors(null);
       showToast('success', 'تم حذف إعلان الراعي بنجاح');
     } else {
       showToast('error', 'تعذر حذف إعلان الراعي');
@@ -501,171 +462,67 @@ export const SponsorManager: React.FC = () => {
   return (
     <div dir="rtl" className="space-y-4 font-['Cairo',sans-serif] text-white p-2 sm:p-4 max-w-5xl mx-auto pb-16">
       {toast && (
-        <div
-          className={`fixed top-4 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-xl text-xs font-bold shadow-2xl border ${
-            toast.type === 'success'
-              ? 'bg-emerald-950/95 border-emerald-500/50 text-emerald-300'
-              : toast.type === 'warning'
-              ? 'bg-amber-950/95 border-amber-500/50 text-amber-300'
-              : 'bg-rose-950/95 border-rose-500/50 text-rose-300'
-          }`}
-        >
+        <div className={`fixed top-4 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-xl text-xs font-bold shadow-2xl border ${toast.type === 'success' ? 'bg-emerald-950/95 border-emerald-500/50 text-emerald-300' : toast.type === 'warning' ? 'bg-amber-950/95 border-amber-500/50 text-amber-300' : 'bg-rose-950/95 border-rose-500/50 text-rose-300'}`}>
           {toast.text}
         </div>
       )}
 
-      {/* شريط الرأس */}
-      <div className="flex items-center justify-between flex-wrap gap-2 bg-[#0B0F17] border border-[#2F3336] p-3 rounded-xl">
+      <div className="flex items-center justify-between flex-wrap gap-2 bg-black border border-[#2F3336] p-3.5 rounded-2xl">
         <div className="flex items-center gap-2">
-          <NavLink
-            to="/admin/ads"
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#161D2B] text-[#FFC500] hover:bg-[#2F3336] border border-[#2F3336] transition font-bold text-xs"
-          >
-            <ArrowRight className="w-3.5 h-3.5 stroke-[2.5]" />
-            <span>رجوع</span>
+          <NavLink to="/admin/ads" className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#0B0B0B] text-white hover:border-white border border-[#2F3336] transition font-bold text-xs">
+            <ArrowRight className="w-3.5 h-3.5" /><span>رجوع</span>
           </NavLink>
           <div>
-            <h1 className="text-sm sm:text-base font-bold text-white flex items-center gap-1.5">
-              <Sparkles className="text-[#FFC500]" size={15} />
-              <span>إدارة رعاة الأقسام والأسواق</span>
-            </h1>
-            <p className="text-[10.5px] text-[#71767B]">
-              تخصيص راعٍ أو عدة رعاة بالتناوب لكل قسم مع التحكم الكامل بالعناصر
-            </p>
+            <h1 className="text-sm sm:text-base font-black text-white flex items-center gap-1.5"><Sparkles className="text-white" size={15} /><span>إدارة رعاة الأقسام والأسواق</span></h1>
+            <p className="text-[10.5px] text-[#71767B]">تخصيص راعٍ أو عدة رعاة بالتناوب لكل قسم مع التحكم الكامل بالعناصر</p>
           </div>
         </div>
-
         <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={resetFormForNew}
-            className="px-3 py-1.5 rounded-lg bg-[#FFC500] text-black font-black text-xs flex items-center gap-1 cursor-pointer"
-          >
-            <Plus size={14} />
-            <span>راعٍ جديد</span>
+          <button type="button" onClick={resetFormForNew} className="px-3.5 py-1.5 rounded-full bg-white hover:bg-zinc-200 text-black font-black text-xs flex items-center gap-1 cursor-pointer transition">
+            <Plus size={14} /><span>راعٍ جديد</span>
           </button>
           {sponsorRecordId && (
-            <button
-              type="button"
-              onClick={() => handleSaveSponsor(!isActive)}
-              disabled={saving}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1 cursor-pointer ${
-                isActive
-                  ? 'bg-amber-500/15 text-amber-400 border border-amber-500/30'
-                  : 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
-              }`}
-            >
-              <Power size={13} />
-              <span>{isActive ? 'إيقاف الحالي' : 'تفعيل الحالي'}</span>
+            <button type="button" onClick={() => handleSaveSponsor(!isActive)} disabled={saving} className={`px-3 py-1.5 rounded-full text-xs font-bold flex items-center gap-1 cursor-pointer border ${isActive ? 'bg-amber-500/15 text-amber-400 border-amber-500/30' : 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'}`}>
+              <Power size={13} /><span>{isActive ? 'إيقاف الحالي' : 'تفعيل الحالي'}</span>
             </button>
           )}
         </div>
       </div>
 
-      {/* قائمة الرعاة المسجلين */}
-      <div className="bg-[#0B0F17] border border-[#2F3336] rounded-xl p-3 space-y-2.5">
+      <div className="bg-black border border-[#2F3336] rounded-2xl p-3.5 space-y-2.5">
         <div className="flex items-center justify-between flex-wrap gap-2">
-          <div className="text-xs font-bold text-white flex items-center gap-1.5">
-            <Layers size={14} className="text-[#FFC500]" />
-            <span>الرعاة المسجلون ({filteredSponsors.length})</span>
-          </div>
+          <h2 className="text-xs font-black text-white flex items-center gap-1.5"><Layers size={14} /><span>الرعاة المسجلون ({filteredSponsors.length})</span></h2>
           <div className="flex items-center gap-1 flex-wrap">
-            <button
-              type="button"
-              onClick={() => setFilterSection('all_filter')}
-              className={`px-2 py-1 rounded-lg text-[10.5px] font-bold border ${
-                filterSection === 'all_filter'
-                  ? 'bg-[#FFC500] text-black border-[#FFC500]'
-                  : 'bg-[#161D2B] text-gray-300 border-[#2F3336]'
-              }`}
-            >
-              الكل
-            </button>
+            <button type="button" onClick={() => setFilterSection('all_filter')} className={`px-2.5 py-1 rounded-full text-[10.5px] font-bold border cursor-pointer ${filterSection === 'all_filter' ? 'bg-white text-black border-white font-black' : 'bg-[#0B0B0B] text-zinc-300 border-[#2F3336]'}`}>كل الأقسام</button>
             {marketSectionOptions.map((sec) => (
-              <button
-                key={sec.id}
-                type="button"
-                onClick={() => setFilterSection(sec.id)}
-                className={`px-2 py-1 rounded-lg text-[10.5px] font-bold border ${
-                  filterSection === sec.id
-                    ? 'bg-[#FFC500] text-black border-[#FFC500]'
-                    : 'bg-[#161D2B] text-gray-300 border-[#2F3336]'
-                }`}
-              >
-                {sec.label}
-              </button>
+              <button key={sec.id} type="button" onClick={() => setFilterSection(sec.id)} className={`px-2.5 py-1 rounded-full text-[10.5px] font-bold border cursor-pointer ${filterSection === sec.id ? 'bg-white text-black border-white font-black' : 'bg-[#0B0B0B] text-zinc-300 border-[#2F3336]'}`}>{sec.label}</button>
             ))}
           </div>
         </div>
 
         {loading ? (
-          <div className="py-6 text-center text-xs text-[#71767B]">جارِ تحميل الرعاة...</div>
+          <p className="text-xs text-[#71767B] py-4 text-center">جارٍ تحميل الرعاة...</p>
         ) : filteredSponsors.length === 0 ? (
-          <div className="py-5 text-center text-xs text-[#71767B]">
-            لا يوجد رعاة في هذا القسم بعد. أنشئ راعياً جديداً من النموذج بالأسفل.
-          </div>
+          <p className="text-xs text-[#71767B] py-4 text-center">لا يوجد رعاة في هذا القسم حالياً.</p>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
             {filteredSponsors.map((sp) => {
-              const isSelected = sp.id === sponsorRecordId;
-              const secs = (sp.targetSections || ['all']).map((s) => getDynamicSectionLabel(s, dynamicSections)).join('، ');
+              const isSelected = sponsorRecordId === sp.id;
+              const secsLabel = (sp.targetSections || ['all']).map((s) => getDynamicSectionLabel(s, dynamicSections)).join('، ');
               return (
-                <div
-                  key={sp.id}
-                  onClick={() => loadSponsorIntoForm(sp)}
-                  className={`p-2.5 rounded-xl border cursor-pointer transition-all flex items-center justify-between gap-2 ${
-                    isSelected
-                      ? 'bg-[#161D2B] border-[#FFC500]'
-                      : 'bg-black/60 border-[#2F3336] hover:border-white/30'
-                  }`}
-                >
-                  <div className="min-w-0 flex-1 space-y-1">
+                <div key={sp.id} onClick={() => loadSponsorIntoForm(sp)} className={`p-2.5 rounded-xl border transition-all cursor-pointer flex items-center justify-between gap-2 ${isSelected ? 'bg-[#0B0B0B] border-white ring-1 ring-white/60' : 'bg-[#0B0B0B] border-[#2F3336] hover:border-zinc-500'}`}>
+                  <div className="min-w-0">
                     <div className="flex items-center gap-1.5">
-                      <span
-                        className={`w-2 h-2 rounded-full shrink-0 ${
-                          sp.status === 'active' ? 'bg-emerald-400' : 'bg-amber-400'
-                        }`}
-                      />
-                      <span className="text-xs font-bold text-white truncate">
-                        {sp.advertiserName || sp.title || 'راعي بدون اسم'}
-                      </span>
-                      <span className="text-[9.5px] px-1.5 py-0.5 rounded bg-[#FFC500]/15 text-[#FFC500] font-bold shrink-0">
-                        أولوية {sp.priority || 1}x
-                      </span>
+                      <span className="text-xs font-bold text-white truncate">{(sp as any).advertiserName || sp.headline || 'راعي بدون اسم'}</span>
+                      <span className="text-[9.5px] px-1.5 py-0.5 rounded-full bg-white text-black font-black shrink-0">{sp.priority || 1}x</span>
                     </div>
-                    <div className="text-[10px] text-[#71767B] truncate">
-                      الأقسام: <span className="text-gray-300">{secs}</span>
-                    </div>
-                    <div className="text-[10px] text-[#71767B] font-mono">
-                      مشاهدات: {sp.views || 0} • نقرات: {sp.clicks || 0}
-                      {sp.endDate ? ` • ينتهي: ${sp.endDate}` : ''}
-                    </div>
+                    <div className="text-[10px] text-[#71767B] truncate mt-0.5">{secsLabel}</div>
+                    <div className="text-[9.5px] text-[#71767B] mt-0.5">مشاهدات: {sp.views || 0} • نقرات: {sp.clicks || 0}</div>
                   </div>
                   <div className="flex items-center gap-1 shrink-0" onClick={(e) => e.stopPropagation()}>
-                    <button
-                      type="button"
-                      onClick={() => handleToggleRowStatus(sp)}
-                      className="p-1.5 rounded-lg bg-[#161D2B] border border-[#2F3336] text-gray-300 hover:text-[#FFC500]"
-                      title={sp.status === 'active' ? 'إيقاف' : 'تفعيل'}
-                    >
-                      <Power size={12} />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => loadSponsorIntoForm(sp)}
-                      className="p-1.5 rounded-lg bg-[#FFC500]/10 border border-[#FFC500]/25 text-[#FFC500]"
-                      title="تعديل"
-                    >
-                      <Pencil size={12} />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteSponsor(sp.id)}
-                      className="p-1.5 rounded-lg bg-rose-500/10 border border-rose-500/25 text-rose-400 hover:bg-rose-500 hover:text-white"
-                      title="حذف"
-                    >
-                      <Trash2 size={12} />
-                    </button>
+                    <button type="button" onClick={() => handleToggleRowStatus(sp)} className="p-1.5 rounded-full bg-black border border-[#2F3336] text-zinc-300 hover:border-white cursor-pointer" title={sp.status === 'active' ? 'إيقاف' : 'تفعيل'}><Power size={12} className={sp.status === 'active' ? 'text-emerald-400' : 'text-amber-400'} /></button>
+                    <button type="button" onClick={() => loadSponsorIntoForm(sp)} className="p-1.5 rounded-full bg-white text-black cursor-pointer" title="تعديل"><Pencil size={12} /></button>
+                    <button type="button" onClick={() => handleDeleteSponsor(sp.id)} className="p-1.5 rounded-full bg-rose-500/10 border border-rose-500/25 text-rose-400 cursor-pointer" title="حذف"><Trash2 size={12} /></button>
                   </div>
                 </div>
               );
@@ -674,492 +531,184 @@ export const SponsorManager: React.FC = () => {
         )}
       </div>
 
-      {/* المعاينة الحية المطابقة لبنر جوجل 90° */}
-      <div className="bg-[#0B0F17] border border-[#2F3336] rounded-xl p-3 space-y-2">
-        <div className="flex items-center justify-between text-xs pb-1 border-b border-[#2F3336]">
-          <div className="flex items-center gap-1.5 text-gray-300 font-semibold text-[11px]">
-            <Eye size={13} className="text-[#FFC500]" />
-            <span>معاينة حية (مطابقة للظهور في رأس القسم تماماً):</span>
-          </div>
-          <span className={`text-[10px] font-bold ${isActive ? 'text-emerald-400' : 'text-amber-400'}`}>
-            {isActive ? '● نشط' : '○ متوقف'}
-          </span>
+      <div className="bg-black border border-[#2F3336] rounded-2xl p-3.5 space-y-2">
+        <div className="flex items-center justify-between text-xs pb-1.5 border-b border-[#2F3336]">
+          <div className="flex items-center gap-1.5 text-zinc-300 font-bold text-[11px]"><Eye size={13} className="text-white" /><span>معاينة حية (مطابقة للظهور في رأس القسم تماماً):</span></div>
+          <span className={`text-[10px] font-bold ${isActive ? 'text-emerald-400' : 'text-amber-400'}`}>{isActive ? 'نشط' : 'متوقف'}</span>
         </div>
-
-        <div
-          className="relative w-full rounded-none overflow-hidden border-b-2"
-          style={{
-            backgroundColor: bgColor,
-            borderColor: accentColor,
-            minHeight: mediaUrl ? `${bannerHeight}px` : '52px',
-          }}
-        >
+        <div className="relative w-full rounded-none overflow-hidden border-b-2" style={{ backgroundColor: bgColor, borderColor: accentColor, minHeight: mediaUrl ? `${bannerHeight}px` : '52px' }}>
           {mediaUrl ? (
-            <div className="relative w-full bg-[#0B101D] overflow-hidden" style={{ height: `${bannerHeight}px` }}>
-              {mediaType === 'video' ? (
-                <video src={mediaUrl} autoPlay loop muted playsInline className="w-full h-full object-cover" />
-              ) : (
-                <img src={mediaUrl} alt="preview" className="w-full h-full object-cover" />
-              )}
-              <div
-                className={`absolute inset-0 flex flex-col justify-between p-2 z-10 ${
-                  showText || showButton || showTag ? 'bg-gradient-to-t from-black/80 via-black/20 to-black/40' : ''
-                }`}
-              >
+            <div className="relative w-full bg-black overflow-hidden" style={{ height: `${bannerHeight}px` }}>
+              {mediaType === 'video' ? <video src={mediaUrl} autoPlay loop muted playsInline className="w-full h-full object-cover" /> : <img src={mediaUrl} alt="preview" className="w-full h-full object-cover" />}
+              <div className={`absolute inset-0 flex flex-col justify-between p-2 z-10 ${showText || showButton || showTag ? 'bg-gradient-to-t from-black/80 via-black/20 to-black/40' : ''}`}>
                 <div className="flex items-center justify-between gap-1.5">
-                  {showTag ? (
-                    <span
-                      style={{
-                        backgroundColor: `${accentColor}25`,
-                        color: accentColor,
-                        borderColor: `${accentColor}50`,
-                      }}
-                      className="px-1.5 py-0.5 border text-[9px] font-black rounded-none flex items-center gap-1"
-                    >
-                      <Sparkles size={10} />
-                      <span>{sponsorTag}</span>
-                    </span>
-                  ) : (
-                    <span />
-                  )}
+                  {showTag ? <span style={{ backgroundColor: `${accentColor}25`, color: accentColor, borderColor: `${accentColor}50` }} className="px-1.5 py-0.5 border text-[9px] font-black rounded-none flex items-center gap-1"><Sparkles size={10} /><span>{sponsorTag}</span></span> : <span />}
                   <div className="flex items-center gap-1">
-                    {showButton && (
-                      <span
-                        style={{ backgroundColor: btnBgColor, color: btnTextColor }}
-                        className="text-[9px] font-black px-2.5 py-0.5 rounded-none flex items-center gap-1 shadow-md"
-                      >
-                        <span>{ctaText || 'زيارة'}</span>
-                        <ExternalLink size={9} />
-                      </span>
-                    )}
-                    {showAdInfo && (
-                      <>
-                        <span className="text-[8px] text-zinc-300 bg-black border border-white/15 px-1.5 py-0.5 rounded-none">
-                          إعلان الراعي ⓘ
-                        </span>
-                        <span className="text-[8px] font-black text-zinc-100 bg-white/15 border border-white/25 px-1 py-0.5 rounded-none font-sans">
-                          AD
-                        </span>
-                      </>
-                    )}
+                    {showButton && <span style={{ backgroundColor: btnBgColor, color: btnTextColor }} className="text-[9px] font-black px-2.5 py-0.5 rounded-none flex items-center gap-1 shadow-md"><span>{ctaText || 'زيارة'}</span><ExternalLink size={9} /></span>}
+                    {showAdInfo && (<><span className="text-[8px] text-zinc-300 bg-black border border-white/15 px-1.5 py-0.5 rounded-none inline-flex items-center gap-1"><span>إعلان الراعي</span><Info size={8} /></span><span className="text-[8px] font-black text-zinc-100 bg-white/15 border border-white/25 px-1 py-0.5 rounded-none font-sans">AD</span></>)}
                   </div>
                 </div>
                 <div className="flex items-end justify-between gap-2">
-                  {showText ? (
-                    <div className="flex items-center gap-1.5 min-w-0">
-                      {logoUrl && (
-                        <img
-                          src={logoUrl}
-                          alt="logo"
-                          style={{ borderColor: accentColor }}
-                          className="w-5 h-5 rounded-full object-cover border bg-black shrink-0"
-                        />
-                      )}
-                      <h4 className="text-white text-[11px] sm:text-xs font-bold truncate drop-shadow-md">
-                        {advertiserName || 'اسم الجهة الراعية'}
-                      </h4>
-                    </div>
-                  ) : (
-                    <span />
-                  )}
-                  {showText && title && (
-                    <p style={{ color: textColor }} className="text-[10px] font-bold drop-shadow-md shrink-0">
-                      {title}
-                    </p>
-                  )}
+                  {showText ? <div className="flex items-center gap-1.5 min-w-0">{logoUrl && <img src={logoUrl} alt="logo" style={{ borderColor: accentColor }} className="w-5 h-5 rounded-full object-cover border bg-black shrink-0" />}<h4 className="text-white text-[11px] sm:text-xs font-bold truncate drop-shadow-md">{advertiserName || 'اسم الجهة الراعية'}</h4></div> : <span />}
+                  {showText && title && <p style={{ color: textColor }} className="text-[10px] font-bold drop-shadow-md shrink-0">{title}</p>}
                 </div>
               </div>
             </div>
           ) : (
             <div className="p-2.5 flex items-center justify-between text-xs">
               <div className="flex items-center gap-2 min-w-0">
-                {showTag && (
-                  <span style={{ color: accentColor, borderColor: accentColor }} className="px-1.5 py-0.5 text-[9px] font-bold border rounded-none flex items-center gap-1">
-                    <Sparkles size={9} />
-                    <span>{sponsorTag}</span>
-                  </span>
-                )}
-                {showText && (
-                  <span className="text-white text-xs font-bold truncate">
-                    {advertiserName || 'اسم الجهة الراعية'}
-                  </span>
-                )}
+                {showTag && <span style={{ color: accentColor, borderColor: accentColor }} className="px-1.5 py-0.5 text-[9px] font-bold border rounded-none flex items-center gap-1"><Sparkles size={9} /><span>{sponsorTag}</span></span>}
+                {showText && <span className="text-white text-xs font-bold truncate">{advertiserName || 'اسم الجهة الراعية'}</span>}
+                {!showTag && !showText && !showButton && <span className="text-[#71767B] text-[11px]">افتح الخيارات بالأسفل لتفعيل عناصر الراعي</span>}
               </div>
-              {showButton && (
-                <span style={{ backgroundColor: btnBgColor, color: btnTextColor }} className="text-[9px] font-black px-2 py-0.5 rounded-none flex items-center gap-0.5">
-                  <span>{ctaText || 'زيارة'}</span>
-                  <ExternalLink size={9} />
-                </span>
-              )}
+              {showButton && <span style={{ backgroundColor: btnBgColor, color: btnTextColor }} className="text-[9px] font-black px-2 py-0.5 rounded-none flex items-center gap-0.5"><span>{ctaText || 'زيارة'}</span><ExternalLink size={9} /></span>}
             </div>
           )}
         </div>
       </div>
 
-      {/* نموذج الإعداد والتعديل */}
-      <div className="bg-[#0B0F17] border border-[#2F3336] rounded-xl p-3 sm:p-4 space-y-4">
-        {/* 1. اختيار الأقسام والجدولة والأولوية */}
-        <div className="space-y-2.5">
-          <div className="text-xs font-bold text-[#FFC500] pb-1 border-b border-[#2F3336] flex items-center gap-1.5">
-            <Layers size={13} />
-            <span>1. الأقسام المستهدفة وفترة الرعاية والأولوية:</span>
-          </div>
-
-          <div className="flex flex-wrap gap-1.5">
-            {marketSectionOptions.map((sec) => {
-              const selected = targetSections.includes(sec.id);
-              return (
-                <button
-                  key={sec.id}
-                  type="button"
-                  onClick={() => toggleSectionSelection(sec.id)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-all cursor-pointer flex items-center gap-1.5 ${
-                    selected
-                      ? 'bg-[#FFC500] text-black border-[#FFC500]'
-                      : 'bg-[#161D2B] text-gray-300 border-[#2F3336] hover:border-white/40'
-                  }`}
-                >
-                  {selected && <Check size={12} />}
-                  <span>{sec.label}</span>
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
-            <div>
-              <label className="block text-[11px] text-gray-400 mb-1 flex items-center gap-1">
-                <Calendar size={11} /> <span>تاريخ البداية (اختياري)</span>
-              </label>
-              <input
-                type="date"
-                value={startDate}
-                onChange={(e) => setStartDate(e.target.value)}
-                className="w-full px-2.5 py-1.5 rounded-lg bg-[#161D2B] border border-[#2F3336] text-white text-xs font-mono focus:outline-none focus:border-white caret-white"
-              />
-            </div>
-            <div>
-              <label className="block text-[11px] text-gray-400 mb-1 flex items-center gap-1">
-                <Calendar size={11} /> <span>تاريخ الانتهاء (اختياري)</span>
-              </label>
-              <input
-                type="date"
-                value={endDate}
-                onChange={(e) => setEndDate(e.target.value)}
-                className="w-full px-2.5 py-1.5 rounded-lg bg-[#161D2B] border border-[#2F3336] text-white text-xs font-mono focus:outline-none focus:border-white caret-white"
-              />
-            </div>
-            <div>
-              <label className="block text-[11px] text-gray-400 mb-1">أولوية الظهور والتناوب</label>
-              <select
-                value={priority}
-                onChange={(e) => setPriority(Number(e.target.value))}
-                className="w-full px-2.5 py-1.5 rounded-lg bg-[#161D2B] border border-[#2F3336] text-white text-xs focus:outline-none focus:border-white"
-              >
-                {PRIORITY_OPTIONS.map((opt) => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-        </div>
-
-        {/* 2. مفاتيح إظهار/إخفاء عناصر البانر */}
-        <div className="space-y-2 pt-2 border-t border-[#2F3336]">
-          <div className="text-xs font-bold text-[#FFC500] flex items-center gap-1.5">
-            <Sliders size={13} />
-            <span>2. إظهار وإخفاء النصوص والأزرار فوق البانر:</span>
-          </div>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-            {[
-              { label: 'شارة الراعي', val: showTag, set: setShowTag },
-              { label: 'زر الإجراء', val: showButton, set: setShowButton },
-              { label: 'الاسم والشعار والعنوان', val: showText, set: setShowText },
-              { label: 'علامة إعلان الراعي / AD', val: showAdInfo, set: setShowAdInfo },
-            ].map((item) => (
-              <button
-                key={item.label}
-                type="button"
-                onClick={() => item.set(!item.val)}
-                className={`px-2.5 py-2 rounded-lg border text-[11px] font-bold flex items-center justify-between cursor-pointer ${
-                  item.val
-                    ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
-                    : 'bg-[#161D2B] border-[#2F3336] text-gray-400'
-                }`}
-              >
-                <span>{item.label}</span>
-                <span>{item.val ? 'ظاهر' : 'مخفي'}</span>
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* 3. البيانات الأساسية */}
-        <div className="space-y-2 pt-2 border-t border-[#2F3336]">
-          <div className="text-xs font-bold text-gray-300">3. بيانات ونصوص الراعي:</div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-            <div>
-              <label className="block text-[11px] text-gray-400 mb-1">اسم الراعي / الشركة</label>
-              <input
-                type="text"
-                value={advertiserName}
-                onChange={(e) => setAdvertiserName(e.target.value)}
-                placeholder="مثال: شركة سبأ فون"
-                className="w-full px-2.5 py-1.5 rounded-lg bg-[#161D2B] border border-[#2F3336] text-white focus:outline-none focus:border-white caret-white text-xs"
-              />
-            </div>
-
-            <div className="relative" ref={tagDropdownRef}>
-              <label className="block text-[11px] text-gray-400 mb-1">عبارة الشارة</label>
-              <button
-                type="button"
-                onClick={() => setOpenTagDropdown(!openTagDropdown)}
-                className="w-full px-2.5 py-1.5 rounded-lg bg-[#161D2B] border border-[#2F3336] text-white text-xs flex items-center justify-between"
-              >
-                <span>{sponsorTag}</span>
-                <ChevronDown size={14} className="text-[#FFC500]" />
-              </button>
-              {openTagDropdown && (
-                <div className="absolute top-full left-0 right-0 mt-1 bg-[#121824] border border-[#2D3748] rounded-xl shadow-2xl z-50 py-1 max-h-48 overflow-y-auto">
-                  {SPONSOR_TAG_OPTIONS.map((tag) => (
-                    <button
-                      key={tag}
-                      type="button"
-                      onClick={() => {
-                        setSponsorTag(tag);
-                        setOpenTagDropdown(false);
-                      }}
-                      className={`w-full px-3 py-1.5 text-right text-xs flex items-center justify-between ${
-                        sponsorTag === tag ? 'bg-[#FFC500]/15 text-[#FFC500] font-bold' : 'text-gray-200 hover:bg-[#1A2234]'
-                      }`}
-                    >
-                      <span>{tag}</span>
-                      {sponsorTag === tag && <Check size={13} className="text-[#FFC500]" />}
+      <div className="space-y-2.5">
+        <div className="bg-black border border-[#2F3336] rounded-2xl overflow-hidden">
+          <button type="button" onClick={() => toggleAccordion('sections')} className="w-full p-3.5 flex items-center justify-between text-xs font-black text-white cursor-pointer hover:bg-[#0B0B0B]">
+            <span className="flex items-center gap-2"><Layers size={14} /><span>1. الأقسام المستهدفة وفترة الرعاية والأولوية</span>{targetSections.length > 0 && <span className="px-2 py-0.5 rounded-full bg-white text-black text-[10px]">{targetSections.length}</span>}</span>
+            <ChevronDown size={16} className={`transition-transform ${openSections.sections ? 'rotate-180' : ''}`} />
+          </button>
+          {openSections.sections && (
+            <div className="p-3.5 pt-0 space-y-3 border-t border-[#2F3336]">
+              <div className="flex flex-wrap gap-1.5 pt-3">
+                {marketSectionOptions.map((sec) => {
+                  const selected = targetSections.includes(sec.id);
+                  return (
+                    <button key={sec.id} type="button" onClick={() => toggleSectionSelection(sec.id)} className={`px-3 py-1.5 rounded-full text-xs font-bold border transition-all cursor-pointer flex items-center gap-1.5 ${selected ? 'bg-white text-black border-white font-black' : 'bg-[#0B0B0B] text-zinc-300 border-[#2F3336] hover:border-white'}`}>
+                      {selected && <Check size={12} />}<span>{sec.label}</span>
                     </button>
-                  ))}
-                </div>
-              )}
+                  );
+                })}
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+                <div><label className="block text-[11px] text-[#71767B] mb-1 flex items-center gap-1"><Calendar size={11} /><span>تاريخ البداية (اختياري)</span></label><input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} style={{ colorScheme: 'dark' }} className="w-full h-10 px-3 rounded bg-[#0B0B0B] border border-[#2F3336] text-white text-xs font-mono focus:outline-none focus:border-white caret-white" /></div>
+                <div><label className="block text-[11px] text-[#71767B] mb-1 flex items-center gap-1"><Calendar size={11} /><span>تاريخ الانتهاء (اختياري)</span></label><input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} style={{ colorScheme: 'dark' }} className="w-full h-10 px-3 rounded bg-[#0B0B0B] border border-[#2F3336] text-white text-xs font-mono focus:outline-none focus:border-white caret-white" /></div>
+                <div><label className="block text-[11px] text-[#71767B] mb-1">أولوية الظهور والتناوب</label><AdminSelect title="أولوية الظهور" value={String(priority)} onChange={(v) => setPriority(Number(v))} options={PRIORITY_OPTIONS} /></div>
+              </div>
             </div>
-
-            <div>
-              <label className="block text-[11px] text-gray-400 mb-1">عنوان مختصر</label>
-              <input
-                type="text"
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                placeholder="مثال: عروض حصرية لفترة محدودة"
-                className="w-full px-2.5 py-1.5 rounded-lg bg-[#161D2B] border border-[#2F3336] text-white focus:outline-none focus:border-white caret-white text-xs"
-              />
-            </div>
-
-            <div>
-              <label className="block text-[11px] text-gray-400 mb-1">نص زر الإجراء</label>
-              <input
-                type="text"
-                value={ctaText}
-                onChange={(e) => setCtaText(e.target.value)}
-                placeholder="مثال: تواصل واتساب أو زيارة الموقع"
-                className="w-full px-2.5 py-1.5 rounded-lg bg-[#161D2B] border border-[#2F3336] text-white focus:outline-none focus:border-white caret-white text-xs"
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* 4. توجيه الرابط */}
-        <div className="space-y-2 pt-2 border-t border-[#2F3336]">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-gray-300">4. رابط الانتقال عند الضغط:</span>
-            <div className="flex items-center gap-1 bg-[#161D2B] p-0.5 rounded-lg border border-[#2F3336]">
-              <button
-                type="button"
-                onClick={() => {
-                  setLinkType('whatsapp');
-                  if (!ctaText || ctaText === 'زيارة الموقع') setCtaText('تواصل واتساب');
-                }}
-                className={`px-2.5 py-1 rounded-md text-[11px] font-bold flex items-center gap-1 ${
-                  linkType === 'whatsapp' ? 'bg-[#16A34A] text-white' : 'text-gray-400'
-                }`}
-              >
-                <MessageCircle size={12} />
-                <span>واتساب</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setLinkType('website');
-                  if (!ctaText || ctaText === 'تواصل واتساب') setCtaText('زيارة الموقع');
-                }}
-                className={`px-2.5 py-1 rounded-md text-[11px] font-bold flex items-center gap-1 ${
-                  linkType === 'website' ? 'bg-[#FFC500] text-black' : 'text-gray-400'
-                }`}
-              >
-                <Globe size={12} />
-                <span>رابط موقع / صفحة</span>
-              </button>
-            </div>
-          </div>
-
-          {linkType === 'whatsapp' ? (
-            <div className="flex items-center gap-2">
-              <span className="px-2.5 py-1.5 bg-[#161D2B] border border-[#2F3336] rounded-lg text-xs font-mono text-gray-300 dir-ltr">
-                +967
-              </span>
-              <input
-                type="tel"
-                value={whatsappNumber}
-                onChange={(e) => setWhatsappNumber(e.target.value.replace(/[^0-9]/g, ''))}
-                placeholder="77xxxxxxx"
-                maxLength={9}
-                className="flex-1 px-3 py-1.5 rounded-lg bg-[#161D2B] border border-[#2F3336] text-white font-mono text-sm focus:outline-none focus:border-white caret-white text-left dir-ltr"
-              />
-            </div>
-          ) : (
-            <input
-              type="text"
-              value={websiteUrl}
-              onChange={(e) => setWebsiteUrl(e.target.value)}
-              placeholder="https://example.com أو /businesses/slug"
-              className="w-full px-3 py-1.5 rounded-lg bg-[#161D2B] border border-[#2F3336] text-white text-xs focus:outline-none focus:border-white caret-white text-left dir-ltr"
-            />
           )}
         </div>
 
-        {/* 5. الوسائط */}
-        <div className="pt-2 border-t border-[#2F3336] space-y-2">
-          <label className="block text-[11px] text-gray-300 font-bold">5. شعار الراعي وصورة/فيديو البانر:</label>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-            <div className="relative">
-              <input ref={logoGalleryRef} type="file" accept="image/*" onChange={(e) => handlePhoneFileUpload(e, 'logo', 'image')} className="hidden" />
-              <div
-                onClick={() => logoGalleryRef.current?.click()}
-                className="flex flex-col items-center justify-center gap-1 p-2.5 rounded-xl bg-[#161D2B] border border-dashed border-[#FFC500] cursor-pointer text-center"
-              >
-                <ImageIcon size={16} className="text-[#FFC500]" />
-                <span className="text-[10.5px] font-bold text-white">
-                  {logoUrl ? 'تغيير شعار الراعي' : 'رفع شعار الراعي'}
-                </span>
-              </div>
-              {logoUrl && (
-                <button type="button" onClick={() => setLogoUrl('')} className="absolute top-1.5 left-1.5 p-1 rounded bg-rose-500/20 text-rose-400">
-                  <Trash2 size={11} />
-                </button>
-              )}
-            </div>
-
-            <div className="space-y-1">
-              <input ref={mediaGalleryRef} type="file" accept="image/*" onChange={(e) => handlePhoneFileUpload(e, 'media', 'image')} className="hidden" />
-              <input ref={mediaVideoRef} type="file" accept="video/*" onChange={(e) => handlePhoneFileUpload(e, 'media', 'video')} className="hidden" />
-              <div className="grid grid-cols-2 gap-1.5">
-                <div onClick={() => mediaGalleryRef.current?.click()} className="flex flex-col items-center justify-center gap-1 p-2 rounded-xl bg-[#161D2B] border border-dashed border-[#FFC500] cursor-pointer text-center">
-                  <ImageIcon size={15} className="text-[#FFC500]" />
-                  <span className="text-[10px] font-bold text-white">صورة البانر</span>
-                </div>
-                <div onClick={() => mediaVideoRef.current?.click()} className="flex flex-col items-center justify-center gap-1 p-2 rounded-xl bg-[#161D2B] border border-dashed border-[#FFC500] cursor-pointer text-center">
-                  <Film size={15} className="text-[#FFC500]" />
-                  <span className="text-[10px] font-bold text-white">فيديو البانر</span>
-                </div>
-              </div>
-              {mediaUrl && (
-                <div className="flex items-center justify-between p-1 rounded-lg bg-[#161D2B] border border-[#2F3336] text-[10px]">
-                  <span className="text-emerald-400 font-bold">تم اختيار {mediaType === 'video' ? 'الفيديو' : 'الصورة'}</span>
-                  <button type="button" onClick={() => setMediaUrl('')} className="p-1 text-rose-400">
-                    <Trash2 size={11} />
-                  </button>
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-
-        {/* 6. الألوان والارتفاع والحركة */}
-        <div className="pt-2 border-t border-[#2F3336] space-y-2">
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-[10px]">
-            {[
-              { label: 'لون الزر', val: btnBgColor, set: setBtnBgColor },
-              { label: 'نص الزر', val: btnTextColor, set: setBtnTextColor },
-              { label: 'لون العنوان', val: textColor, set: setTextColor },
-              { label: 'لون الإطار', val: accentColor, set: setAccentColor },
-            ].map((cItem) => (
-              <div key={cItem.label} className="p-1.5 bg-[#161D2B] rounded-lg border border-[#2F3336] flex items-center justify-between">
-                <span className="text-white font-bold">{cItem.label}</span>
-                <input type="color" value={cItem.val} onChange={(e) => cItem.set(e.target.value)} className="w-6 h-6 rounded cursor-pointer bg-transparent border-0" />
-              </div>
-            ))}
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-            <div className="relative" ref={animDropdownRef}>
-              <label className="block text-[10px] text-gray-400 mb-1">الحركة البصرية</label>
-              <button
-                type="button"
-                onClick={() => setOpenAnimDropdown(!openAnimDropdown)}
-                className="w-full px-2.5 py-1.5 rounded-lg bg-[#161D2B] border border-[#2F3336] text-white text-xs flex items-center justify-between"
-              >
-                <span>{ANIMATION_OPTIONS.find((o) => o.id === animationEffect)?.label || 'بدون حركة'}</span>
-                <ChevronDown size={13} className="text-[#FFC500]" />
-              </button>
-              {openAnimDropdown && (
-                <div className="absolute top-full left-0 right-0 mt-1 bg-[#121824] border border-[#2D3748] rounded-xl shadow-2xl z-50 py-1">
-                  {ANIMATION_OPTIONS.map((item) => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => {
-                        setAnimationEffect(item.id as any);
-                        setOpenAnimDropdown(false);
-                      }}
-                      className={`w-full px-3 py-1.5 text-right text-xs flex items-center justify-between ${
-                        animationEffect === item.id ? 'bg-[#FFC500]/15 text-[#FFC500] font-bold' : 'text-gray-200 hover:bg-[#1A2234]'
-                      }`}
-                    >
-                      <span>{item.label}</span>
-                      {animationEffect === item.id && <Check size={13} className="text-[#FFC500]" />}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            <div>
-              <div className="flex justify-between text-[10px] text-gray-400 mb-1">
-                <span>ارتفاع بانر الراعي</span>
-                <span className="font-mono text-[#FFC500]">{customHeight}px</span>
-              </div>
-              <input
-                type="range"
-                min={88}
-                max={160}
-                step={4}
-                value={customHeight}
-                onChange={(e) => setCustomHeight(Number(e.target.value))}
-                className="w-full accent-[#FFC500] cursor-pointer"
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* زر الحفظ */}
-        <div className="pt-1 flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => handleSaveSponsor(true)}
-            disabled={saving}
-            className="flex-1 py-2.5 px-4 rounded-xl bg-[#FFC500] hover:bg-[#E5B200] text-black font-black text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer"
-          >
-            <Save size={14} />
-            <span>{saving ? 'جارِ الحفظ...' : sponsorRecordId ? 'حفظ تعديلات الراعي وتفعيله' : 'إضافة وتفعيل الراعي'}</span>
+        <div className="bg-black border border-[#2F3336] rounded-2xl overflow-hidden">
+          <button type="button" onClick={() => toggleAccordion('elements')} className="w-full p-3.5 flex items-center justify-between text-xs font-black text-white cursor-pointer hover:bg-[#0B0B0B]">
+            <span className="flex items-center gap-2"><Sliders size={14} /><span>2. إظهار وإخفاء النصوص والأزرار فوق البانر</span></span>
+            <ChevronDown size={16} className={`transition-transform ${openSections.elements ? 'rotate-180' : ''}`} />
           </button>
-          <button
-            type="button"
-            onClick={() => handleSaveSponsor(false)}
-            disabled={saving}
-            className="px-4 py-2.5 rounded-xl bg-[#161D2B] border border-[#2F3336] text-gray-300 hover:text-white font-bold text-xs cursor-pointer"
-          >
-            حفظ كمتوقف
-          </button>
+          {openSections.elements && (
+            <div className="p-3.5 pt-3 border-t border-[#2F3336] grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+              {[{ label: 'شارة الراعي', val: showTag, set: setShowTag }, { label: 'الاسم والعنوان', val: showText, set: setShowText }, { label: 'زر الإجراء', val: showButton, set: setShowButton }, { label: 'وسم AD ومعلومات', val: showAdInfo, set: setShowAdInfo }].map((t) => (
+                <button key={t.label} type="button" onClick={() => t.set(!t.val)} className={`py-2 px-3 rounded-xl border font-bold cursor-pointer transition ${t.val ? 'bg-white text-black border-white font-black' : 'bg-[#0B0B0B] border-[#2F3336] text-zinc-400 hover:text-white'}`}>{t.label}: {t.val ? 'ظاهر' : 'مخفي'}</button>
+              ))}
+            </div>
+          )}
         </div>
+
+        <div className="bg-black border border-[#2F3336] rounded-2xl overflow-hidden">
+          <button type="button" onClick={() => toggleAccordion('content')} className="w-full p-3.5 flex items-center justify-between text-xs font-black text-white cursor-pointer hover:bg-[#0B0B0B]">
+            <span className="flex items-center gap-2"><Sparkles size={14} /><span>3. اسم الراعي والوسم والعنوان ونص الزر</span></span>
+            <ChevronDown size={16} className={`transition-transform ${openSections.content ? 'rotate-180' : ''}`} />
+          </button>
+          {openSections.content && (
+            <div className="p-3.5 pt-3 border-t border-[#2F3336] grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <div><label className="block text-[11px] text-[#71767B] mb-1">اسم الجهة الراعية</label><input type="text" value={advertiserName} onChange={(e) => setAdvertiserName(e.target.value)} placeholder="مثال: شركة عالم الهواتف" className="w-full h-10 px-3 rounded bg-[#0B0B0B] border border-[#2F3336] text-white focus:outline-none focus:border-white caret-white text-xs" /></div>
+              <div><label className="block text-[11px] text-[#71767B] mb-1">وسم الرعاية</label><AdminSelect title="وسم الرعاية" value={sponsorTag} onChange={setSponsorTag} options={SPONSOR_TAG_OPTIONS.map((tag) => ({ value: tag, label: tag }))} /></div>
+              <div><label className="block text-[11px] text-[#71767B] mb-1">العنوان / النص الترويجي</label><input type="text" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="مثال: خصم 20% بمناسبة الافتتاح" className="w-full h-10 px-3 rounded bg-[#0B0B0B] border border-[#2F3336] text-white focus:outline-none focus:border-white caret-white text-xs" /></div>
+              <div><label className="block text-[11px] text-[#71767B] mb-1">نص زر الإجراء</label><input type="text" value={ctaText} onChange={(e) => setCtaText(e.target.value)} placeholder="تواصل واتساب / زيارة الموقع" className="w-full h-10 px-3 rounded bg-[#0B0B0B] border border-[#2F3336] text-white focus:outline-none focus:border-white caret-white text-xs" /></div>
+            </div>
+          )}
+        </div>
+
+        <div className="bg-black border border-[#2F3336] rounded-2xl overflow-hidden">
+          <button type="button" onClick={() => toggleAccordion('link')} className="w-full p-3.5 flex items-center justify-between text-xs font-black text-white cursor-pointer hover:bg-[#0B0B0B]">
+            <span className="flex items-center gap-2"><Globe size={14} /><span>4. رابط الانتقال عند الضغط</span></span>
+            <ChevronDown size={16} className={`transition-transform ${openSections.link ? 'rotate-180' : ''}`} />
+          </button>
+          {openSections.link && (
+            <div className="p-3.5 pt-3 border-t border-[#2F3336] space-y-2.5 text-xs">
+              <div className="flex items-center gap-1.5 bg-[#0B0B0B] p-1 rounded-full border border-[#2F3336] w-fit">
+                <button type="button" onClick={() => { setLinkType('whatsapp'); if (!ctaText || ctaText === 'زيارة الموقع') setCtaText('تواصل واتساب'); }} className={`px-3 py-1 rounded-full text-[11px] font-bold flex items-center gap-1 cursor-pointer ${linkType === 'whatsapp' ? 'bg-white text-black font-black' : 'text-[#71767B]'}`}><MessageCircle size={12} /><span>واتساب</span></button>
+                <button type="button" onClick={() => { setLinkType('website'); if (!ctaText || ctaText === 'تواصل واتساب') setCtaText('زيارة الموقع'); }} className={`px-3 py-1 rounded-full text-[11px] font-bold flex items-center gap-1 cursor-pointer ${linkType === 'website' ? 'bg-white text-black font-black' : 'text-[#71767B]'}`}><Globe size={12} /><span>رابط موقع / صفحة</span></button>
+              </div>
+              {linkType === 'whatsapp' ? (
+                <div className="flex items-center gap-2">
+                  <span className="px-3 h-10 flex items-center bg-[#0B0B0B] border border-[#2F3336] rounded text-xs font-mono text-zinc-300 dir-ltr">+967</span>
+                  <input type="tel" value={whatsappNumber} onChange={(e) => setWhatsappNumber(e.target.value.replace(/[^0-9]/g, ''))} placeholder="77xxxxxxx" maxLength={9} className="flex-1 h-10 px-3 rounded bg-[#0B0B0B] border border-[#2F3336] text-white font-mono text-sm focus:outline-none focus:border-white caret-white text-left dir-ltr" />
+                </div>
+              ) : (
+                <input type="text" value={websiteUrl} onChange={(e) => setWebsiteUrl(e.target.value)} placeholder="https://example.com أو /business-page/slug" className="w-full h-10 px-3 rounded bg-[#0B0B0B] border border-[#2F3336] text-white text-xs focus:outline-none focus:border-white caret-white text-left dir-ltr" />
+              )}
+            </div>
+          )}
+        </div>
+
+        <div className="bg-black border border-[#2F3336] rounded-2xl overflow-hidden">
+          <button type="button" onClick={() => toggleAccordion('media')} className="w-full p-3.5 flex items-center justify-between text-xs font-black text-white cursor-pointer hover:bg-[#0B0B0B]">
+            <span className="flex items-center gap-2"><ImageIcon size={14} /><span>5. شعار الراعي وصورة/فيديو البانر</span></span>
+            <ChevronDown size={16} className={`transition-transform ${openSections.media ? 'rotate-180' : ''}`} />
+          </button>
+          {openSections.media && (
+            <div className="p-3.5 pt-3 border-t border-[#2F3336] grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+              <div className="relative">
+                <input ref={logoGalleryRef} type="file" accept="image/*" onChange={(e) => handlePhoneFileUpload(e, 'logo', 'image')} className="hidden" />
+                <div onClick={() => logoGalleryRef.current?.click()} className="flex flex-col items-center justify-center gap-1 p-3 rounded-xl bg-[#0B0B0B] border border-dashed border-white/40 hover:border-white cursor-pointer text-center">
+                  <ImageIcon size={16} className="text-white" /><span className="text-[11px] font-bold text-white">{logoUrl ? 'تغيير شعار الراعي' : 'رفع شعار الراعي'}</span>
+                </div>
+                {logoUrl && <button type="button" onClick={() => setLogoUrl('')} className="absolute top-1.5 left-1.5 p-1 rounded bg-rose-500/20 text-rose-400 cursor-pointer"><Trash2 size={11} /></button>}
+              </div>
+              <div className="space-y-1.5">
+                <input ref={mediaGalleryRef} type="file" accept="image/*" onChange={(e) => handlePhoneFileUpload(e, 'media', 'image')} className="hidden" />
+                <input ref={mediaVideoRef} type="file" accept="video/*" onChange={(e) => handlePhoneFileUpload(e, 'media', 'video')} className="hidden" />
+                <div className="grid grid-cols-2 gap-2">
+                  <div onClick={() => mediaGalleryRef.current?.click()} className="flex flex-col items-center justify-center gap-1 p-2.5 rounded-xl bg-[#0B0B0B] border border-dashed border-white/40 hover:border-white cursor-pointer text-center"><ImageIcon size={15} className="text-white" /><span className="text-[10.5px] font-bold text-white">صورة البانر</span></div>
+                  <div onClick={() => mediaVideoRef.current?.click()} className="flex flex-col items-center justify-center gap-1 p-2.5 rounded-xl bg-[#0B0B0B] border border-dashed border-white/40 hover:border-white cursor-pointer text-center"><Film size={15} className="text-white" /><span className="text-[10.5px] font-bold text-white">فيديو البانر</span></div>
+                </div>
+                {mediaUrl && (
+                  <div className="flex items-center justify-between p-1.5 rounded-lg bg-[#0B0B0B] border border-[#2F3336] text-[10px]">
+                    <span className="text-emerald-400 font-bold">تم اختيار {mediaType === 'video' ? 'الفيديو' : 'الصورة'}</span>
+                    <button type="button" onClick={() => setMediaUrl('')} className="p-1 text-rose-400 cursor-pointer"><Trash2 size={11} /></button>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+
+        <div className="bg-black border border-[#2F3336] rounded-2xl overflow-hidden">
+          <button type="button" onClick={() => toggleAccordion('style')} className="w-full p-3.5 flex items-center justify-between text-xs font-black text-white cursor-pointer hover:bg-[#0B0B0B]">
+            <span className="flex items-center gap-2"><Sliders size={14} /><span>6. الألوان والارتفاع والحركة البصرية</span></span>
+            <ChevronDown size={16} className={`transition-transform ${openSections.style ? 'rotate-180' : ''}`} />
+          </button>
+          {openSections.style && (
+            <div className="p-3.5 pt-3 border-t border-[#2F3336] space-y-3">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[10px]">
+                {[{ label: 'لون الزر', val: btnBgColor, set: setBtnBgColor }, { label: 'نص الزر', val: btnTextColor, set: setBtnTextColor }, { label: 'لون العنوان', val: textColor, set: setTextColor }, { label: 'لون الإطار', val: accentColor, set: setAccentColor }].map((cItem) => (
+                  <div key={cItem.label} className="p-2 bg-[#0B0B0B] rounded-lg border border-[#2F3336] flex items-center justify-between"><span className="text-white font-bold">{cItem.label}</span><input type="color" value={cItem.val} onChange={(e) => cItem.set(e.target.value)} className="w-6 h-6 rounded cursor-pointer bg-transparent border-0" /></div>
+                ))}
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                <div><label className="block text-[10px] text-[#71767B] mb-1">الحركة البصرية</label><AdminSelect title="الحركة البصرية" value={animationEffect} onChange={(v) => setAnimationEffect(v as any)} options={ANIMATION_OPTIONS.map((o) => ({ value: o.id, label: o.label }))} /></div>
+                <div>
+                  <div className="flex justify-between text-[10px] text-[#71767B] mb-1"><span>ارتفاع بانر الراعي</span><span className="font-mono text-white">{customHeight}px</span></div>
+                  <input type="range" min={88} max={160} step={4} value={customHeight} onChange={(e) => setCustomHeight(Number(e.target.value))} className="w-full accent-white cursor-pointer" />
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className="pt-1 flex items-center gap-2">
+        <button type="button" onClick={() => handleSaveSponsor(true)} disabled={saving} className="flex-1 py-3 px-4 rounded-full bg-white hover:bg-zinc-200 text-black font-black text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer">
+          <Save size={14} /><span>{saving ? 'جارٍ الحفظ...' : sponsorRecordId ? 'حفظ تعديلات الراعي وتفعيله' : 'إضافة وتفعيل الراعي'}</span>
+        </button>
+        <button type="button" onClick={() => handleSaveSponsor(false)} disabled={saving} className="px-5 py-3 rounded-full bg-[#0B0B0B] border border-[#2F3336] hover:border-white text-white font-bold text-xs cursor-pointer">
+          حفظ كمتوقف
+        </button>
       </div>
     </div>
   );

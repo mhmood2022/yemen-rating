@@ -81,60 +81,93 @@ export const PageDetailModal: React.FC<Props> = ({
 
   return (
     <div
-      className="fixed inset-0 z-[170] bg-black/75 flex items-end sm:items-center justify-center p-0 sm:p-4"
+      className="fixed inset-0 z-[170] bg-black/85 flex items-end sm:items-center justify-center p-0 sm:p-4"
       dir="rtl"
       onClick={onClose}
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full sm:max-w-5xl max-h-[94dvh] bg-[#181B20] border-t sm:border border-[#2F343D] rounded-t-md sm:rounded flex flex-col overflow-hidden text-white"
+        className="w-full sm:max-w-5xl h-[94dvh] sm:h-auto sm:max-h-[92dvh] bg-black border-t sm:border border-[#2F3336] rounded-t-2xl sm:rounded-xl flex flex-col overflow-hidden text-white shadow-2xl"
       >
-        <div className="w-10 h-1 bg-[#3A404B] rounded-full mx-auto mt-2 sm:hidden shrink-0" />
-        <div className="relative h-24 bg-[#14171C] border-b border-[#2A2E35] shrink-0">
-          {page.cover_url && <img src={page.cover_url} alt="" className="w-full h-full object-cover opacity-45" />}
-          <div className="absolute top-3 left-3 flex gap-1.5">
+        <div className="w-10 h-1 bg-[#2F3336] rounded-full mx-auto mt-2 mb-1 sm:hidden shrink-0" />
+
+        {/* منطقة الغلاف وأزرار التحكم المرتبة */}
+        <div className="relative h-24 sm:h-28 bg-[#0B0B0B] border-b border-[#2F3336] shrink-0 overflow-hidden">
+          {page.cover_url ? (
+            <img src={page.cover_url} alt="" className="w-full h-full object-cover opacity-55" />
+          ) : (
+            <div className="w-full h-full bg-gradient-to-l from-[#0B0B0B] via-[#121212] to-black" />
+          )}
+          <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-black/40" />
+
+          <div className="absolute top-2.5 left-3 right-3 flex items-center justify-between gap-2 z-10">
             <button
               type="button"
               onClick={() => setPreviewMenuOpen(true)}
-              className="p-2 rounded bg-[#181B20]/90 border border-[#2F343D] text-[#FFC500] hover:bg-[#232830] cursor-pointer"
+              className="inline-flex items-center gap-1.5 h-8 sm:h-9 px-3 rounded-full bg-white hover:bg-zinc-200 text-black text-xs font-black transition cursor-pointer shadow-sm"
               title="معاينة الصفحة"
             >
-              <ExternalLink size={15} />
+              <ExternalLink size={14} />
+              <span>معاينة</span>
             </button>
-            <button
-              type="button"
-              onClick={handleRefreshAll}
-              className="p-2 rounded bg-[#181B20]/90 border border-[#2F343D] text-zinc-200 hover:bg-[#232830] cursor-pointer"
-              title="تحديث"
-            >
-              <RefreshCw size={15} className={loading ? 'animate-spin text-[#FFC500]' : ''} />
-            </button>
-            <button
-              type="button"
-              onClick={onClose}
-              className="p-2 rounded bg-[#181B20]/90 border border-[#2F343D] text-zinc-200 hover:bg-[#232830] cursor-pointer"
-              title="إغلاق"
-            >
-              <X size={16} />
-            </button>
-          </div>
-          <div className="absolute -bottom-6 right-4 flex items-end gap-3">
-            <div className="w-14 h-14 rounded border-2 border-[#181B20] bg-[#14171C] overflow-hidden flex items-center justify-center font-black text-[#FFC500] text-lg shrink-0">
-              {page.logo_url ? <img src={page.logo_url} alt="" className="w-full h-full object-cover" /> : (page.name?.[0] || 'ص')}
-            </div>
-            <div className="pb-1 min-w-0">
-              <div className="flex items-center gap-1.5 flex-wrap">
-                <h3 className="text-sm sm:text-base font-black text-white truncate max-w-[200px] sm:max-w-md">{page.name}</h3>
-                <BadgePill badge={page.badge_type} />
-                <PageKindPill kind={page.page_kind} />
-                <PageStatusPill status={page.status} />
-              </div>
-              <p className="text-[11px] text-[#9CA3AF]" dir="ltr">@{page.slug || page.id.slice(0, 8)}</p>
+
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={handleRefreshAll}
+                className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-black/80 border border-white/25 text-white hover:bg-white hover:text-black flex items-center justify-center transition cursor-pointer"
+                title="تحديث"
+                aria-label="تحديث"
+              >
+                <RefreshCw size={15} className={loading ? 'animate-spin' : ''} />
+              </button>
+              <button
+                type="button"
+                onClick={onClose}
+                className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-black/80 border border-white/25 text-white hover:bg-white hover:text-black flex items-center justify-center transition cursor-pointer"
+                title="إغلاق"
+                aria-label="إغلاق"
+              >
+                <X size={16} />
+              </button>
             </div>
           </div>
         </div>
 
-        <div className="pt-8 px-3 border-b border-[#2A2E35] bg-[#14171C] flex gap-1 overflow-x-auto no-scrollbar shrink-0">
+        {/* الهوية: الأفاتار والاسم والمعرف والشارات بشكل متناسق للهاتف */}
+        <div className="px-3 sm:px-5 pt-2.5 pb-3 bg-black border-b border-[#2F3336] shrink-0">
+          <div className="flex items-start gap-3">
+            <div className="-mt-9 relative z-10 w-16 h-16 sm:w-[70px] sm:h-[70px] rounded-full border-[3px] border-black bg-[#0B0B0B] ring-1 ring-[#2F3336] overflow-hidden flex items-center justify-center font-black text-white text-xl shrink-0">
+              {page.logo_url ? (
+                <img src={page.logo_url} alt="" className="w-full h-full object-cover" />
+              ) : (
+                page.name?.[0] || 'ص'
+              )}
+            </div>
+
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <div className="min-w-0">
+                  <h3 className="text-sm sm:text-base font-black text-white truncate">
+                    {page.name}
+                  </h3>
+                  <p className="text-[11.5px] text-[#71767B] truncate" dir="ltr">
+                    @{page.slug || page.id.slice(0, 8)}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-1.5 flex-wrap mt-2">
+                <BadgePill badge={page.badge_type} />
+                <PageKindPill kind={page.page_kind} />
+                <PageStatusPill status={page.status} />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* شريط التبويبات */}
+        <div className="px-2 sm:px-4 border-b border-[#2F3336] bg-black flex gap-1 overflow-x-auto no-scrollbar shrink-0">
           {TABS.map((t) => {
             const Icon = t.icon;
             const active = activeTab === t.id;
@@ -143,21 +176,24 @@ export const PageDetailModal: React.FC<Props> = ({
                 key={t.id}
                 type="button"
                 onClick={() => setActiveTab(t.id)}
-                className={`relative flex items-center gap-1.5 px-3 py-2.5 text-xs font-bold whitespace-nowrap cursor-pointer transition ${
-                  active ? 'text-[#FFC500]' : 'text-[#9CA3AF] hover:text-white'
+                className={`relative flex items-center gap-1.5 px-3 py-3 text-xs font-bold whitespace-nowrap cursor-pointer transition ${
+                  active ? 'text-white font-black' : 'text-[#71767B] hover:text-white'
                 }`}
               >
                 <Icon size={13} />
                 <span>{t.label}</span>
-                {active && <span className="absolute bottom-0 right-2 left-2 h-0.5 bg-[#FFC500]" />}
+                {active && (
+                  <span className="absolute bottom-0 right-2 left-2 h-[2.5px] rounded-full bg-white" />
+                )}
               </button>
             );
           })}
         </div>
 
-        <div className="flex-1 overflow-y-auto p-3 sm:p-5 bg-[#121417]">
+        {/* محتوى التبويب */}
+        <div className="flex-1 overflow-y-auto p-3 sm:p-5 bg-black">
           {loading || !bundle ? (
-            <div className="py-16 text-center text-xs text-[#9CA3AF]">جارٍ تحميل تفاصيل الصفحة...</div>
+            <div className="py-16 text-center text-xs text-[#71767B]">جارٍ تحميل تفاصيل الصفحة...</div>
           ) : (
             <>
               {['info', 'ownership', 'content', 'followers'].includes(activeTab) ? (
@@ -178,31 +214,34 @@ export const PageDetailModal: React.FC<Props> = ({
                   onToast={notify}
                 />
               )}
-                      </>
-        )}
+            </>
+          )}
         </div>
       </div>
+
+      {/* نافذة اختيار وضع المعاينة */}
       {previewMenuOpen && (
         <div
-          className="fixed inset-0 z-[195] bg-black/75 flex items-center justify-center p-4"
+          className="fixed inset-0 z-[195] bg-black/80 flex items-end sm:items-center justify-center p-0 sm:p-4"
           dir="rtl"
           onClick={() => setPreviewMenuOpen(false)}
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-sm bg-[#181B20] border border-[#2F343D] rounded-2xl p-4 space-y-3 shadow-2xl text-white"
+            className="w-full sm:max-w-sm bg-black border-t sm:border border-[#2F3336] rounded-t-2xl sm:rounded-2xl p-4 space-y-3 shadow-2xl text-white"
           >
+            <div className="w-10 h-1 bg-[#2F3336] rounded-full mx-auto sm:hidden" />
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-black text-[#FFC500]">اختر وضع المعاينة</h3>
+              <h3 className="text-sm font-black text-white">اختر وضع المعاينة</h3>
               <button
                 type="button"
                 onClick={() => setPreviewMenuOpen(false)}
-                className="p-1.5 rounded-lg bg-[#14171C] text-zinc-300 hover:text-white cursor-pointer"
+                className="w-8 h-8 rounded-full bg-[#0B0B0B] border border-[#2F3336] text-zinc-300 hover:text-white flex items-center justify-center cursor-pointer"
               >
                 <X size={15} />
               </button>
             </div>
-            <p className="text-[11px] text-[#9CA3AF] leading-relaxed">
+            <p className="text-[11px] text-[#71767B] leading-relaxed">
               معاينة المالك تتيح للإدارة تعديل الأفاتار والغلاف والمعرف وإدارة الصفحة بصلاحية إشرافية دون تغيير مالك الصفحة.
             </p>
             <div className="space-y-2">
@@ -211,7 +250,7 @@ export const PageDetailModal: React.FC<Props> = ({
                 target="_blank"
                 rel="noreferrer"
                 onClick={() => setPreviewMenuOpen(false)}
-                className="w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-[#14171C] border border-[#2F343D] hover:border-white text-white text-xs font-bold transition"
+                className="w-full min-h-[44px] flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-[#0B0B0B] border border-[#2F3336] hover:border-white text-white text-xs font-bold transition"
               >
                 <span className="flex items-center gap-2">
                   <Eye size={15} className="text-zinc-300" />
@@ -224,7 +263,7 @@ export const PageDetailModal: React.FC<Props> = ({
                 target="_blank"
                 rel="noreferrer"
                 onClick={() => setPreviewMenuOpen(false)}
-                className="w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-[#FFC500] hover:bg-[#e6b100] text-black text-xs font-black transition"
+                className="w-full min-h-[44px] flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-white hover:bg-zinc-200 text-black text-xs font-black transition"
               >
                 <span className="flex items-center gap-2">
                   <ShieldCheck size={15} />
@@ -237,13 +276,13 @@ export const PageDetailModal: React.FC<Props> = ({
                 target="_blank"
                 rel="noreferrer"
                 onClick={() => setPreviewMenuOpen(false)}
-                className="w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-[#14171C] border border-[#FFC500]/40 hover:border-[#FFC500] text-[#FFC500] text-xs font-bold transition"
+                className="w-full min-h-[44px] flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-[#0B0B0B] border border-[#2F3336] hover:border-white text-white text-xs font-bold transition"
               >
                 <span className="flex items-center gap-2">
                   <BarChart2 size={15} />
                   <span>فتح لوحة تحكم المالك مباشرة</span>
                 </span>
-                <ExternalLink size={13} />
+                <ExternalLink size={13} className="text-zinc-400" />
               </a>
             </div>
           </div>

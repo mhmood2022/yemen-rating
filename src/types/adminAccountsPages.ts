@@ -170,6 +170,7 @@ export interface PagesDashboardStats {
   subscribed: number;
   expiredSubscriptions: number;
   withActiveAds: number;
+  totalActiveAds?: number;
   suspendedOrHidden: number;
   withReports: number;
   topFollowed: PageSummaryRow[];

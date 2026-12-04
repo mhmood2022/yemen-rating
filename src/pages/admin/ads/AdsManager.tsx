@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import {
   Megaphone,
@@ -15,7 +15,20 @@ import {
   Calendar,
   Tag,
   ClipboardList,
+  Plus,
+  Copy,
+  FileText,
+  Layers,
+  AlertTriangle,
+  CheckCircle2,
+  XCircle,
+  Clock,
+  Info,
+  X,
+  RefreshCw,
+  Search,
 } from 'lucide-react';
+import { supabase } from '../../../lib/supabase';
 import { AdsManagerTab } from '../subscriptions/tabs/AdsManagerTab';
 import { AdPricingManagerTab } from '../subscriptions/tabs/AdPricingManagerTab';
 import {
@@ -24,27 +37,91 @@ import {
   isAdCurrentlyValid,
 } from '../../../services/adsDatabaseService';
 import {
+  adSubscriptionsService,
+  AdSubscriptionOrder,
+} from '../../../services/adSubscriptionsService';
+import {
   getDynamicMarketSections,
   getDynamicSectionLabel,
   normalizeAdTargetSection,
 } from '../../../utils/adGeneratorEngine';
 import {
   fetchCommunitySections,
+  saveCommunitySections,
   getCachedCommunitySections,
+  SECTION_ICON_OPTIONS,
   type CommunitySection,
+  type SpecializedCardStyle,
 } from '../../../services/sectionsService';
+import { AdminSelect } from '../../../components/admin/accounts-pages/AndroidAdminKit';
 
 const SLOT_LABEL: Record<string, string> = {
   all: 'تدوير تلقائي',
   slot_1: 'الوحدة 1 (أعلى)',
   slot_2: 'الوحدة 2 (وسط/أسفل)',
+  header_sponsor: 'رأس القسم (الراعي)',
 };
+
+type AdCategory = 'post_ad' | 'sponsor' | 'banner';
+type AdStateBucket = 'active' | 'closed' | 'expired';
+
+interface UnifiedAdItem {
+  uid: string;
+  id: string;
+  source: 'published_ads' | 'ad_subscription_orders' | 'ads';
+  category: AdCategory;
+  title: string;
+  advertiserName: string;
+  sections: string[];
+  slotKey: string;
+  stateBucket: AdStateBucket;
+  isExpiringSoon: boolean;
+  views: number;
+  clicks: number;
+  startDate: string;
+  endDate: string;
+  priority: number;
+  rawPubAd?: ExtendedAdRecord;
+  rawOrder?: AdSubscriptionOrder;
+  rawLegacyAd?: any;
+}
+
+const CATEGORY_META: Record<AdCategory, { label: string; badgeCls: string }> = {
+  sponsor: { label: 'إعلان راعي', badgeCls: 'bg-white text-black font-black' },
+  banner: { label: 'إعلان بانر', badgeCls: 'bg-sky-500/15 text-sky-300 border border-sky-500/30 font-bold' },
+  post_ad: { label: 'إعلان منشور', badgeCls: 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-bold' },
+};
+
+const STATE_META: Record<AdStateBucket, { label: string; cls: string }> = {
+  active: { label: 'نشط', cls: 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30' },
+  closed: { label: 'مغلق / متوقف', cls: 'bg-amber-500/15 text-amber-300 border border-amber-500/30' },
+  expired: { label: 'منتهي', cls: 'bg-rose-500/15 text-rose-400 border border-rose-500/30' },
+};
+
+function isDateExpired(endStr?: string | null): boolean {
+  if (!endStr) return false;
+  const clean = String(endStr).slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(clean)) return false;
+  const todayStr = new Date().toISOString().split('T')[0];
+  return clean < todayStr;
+}
+
+function checkExpiringSoon(endStr?: string | null, isActive?: boolean): boolean {
+  if (!isActive || !endStr) return false;
+  const dt = new Date(endStr);
+  if (Number.isNaN(dt.getTime())) return false;
+  const diff = dt.getTime() - Date.now();
+  return diff >= 0 && diff <= 3 * 86400000;
+}
 
 export const AdsManager: React.FC = () => {
   const navigate = useNavigate();
-  const [deleteSuccess, setDeleteSuccess] = useState<string | null>(null);
-  const [ads, setAds] = useState<ExtendedAdRecord[]>([]);
+  const [notice, setNotice] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
+  const [pubAds, setPubAds] = useState<ExtendedAdRecord[]>([]);
+  const [orders, setOrders] = useState<AdSubscriptionOrder[]>([]);
+  const [legacyAds, setLegacyAds] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+
   const [adsMainTab, setAdsMainTab] = useState<'campaigns' | 'orders' | 'pricing'>(() => {
     try {
       const t = new URLSearchParams(window.location.search).get('tab');
@@ -52,31 +129,66 @@ export const AdsManager: React.FC = () => {
     } catch {}
     return 'campaigns';
   });
+  const [focusOrderId, setFocusOrderId] = useState<string | null>(null);
+
   const [viewFormat, setViewFormat] = useState<'grid' | 'table'>('grid');
+  const [categoryFilter, setCategoryFilter] = useState<'all' | AdCategory>('all');
   const [sectionFilter, setSectionFilter] = useState<string>('all_filter');
-  const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'paused'>('all');
+  const [stateFilter, setStateFilter] = useState<'all' | AdStateBucket>('all');
   const [slotFilter, setSlotFilter] = useState<string>('all_slots');
+  const [searchQuery, setSearchQuery] = useState('');
+
   const [dynamicSections, setDynamicSections] = useState<CommunitySection[]>(() => getCachedCommunitySections());
-  const marketSectionOptions = getDynamicMarketSections(dynamicSections);
+  const marketSectionOptions = useMemo(() => getDynamicMarketSections(dynamicSections), [dynamicSections]);
+
+  const [addSecOpen, setAddSecOpen] = useState(false);
+  const [secLabel, setSecLabel] = useState('');
+  const [secIdInput, setSecIdInput] = useState('');
+  const [secIcon, setSecIcon] = useState('Tag');
+  const [secStyle, setSecStyle] = useState<SpecializedCardStyle>('custom');
+  const [secEnablePosts, setSecEnablePosts] = useState(true);
+  const [secEnableSponsor, setSecEnableSponsor] = useState(true);
+  const [secEnableBanners, setSecEnableBanners] = useState(true);
+  const [secSaving, setSecSaving] = useState(false);
+
+  const showNotice = (text: string, type: 'success' | 'error' = 'success') => {
+    setNotice({ text, type });
+    setTimeout(() => setNotice(null), 3500);
+  };
 
   const loadAllAds = async () => {
     try {
       setLoading(true);
-      fetchCommunitySections().then(setDynamicSections).catch(() => {});
-      const cloudAds = await adsDatabaseService.getAllAds('banner');
-      if (cloudAds && cloudAds.length > 0) {
-        setAds(cloudAds);
-        try {
-          localStorage.setItem('yr_published_ads', JSON.stringify(cloudAds));
-        } catch (_) {}
+      const [secsRes, pubRes, ordRes, legRes] = await Promise.allSettled([
+        fetchCommunitySections(),
+        adsDatabaseService.getAllAds(),
+        adSubscriptionsService.adminGetAllOrders(),
+        supabase.from('ads').select('*').order('created_at', { ascending: false }),
+      ]);
+
+      if (secsRes.status === 'fulfilled' && Array.isArray(secsRes.value)) {
+        setDynamicSections(secsRes.value);
+      }
+
+      if (pubRes.status === 'fulfilled' && Array.isArray(pubRes.value) && pubRes.value.length > 0) {
+        setPubAds(pubRes.value);
+        try { localStorage.setItem('yr_published_ads', JSON.stringify(pubRes.value)); } catch {}
       } else {
-        const saved = localStorage.getItem('yr_published_ads');
-        if (saved) {
-          const parsed = JSON.parse(saved);
-          if (Array.isArray(parsed)) {
-            setAds(parsed.filter((a: any) => a?.adKind !== 'sponsor' && a?.placementId !== 'home_sponsor'));
+        try {
+          const saved = localStorage.getItem('yr_published_ads');
+          if (saved) {
+            const parsed = JSON.parse(saved);
+            if (Array.isArray(parsed)) setPubAds(parsed);
           }
-        }
+        } catch {}
+      }
+
+      if (ordRes.status === 'fulfilled' && Array.isArray(ordRes.value)) {
+        setOrders(ordRes.value);
+      }
+
+      if (legRes.status === 'fulfilled' && Array.isArray((legRes.value as any)?.data)) {
+        setLegacyAds((legRes.value as any).data);
       }
     } catch (err) {
       console.error('Error loading ads:', err);
@@ -89,479 +201,684 @@ export const AdsManager: React.FC = () => {
     loadAllAds();
   }, []);
 
-  const toggleAdStatus = async (id: string) => {
-    const currentAd = ads.find((a) => a.id === id);
-    if (!currentAd) return;
-    const newStatus = currentAd.status === 'active' ? 'paused' : 'active';
+  const unifiedAds = useMemo<UnifiedAdItem[]>(() => {
+    const list: UnifiedAdItem[] = [];
 
-    const updated = ads.map((a) =>
-      a.id === id ? ({ ...a, status: newStatus } as ExtendedAdRecord) : a
-    );
-    setAds(updated);
-    try {
-      localStorage.setItem('yr_published_ads', JSON.stringify(updated));
-    } catch (_) {}
+    for (const ad of pubAds) {
+      const cat: AdCategory = ad.adKind === 'sponsor' || ad.placementId === 'home_sponsor' ? 'sponsor' : 'banner';
+      const valid = isAdCurrentlyValid(ad);
+      const bucket: AdStateBucket =
+        ad.status === 'active'
+          ? (valid ? 'active' : 'expired')
+          : ad.status === 'archived'
+            ? 'expired'
+            : 'closed';
+      const endDate = ad.endDate || ad.contractExpiry || '';
+      list.push({
+        uid: `pub_${ad.id}`,
+        id: ad.id,
+        source: 'published_ads',
+        category: cat,
+        title: ad.headline || (ad as any).title || (cat === 'sponsor' ? (ad.advertiserName || 'إعلان راعي') : 'بانر إعلاني'),
+        advertiserName: ad.advertiserName || '',
+        sections: (ad.targetSections && ad.targetSections.length > 0 ? ad.targetSections : ['all']).map(normalizeAdTargetSection),
+        slotKey: ad.slotKey || (cat === 'sponsor' ? 'header_sponsor' : 'all'),
+        stateBucket: bucket,
+        isExpiringSoon: checkExpiringSoon(endDate, bucket === 'active'),
+        views: Number(ad.views || 0),
+        clicks: Number(ad.clicks || 0),
+        startDate: ad.startDate || '',
+        endDate,
+        priority: Number(ad.priority || 1),
+        rawPubAd: ad,
+      });
+    }
 
-    await adsDatabaseService.updateAdStatus(id, newStatus);
+    for (const ord of orders) {
+      const cat: AdCategory =
+        ord.ad_type === 'sponsor' ? 'sponsor' : ord.ad_type === 'phone_feed' ? 'post_ad' : 'banner';
+      const endDate = ord.ends_at ? ord.ends_at.slice(0, 10) : '';
+      const startRaw = (ord as any).starts_at || (ord as any).start_date || '';
+      const expiredByDate = isDateExpired(endDate);
+      const bucket: AdStateBucket =
+        ord.status === 'expired' || (ord.status === 'active' && expiredByDate)
+          ? 'expired'
+          : ord.status === 'active'
+            ? 'active'
+            : 'closed';
+      list.push({
+        uid: `order_${ord.id}`,
+        id: ord.id,
+        source: 'ad_subscription_orders',
+        category: cat,
+        title: ord.ad_payload?.title || ord.package_name_snapshot || CATEGORY_META[cat].label,
+        advertiserName: ord.ad_payload?.advertiserName || ord.business_name || ord.user_name || '',
+        sections: [normalizeAdTargetSection(ord.section_id || (cat === 'post_ad' ? 'phones' : 'all'))],
+        slotKey: ord.slot_key || (cat === 'sponsor' ? 'header_sponsor' : 'all'),
+        stateBucket: bucket,
+        isExpiringSoon: checkExpiringSoon(ord.ends_at, bucket === 'active'),
+        views: 0,
+        clicks: 0,
+        startDate: startRaw ? String(startRaw).slice(0, 10) : '',
+        endDate,
+        priority: 1,
+        rawOrder: ord,
+      });
+    }
+
+    for (const la of legacyAds) {
+      const st = String(la.status || '').toLowerCase();
+      const cat: AdCategory =
+        la.ad_type === 'in_feed' ? 'post_ad' : la.ad_type === 'sponsor' ? 'sponsor' : 'banner';
+      const expiredByDate = isDateExpired(la.end_date);
+      const bucket: AdStateBucket =
+        st === 'expired' || ((st === 'published' || st === 'active') && expiredByDate)
+          ? 'expired'
+          : (st === 'published' || st === 'active')
+            ? 'active'
+            : 'closed';
+      list.push({
+        uid: `leg_${la.id}`,
+        id: la.id,
+        source: 'ads',
+        category: cat,
+        title: la.title || 'إعلان منشور',
+        advertiserName: la.advertiser_name || '',
+        sections: Array.isArray(la.placements) && la.placements.length > 0 ? la.placements.map(normalizeAdTargetSection) : ['all'],
+        slotKey: 'all',
+        stateBucket: bucket,
+        isExpiringSoon: checkExpiringSoon(la.end_date, bucket === 'active'),
+        views: Number(la.impressions || 0),
+        clicks: Number(la.clicks || 0),
+        startDate: la.start_date ? String(la.start_date).slice(0, 10) : '',
+        endDate: la.end_date ? String(la.end_date).slice(0, 10) : '',
+        priority: 1,
+        rawLegacyAd: la,
+      });
+    }
+
+    return list;
+  }, [pubAds, orders, legacyAds]);
+
+  const adStats = useMemo(() => {
+    const total = unifiedAds.length;
+    const sponsors = unifiedAds.filter((a) => a.category === 'sponsor').length;
+    const banners = unifiedAds.filter((a) => a.category === 'banner').length;
+    const postAds = unifiedAds.filter((a) => a.category === 'post_ad').length;
+    const active = unifiedAds.filter((a) => a.stateBucket === 'active').length;
+    const closed = unifiedAds.filter((a) => a.stateBucket === 'closed').length;
+    const expired = unifiedAds.filter((a) => a.stateBucket === 'expired').length;
+    const expiringSoon = unifiedAds.filter((a) => a.isExpiringSoon).length;
+    const totalViews = unifiedAds.reduce((s, a) => s + a.views, 0);
+    const totalClicks = unifiedAds.reduce((s, a) => s + a.clicks, 0);
+    const ctr = totalViews > 0 ? ((totalClicks / totalViews) * 100).toFixed(1) : '0.0';
+    return { total, sponsors, banners, postAds, active, closed, expired, expiringSoon, totalViews, totalClicks, ctr };
+  }, [unifiedAds]);
+
+  const filteredAds = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return unifiedAds.filter((item) => {
+      if (categoryFilter !== 'all' && item.category !== categoryFilter) return false;
+      if (stateFilter !== 'all' && item.stateBucket !== stateFilter) return false;
+      if (slotFilter !== 'all_slots' && item.slotKey !== slotFilter) return false;
+      if (sectionFilter !== 'all_filter') {
+        const normFilter = normalizeAdTargetSection(sectionFilter);
+        if (!item.sections.includes(normFilter) && !item.sections.includes('all')) return false;
+      }
+      if (q) {
+        const hay = `${item.title} ${item.advertiserName} ${item.id}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [unifiedAds, categoryFilter, stateFilter, slotFilter, sectionFilter, searchQuery]);
+
+  const togglePubAdStatus = async (ad: ExtendedAdRecord) => {
+    const newStatus = ad.status === 'active' ? 'paused' : 'active';
+    const updated = pubAds.map((a) => (a.id === ad.id ? ({ ...a, status: newStatus } as ExtendedAdRecord) : a));
+    setPubAds(updated);
+    try { localStorage.setItem('yr_published_ads', JSON.stringify(updated)); } catch {}
+    await adsDatabaseService.updateAdStatus(ad.id, newStatus);
+    showNotice(newStatus === 'active' ? 'تم تفعيل الإعلان بنجاح' : 'تم إيقاف الإعلان مؤقتاً');
   };
 
-  const deleteAd = async (id: string) => {
-    const updated = ads.filter((a) => a.id !== id);
-    setAds(updated);
-    try {
-      localStorage.setItem('yr_published_ads', JSON.stringify(updated));
-    } catch (_) {}
+  const deletePubAd = async (id: string) => {
+    const updated = pubAds.filter((a) => a.id !== id);
+    setPubAds(updated);
+    try { localStorage.setItem('yr_published_ads', JSON.stringify(updated)); } catch {}
     await adsDatabaseService.deleteAd(id);
-    setDeleteSuccess('تم حذف الإعلان بنجاح من قاعدة البيانات والمنصة.');
-    setTimeout(() => setDeleteSuccess(null), 3500);
+    showNotice('تم حذف الإعلان بنجاح من قاعدة البيانات والمنصة.');
   };
 
-  const filteredAds = ads.filter((ad) => {
-    if (statusFilter !== 'all' && ad.status !== statusFilter) return false;
-    if (slotFilter !== 'all_slots' && (ad.slotKey || 'all') !== slotFilter) return false;
-    if (sectionFilter === 'all_filter') return true;
-    const normFilter = normalizeAdTargetSection(sectionFilter);
-    const secs = (ad.targetSections || ['all']).map(normalizeAdTargetSection);
-    return secs.includes(normFilter) || secs.includes(sectionFilter) || secs.includes('all');
-  });
+  const duplicatePubAd = async (ad: ExtendedAdRecord) => {
+    const newId = ad.adKind === 'sponsor' ? `sponsor_${Date.now()}` : `AD-${Date.now()}`;
+    const copy: ExtendedAdRecord = {
+      ...ad,
+      id: newId,
+      status: 'paused',
+      views: 0,
+      clicks: 0,
+      headline: ad.headline ? `${ad.headline} (نسخة)` : undefined,
+      advertiserName: ad.advertiserName ? `${ad.advertiserName} (نسخة)` : undefined,
+      createdAt: new Date().toISOString(),
+    };
+    const ok = await adsDatabaseService.publishAd(copy);
+    if (ok) {
+      showNotice('تم نسخ الإعلان بحالة متوقف ويمكنك تعديله الآن.');
+      await loadAllAds();
+    } else {
+      showNotice('تعذر نسخ الإعلان.', 'error');
+    }
+  };
+
+  const handleEditItem = (item: UnifiedAdItem) => {
+    if (item.source === 'published_ads') {
+      if (item.category === 'sponsor') {
+        navigate(`/admin/sponsor?editId=${encodeURIComponent(item.id)}`);
+      } else {
+        navigate(`/admin/ads/generator?editId=${encodeURIComponent(item.id)}`);
+      }
+      return;
+    }
+    if (item.source === 'ad_subscription_orders') {
+      setFocusOrderId(item.id);
+      setAdsMainTab('orders');
+    }
+  };
+
+  const handleSaveNewAdSection = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanLabel = secLabel.trim();
+    if (!cleanLabel) return showNotice('أدخل اسم القسم الجديد أولاً', 'error');
+    const rawId = secIdInput.trim().toLowerCase().replace(/\s+/g, '_').replace(/[^a-z0-9_-]/g, '');
+    const id = rawId || `sec_${Date.now()}`;
+    if (dynamicSections.some((s) => s.id === id || s.label === cleanLabel)) {
+      return showNotice('هذا القسم موجود بالفعل', 'error');
+    }
+    setSecSaving(true);
+    try {
+      const nextSection: CommunitySection = {
+        id, label: cleanLabel, iconName: secIcon || 'Tag', isOpen: true, isBuiltIn: false,
+        sortOrder: dynamicSections.length + 1, parentId: null, description: `قسم ${cleanLabel}`,
+        isVisiblePublic: true, allowPosting: true, allowFreeTweets: true,
+        allowSpecializedAds: secEnablePosts, allowSponsorAndBanners: secEnableSponsor || secEnableBanners,
+        allowHeaderSponsor: secEnableSponsor, allowSlot1Banner: secEnableBanners, allowSlot2Banner: secEnableBanners,
+        specializedCardStyle: secStyle, showTierCards: true, requireApproval: false, isArchived: false,
+      };
+      const updated = [...dynamicSections, nextSection];
+      await saveCommunitySections(updated);
+      setDynamicSections(updated);
+      setSecLabel('');
+      setSecIdInput('');
+      setAddSecOpen(false);
+      showNotice(`تمت إضافة قسم "${cleanLabel}" وتفعيله في المجتمع والإعلانات بنجاح.`);
+    } catch {
+      showNotice('تعذر حفظ القسم الجديد', 'error');
+    } finally {
+      setSecSaving(false);
+    }
+  };
+
+  const disabledAdSections = useMemo(
+    () => dynamicSections.filter((s) => !s.isArchived && s.allowSponsorAndBanners === false),
+    [dynamicSections]
+  );
+
+  const enableExistingSectionForAds = async (secId: string) => {
+    const updated = dynamicSections.map((s) =>
+      s.id === secId
+        ? { ...s, allowSponsorAndBanners: true, allowHeaderSponsor: true, allowSlot1Banner: true, allowSlot2Banner: true, allowSpecializedAds: true }
+        : s
+    );
+    await saveCommunitySections(updated);
+    setDynamicSections(updated);
+    showNotice('تم تفعيل الإعلانات لهذا القسم بنجاح.');
+  };
+
+  const renderPublishedPreview = (item: UnifiedAdItem) => {
+    if (item.rawPubAd && item.category === 'sponsor') {
+      const sp: any = item.rawPubAd;
+      const styles = sp.styles || {};
+      const bg = styles.bgColor || sp.bgColor || '#0B0B0B';
+      const accent = styles.accentColor || sp.accentColor || '#FFFFFF';
+      const textCol = styles.textColor || sp.textColor || '#FFFFFF';
+      const btnBg = styles.btnBgColor || sp.btnBgColor || '#FFFFFF';
+      const btnTxt = styles.btnTextColor || sp.btnTextColor || '#000000';
+      const height = Math.min(Math.max(Number(styles.customHeight || sp.customHeight || 104), 80), 150);
+
+      return (
+        <div
+          className="relative w-full overflow-hidden border-b-2"
+          style={{ backgroundColor: bg, borderColor: accent, minHeight: sp.mediaUrl ? `${height}px` : '56px' }}
+        >
+          {sp.mediaUrl ? (
+            <div className="relative w-full bg-black overflow-hidden" style={{ height: `${height}px` }}>
+              {sp.mediaType === 'video' ? (
+                <video src={sp.mediaUrl} autoPlay loop muted playsInline className="w-full h-full object-cover" />
+              ) : (
+                <img src={sp.mediaUrl} alt="" className="w-full h-full object-cover" />
+              )}
+              <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-black/45 flex flex-col justify-between p-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  {sp.showTag !== false ? (
+                    <span style={{ backgroundColor: `${accent}25`, color: accent, borderColor: `${accent}50` }} className="px-2 py-0.5 border text-[10px] font-black inline-flex items-center gap-1">
+                      <Sparkles size={10} />
+                      <span>{sp.sponsorTag || 'الراعي الرسمي'}</span>
+                    </span>
+                  ) : <span />}
+                  <div className="flex items-center gap-1">
+                    {sp.showButton !== false && (
+                      <span style={{ backgroundColor: btnBg, color: btnTxt }} className="text-[10px] font-black px-2.5 py-0.5 shadow">
+                        {sp.ctaText || 'زيارة'}
+                      </span>
+                    )}
+                    {sp.showAdInfo !== false && (
+                      <span className="text-[9px] text-zinc-200 bg-black/80 border border-white/20 px-1.5 py-0.5 inline-flex items-center gap-1">
+                        <Info size={9} />
+                        <span>AD</span>
+                      </span>
+                    )}
+                  </div>
+                </div>
+                {sp.showText !== false && (
+                  <div className="flex items-end justify-between gap-2">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      {sp.logoUrl && <img src={sp.logoUrl} alt="" className="w-6 h-6 rounded-full object-cover border border-white/30 bg-black shrink-0" />}
+                      <span className="text-white text-xs font-black truncate">{sp.advertiserName || item.title}</span>
+                    </div>
+                    {sp.title && <span style={{ color: textCol }} className="text-[11px] font-bold truncate max-w-[45%]">{sp.title}</span>}
+                  </div>
+                )}
+              </div>
+            </div>
+          ) : (
+            <div className="p-3 flex items-center justify-between gap-2 text-xs">
+              <div className="flex items-center gap-2 min-w-0">
+                {sp.showTag !== false && <span style={{ color: accent, borderColor: accent }} className="px-2 py-0.5 text-[10px] font-bold border shrink-0">{sp.sponsorTag || 'الراعي الرسمي'}</span>}
+                <span className="text-white font-bold truncate">{sp.advertiserName || item.title}</span>
+              </div>
+              {sp.showButton !== false && <span style={{ backgroundColor: btnBg, color: btnTxt }} className="text-[10px] font-black px-2.5 py-1 shrink-0">{sp.ctaText || 'زيارة'}</span>}
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    if (item.rawPubAd && item.category === 'banner') {
+      const ad: any = item.rawPubAd;
+      return (
+        <div
+          style={{
+            borderRadius: `${ad.borderRadius || 0}px`,
+            border: ad.hasBorder ? `${ad.borderWidth || 1}px solid ${ad.borderColor || '#333'}` : '1px solid #2F3336',
+            backgroundColor: ad.bgStyle === 'transparent' ? '#000000' : (ad.bgColor || '#0B0B0B'),
+          }}
+          className="relative overflow-hidden w-full min-h-[120px] flex flex-col justify-between p-3"
+        >
+          {ad.mediaUrl && ad.layoutStyle !== 'text_only' && (
+            <div className="absolute inset-0 z-0 overflow-hidden">
+              {ad.mediaType === 'video' ? (
+                <video src={ad.mediaUrl} autoPlay loop muted playsInline className="w-full h-full object-cover" />
+              ) : (
+                <img
+                  src={ad.mediaUrl}
+                  alt=""
+                  style={{ objectFit: ad.imageFit || 'cover', objectPosition: `${ad.imgPosX ?? 50}% ${ad.imgPosY ?? 50}%`, transform: `scale(${(ad.imgScale ?? 100) / 100})` }}
+                  className="w-full h-full"
+                />
+              )}
+              {(ad.showHeadline || ad.showDescription || Number(ad.imgOverlay || 0) > 0) && (
+                <div className="absolute inset-0 bg-black" style={{ opacity: (Number(ad.imgOverlay ?? 35)) / 100 }} />
+              )}
+            </div>
+          )}
+
+          {ad.showLogo && ad.logoUrl && (
+            <img src={ad.logoUrl} alt="" style={{ width: `${ad.logoSize || 32}px`, height: `${ad.logoSize || 32}px` }} className="relative z-20 object-contain rounded-lg mb-1" />
+          )}
+
+          <div className="relative z-10 space-y-1">
+            {ad.showBadge && ad.badgeText && (
+              <span style={{ backgroundColor: ad.badgeBgColor || '#ffffff20', color: ad.badgeTextColor || '#FFFFFF' }} className="inline-block px-2 py-0.5 rounded-full text-[10px] font-black">{ad.badgeText}</span>
+            )}
+            {ad.showHeadline && ad.headline && <h4 style={{ color: ad.headlineColor || '#FFFFFF' }} className="text-xs sm:text-sm font-black line-clamp-1">{ad.headline}</h4>}
+            {ad.showDescription && ad.description && <p style={{ color: ad.descColor || '#D1D5DB' }} className="text-[11px] line-clamp-2">{ad.description}</p>}
+            {ad.showPricing && ad.currentPrice && (
+              <div className="flex items-center gap-2 text-xs font-mono pt-0.5">
+                <span className="font-black text-white">{ad.currentPrice} {ad.currency || 'YER'}</span>
+                {ad.oldPrice && <span className="text-zinc-400 line-through text-[11px]">{ad.oldPrice}</span>}
+              </div>
+            )}
+          </div>
+
+          {ad.showButton && (
+            <div className="relative z-10 pt-2 flex items-center justify-between border-t border-white/10 mt-2">
+              <span style={{ backgroundColor: ad.btnBgColor || '#FFFFFF', color: ad.btnTextColor || '#000000' }} className="px-3 py-1 rounded-full font-black text-[10px]">{ad.ctaText || 'اطلب الآن'}</span>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    const payload = item.rawOrder?.ad_payload || item.rawLegacyAd || {};
+    const mediaSrc = payload.mediaUrl || payload.image_url || item.rawLegacyAd?.image_url || '';
+    const desc = payload.description || item.rawLegacyAd?.description || item.rawLegacyAd?.content || '';
+    return (
+      <div className="p-3 bg-black border border-[#2F3336] rounded-xl space-y-2">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <div className="w-8 h-8 rounded-full bg-zinc-900 border border-[#2F3336] flex items-center justify-center font-black text-white text-xs shrink-0">
+              {(item.advertiserName || item.title || 'م')[0]}
+            </div>
+            <div className="min-w-0">
+              <p className="text-xs font-bold text-white truncate">{item.advertiserName || 'معلن'}</p>
+              <p className="text-[10px] text-[#71767B] truncate">{item.title}</p>
+            </div>
+          </div>
+          <span className="text-[10px] px-2 py-0.5 rounded-full bg-white/10 text-zinc-200 border border-white/20 shrink-0">ممول</span>
+        </div>
+        {desc && <p className="text-xs text-zinc-300 line-clamp-2 leading-relaxed">{desc}</p>}
+        {mediaSrc && (
+          <div className="rounded-xl overflow-hidden border border-[#2F3336] max-h-40 bg-[#0B0B0B]">
+            <img src={mediaSrc} alt="" className="w-full h-full object-cover" />
+          </div>
+        )}
+        {item.rawOrder?.ad_type === 'phone_feed' && (
+          <div className="flex items-center gap-3 text-[11px] text-[#71767B] pt-1 border-t border-[#2F3336]/60">
+            <span>المنشورات المتبقية: {item.rawOrder.remaining_posts}/{item.rawOrder.post_quota}</span>
+            <span>الإبراز المتبقي: {item.rawOrder.remaining_highlights}/{item.rawOrder.highlight_quota}</span>
+          </div>
+        )}
+      </div>
+    );
+  };
 
   return (
-    <div dir="rtl" className="space-y-4 font-['Cairo',sans-serif] pb-16">
-      {deleteSuccess && (
-        <div className="p-3 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-bold flex items-center justify-between shadow-lg">
-          <span>{deleteSuccess}</span>
-          <button
-            onClick={() => setDeleteSuccess(null)}
-            className="text-emerald-400 hover:text-white px-2 py-0.5"
-          >
-            ✕
-          </button>
+    <div dir="rtl" className="space-y-4 font-['Cairo',sans-serif] text-white pb-16">
+      {notice && (
+        <div className={`p-3 rounded-xl text-xs font-bold flex items-center justify-between border ${notice.type === 'success' ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300' : 'bg-rose-500/15 border-rose-500/30 text-rose-300'}`}>
+          <span>{notice.text}</span>
+          <button type="button" onClick={() => setNotice(null)} className="p-1 hover:text-white cursor-pointer"><X size={14} /></button>
         </div>
       )}
 
-      {/* شريط أقسام إدارة الإعلانات */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-1">
-        {[
-          { id: 'campaigns', label: 'حملات البانر النشطة', icon: Megaphone },
-          { id: 'orders', label: 'الاشتراكات الإعلانية والحجوزات', icon: ClipboardList },
-          { id: 'pricing', label: 'أسعار وباقات الإعلانات', icon: Tag },
-        ].map((tab) => {
-          const Icon = tab.icon;
-          const active = adsMainTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setAdsMainTab(tab.id as any)}
-              className={`px-4 py-2.5 rounded-xl text-xs font-black flex items-center gap-2 whitespace-nowrap transition ${
-                active
-                  ? 'bg-[#FFC500] text-black shadow-lg'
-                  : 'bg-[#0B0F17] text-zinc-300 border border-[#2F3336] hover:text-white'
-              }`}
-            >
-              <Icon className="w-4 h-4" />
-              <span>{tab.label}</span>
-            </button>
-          );
-        })}
+      <div className="flex items-center justify-between flex-wrap gap-2">
+        <div className="flex items-center gap-2 overflow-x-auto pb-1">
+          {[
+            { id: 'campaigns', label: 'كل الإعلانات المنشورة', icon: Megaphone },
+            { id: 'orders', label: 'الطلبات والاشتراكات الإعلانية', icon: ClipboardList },
+            { id: 'pricing', label: 'أسعار وباقات الإعلانات', icon: Tag },
+          ].map((tab) => {
+            const Icon = tab.icon;
+            const active = adsMainTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setAdsMainTab(tab.id as any)}
+                className={`px-4 py-2.5 rounded-full text-xs font-black flex items-center gap-2 whitespace-nowrap cursor-pointer transition ${active ? 'bg-white text-black' : 'bg-[#0B0B0B] text-[#71767B] border border-[#2F3336] hover:text-white'}`}
+              >
+                <Icon className="w-4 h-4" />
+                <span>{tab.label}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        <button type="button" onClick={() => setAddSecOpen(true)} className="px-4 py-2 rounded-full bg-white hover:bg-zinc-200 text-black text-xs font-black flex items-center gap-1.5 cursor-pointer transition">
+          <Plus size={14} />
+          <span>إضافة قسم للإعلانات</span>
+        </button>
       </div>
 
-      {adsMainTab === 'orders' && (
-        <div className="bg-black border border-[#2F3336] rounded-2xl p-4">
-          <AdsManagerTab />
-        </div>
-      )}
-
-      {adsMainTab === 'pricing' && (
-        <div className="bg-black border border-[#2F3336] rounded-2xl p-4">
-          <AdPricingManagerTab />
-        </div>
-      )}
+      {adsMainTab === 'orders' && <div className="bg-black border border-[#2F3336] rounded-2xl p-4"><AdsManagerTab initialOrderId={focusOrderId} /></div>}
+      {adsMainTab === 'pricing' && <div className="bg-black border border-[#2F3336] rounded-2xl p-4"><AdPricingManagerTab /></div>}
 
       {adsMainTab === 'campaigns' && (
         <>
-      {/* الهيدر */}
-      <div className="bg-[#0B0F17] p-3.5 sm:p-4 rounded-xl border border-[#2F3336] space-y-3">
-        <div className="flex items-center justify-between flex-wrap gap-2.5">
-          <div className="flex items-center gap-2">
-            <NavLink
-              to="/admin"
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#161D2B] text-yellow-400 hover:bg-[#2F3336] border border-[#2F3336] transition font-bold text-xs shrink-0"
-            >
-              <ArrowRight className="w-3.5 h-3.5 stroke-[2.5]" />
-              <span>رجوع</span>
-            </NavLink>
-            <h2 className="text-base sm:text-lg font-bold text-white flex items-center gap-1.5">
-              <Megaphone className="w-4 h-4 text-[#FFC500]" />
-              <span>إدارة حملات البانر ({filteredAds.length})</span>
-            </h2>
-          </div>
+          <div className="bg-black p-3.5 sm:p-4 rounded-2xl border border-[#2F3336] space-y-3">
+            <div className="flex items-center justify-between flex-wrap gap-2.5">
+              <div className="flex items-center gap-2">
+                <NavLink to="/admin" className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#0B0B0B] text-white hover:border-white border border-[#2F3336] transition font-bold text-xs shrink-0">
+                  <ArrowRight className="w-3.5 h-3.5" />
+                  <span>رجوع</span>
+                </NavLink>
+                <h2 className="text-base sm:text-lg font-black text-white flex items-center gap-1.5">
+                  <Megaphone className="w-4 h-4 text-white" />
+                  <span>إدارة الإعلانات ({filteredAds.length})</span>
+                </h2>
+              </div>
 
-          <div className="flex items-center gap-1.5 flex-wrap">
-            <div className="flex items-center gap-0.5 bg-[#161D2B] p-0.5 rounded-lg border border-[#2F3336]">
-              <button
-                onClick={() => setViewFormat('grid')}
-                className={`p-1.5 rounded-md text-xs transition-all ${
-                  viewFormat === 'grid' ? 'bg-[#FFC500] text-black' : 'text-gray-400 hover:text-white'
-                }`}
-                title="عرض شبكي"
-              >
-                <LayoutGrid size={14} />
-              </button>
-              <button
-                onClick={() => setViewFormat('table')}
-                className={`p-1.5 rounded-md text-xs transition-all ${
-                  viewFormat === 'table' ? 'bg-[#FFC500] text-black' : 'text-gray-400 hover:text-white'
-                }`}
-                title="عرض جدول"
-              >
-                <Table size={14} />
-              </button>
-            </div>
-
-            <NavLink
-              to="/admin/sponsor"
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#161D2B] hover:bg-[#2F3336] text-amber-400 border border-[#2F3336] font-bold text-[11px] transition-all"
-            >
-              <Sparkles size={13} />
-              <span>رعاة الأقسام</span>
-            </NavLink>
-            <NavLink
-              to="/admin/ads/generator"
-              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#FFC500] hover:bg-[#FFC500]/90 text-black font-bold text-[11px] transition-all shadow-sm"
-            >
-              <Sparkles size={13} />
-              <span>إنشاء إعلان</span>
-            </NavLink>
-          </div>
-        </div>
-
-        {/* فلاتر القسم والحالة */}
-        <div className="flex items-center justify-between flex-wrap gap-2 pt-2 border-t border-[#2F3336]">
-          <div className="flex items-center gap-1 flex-wrap">
-            <button
-              type="button"
-              onClick={() => setSectionFilter('all_filter')}
-              className={`px-2 py-1 rounded-lg text-[10.5px] font-bold border ${
-                sectionFilter === 'all_filter'
-                  ? 'bg-[#FFC500] text-black border-[#FFC500]'
-                  : 'bg-[#161D2B] text-gray-300 border-[#2F3336]'
-              }`}
-            >
-              كل الأقسام
-            </button>
-            {marketSectionOptions.map((sec) => (
-              <button
-                key={sec.id}
-                type="button"
-                onClick={() => setSectionFilter(sec.id)}
-                className={`px-2 py-1 rounded-lg text-[10.5px] font-bold border ${
-                  sectionFilter === sec.id
-                    ? 'bg-[#FFC500] text-black border-[#FFC500]'
-                    : 'bg-[#161D2B] text-gray-300 border-[#2F3336]'
-                }`}
-              >
-                {sec.label}
-              </button>
-            ))}
-          </div>
-
-          <div className="flex items-center gap-2 flex-wrap">
-            <div className="flex items-center gap-1 bg-[#161D2B] p-0.5 rounded-lg border border-[#2F3336] text-[10.5px] font-bold">
-              {[
-                { id: 'all_slots', label: 'كل المواضع' },
-                { id: 'slot_1', label: 'الوحدة 1' },
-                { id: 'slot_2', label: 'الوحدة 2' },
-                { id: 'all', label: 'تدوير' },
-              ].map((sl) => (
-                <button
-                  key={sl.id}
-                  type="button"
-                  onClick={() => setSlotFilter(sl.id)}
-                  className={`px-2 py-1 rounded-md ${
-                    slotFilter === sl.id ? 'bg-[#FFC500] text-black' : 'text-gray-400 hover:text-white'
-                  }`}
-                >
-                  {sl.label}
-                </button>
-              ))}
-            </div>
-            <div className="flex items-center gap-1 bg-[#161D2B] p-0.5 rounded-lg border border-[#2F3336] text-[10.5px] font-bold">
-            {[
-              { id: 'all', label: 'الكل' },
-              { id: 'active', label: 'نشط' },
-              { id: 'paused', label: 'متوقف' },
-            ].map((st) => (
-              <button
-                key={st.id}
-                type="button"
-                onClick={() => setStatusFilter(st.id as any)}
-                className={`px-2.5 py-1 rounded-md ${
-                  statusFilter === st.id ? 'bg-white text-black' : 'text-gray-400 hover:text-white'
-                }`}
-              >
-                {st.label}
-              </button>
-            ))}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* المعرض الشبكي */}
-      {loading ? (
-        <div className="text-center py-10 text-gray-400 bg-[#0B0F17] rounded-xl border border-[#2F3336] text-xs">
-          جارِ تحميل الحملات...
-        </div>
-      ) : viewFormat === 'grid' ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-          {filteredAds.length === 0 ? (
-            <div className="col-span-full text-center py-10 text-gray-400 bg-[#0B0F17] rounded-xl border border-[#2F3336] text-xs">
-              لا توجد حملات مطابقة. اضغط على "إنشاء إعلان" لتصميم أول إعلان.
-            </div>
-          ) : (
-            filteredAds.map((ad) => {
-              const sectionsLabel = (ad.targetSections || ['all'])
-                .map((s) => getDynamicSectionLabel(s, dynamicSections))
-                .join('، ');
-              const slotLabel = SLOT_LABEL[ad.slotKey || 'all'] || 'تدوير تلقائي';
-              const dateValid = isAdCurrentlyValid(ad);
-
-              return (
-                <div
-                  key={ad.id}
-                  className="bg-[#0B0F17] rounded-xl border border-[#2F3336] p-3 space-y-2.5 shadow-sm"
-                >
-                  <div className="flex items-center justify-between border-b border-[#2F3336] pb-2 gap-2">
-                    <div className="min-w-0">
-                      <div className="text-xs font-bold text-white truncate">
-                        {sectionsLabel}
-                      </div>
-                      <div className="text-[10px] text-[#FFC500] font-bold truncate">
-                        {slotLabel} • أولوية {ad.priority || 1}x{(ad as any).advertiserName ? ` • ${(ad as any).advertiserName}` : ''}
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      <span
-                        className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                          ad.status === 'active' && dateValid
-                            ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/20'
-                            : ad.status === 'active' && !dateValid
-                            ? 'bg-rose-500/15 text-rose-400 border border-rose-500/20'
-                            : 'bg-amber-500/15 text-amber-400 border border-amber-500/20'
-                        }`}
-                      >
-                        {ad.status === 'active'
-                          ? dateValid
-                            ? 'نشط'
-                            : 'منتهي/مجدول'
-                          : 'متوقف'}
-                      </span>
-
-                      <button
-                        onClick={() => toggleAdStatus(ad.id)}
-                        className="p-1.5 rounded-md bg-[#161D2B] text-gray-300 hover:text-[#FFC500] border border-[#2F3336]"
-                        title={ad.status === 'active' ? 'إيقاف مؤقت' : 'تفعيل'}
-                      >
-                        {ad.status === 'active' ? <Pause size={12} /> : <Play size={12} />}
-                      </button>
-
-                      <button
-                        onClick={() => navigate(`/admin/ads/generator?editId=${ad.id}`)}
-                        className="p-1.5 rounded-md bg-[#FFC500]/10 text-[#FFC500] hover:bg-[#FFC500] hover:text-black border border-[#FFC500]/20 transition-all"
-                        title="تعديل الإعلان"
-                      >
-                        <Pencil size={12} />
-                      </button>
-
-                      <button
-                        onClick={() => deleteAd(ad.id)}
-                        className="p-1.5 rounded-md bg-rose-500/10 text-rose-400 hover:bg-rose-500 hover:text-white border border-rose-500/20 transition-all"
-                        title="حذف الإعلان"
-                      >
-                        <Trash2 size={12} />
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* معاينة الإعلان */}
-                  <div
-                    style={{
-                      borderRadius: '0px',
-                      border: ad.hasBorder
-                        ? `${ad.borderWidth || 1}px solid ${ad.borderColor || '#333'}`
-                        : '1px solid #2F3336',
-                      backgroundColor: ad.bgColor || '#111',
-                    }}
-                    className="relative overflow-hidden w-full min-h-[115px] flex flex-col justify-between p-3"
-                  >
-                    {ad.mediaUrl && (
-                      <div className="absolute inset-0 z-0 overflow-hidden">
-                        {ad.mediaType === 'video' ? (
-                          <video
-                            src={ad.mediaUrl}
-                            autoPlay
-                            loop
-                            muted
-                            playsInline
-                            className="w-full h-full object-cover"
-                          />
-                        ) : (
-                          <img
-                            src={ad.mediaUrl}
-                            alt="Ad"
-                            className="w-full h-full object-cover"
-                          />
-                        )}
-                        {(ad.showHeadline || ad.showDescription) && Number(ad.imgOverlay || 0) > 0 && (
-                          <div
-                            className="absolute inset-0 bg-black"
-                            style={{ opacity: Number(ad.imgOverlay) / 100 }}
-                          />
-                        )}
-                      </div>
-                    )}
-
-                    <div className="relative z-10 space-y-1">
-                      {ad.showHeadline && ad.headline && (
-                        <h4
-                          style={{ color: ad.headlineColor }}
-                          className="text-xs sm:text-sm font-bold drop-shadow-md line-clamp-1"
-                        >
-                          {ad.headline}
-                        </h4>
-                      )}
-                      {ad.showDescription && ad.description && (
-                        <p
-                          style={{ color: ad.descColor }}
-                          className="text-[11px] drop-shadow line-clamp-2"
-                        >
-                          {ad.description}
-                        </p>
-                      )}
-                    </div>
-
-                    {ad.showButton && (
-                      <div className="relative z-10 pt-2 flex items-center justify-between border-t border-white/10 mt-2">
-                        <span
-                          style={{ backgroundColor: ad.btnBgColor, color: ad.btnTextColor }}
-                          className="px-2.5 py-1 rounded font-bold text-[10px] shadow"
-                        >
-                          {ad.ctaText}
-                        </span>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* التواريخ والإحصائيات */}
-                  <div className="flex items-center justify-between flex-wrap gap-2 px-2.5 py-1.5 rounded-lg bg-[#161D2B]/80 border border-[#2F3336] text-[11px]">
-                    <div className="flex items-center gap-3">
-                      <span className="flex items-center gap-1 text-gray-300">
-                        <Eye size={12} className="text-gray-400" />
-                        <span className="font-mono font-bold text-white">
-                          {(ad.views || 0).toLocaleString()}
-                        </span>
-                      </span>
-                      <span className="flex items-center gap-1 text-gray-300">
-                        <MousePointer size={12} className="text-[#FFC500]" />
-                        <span className="font-mono font-bold text-[#FFC500]">
-                          {(ad.clicks || 0).toLocaleString()}
-                        </span>
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-1 text-[10px] text-gray-400 font-mono">
-                      <Calendar size={11} />
-                      <span>
-                        {ad.startDate || 'فوري'} → {ad.endDate || 'مفتوح'}
-                      </span>
-                    </div>
-                  </div>
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <div className="flex items-center gap-0.5 bg-[#0B0B0B] p-0.5 rounded-full border border-[#2F3336]">
+                  <button type="button" onClick={() => setViewFormat('grid')} className={`p-1.5 rounded-full transition cursor-pointer ${viewFormat === 'grid' ? 'bg-white text-black' : 'text-[#71767B] hover:text-white'}`} title="عرض شبكي"><LayoutGrid size={14} /></button>
+                  <button type="button" onClick={() => setViewFormat('table')} className={`p-1.5 rounded-full transition cursor-pointer ${viewFormat === 'table' ? 'bg-white text-black' : 'text-[#71767B] hover:text-white'}`} title="عرض جدول"><Table size={14} /></button>
                 </div>
-              );
-            })
-          )}
-        </div>
-      ) : (
-        <div className="bg-[#0B0F17] rounded-xl border border-[#2F3336] overflow-x-auto custom-scrollbar">
-          <table className="w-full text-right text-xs min-w-[650px]">
-            <thead className="bg-[#111111] text-gray-400 border-b border-[#2F3336]">
-              <tr>
-                <th className="py-2.5 px-3">الإعلان والأقسام</th>
-                <th className="py-2.5 px-3">الموضع / الأولوية</th>
-                <th className="py-2.5 px-3">الصلاحية</th>
-                <th className="py-2.5 px-3 text-center">المشاهدات / النقرات</th>
-                <th className="py-2.5 px-3 text-center">الحالة</th>
-                <th className="py-2.5 px-3 text-center">إجراءات</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#2F3336] text-white text-[11px]">
-              {filteredAds.map((ad) => {
-                const sectionsLabel = (ad.targetSections || ['all'])
-                  .map((s) => getDynamicSectionLabel(s, dynamicSections))
-                  .join('، ');
+                <button type="button" onClick={loadAllAds} className="px-3 py-1.5 rounded-full bg-[#0B0B0B] border border-[#2F3336] hover:border-white text-white text-xs font-bold inline-flex items-center gap-1 cursor-pointer">
+                  <RefreshCw size={13} className={loading ? 'animate-spin' : ''} />
+                  <span>تحديث</span>
+                </button>
+                <NavLink to="/admin/sponsor" className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-[#0B0B0B] hover:border-white text-white border border-[#2F3336] font-bold text-xs transition">
+                  <Sparkles size={13} />
+                  <span>إدارة الرعاة</span>
+                </NavLink>
+                <NavLink to="/admin/ads/generator" className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-white hover:bg-zinc-200 text-black font-black text-xs transition">
+                  <Plus size={13} />
+                  <span>إنشاء بانر</span>
+                </NavLink>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2">
+              {[
+                { label: 'إجمالي الإعلانات', value: adStats.total, icon: Layers, active: categoryFilter === 'all' && stateFilter === 'all', onClick: () => { setCategoryFilter('all'); setStateFilter('all'); } },
+                { label: 'إعلانات الرعاة', value: adStats.sponsors, icon: Sparkles, active: categoryFilter === 'sponsor', onClick: () => setCategoryFilter(categoryFilter === 'sponsor' ? 'all' : 'sponsor') },
+                { label: 'إعلانات البانر', value: adStats.banners, icon: Megaphone, active: categoryFilter === 'banner', onClick: () => setCategoryFilter(categoryFilter === 'banner' ? 'all' : 'banner') },
+                { label: 'إعلانات المنشورات', value: adStats.postAds, icon: FileText, active: categoryFilter === 'post_ad', onClick: () => setCategoryFilter(categoryFilter === 'post_ad' ? 'all' : 'post_ad') },
+                { label: 'النشطة', value: adStats.active, icon: CheckCircle2, cls: 'text-emerald-400', active: stateFilter === 'active', onClick: () => setStateFilter(stateFilter === 'active' ? 'all' : 'active') },
+                { label: 'المغلقة / المتوقفة', value: adStats.closed, icon: Pause, cls: 'text-amber-300', active: stateFilter === 'closed', onClick: () => setStateFilter(stateFilter === 'closed' ? 'all' : 'closed') },
+                { label: 'المنتهية', value: adStats.expired, icon: XCircle, cls: 'text-rose-400', active: stateFilter === 'expired', onClick: () => setStateFilter(stateFilter === 'expired' ? 'all' : 'expired') },
+                { label: `التفاعل (${adStats.ctr}% CTR)`, value: `${adStats.totalClicks}/${adStats.totalViews}`, icon: MousePointer, cls: 'text-sky-400', active: false, onClick: () => { setCategoryFilter('all'); setStateFilter('all'); } },
+              ].map((card: any) => {
+                const Icon = card.icon;
                 return (
-                  <tr key={ad.id} className="hover:bg-[#161D2B]/50">
-                    <td className="py-2.5 px-3">
-                      <div className="font-bold truncate max-w-[160px]">
-                        {ad.headline || 'بانر مصور'}
-                      </div>
-                      <div className="text-[10px] text-[#FFC500] truncate max-w-[180px]">
-                        {sectionsLabel}
-                      </div>
-                    </td>
-                    <td className="py-2.5 px-3 text-gray-300">
-                      <div>{SLOT_LABEL[ad.slotKey || 'all'] || 'تدوير تلقائي'}</div>
-                      <div className="text-[10px] text-gray-400">أولوية {ad.priority || 1}x</div>
-                    </td>
-                    <td className="py-2.5 px-3 font-mono text-[10px] text-gray-300">
-                      {ad.startDate || 'فوري'} → {ad.endDate || 'مفتوح'}
-                    </td>
-                    <td className="py-2.5 px-3 text-center font-mono">
-                      <span className="text-white">{ad.views || 0}</span> /{' '}
-                      <span className="text-[#FFC500]">{ad.clicks || 0}</span>
-                    </td>
-                    <td className="py-2.5 px-3 text-center">
-                      <span
-                        className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                          ad.status === 'active'
-                            ? 'bg-emerald-500/15 text-emerald-400'
-                            : 'bg-amber-500/15 text-amber-400'
-                        }`}
-                      >
-                        {ad.status === 'active' ? 'نشط' : 'متوقف'}
-                      </span>
-                    </td>
-                    <td className="py-2.5 px-3 text-center">
-                      <div className="flex items-center justify-center gap-1">
-                        <button
-                          onClick={() => toggleAdStatus(ad.id)}
-                          className="p-1 rounded bg-[#161D2B] hover:text-[#FFC500]"
-                        >
-                          {ad.status === 'active' ? <Pause size={12} /> : <Play size={12} />}
-                        </button>
-                        <button
-                          onClick={() => navigate(`/admin/ads/generator?editId=${ad.id}`)}
-                          className="p-1 rounded bg-[#FFC500]/15 text-[#FFC500]"
-                        >
-                          <Pencil size={12} />
-                        </button>
-                        <button
-                          onClick={() => deleteAd(ad.id)}
-                          className="p-1 rounded bg-rose-500/10 text-rose-400"
-                        >
-                          <Trash2 size={12} />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
+                  <button key={card.label} type="button" onClick={card.onClick} className={`p-2.5 rounded-xl border text-right transition cursor-pointer flex flex-col justify-between gap-1.5 ${card.active ? 'bg-[#0B0B0B] border-white ring-1 ring-white/70' : 'bg-[#0B0B0B] border-[#2F3336] hover:border-white'}`}>
+                    <div className="flex items-center justify-between gap-1">
+                      <span className="text-[10.5px] text-[#71767B] font-bold truncate">{card.label}</span>
+                      <Icon size={13} className="text-white shrink-0" />
+                    </div>
+                    <div className={`text-base font-black tabular-nums ${card.cls || 'text-white'}`}>{card.value}</div>
+                  </button>
                 );
               })}
-            </tbody>
-          </table>
-        </div>
-      )}
+            </div>
+
+            {adStats.expiringSoon > 0 && (
+              <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 text-[11px] font-bold flex items-center gap-2">
+                <AlertTriangle size={14} className="shrink-0" />
+                <span>تنبيه: يوجد {adStats.expiringSoon} إعلان نشط ستنتهي صلاحيته خلال 3 أيام.</span>
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2 pt-2 border-t border-[#2F3336]">
+              <div className="relative">
+                <Search size={14} className="absolute right-3 top-3 text-[#71767B]" />
+                <input value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} placeholder="بحث بعنوان الإعلان أو المعلن..." className="w-full h-10 bg-[#0B0B0B] border border-[#2F3336] focus:border-white rounded pr-9 pl-3 text-xs text-white outline-none caret-white" />
+              </div>
+              <AdminSelect compact title="نوع الإعلان" value={categoryFilter} onChange={(v) => setCategoryFilter(v as any)} options={[{ value: 'all', label: 'كل الأنواع' }, { value: 'sponsor', label: 'إعلانات الرعاة' }, { value: 'banner', label: 'إعلانات البانر' }, { value: 'post_ad', label: 'إعلانات المنشورات' }]} />
+              <AdminSelect compact title="القسم" value={sectionFilter} onChange={setSectionFilter} options={[{ value: 'all_filter', label: 'كل الأقسام' }, ...marketSectionOptions.map((sec) => ({ value: sec.id, label: sec.label }))]} />
+              <AdminSelect compact title="الموضع" value={slotFilter} onChange={setSlotFilter} options={[{ value: 'all_slots', label: 'كل المواضع' }, { value: 'header_sponsor', label: 'رأس القسم (الراعي)' }, { value: 'slot_1', label: 'الوحدة 1 (أعلى)' }, { value: 'slot_2', label: 'الوحدة 2 (وسط/أسفل)' }, { value: 'all', label: 'تدوير تلقائي' }]} />
+              <AdminSelect compact title="الحالة" value={stateFilter} onChange={(v) => setStateFilter(v as any)} options={[{ value: 'all', label: 'كل الحالات' }, { value: 'active', label: 'نشط' }, { value: 'closed', label: 'مغلق / متوقف' }, { value: 'expired', label: 'منتهي' }]} />
+            </div>
+          </div>
+
+          {loading ? (
+            <div className="text-center py-12 text-[#71767B] bg-black rounded-2xl border border-[#2F3336] text-xs">جارٍ تحميل الإعلانات...</div>
+          ) : filteredAds.length === 0 ? (
+            <div className="text-center py-12 text-[#71767B] bg-black rounded-2xl border border-[#2F3336] text-xs space-y-3">
+              <p>لا توجد إعلانات مطابقة للتصفية الحالية.</p>
+              <div className="flex items-center justify-center gap-2 flex-wrap">
+                <NavLink to="/admin/ads/generator" className="px-4 py-2 rounded-full bg-white text-black font-black text-xs">إنشاء إعلان بانر</NavLink>
+                <NavLink to="/admin/sponsor" className="px-4 py-2 rounded-full bg-[#0B0B0B] border border-[#2F3336] text-white font-bold text-xs">إضافة راعي قسم</NavLink>
+              </div>
+            </div>
+          ) : viewFormat === 'grid' ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+              {filteredAds.map((item) => {
+                const catMeta = CATEGORY_META[item.category];
+                const stMeta = STATE_META[item.stateBucket];
+                const sectionsLabel = item.sections.map((s) => getDynamicSectionLabel(s, dynamicSections)).join('، ');
+                const ctr = item.views > 0 ? ((item.clicks / item.views) * 100).toFixed(1) : '0.0';
+                return (
+                  <div key={item.uid} className="bg-black rounded-2xl border border-[#2F3336] p-3.5 space-y-3">
+                    <div className="flex items-start justify-between border-b border-[#2F3336] pb-2.5 gap-2">
+                      <div className="min-w-0 space-y-1">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span className={`px-2.5 py-0.5 rounded-full text-[10px] ${catMeta.badgeCls}`}>{catMeta.label}</span>
+                          <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${stMeta.cls}`}>{stMeta.label}</span>
+                          {item.isExpiringSoon && (
+                            <span className="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 text-[10px] font-bold inline-flex items-center gap-1">
+                              <Clock size={10} /> ينتهي قريباً
+                            </span>
+                          )}
+                        </div>
+                        <div className="text-xs font-bold text-white truncate">{sectionsLabel} • {SLOT_LABEL[item.slotKey] || 'تدوير تلقائي'}</div>
+                      </div>
+                      <div className="flex items-center gap-1 shrink-0">
+                        {item.rawPubAd && (
+                          <button type="button" onClick={() => togglePubAdStatus(item.rawPubAd!)} className="p-2 rounded-full bg-[#0B0B0B] text-white hover:border-white border border-[#2F3336] cursor-pointer" title={item.rawPubAd.status === 'active' ? 'إيقاف مؤقت' : 'تفعيل'}>
+                            {item.rawPubAd.status === 'active' ? <Pause size={12} /> : <Play size={12} />}
+                          </button>
+                        )}
+                        {item.rawPubAd && (
+                          <button type="button" onClick={() => duplicatePubAd(item.rawPubAd!)} className="p-2 rounded-full bg-[#0B0B0B] text-white hover:border-white border border-[#2F3336] cursor-pointer" title="تكرار الإعلان">
+                            <Copy size={12} />
+                          </button>
+                        )}
+                        {item.source !== 'ads' && (
+                          <button type="button" onClick={() => handleEditItem(item)} className="px-3 py-1.5 rounded-full bg-white hover:bg-zinc-200 text-black font-black text-[11px] inline-flex items-center gap-1 cursor-pointer transition" title="تعديل نفس الإعلان">
+                            <Pencil size={11} /><span>تعديل</span>
+                          </button>
+                        )}
+                        {item.rawPubAd && (
+                          <button type="button" onClick={() => deletePubAd(item.id)} className="p-2 rounded-full bg-rose-500/10 text-rose-400 hover:bg-rose-500 hover:text-white border border-rose-500/20 cursor-pointer transition" title="حذف الإعلان">
+                            <Trash2 size={12} />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                    {renderPublishedPreview(item)}
+                    <div className="flex items-center justify-between flex-wrap gap-2 px-3 py-2 rounded-xl bg-[#0B0B0B] border border-[#2F3336] text-[11px]">
+                      <div className="flex items-center gap-3">
+                        <span className="flex items-center gap-1 text-zinc-300"><Eye size={12} className="text-[#71767B]" /><span className="font-mono font-bold text-white">{item.views.toLocaleString()}</span></span>
+                        <span className="flex items-center gap-1 text-zinc-300"><MousePointer size={12} className="text-[#71767B]" /><span className="font-mono font-bold text-white">{item.clicks.toLocaleString()}</span></span>
+                        <span className="text-[10px] text-[#71767B] font-mono">CTR {ctr}%</span>
+                      </div>
+                      <div className="flex items-center gap-1 text-[10px] text-[#71767B] font-mono">
+                        <Calendar size={11} /><span>{item.startDate || 'فوري'} — {item.endDate || 'مفتوح'}</span>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="bg-black rounded-2xl border border-[#2F3336] overflow-x-auto">
+              <table className="w-full text-right text-xs min-w-[680px]">
+                <thead className="bg-[#0B0B0B] text-[#71767B] border-b border-[#2F3336]">
+                  <tr>
+                    <th className="py-3 px-3">النوع</th>
+                    <th className="py-3 px-3">الإعلان والمعلن</th>
+                    <th className="py-3 px-3">الأقسام والموضع</th>
+                    <th className="py-3 px-3">الصلاحية</th>
+                    <th className="py-3 px-3 text-center">المشاهدات / النقرات</th>
+                    <th className="py-3 px-3 text-center">الحالة</th>
+                    <th className="py-3 px-3 text-center">إجراءات</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#2F3336] text-white text-[11px]">
+                  {filteredAds.map((item) => {
+                    const catMeta = CATEGORY_META[item.category];
+                    const stMeta = STATE_META[item.stateBucket];
+                    const sectionsLabel = item.sections.map((s) => getDynamicSectionLabel(s, dynamicSections)).join('، ');
+                    return (
+                      <tr key={item.uid} className="hover:bg-[#0B0B0B]">
+                        <td className="py-2.5 px-3"><span className={`px-2 py-0.5 rounded-full text-[10px] ${catMeta.badgeCls}`}>{catMeta.label}</span></td>
+                        <td className="py-2.5 px-3"><div className="font-bold truncate max-w-[180px]">{item.title}</div>{item.advertiserName && <div className="text-[10px] text-[#71767B] truncate max-w-[180px]">{item.advertiserName}</div>}</td>
+                        <td className="py-2.5 px-3 text-zinc-300"><div className="truncate max-w-[180px]">{sectionsLabel}</div><div className="text-[10px] text-[#71767B]">{SLOT_LABEL[item.slotKey] || 'تدوير تلقائي'}</div></td>
+                        <td className="py-2.5 px-3 font-mono text-[10px] text-zinc-300">{item.startDate || 'فوري'} — {item.endDate || 'مفتوح'}</td>
+                        <td className="py-2.5 px-3 text-center font-mono">{item.views} / {item.clicks}</td>
+                        <td className="py-2.5 px-3 text-center"><span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${stMeta.cls}`}>{stMeta.label}</span></td>
+                        <td className="py-2.5 px-3 text-center">
+                          <div className="flex items-center justify-center gap-1">
+                            {item.rawPubAd && <button type="button" onClick={() => togglePubAdStatus(item.rawPubAd!)} className="p-1.5 rounded-full bg-[#0B0B0B] border border-[#2F3336] hover:border-white cursor-pointer">{item.rawPubAd.status === 'active' ? <Pause size={12} /> : <Play size={12} />}</button>}
+                            {item.source !== 'ads' && <button type="button" onClick={() => handleEditItem(item)} className="px-2.5 py-1 rounded-full bg-white text-black font-black text-[10px] cursor-pointer">تعديل</button>}
+                            {item.rawPubAd && <button type="button" onClick={() => deletePubAd(item.id)} className="p-1.5 rounded-full bg-rose-500/10 text-rose-400 cursor-pointer"><Trash2 size={12} /></button>}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
         </>
+      )}
+
+      {addSecOpen && (
+        <div className="fixed inset-0 z-[220] bg-black/85 flex items-end sm:items-center justify-center p-0 sm:p-4" dir="rtl" onClick={() => setAddSecOpen(false)}>
+          <div onClick={(e) => e.stopPropagation()} className="w-full sm:max-w-lg bg-black border-t sm:border border-[#2F3336] rounded-t-2xl sm:rounded-2xl p-4 sm:p-5 space-y-4 text-xs">
+            <div className="flex items-center justify-between border-b border-[#2F3336] pb-3">
+              <h3 className="text-sm font-black text-white">إضافة أو تفعيل قسم في الإعلانات والمجتمع</h3>
+              <button type="button" onClick={() => setAddSecOpen(false)} className="w-8 h-8 rounded-full bg-[#0B0B0B] border border-[#2F3336] text-zinc-300 hover:text-white flex items-center justify-center cursor-pointer"><X size={15} /></button>
+            </div>
+            {disabledAdSections.length > 0 && (
+              <div className="p-3 rounded-xl bg-[#0B0B0B] border border-[#2F3336] space-y-2">
+                <p className="font-bold text-white">أقسام موجودة في المجتمع غير مفعلة للإعلانات:</p>
+                <div className="flex flex-wrap gap-2">
+                  {disabledAdSections.map((s) => (
+                    <button key={s.id} type="button" onClick={() => enableExistingSectionForAds(s.id)} className="px-3 py-1.5 rounded-full bg-white text-black font-black text-[11px] cursor-pointer">تفعيل: {s.label}</button>
+                  ))}
+                </div>
+              </div>
+            )}
+            <form onSubmit={handleSaveNewAdSection} className="space-y-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div>
+                  <label className="block text-[11px] text-[#71767B] mb-1">اسم التبويب / القسم *</label>
+                  <input required value={secLabel} onChange={(e) => setSecLabel(e.target.value)} placeholder="مثال: سوق الطاقة" className="w-full h-10 bg-[#0B0B0B] border border-[#2F3336] focus:border-white rounded px-3 text-white outline-none" />
+                </div>
+                <div>
+                  <label className="block text-[11px] text-[#71767B] mb-1">المعرف البرمجي (اختياري)</label>
+                  <input dir="ltr" value={secIdInput} onChange={(e) => setSecIdInput(e.target.value)} placeholder="energy_market" className="w-full h-10 bg-[#0B0B0B] border border-[#2F3336] focus:border-white rounded px-3 text-white outline-none" />
+                </div>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div>
+                  <label className="block text-[11px] text-[#71767B] mb-1">الأيقونة</label>
+                  <AdminSelect searchable title="اختر الأيقونة" value={secIcon} onChange={setSecIcon} options={SECTION_ICON_OPTIONS.map((o) => ({ value: o.name, label: o.label }))} />
+                </div>
+                <div>
+                  <label className="block text-[11px] text-[#71767B] mb-1">نمط بطاقة القسم</label>
+                  <AdminSelect title="نمط البطاقة" value={secStyle} onChange={(v) => setSecStyle(v as SpecializedCardStyle)} options={[{ value: 'custom', label: 'عام / مخصص' }, { value: 'energy', label: 'الطاقة الشمسية' }, { value: 'cars', label: 'السيارات والمركبات' }, { value: 'phone', label: 'الهواتف' }, { value: 'property', label: 'العقارات' }, { value: 'job', label: 'الوظائف' }, { value: 'auction', label: 'المزادات' }]} />
+                </div>
+              </div>
+              <div className="p-3 rounded-xl bg-[#0B0B0B] border border-[#2F3336] space-y-2">
+                <p className="font-bold text-white">تفعيل أنواع الإعلانات داخل القسم:</p>
+                <div className="flex flex-wrap gap-2">
+                  <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-black border border-[#2F3336] cursor-pointer"><input type="checkbox" checked={secEnablePosts} onChange={(e) => setSecEnablePosts(e.target.checked)} /><span>إعلانات المنشورات</span></label>
+                  <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-black border border-[#2F3336] cursor-pointer"><input type="checkbox" checked={secEnableSponsor} onChange={(e) => setSecEnableSponsor(e.target.checked)} /><span>إعلان الراعي</span></label>
+                  <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-black border border-[#2F3336] cursor-pointer"><input type="checkbox" checked={secEnableBanners} onChange={(e) => setSecEnableBanners(e.target.checked)} /><span>إعلانات البانر (1 و 2)</span></label>
+                </div>
+              </div>
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#2F3336]">
+                <button type="button" onClick={() => setAddSecOpen(false)} className="px-4 py-2 rounded-full bg-[#0B0B0B] border border-[#2F3336] text-white font-bold cursor-pointer">إلغاء</button>
+                <button type="submit" disabled={secSaving} className="px-5 py-2 rounded-full bg-white hover:bg-zinc-200 text-black font-black cursor-pointer disabled:opacity-50">{secSaving ? 'جارٍ الحفظ...' : 'إضافة وتفعيل القسم'}</button>
+              </div>
+            </form>
+          </div>
+        </div>
       )}
     </div>
   );

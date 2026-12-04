@@ -134,8 +134,16 @@ export const StatMiniCard: React.FC<{
   accent?: string;
   growthPct?: number;
   subText?: string;
-}> = ({ label, value, icon, accent = 'text-white', growthPct, subText }) => (
-  <div className="bg-black border border-[#2F3336] rounded-lg p-3 flex flex-col justify-between gap-2">
+  onClick?: () => void;
+  active?: boolean;
+}> = ({ label, value, icon, accent = 'text-white', growthPct, subText, onClick, active = false }) => {
+  const Tag: any = onClick ? 'button' : 'div';
+  return (
+  <Tag
+    {...(onClick ? { type: 'button', onClick } : {})}
+    className={`bg-black border rounded-lg p-3 flex flex-col justify-between gap-2 text-right w-full transition ${
+      active ? 'border-white ring-1 ring-white/70 bg-[#0B0B0B]' : 'border-[#2F3336]'
+    } ${onClick ? 'cursor-pointer hover:border-white active:scale-[0.99]' : ''}`}>
     <div className="flex items-center justify-between gap-2">
       <span className="text-[11px] font-bold text-[#71767B] truncate">{label}</span>
       <span className="p-1.5 rounded-lg bg-[#0B0B0B] border border-[#2F3336] text-[#FFC500] shrink-0">{icon}</span>
@@ -152,8 +160,9 @@ export const StatMiniCard: React.FC<{
       )}
     </div>
     {subText && <span className="text-[10px] text-[#71767B]">{subText}</span>}
-  </div>
-);
+  </Tag>
+  );
+};
 
 export const PeriodFilterBar: React.FC<{
   period: PeriodPreset;

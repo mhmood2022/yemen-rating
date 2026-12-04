@@ -31,10 +31,11 @@ import {
   getCachedCommunitySections,
   type CommunitySection,
 } from '../../../../services/sectionsService';
+import { AdminSelect } from '../../../../components/admin/accounts-pages/AndroidAdminKit';
 
 const TYPE_TABS: { id: AdProductType | 'audit'; label: string }[] = [
-  { id: 'phone_feed', label: 'أسعار سوق الهاتف' },
-  { id: 'sponsor', label: 'أسعار إعلان الراعي' },
+  { id: 'phone_feed', label: 'أسعار إعلانات المنشورات' },
+  { id: 'sponsor', label: 'أسعار إعلانات الرعاة' },
   { id: 'banner', label: 'أسعار إعلانات البانر' },
   { id: 'audit', label: 'سجل تغييرات الأسعار' },
 ];
@@ -296,8 +297,8 @@ export const AdPricingManagerTab: React.FC = () => {
               onClick={() => setActiveSubTab(t.id)}
               className={`px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition flex items-center gap-1.5 ${
                 active
-                  ? 'bg-[#FFC500] text-black font-black'
-                  : 'bg-[#0A0A0C] text-zinc-400 border border-[#2A2B30] hover:text-white'
+                  ? 'bg-white hover:bg-zinc-200 text-black font-black'
+                  : 'bg-[#0B0B0B] text-zinc-400 border border-[#2F3336] hover:text-white'
               }`}
             >
               {t.id === 'audit' && <History className="w-3.5 h-3.5" />}
@@ -312,14 +313,14 @@ export const AdPricingManagerTab: React.FC = () => {
       ) : activeSubTab === 'audit' ? (
         <div className="space-y-2">
           {auditLogs.length === 0 ? (
-            <div className="py-10 text-center text-zinc-500 text-xs border border-[#2A2B30] rounded-xl">
+            <div className="py-10 text-center text-zinc-500 text-xs border border-[#2F3336] rounded-xl">
               لا توجد تغييرات أسعار مسجلة بعد.
             </div>
           ) : (
             auditLogs.map((log) => (
               <div
                 key={log.id}
-                className="p-3.5 rounded-xl bg-[#0A0A0C] border border-[#2A2B30] text-xs space-y-1.5"
+                className="p-3.5 rounded-xl bg-[#0B0B0B] border border-[#2F3336] text-xs space-y-1.5"
               >
                 <div className="flex items-center justify-between flex-wrap gap-2">
                   <span className="font-bold text-[#FFC500]">
@@ -362,15 +363,15 @@ export const AdPricingManagerTab: React.FC = () => {
             return (
               <div
                 key={pkg.id}
-                className={`p-4 rounded-2xl border bg-[#0A0A0C] space-y-3 ${
-                  pkg.is_active ? 'border-[#2A2B30]' : 'border-rose-500/30 opacity-75'
+                className={`p-4 rounded-2xl border bg-[#0B0B0B] space-y-3 ${
+                  pkg.is_active ? 'border-[#2F3336]' : 'border-rose-500/30 opacity-75'
                 }`}
               >
                 <div className="flex items-start justify-between gap-2">
                   <div>
                     <div className="flex items-center gap-2 flex-wrap">
                       <h3 className="text-base font-black text-white">{pkg.name}</h3>
-                      <span className="px-2 py-0.5 rounded-full bg-zinc-900 border border-[#2A2B30] text-[10px] text-zinc-300">
+                      <span className="px-2 py-0.5 rounded-full bg-zinc-900 border border-[#2F3336] text-[10px] text-zinc-300">
                         {pkg.visual_tier}
                       </span>
                       {pkg.is_free && (
@@ -438,7 +439,7 @@ export const AdPricingManagerTab: React.FC = () => {
                       {overrides.map((ov) => (
                         <span
                           key={ov.id}
-                          className="text-[10px] px-2 py-0.5 rounded bg-zinc-900 border border-[#2A2B30] text-zinc-300"
+                          className="text-[10px] px-2 py-0.5 rounded bg-zinc-900 border border-[#2F3336] text-zinc-300"
                         >
                           {getDynamicSectionLabel(ov.section_id, sections)} ({ov.slot_key}):{' '}
                           {ov.is_free ? 'مجاني' : `${ov.price_yer.toLocaleString()} ر.ي`}
@@ -521,7 +522,7 @@ export const AdPricingManagerTab: React.FC = () => {
           <form
             onSubmit={handleSavePackage}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-lg max-h-[90vh] overflow-y-auto bg-[#09090B] border border-[#2A2B30] rounded-2xl p-5 space-y-3.5 text-xs"
+            className="w-full max-w-lg max-h-[90vh] overflow-y-auto bg-black border border-[#2F3336] rounded-2xl p-5 space-y-3.5 text-xs"
             dir="rtl"
           >
             <div className="flex items-center justify-between border-b border-[#222] pb-3">
@@ -541,7 +542,7 @@ export const AdPricingManagerTab: React.FC = () => {
                   required
                   value={editingPkg.name || ''}
                   onChange={(e) => setEditingPkg({ ...editingPkg, name: e.target.value })}
-                  className="w-full bg-black border border-[#2A2B30] rounded-xl p-2.5 text-white"
+                  className="w-full bg-black border border-[#2F3336] rounded-xl p-2.5 text-white"
                 />
               </div>
               <div>
@@ -551,7 +552,7 @@ export const AdPricingManagerTab: React.FC = () => {
                   value={editingPkg.visual_tier || ''}
                   onChange={(e) => setEditingPkg({ ...editingPkg, visual_tier: e.target.value })}
                   placeholder="basic / pro / vip / exclusive"
-                  className="w-full bg-black border border-[#2A2B30] rounded-xl p-2.5 text-white"
+                  className="w-full bg-black border border-[#2F3336] rounded-xl p-2.5 text-white"
                   dir="ltr"
                 />
               </div>
@@ -563,7 +564,7 @@ export const AdPricingManagerTab: React.FC = () => {
                 type="text"
                 value={editingPkg.description || ''}
                 onChange={(e) => setEditingPkg({ ...editingPkg, description: e.target.value })}
-                className="w-full bg-black border border-[#2A2B30] rounded-xl p-2.5 text-white"
+                className="w-full bg-black border border-[#2F3336] rounded-xl p-2.5 text-white"
               />
             </div>
 
@@ -575,7 +576,7 @@ export const AdPricingManagerTab: React.FC = () => {
                   min={0}
                   value={editingPkg.default_price_yer ?? 0}
                   onChange={(e) => setEditingPkg({ ...editingPkg, default_price_yer: Number(e.target.value) })}
-                  className="w-full bg-black border border-[#2A2B30] rounded-xl p-2.5 text-white font-mono"
+                  className="w-full bg-black border border-[#2F3336] rounded-xl p-2.5 text-white font-mono"
                 />
               </div>
               <div>
@@ -586,7 +587,7 @@ export const AdPricingManagerTab: React.FC = () => {
                   step="0.5"
                   value={editingPkg.default_price_usd ?? 0}
                   onChange={(e) => setEditingPkg({ ...editingPkg, default_price_usd: Number(e.target.value) })}
-                  className="w-full bg-black border border-[#2A2B30] rounded-xl p-2.5 text-white font-mono"
+                  className="w-full bg-black border border-[#2F3336] rounded-xl p-2.5 text-white font-mono"
                 />
               </div>
               <div>
@@ -596,7 +597,7 @@ export const AdPricingManagerTab: React.FC = () => {
                   min={1}
                   value={editingPkg.duration_days ?? 30}
                   onChange={(e) => setEditingPkg({ ...editingPkg, duration_days: Number(e.target.value) })}
-                  className="w-full bg-black border border-[#2A2B30] rounded-xl p-2.5 text-white font-mono"
+                  className="w-full bg-black border border-[#2F3336] rounded-xl p-2.5 text-white font-mono"
                 />
               </div>
             </div>
@@ -610,7 +611,7 @@ export const AdPricingManagerTab: React.FC = () => {
                     min={0}
                     value={editingPkg.post_quota ?? 0}
                     onChange={(e) => setEditingPkg({ ...editingPkg, post_quota: Number(e.target.value) })}
-                    className="w-full bg-black border border-[#2A2B30] rounded-xl p-2.5 text-white font-mono"
+                    className="w-full bg-black border border-[#2F3336] rounded-xl p-2.5 text-white font-mono"
                   />
                 </div>
                 <div>
@@ -620,7 +621,7 @@ export const AdPricingManagerTab: React.FC = () => {
                     min={0}
                     value={editingPkg.highlight_quota ?? 0}
                     onChange={(e) => setEditingPkg({ ...editingPkg, highlight_quota: Number(e.target.value) })}
-                    className="w-full bg-black border border-[#2A2B30] rounded-xl p-2.5 text-white font-mono"
+                    className="w-full bg-black border border-[#2F3336] rounded-xl p-2.5 text-white font-mono"
                   />
                 </div>
               </div>
@@ -635,7 +636,7 @@ export const AdPricingManagerTab: React.FC = () => {
                   max={100}
                   value={editingPkg.discount_percent ?? 0}
                   onChange={(e) => setEditingPkg({ ...editingPkg, discount_percent: Number(e.target.value) })}
-                  className="w-full bg-black border border-[#2A2B30] rounded-xl p-2.5 text-white font-mono"
+                  className="w-full bg-black border border-[#2F3336] rounded-xl p-2.5 text-white font-mono"
                 />
               </div>
               <div>
@@ -645,7 +646,7 @@ export const AdPricingManagerTab: React.FC = () => {
                   min={0}
                   value={editingPkg.discount_amount_yer ?? 0}
                   onChange={(e) => setEditingPkg({ ...editingPkg, discount_amount_yer: Number(e.target.value) })}
-                  className="w-full bg-black border border-[#2A2B30] rounded-xl p-2.5 text-white font-mono"
+                  className="w-full bg-black border border-[#2F3336] rounded-xl p-2.5 text-white font-mono"
                 />
               </div>
             </div>
@@ -654,7 +655,7 @@ export const AdPricingManagerTab: React.FC = () => {
               <div>
                 <label className="text-zinc-400 block mb-1">بداية العرض الترويجي</label>
                 <input
-                  type="datetime-local"
+                  type="datetime-local" style={{ colorScheme: 'dark' }}
                   value={toLocalDateInput(editingPkg.promo_starts_at)}
                   onChange={(e) =>
                     setEditingPkg({
@@ -662,14 +663,14 @@ export const AdPricingManagerTab: React.FC = () => {
                       promo_starts_at: e.target.value ? new Date(e.target.value).toISOString() : null,
                     })
                   }
-                  className="w-full bg-black border border-[#2A2B30] rounded-xl p-2 text-white"
+                  className="w-full bg-black border border-[#2F3336] rounded-xl p-2 text-white"
                   dir="ltr"
                 />
               </div>
               <div>
                 <label className="text-zinc-400 block mb-1">نهاية العرض الترويجي</label>
                 <input
-                  type="datetime-local"
+                  type="datetime-local" style={{ colorScheme: 'dark' }}
                   value={toLocalDateInput(editingPkg.promo_ends_at)}
                   onChange={(e) =>
                     setEditingPkg({
@@ -677,7 +678,7 @@ export const AdPricingManagerTab: React.FC = () => {
                       promo_ends_at: e.target.value ? new Date(e.target.value).toISOString() : null,
                     })
                   }
-                  className="w-full bg-black border border-[#2A2B30] rounded-xl p-2 text-white"
+                  className="w-full bg-black border border-[#2F3336] rounded-xl p-2 text-white"
                   dir="ltr"
                 />
               </div>
@@ -726,7 +727,7 @@ export const AdPricingManagerTab: React.FC = () => {
                   value={newFeature}
                   onChange={(e) => setNewFeature(e.target.value)}
                   placeholder="أضف ميزة..."
-                  className="flex-1 bg-black border border-[#2A2B30] rounded-xl p-2 text-white"
+                  className="flex-1 bg-black border border-[#2F3336] rounded-xl p-2 text-white"
                 />
                 <button
                   type="button"
@@ -767,7 +768,7 @@ export const AdPricingManagerTab: React.FC = () => {
             <button
               type="submit"
               disabled={saving}
-              className="w-full py-3 rounded-xl bg-[#FFC500] text-black font-black text-sm disabled:opacity-50"
+              className="w-full py-3 rounded-xl bg-white hover:bg-zinc-200 text-black font-black text-sm disabled:opacity-50"
             >
               {saving ? 'جاري الحفظ...' : 'حفظ التغييرات وتسجيلها'}
             </button>
@@ -783,7 +784,7 @@ export const AdPricingManagerTab: React.FC = () => {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-lg max-h-[90vh] overflow-y-auto bg-[#09090B] border border-[#2A2B30] rounded-2xl p-5 space-y-4 text-xs"
+            className="w-full max-w-lg max-h-[90vh] overflow-y-auto bg-black border border-[#2F3336] rounded-2xl p-5 space-y-4 text-xs"
             dir="rtl"
           >
             <div className="flex items-center justify-between border-b border-[#222] pb-3">
@@ -799,37 +800,30 @@ export const AdPricingManagerTab: React.FC = () => {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="text-zinc-400 block mb-1">القسم</label>
-                  <select
+                  <AdminSelect
+                    title="القسم"
                     value={spSection}
-                    onChange={(e) => setSpSection(e.target.value)}
-                    className="w-full bg-[#0A0A0C] border border-[#2A2B30] rounded-xl p-2.5 text-white"
-                  >
-                    {marketSections.map((sec) => (
-                      <option key={sec.id} value={sec.id}>
-                        {sec.label}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={setSpSection}
+                    options={marketSections.map((sec) => ({ value: sec.id, label: sec.label }))}
+                  />
                 </div>
 
                 <div>
                   <label className="text-zinc-400 block mb-1">المساحة الإعلانية</label>
-                  <select
+                  <AdminSelect
+                    title="المساحة الإعلانية"
                     value={spSlot}
-                    onChange={(e) => setSpSlot(e.target.value)}
-                    className="w-full bg-[#0A0A0C] border border-[#2A2B30] rounded-xl p-2.5 text-white"
-                  >
-                    <option value="all">الكل / افتراضي القسم</option>
-                    {sectionModalPkg.ad_type === 'sponsor' && (
-                      <option value="header_sponsor">رأس القسم (إعلان الراعي)</option>
-                    )}
-                    {sectionModalPkg.ad_type === 'banner' &&
-                      AD_SLOT_OPTIONS.filter((o) => o.id !== 'all').map((o) => (
-                        <option key={o.id} value={o.id}>
-                          {o.label}
-                        </option>
-                      ))}
-                  </select>
+                    onChange={setSpSlot}
+                    options={[
+                      { value: 'all', label: 'الكل / افتراضي القسم' },
+                      ...(sectionModalPkg.ad_type === 'sponsor'
+                        ? [{ value: 'header_sponsor', label: 'رأس القسم (إعلان الراعي)' }]
+                        : []),
+                      ...(sectionModalPkg.ad_type === 'banner'
+                        ? AD_SLOT_OPTIONS.filter((o) => o.id !== 'all').map((o) => ({ value: o.id, label: o.label }))
+                        : []),
+                    ]}
+                  />
                 </div>
               </div>
 
@@ -841,7 +835,7 @@ export const AdPricingManagerTab: React.FC = () => {
                     min={0}
                     value={spPriceYer}
                     onChange={(e) => setSpPriceYer(Number(e.target.value))}
-                    className="w-full bg-[#0A0A0C] border border-[#2A2B30] rounded-xl p-2 text-white font-mono"
+                    className="w-full bg-[#0B0B0B] border border-[#2F3336] rounded-xl p-2 text-white font-mono"
                   />
                 </div>
                 <div>
@@ -851,7 +845,7 @@ export const AdPricingManagerTab: React.FC = () => {
                     min={0}
                     value={spPriceUsd}
                     onChange={(e) => setSpPriceUsd(Number(e.target.value))}
-                    className="w-full bg-[#0A0A0C] border border-[#2A2B30] rounded-xl p-2 text-white font-mono"
+                    className="w-full bg-[#0B0B0B] border border-[#2F3336] rounded-xl p-2 text-white font-mono"
                   />
                 </div>
                 <div>
@@ -862,7 +856,7 @@ export const AdPricingManagerTab: React.FC = () => {
                     max={100}
                     value={spDiscountPct}
                     onChange={(e) => setSpDiscountPct(Number(e.target.value))}
-                    className="w-full bg-[#0A0A0C] border border-[#2A2B30] rounded-xl p-2 text-white font-mono"
+                    className="w-full bg-[#0B0B0B] border border-[#2F3336] rounded-xl p-2 text-white font-mono"
                   />
                 </div>
               </div>
@@ -871,10 +865,10 @@ export const AdPricingManagerTab: React.FC = () => {
                 <div>
                   <label className="text-zinc-400 block mb-1">نهاية العرض (اختياري)</label>
                   <input
-                    type="datetime-local"
+                    type="datetime-local" style={{ colorScheme: 'dark' }}
                     value={spPromoEnd}
                     onChange={(e) => setSpPromoEnd(e.target.value)}
-                    className="w-full bg-[#0A0A0C] border border-[#2A2B30] rounded-xl p-2 text-white"
+                    className="w-full bg-[#0B0B0B] border border-[#2F3336] rounded-xl p-2 text-white"
                     dir="ltr"
                   />
                 </div>
@@ -891,7 +885,7 @@ export const AdPricingManagerTab: React.FC = () => {
               <button
                 type="submit"
                 disabled={saving}
-                className="w-full py-2.5 rounded-xl bg-[#FFC500] text-black font-black"
+                className="w-full py-2.5 rounded-xl bg-white hover:bg-zinc-200 text-black font-black"
               >
                 {saving ? 'جاري الحفظ...' : 'حفظ السعر المخصص'}
               </button>

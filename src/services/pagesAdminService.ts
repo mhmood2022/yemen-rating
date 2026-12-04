@@ -35,7 +35,7 @@ export function normalizePageKind(b: any): PageKind {
 
 export async function fetchPagesDashboardData(
   period: PeriodPreset = '30d',
-  includeLegacy = false,
+  includeLegacy = true,
   customFrom?: string,
   customTo?: string
 ): Promise<{ rows: PageSummaryRow[]; stats: PagesDashboardStats }> {
@@ -58,6 +58,7 @@ export async function fetchPagesDashboardData(
     plansRes,
     adsRes,
     pubAdsRes,
+    adOrdersRes,
     reportsRes,
     supportMsgsRes,
     adminReqsRes,
@@ -73,8 +74,9 @@ export async function fetchPagesDashboardData(
     supabase.from('reviews').select('id, entity_id, stars, is_hidden'),
     supabase.from('subscriptions').select('*').order('created_at', { ascending: false }),
     supabase.from('subscription_plans').select('*'),
-    supabase.from('ads').select('id, advertiser_id, business_id, ad_type, status'),
-    supabase.from('published_ads').select('id, ad_kind, is_sponsor, status, business_id, data'),
+    supabase.from('ads').select('*'),
+    supabase.from('published_ads').select('*'),
+    supabase.from('ad_subscription_orders').select('*'),
     supabase.from('reports').select('id, reporter_id, reported_item_type, reported_item_id, reported_user_id, status'),
     supabase.from('support_messages').select('id, business_id, is_read_by_admin'),
     supabase.from('admin_requests').select('id, type, target_id, target_type, status').in('type', ['support', 'report']),
@@ -96,6 +98,7 @@ export async function fetchPagesDashboardData(
   const plans = val<any[]>(plansRes as any, []);
   const ads = val<any[]>(adsRes as any, []);
   const pubAds = val<any[]>(pubAdsRes as any, []);
+  const adOrders = val<any[]>(adOrdersRes as any, []);
   const reports = val<any[]>(reportsRes as any, []);
   const supportMsgs = val<any[]>(supportMsgsRes as any, []);
   const adminReqs = val<any[]>(adminReqsRes as any, []);
@@ -167,26 +170,100 @@ export async function fetchPagesDashboardData(
     if (s.user_id && !subByUser.has(s.user_id)) subByUser.set(s.user_id, s);
   });
 
-  // الإعلانات
-  const adInfoByBiz = new Map<string, { banner: boolean; text: boolean; active: number }>();
-  const recordBizAd = (bid: string | null | undefined, kind: 'banner' | 'text', isActive: boolean) => {
-    if (!bid) return;
-    const cur = adInfoByBiz.get(bid) || { banner: false, text: false, active: 0 };
-    if (kind === 'banner') cur.banner = true;
-    else cur.text = true;
-    if (isActive) cur.active += 1;
-    adInfoByBiz.set(bid, cur);
-  };
-  ads.forEach((a) => {
-    const bid = a.business_id || a.advertiser_id;
-    const kind = a.ad_type === 'in_feed' ? 'text' : 'banner';
-    recordBizAd(bid, kind, a.status === 'published');
+  // الإعلانات (ads + published_ads + ad_subscription_orders)
+  const bizIdSet = new Set<string>(businesses.map((b) => b.id));
+  const bizBySlug = new Map<string, string>();
+  const bizIdsByOwner = new Map<string, string[]>();
+  businesses.forEach((b) => {
+    if (b.slug) bizBySlug.set(String(b.slug).toLowerCase(), b.id);
+    if (b.owner_id) {
+      if (!bizIdsByOwner.has(b.owner_id)) bizIdsByOwner.set(b.owner_id, []);
+      bizIdsByOwner.get(b.owner_id)!.push(b.id);
+    }
   });
+
+  const parseData = (raw: any) => {
+    if (!raw) return {};
+    if (typeof raw === 'string') {
+      try { return JSON.parse(raw); } catch { return {}; }
+    }
+    return raw;
+  };
+
+  const isDateCurrentlyActive = (startRaw?: any, endRaw?: any) => {
+    const todayStr = new Date().toISOString().split('T')[0];
+    const s = startRaw ? String(startRaw).slice(0, 10) : '';
+    const e = endRaw ? String(endRaw).slice(0, 10) : '';
+    if (s && s > todayStr) return false;
+    if (e && e < todayStr) return false;
+    return true;
+  };
+
+  const resolveBizTargets = (explicitBid?: any, ownerUid?: any, linkUrl?: any): string[] => {
+    if (explicitBid && bizIdSet.has(String(explicitBid))) return [String(explicitBid)];
+    if (linkUrl) {
+      const m = String(linkUrl).match(/\/business-page\/([^/?#]+)/i);
+      if (m?.[1]) {
+        const key = decodeURIComponent(m[1]);
+        if (bizIdSet.has(key)) return [key];
+        const bySlug = bizBySlug.get(key.toLowerCase());
+        if (bySlug) return [bySlug];
+      }
+    }
+    if (ownerUid && bizIdsByOwner.has(String(ownerUid))) {
+      return bizIdsByOwner.get(String(ownerUid))!;
+    }
+    return [];
+  };
+
+  const adInfoByBiz = new Map<string, { banner: boolean; text: boolean; active: number }>();
+  const recordBizAd = (bids: string[], kind: 'banner' | 'text', isActive: boolean) => {
+    bids.forEach((bid) => {
+      const cur = adInfoByBiz.get(bid) || { banner: false, text: false, active: 0 };
+      if (kind === 'banner') cur.banner = true;
+      else cur.text = true;
+      if (isActive) cur.active += 1;
+      adInfoByBiz.set(bid, cur);
+    });
+  };
+
+  let totalActiveAds = 0;
+
+  ads.forEach((a) => {
+    const st = String(a.status || '').toLowerCase();
+    const isActive = (st === 'published' || st === 'active') && isDateCurrentlyActive(a.start_date, a.end_date);
+    if (isActive) totalActiveAds += 1;
+    const kind = a.ad_type === 'in_feed' || a.ad_type === 'sponsor' ? 'text' : 'banner';
+    const targets = resolveBizTargets(a.business_id, a.owner_user_id || a.advertiser_id || a.user_id, a.link || a.target_url);
+    recordBizAd(targets, kind, isActive);
+  });
+
   pubAds.forEach((pa) => {
-    const d = pa?.data || {};
-    const bid = pa.business_id || d.businessId;
-    const isText = pa.ad_kind === 'sponsor' || pa.is_sponsor || d.adKind === 'sponsor';
-    recordBizAd(bid, isText ? 'text' : 'banner', pa.status === 'active');
+    const d = parseData(pa?.data);
+    const st = String(pa.status || d.status || '').toLowerCase();
+    const isActive = st === 'active' && isDateCurrentlyActive(pa.start_date || d.startDate, pa.end_date || d.endDate || d.contractExpiry);
+    if (isActive) totalActiveAds += 1;
+    const isText = pa.ad_kind === 'sponsor' || pa.is_sponsor === true || pa.placement_id === 'home_sponsor' || d.adKind === 'sponsor' || Boolean(d.isSponsor);
+    const targets = resolveBizTargets(
+      pa.business_id || d.businessId || d.business_id,
+      pa.owner_user_id || pa.user_id || d.ownerUserId || d.userId,
+      d.link || d.url || d.targetUrl || pa.link
+    );
+    recordBizAd(targets, isText ? 'text' : 'banner', isActive);
+  });
+
+  adOrders.forEach((ao) => {
+    const p = parseData(ao?.ad_payload);
+    const st = String(ao.status || '').toLowerCase();
+    const isActive = st === 'active' && isDateCurrentlyActive(ao.start_date || ao.activated_at, ao.end_date);
+    if (isActive) totalActiveAds += 1;
+    const isText = ao.ad_type === 'sponsor' || ao.ad_type === 'phone_feed';
+    const targets = resolveBizTargets(
+      ao.business_id || p.businessId || p.business_id,
+      ao.user_id,
+      p.link || p.targetUrl || p.url
+    );
+    recordBizAd(targets, isText ? 'text' : 'banner', isActive);
   });
 
   // البلاغات على الصفحات أو منشوراتها
@@ -353,6 +430,7 @@ export async function fetchPagesDashboardData(
     subscribed: rows.filter((r) => r.subscription_status === 'active').length,
     expiredSubscriptions: rows.filter((r) => r.subscription_status === 'expired').length,
     withActiveAds: rows.filter((r) => r.active_ads_count > 0).length,
+    totalActiveAds,
     suspendedOrHidden: rows.filter((r) => r.status === 'suspended' || r.status === 'hidden').length,
     withReports: rows.filter((r) => r.reports_received_count > 0).length,
     topFollowed,
@@ -379,6 +457,7 @@ export async function fetchPageDetailBundle(page: PageSummaryRow): Promise<PageD
     plansRes,
     adsRes,
     pubAdsRes,
+    bundleAdOrdersRes,
     reportsRes,
     supportRes,
     logsRes,
@@ -399,6 +478,7 @@ export async function fetchPageDetailBundle(page: PageSummaryRow): Promise<PageD
     supabase.from('subscription_plans').select('*').order('price', { ascending: true }),
     supabase.from('ads').select('*').order('created_at', { ascending: false }),
     supabase.from('published_ads').select('*').order('created_at', { ascending: false }),
+    supabase.from('ad_subscription_orders').select('*').order('created_at', { ascending: false }),
     supabase.from('reports').select('*').order('created_at', { ascending: false }),
     supabase.from('support_messages').select('*').eq('business_id', bid).order('created_at', { ascending: false }),
     supabase
@@ -426,6 +506,7 @@ export async function fetchPageDetailBundle(page: PageSummaryRow): Promise<PageD
   const plans = val<any[]>(plansRes, []);
   const allAds = val<any[]>(adsRes, []);
   const allPubAds = val<any[]>(pubAdsRes, []);
+  const allAdOrders = val<any[]>(bundleAdOrdersRes, []);
   const allReports = val<any[]>(reportsRes, []);
   const supportTickets = val<any[]>(supportRes, []);
   const rawLogs = val<any[]>(logsRes, []);
