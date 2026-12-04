@@ -31,6 +31,7 @@ import {
   TrendingUp,
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
+import { getAccess } from '../../lib/access';
 
 interface Review {
   id: string;
@@ -81,6 +82,8 @@ export const OwnerDashboardPage: React.FC = () => {
   const [statsData, setStatsData] = useState<StatsData | null>(null);
   const [statsPeriod, setStatsPeriod] = useState<number>(30);
   const [loading, setLoading] = useState(true);
+  const [accessStatus, setAccessStatus] = useState<'loading' | 'allowed' | 'unauthenticated' | 'forbidden' | 'not_found'>('loading');
+  const [isAdminPreview, setIsAdminPreview] = useState(false);
   const [loadingStats, setLoadingStats] = useState(false);
   const [replyInput, setReplyInput] = useState<Record<string, string>>({});
   const [submittingReply, setSubmittingReply] = useState<string | null>(null);
@@ -117,34 +120,85 @@ export const OwnerDashboardPage: React.FC = () => {
           setActiveTab(tabParam);
         }
 
-        if (!session?.user && !targetId) return;
+        if (!session?.user) {
+          setAccessStatus('unauthenticated');
+          return;
+        }
 
-        let query = supabase.from('businesses').select('*');
-        if (targetId) query = query.eq('id', targetId);
-        else if (session?.user) query = query.eq('owner_id', session.user.id);
+        const acc = await getAccess();
+        const isAdminViewer = Boolean(
+          acc.isStaff || acc.role === 'super_admin' || acc.role === 'admin' || acc.role === 'staff'
+        );
 
-        const { data: biz } = await query.maybeSingle();
-
-        if (biz) {
-          setBusinessData(biz);
-          const { data: revs } = await supabase
-            .from('reviews')
-            .select('*')
-            .eq('entity_id', biz.id)
-            .order('created_at', { ascending: false });
-          setReviewsList(revs || []);
-          if (session?.user?.id) {
-            adSubscriptionsService.getMyOrders(session.user.id).then((orders) => setMyAdOrders((orders || []).filter((o) => o.business_id === biz.id))).catch(() => {});
-            (async () => {
-              try {
-                const { data: msgs } = await supabase.from('user_support_messages').select('id, message').eq('user_id', session.user.id);
-                const rows = (msgs || []).filter((m: any) => m?.metadata?.business_id === biz.id || String(m?.message || '').includes(`(${biz.id})`));
-                const repCnt = rows.filter((m: any) => m?.metadata?.kind === 'report' || String(m.message || '').includes('[بلاغ')).length;
-                setExtraCounts({ support: Math.max(0, rows.length - repCnt), reports: repCnt, badgeVerified: biz?.is_verified ? 1 : 0 });
-              } catch {}
-            })();
+        let biz: any = null;
+        if (targetId) {
+          const { data } = await supabase.from('businesses').select('*').eq('id', targetId).maybeSingle();
+          biz = data;
+        } else {
+          const { data } = await supabase.from('businesses').select('*').eq('owner_id', session.user.id).maybeSingle();
+          biz = data;
+          if (!biz) {
+            const { data: paRow } = await supabase
+              .from('page_admins')
+              .select('business_id')
+              .eq('user_id', session.user.id)
+              .eq('is_active', true)
+              .limit(1)
+              .maybeSingle();
+            if (paRow?.business_id) {
+              const { data: delegatedBiz } = await supabase
+                .from('businesses')
+                .select('*')
+                .eq('id', paRow.business_id)
+                .maybeSingle();
+              biz = delegatedBiz;
+            }
           }
         }
+
+        if (!biz) {
+          setAccessStatus('not_found');
+          return;
+        }
+
+        const isDirectOwner = biz.owner_id === session.user.id;
+        let isDelegatedAdmin = false;
+        if (!isDirectOwner && !isAdminViewer) {
+          const { data: pa } = await supabase
+            .from('page_admins')
+            .select('id')
+            .eq('business_id', biz.id)
+            .eq('user_id', session.user.id)
+            .eq('is_active', true)
+            .maybeSingle();
+          isDelegatedAdmin = Boolean(pa?.id);
+        }
+
+        if (!isDirectOwner && !isDelegatedAdmin && !isAdminViewer) {
+          setAccessStatus('forbidden');
+          return;
+        }
+
+        setIsAdminPreview(isAdminViewer && !isDirectOwner);
+        setAccessStatus('allowed');
+        setBusinessData(biz);
+
+        const { data: revs } = await supabase
+          .from('reviews')
+          .select('*')
+          .eq('entity_id', biz.id)
+          .order('created_at', { ascending: false });
+        setReviewsList(revs || []);
+
+        adSubscriptionsService.getMyOrders(session.user.id).then((orders) => setMyAdOrders((orders || []).filter((o) => o.business_id === biz.id))).catch(() => {});
+        (async () => {
+          try {
+            const { data: msgs } = await supabase.from('user_support_messages').select('id, message').eq('user_id', session.user.id);
+            const rows = (msgs || []).filter((m: any) => m?.metadata?.business_id === biz.id || String(m?.message || '').includes(`(${biz.id})`));
+            const repCnt = rows.filter((m: any) => m?.metadata?.kind === 'report' || String(m.message || '').includes('[بلاغ')).length;
+            setExtraCounts({ support: Math.max(0, rows.length - repCnt), reports: repCnt, badgeVerified: biz?.is_verified ? 1 : 0 });
+          } catch {}
+        })();
       } catch (err) {
         console.error(err);
       } finally {
@@ -329,7 +383,47 @@ export const OwnerDashboardPage: React.FC = () => {
     );
   }
 
-  if (!businessData.id) {
+  if (accessStatus === 'unauthenticated') {
+    return (
+      <div className="min-h-screen bg-black text-white flex flex-col items-center justify-center p-6 text-center space-y-4" dir="rtl">
+        <Building2 size={36} className="text-[#FFC500]" />
+        <p className="text-base font-black">يجب تسجيل الدخول أولاً</p>
+        <p className="text-xs text-[#71767B]">لوحة إدارة المنشأة متاحة فقط لمالك المنشأة المسجل أو الإدارة المعتمدة</p>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => navigate('/account')}
+            className="px-5 py-2.5 rounded-full bg-[#FFC500] text-black text-xs font-black"
+          >
+            تسجيل الدخول
+          </button>
+          <button
+            onClick={() => navigate('/')}
+            className="px-5 py-2.5 rounded-full bg-black border border-[#2F3336] text-white text-xs font-bold"
+          >
+            العودة للرئيسية
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (accessStatus === 'forbidden') {
+    return (
+      <div className="min-h-screen bg-black text-white flex flex-col items-center justify-center p-6 text-center space-y-4" dir="rtl">
+        <Building2 size={36} className="text-rose-400" />
+        <p className="text-base font-black">غير مصرح لك بالوصول إلى هذه المنشأة</p>
+        <p className="text-xs text-[#71767B]">لا تملك صلاحية ملكية أو تفويض إدارة لهذه الصفحة</p>
+        <button
+          onClick={() => navigate('/')}
+          className="px-5 py-2.5 rounded-full bg-[#FFC500] text-black text-xs font-black"
+        >
+          العودة للرئيسية
+        </button>
+      </div>
+    );
+  }
+
+  if (accessStatus !== 'allowed' || !businessData.id) {
     return (
       <div className="min-h-screen bg-black text-white flex flex-col items-center justify-center p-6 text-center space-y-4" dir="rtl">
         <Building2 size={36} className="text-[#FFC500]" />
@@ -459,7 +553,7 @@ export const OwnerDashboardPage: React.FC = () => {
                 <h1 className="text-sm sm:text-base font-black truncate">{businessData.name || 'لوحة المالك'}</h1>
                 {businessData.is_verified && <VerifiedBadge type={(businessData.badge_type && businessData.badge_type !== 'none' ? businessData.badge_type : 'gold') as any} size={15} className="shrink-0" />}
               </div>
-              <p className="text-[11px] text-[#71767B] truncate">إدارة المنشأة والإحصائيات</p>
+              <p className="text-[11px] text-[#71767B] truncate">{isAdminPreview ? 'معاينة إدارية إشرافية (دون تغيير الملكية)' : 'إدارة المنشأة والإحصائيات'}</p>
             </div>
           </div>
           <button onClick={() => navigate(publicBusinessPath)} className="px-3.5 py-2 rounded-full bg-white hover:bg-zinc-200 text-black text-xs font-black flex items-center gap-1.5 shrink-0 transition cursor-pointer">

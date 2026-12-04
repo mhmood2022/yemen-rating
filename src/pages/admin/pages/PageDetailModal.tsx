@@ -7,7 +7,7 @@ import { PageTabsInfoAndTeam } from './PageTabsInfoAndTeam';
 import { PageTabsBusinessOps } from './PageTabsBusinessOps';
 import {
   X, RefreshCw, Info, Users, FileText, Heart, Star,
-  ShieldCheck, CreditCard, Megaphone, Flag, History, ExternalLink,
+  ShieldCheck, CreditCard, Megaphone, Flag, History, ExternalLink, Eye, BarChart2,
 } from 'lucide-react';
 
 interface Props {
@@ -46,6 +46,7 @@ export const PageDetailModal: React.FC<Props> = ({
   const [activeTab, setActiveTab] = useState<(typeof TABS)[number]['id']>(initialTab);
   const [bundle, setBundle] = useState<PageDetailBundle | null>(null);
   const [loading, setLoading] = useState(true);
+  const [previewMenuOpen, setPreviewMenuOpen] = useState(false);
 
   useBackClose(true, onClose);
 
@@ -92,15 +93,14 @@ export const PageDetailModal: React.FC<Props> = ({
         <div className="relative h-24 bg-[#14171C] border-b border-[#2A2E35] shrink-0">
           {page.cover_url && <img src={page.cover_url} alt="" className="w-full h-full object-cover opacity-45" />}
           <div className="absolute top-3 left-3 flex gap-1.5">
-            <a
-              href={`/business-page/${page.id}`}
-              target="_blank"
-              rel="noreferrer"
-              className="p-2 rounded bg-[#181B20]/90 border border-[#2F343D] text-[#FFC500] hover:bg-[#232830]"
-              title="فتح الصفحة"
+            <button
+              type="button"
+              onClick={() => setPreviewMenuOpen(true)}
+              className="p-2 rounded bg-[#181B20]/90 border border-[#2F343D] text-[#FFC500] hover:bg-[#232830] cursor-pointer"
+              title="معاينة الصفحة"
             >
               <ExternalLink size={15} />
-            </a>
+            </button>
             <button
               type="button"
               onClick={handleRefreshAll}
@@ -178,10 +178,77 @@ export const PageDetailModal: React.FC<Props> = ({
                   onToast={notify}
                 />
               )}
-            </>
-          )}
+                      </>
+        )}
         </div>
       </div>
+      {previewMenuOpen && (
+        <div
+          className="fixed inset-0 z-[195] bg-black/75 flex items-center justify-center p-4"
+          dir="rtl"
+          onClick={() => setPreviewMenuOpen(false)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-sm bg-[#181B20] border border-[#2F343D] rounded-2xl p-4 space-y-3 shadow-2xl text-white"
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-black text-[#FFC500]">اختر وضع المعاينة</h3>
+              <button
+                type="button"
+                onClick={() => setPreviewMenuOpen(false)}
+                className="p-1.5 rounded-lg bg-[#14171C] text-zinc-300 hover:text-white cursor-pointer"
+              >
+                <X size={15} />
+              </button>
+            </div>
+            <p className="text-[11px] text-[#9CA3AF] leading-relaxed">
+              معاينة المالك تتيح للإدارة تعديل الأفاتار والغلاف والمعرف وإدارة الصفحة بصلاحية إشرافية دون تغيير مالك الصفحة.
+            </p>
+            <div className="space-y-2">
+              <a
+                href={`/business-page/${page.id}`}
+                target="_blank"
+                rel="noreferrer"
+                onClick={() => setPreviewMenuOpen(false)}
+                className="w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-[#14171C] border border-[#2F343D] hover:border-white text-white text-xs font-bold transition"
+              >
+                <span className="flex items-center gap-2">
+                  <Eye size={15} className="text-zinc-300" />
+                  <span>معاينة كزائر (الصفحة العامة)</span>
+                </span>
+                <ExternalLink size={13} className="text-zinc-400" />
+              </a>
+              <a
+                href={`/business-page/${page.id}?preview=owner`}
+                target="_blank"
+                rel="noreferrer"
+                onClick={() => setPreviewMenuOpen(false)}
+                className="w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-[#FFC500] hover:bg-[#e6b100] text-black text-xs font-black transition"
+              >
+                <span className="flex items-center gap-2">
+                  <ShieldCheck size={15} />
+                  <span>معاينة كمالك (إدارة وتعديل الصفحة)</span>
+                </span>
+                <ExternalLink size={13} />
+              </a>
+              <a
+                href={`/owner?id=${page.id}`}
+                target="_blank"
+                rel="noreferrer"
+                onClick={() => setPreviewMenuOpen(false)}
+                className="w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-[#14171C] border border-[#FFC500]/40 hover:border-[#FFC500] text-[#FFC500] text-xs font-bold transition"
+              >
+                <span className="flex items-center gap-2">
+                  <BarChart2 size={15} />
+                  <span>فتح لوحة تحكم المالك مباشرة</span>
+                </span>
+                <ExternalLink size={13} />
+              </a>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

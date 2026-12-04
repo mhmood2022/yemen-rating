@@ -18,6 +18,7 @@ import { createPortal } from 'react-dom';
 import { XImagePlayer } from '../components/feed/XImagePlayer';
 import { useNavigate, useSearchParams, useLocation, useParams } from 'react-router-dom';
 import { supabase } from "../lib/supabase";
+import { getAccess } from "../lib/access";
 import { getUserProfile, updateUserProfile, getUserPosts, createPost, deletePost, togglePostLike, toggleFollow, checkIsFollowing, toggleBlockUser, checkIsBlocked, uploadSocialImage, checkUserActionAllowed, Profile, PostItem } from "../services/socialService";
 import { Star, ArrowRight, ArrowLeft, BarChart2,
   RotateCw,
@@ -283,6 +284,7 @@ export const BusinessPage: React.FC = () => {
   const [sessionUser, setSessionUser] = useState<any>(null);
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [isOwner, setIsOwner] = useState(true);
+  const [isAdminPreviewMode, setIsAdminPreviewMode] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   // قائمة خيارات (...)
@@ -435,7 +437,17 @@ export const BusinessPage: React.FC = () => {
           setBizRating(biz.rating);
           setBizReviewCount(biz.reviewCount);
           setFollowersCount(biz.followersCount);
-          setIsOwner(Boolean(uid && biz.ownerId === uid));
+          const directOwner = Boolean(uid && biz.ownerId === uid);
+          let adminAllowed = false;
+          const wantOwnerPreview = searchParams.get('preview') === 'owner' || searchParams.get('edit') === '1';
+          if (!directOwner && uid && wantOwnerPreview) {
+            const acc = await getAccess();
+            adminAllowed = Boolean(
+              acc.isStaff || acc.role === 'super_admin' || acc.role === 'admin' || acc.role === 'staff'
+            );
+          }
+          setIsAdminPreviewMode(!directOwner && adminAllowed);
+          setIsOwner(directOwner || adminAllowed);
 
           const [posts, revs, following] = await Promise.all([
             getBusinessPosts(biz.id, uid || undefined),
@@ -460,7 +472,7 @@ export const BusinessPage: React.FC = () => {
     };
     loadBusinessFromCloud();
     return () => { cancelled = true; };
-  }, [routeBusinessId]);
+  }, [routeBusinessId, searchParams.get('preview'), searchParams.get('edit')]);
 
   useEffect(() => {
     if (activeTab === 'replies' && userPosts.length > 0) {
@@ -2107,6 +2119,11 @@ if (loading) {
             </button>
           )}
         </div>
+        {isAdminPreviewMode && (
+          <p className="mt-2 text-center text-[11px] font-bold text-[#FFC500]">
+            وضع معاينة المالك (إشراف إداري — بدون تغيير مالك الصفحة)
+          </p>
+        )}
       </div>
 
       {/* 8. التبويبات (نمط X) */}

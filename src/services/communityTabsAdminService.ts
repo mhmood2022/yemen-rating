@@ -1046,17 +1046,6 @@ export async function getCurrentTabModulePermissions(): Promise<{
     return { role: acc.role, permissions: { ...DEFAULT_LIMITED_PERMISSIONS } };
   }
 
-  // وضع الفحص المحلي للمشرف العام فقط عند عدم وجود جلسة مستخدم
-  try {
-    const rawSess = localStorage.getItem('yr_admin_session');
-    if (rawSess) {
-      const parsed = JSON.parse(rawSess);
-      if (parsed?.authenticated) {
-        return { role: parsed.role || 'admin', permissions: { ...DEFAULT_FULL_PERMISSIONS } };
-      }
-    }
-  } catch {}
-
   return { role: acc.role, permissions: { ...DEFAULT_LIMITED_PERMISSIONS } };
 }
 

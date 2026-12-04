@@ -48,45 +48,16 @@ export const AdminLogin: React.FC<AdminLoginProps> = ({ access }) => {
         return;
       }
     } catch {
-      // المتابعة للفحص المحلي الاحتياطي
+      // تعذر التحقق عبر Supabase Auth
     }
 
-    // 2. الجلسة المحلية الاحتياطية للفحص والقراءة فقط
-    const isYemenRating = cleanEmail === "info.yemenrating@gmail.com" && password === "Yemen123456";
-    const isMahmoud = cleanEmail === "mhmood7015@gmail.com" && password === "Yemen123456";
-
-    if (isYemenRating || isMahmoud) {
-      // حفظ جلسة الإدارة المعزولة فقط دون لمس جلسة الموقع العام نهائياً
-      localStorage.setItem("yr_admin_session", JSON.stringify({
-        authenticated: true,
-        role: isYemenRating ? "super_admin" : "admin",
-        name: isYemenRating ? "يمن ريتنج - الإدارة العليا" : "محمود - إدارة المنصة",
-        email: cleanEmail,
-        loginAt: new Date().toISOString()
-      }));
-
-      setLoading(false);
-      window.location.reload();
-      return;
-    }
-
+    try { localStorage.removeItem("yr_admin_session"); } catch {}
     setError("بيانات الدخول غير صحيحة أو الحساب غير مصرح له بالإدارة");
     setLoading(false);
   };
 
-  const isMasterSession = () => {
-    try {
-      const s = localStorage.getItem('yr_admin_session');
-      if (s) {
-        const parsed = JSON.parse(s);
-        return parsed.authenticated && (parsed.email === "info.yemenrating@gmail.com" || parsed.email === "mhmood7015@gmail.com");
-      }
-    } catch {}
-    return false;
-  };
-
   const isCurrentMahmoud = access?.email?.toLowerCase() === "info.yemenrating@gmail.com" || access?.email?.toLowerCase() === "mhmood7015@gmail.com";
-  const signedInNoAccess = !isMasterSession() && !isCurrentMahmoud && !!access?.userId && !access.isStaff;
+  const signedInNoAccess = !isCurrentMahmoud && !!access?.userId && !access.isStaff;
 
   const handleGoogle = async () => {
     setLoading(true);

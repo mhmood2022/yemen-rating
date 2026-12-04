@@ -54,19 +54,8 @@ export const AdminMaster: React.FC = () => {
         return;
       }
 
-      // 2. فحص جلسة المشرف المحلية الاحتياطية (قراءة وفحص فقط)
-      const s = localStorage.getItem('yr_admin_session');
-      if (s) {
-        try {
-          const parsed = JSON.parse(s);
-          if (parsed.authenticated && (parsed.email === "info.yemenrating@gmail.com" || parsed.email === "mhmood7015@gmail.com")) {
-            if (!alive) return;
-            setIsAuthenticated(true);
-            setChecking(false);
-            return;
-          }
-        } catch {}
-      }
+      // الاعتماد حصراً على جلسة Supabase Auth وحذف أي أثر لجلسة محلية قديمة
+      try { localStorage.removeItem('yr_admin_session'); } catch {}
 
       setIsAuthenticated(false);
       setChecking(false);

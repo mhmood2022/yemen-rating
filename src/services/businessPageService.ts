@@ -1,5 +1,6 @@
 import { WorkingSchedule } from '../utils/workingHours';
 import { supabase } from '../lib/supabase';
+import { getAccess } from '../lib/access';
 import { checkUserActionAllowed, uploadSocialImage } from './socialService';
 
 export interface BusinessBranchItem {
@@ -249,11 +250,21 @@ export async function updateBusinessPage(
   if (updates.avatarUrl !== undefined) payload.logo_url = updates.avatarUrl;
   if (updates.coverUrl !== undefined) payload.cover_url = updates.coverUrl;
 
-  const { data, error } = await supabase
+  const acc = await getAccess();
+  const isAdminEditor = Boolean(
+    acc.isStaff || acc.role === 'super_admin' || acc.role === 'admin' || acc.role === 'staff'
+  );
+
+  let query = supabase
     .from('businesses')
     .update(payload)
-    .eq('id', businessId)
-    .eq('owner_id', ownerId)
+    .eq('id', businessId);
+
+  if (!isAdminEditor) {
+    query = query.eq('owner_id', ownerId);
+  }
+
+  const { data, error } = await query
     .select()
     .maybeSingle();
 
