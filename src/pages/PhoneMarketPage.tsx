@@ -338,143 +338,9 @@ function getModelsFor(cat: PhoneCategory, brand: string): YRSelectOption[] {
   return list.map((m) => ({ value: m, label: m }));
 }
 
-const INITIAL_PHONES: PhoneDeviceItem[] = [
-  {
-    id: 'ph-1',
-    name: 'iPhone 15 Pro Max',
-    brand: 'Apple',
-    price: 620000,
-    currency: 'YER',
-    condition: 'جديد',
-    storage: '256 GB',
-    ram: '8 GB',
-    processor: 'Apple A17 Pro',
-    simSupport: 'شريحتان + CDMA (يمن موبايل)',
-    delivery: 'متوفر',
-    negotiable: 'لا',
-    color: 'تيتانيوم طبيعي',
-    city: 'صنعاء',
-    sellerName: 'مركز الخليج الذكي',
-    sellerPhone: '967777123456',
-    isVerified: true,
-    images: [
-      'https://images.unsplash.com/photo-1695048133142-1a20484d2569?w=900&auto=format&fit=crop&q=85',
-      'https://images.unsplash.com/photo-1510557880182-3d4d3cba35a5?w=900&auto=format&fit=crop&q=85'
-    ],
-    category: 'phones',
-    createdAt: 'اليوم',
-    adTier: 'vip',
-    headline: 'أقوى عروض آيفون 15 برو ماكس — ضمان حقيقي وشحن فوري',
-    highlights: ['ضمان حقيقي معتمد', 'شحن سريع لجميع المحافظات', 'دعم فني متواصل'],
-    ctaLabel: 'تسوق الآن',
-    viewsCount: 125000
-  },
-  {
-    id: 'ph-2',
-    name: 'Samsung Galaxy S24 Ultra',
-    brand: 'Samsung',
-    price: 580000,
-    currency: 'YER',
-    condition: 'جديد',
-    storage: '512 GB',
-    ram: '12 GB',
-    processor: 'Snapdragon 8 Gen 3',
-    simSupport: 'جميع الشبكات (CDMA + GSM)',
-    delivery: 'متوفر',
-    negotiable: 'نعم',
-    color: 'رمادي',
-    city: 'عدن',
-    sellerName: 'سامسونج ستور عدن',
-    sellerPhone: '967733987654',
-    isVerified: true,
-    images: [
-      'https://images.unsplash.com/photo-1610945265064-0e34e5519bbf?w=900&auto=format&fit=crop&q=85',
-      'https://images.unsplash.com/photo-1580910051074-3eb694886505?w=900&auto=format&fit=crop&q=85'
-    ],
-    category: 'phones',
-    createdAt: 'أمس',
-    adTier: 'pro',
-    headline: 'أداء فائق .. كاميرا احترافية .. بسعر لا يُقاوم',
-    highlights: ['512GB سعة تخزين', '12GB رام فائق السرعة', 'بطارية قوية طوال اليوم', 'توصيل مجاني داخل عدن'],
-    ctaLabel: 'تواصل معنا',
-    viewsCount: 78000
-  },
-  {
-    id: 'ph-3',
-    name: 'iPad Pro M4 (13 بوصة)',
-    brand: 'Apple',
-    price: 495000,
-    currency: 'YER',
-    condition: 'جديد',
-    storage: '256 GB',
-    ram: '8 GB',
-    processor: 'Apple M4 / M3 / M2',
-    simSupport: 'eSIM',
-    delivery: 'متوفر',
-    negotiable: 'نعم',
-    color: 'فضي',
-    city: 'تعز',
-    sellerName: 'فون زون تعز',
-    sellerPhone: '967711223344',
-    isVerified: true,
-    images: [
-      'https://images.unsplash.com/photo-1544244015-0df4b3ffc6b0?w=900&auto=format&fit=crop&q=85'
-    ],
-    category: 'tablets',
-    createdAt: 'منذ يومين',
-    adTier: 'basic',
-    headline: 'تصميم أقوى .. أداء أسرع لأعمالك ودراستك',
-    highlights: ['256GB مساحة داخلية', 'شاشة مميزة M4', 'ضمان معتمد سنة'],
-    ctaLabel: 'احصل عليه الآن',
-    viewsCount: 62000
-  },
-  {
-    id: 'ph-4',
-    name: 'iPhone 13 Pro',
-    brand: 'Apple',
-    price: 315000,
-    currency: 'YER',
-    condition: 'مستعمل',
-    storage: '128 GB',
-    ram: '6 GB',
-    processor: 'Apple A15 Bionic',
-    simSupport: 'شريحتان',
-    delivery: 'غير متوفر',
-    negotiable: 'نعم',
-    color: 'أزرق',
-    city: 'حضرموت',
-    sellerName: 'المكلا فون',
-    sellerPhone: '967770112233',
-    isVerified: false,
-    images: [
-      'https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=900&auto=format&fit=crop&q=85'
-    ],
-    category: 'phones',
-    createdAt: 'منذ 3 أيام'
-  },
-  {
-    id: 'ph-5',
-    name: 'شاحن أنكر 65W GaN سريع',
-    brand: 'Anker',
-    price: 19000,
-    currency: 'YER',
-    condition: 'جديد',
-    storage: 'لا ينطبق',
-    ram: 'لا ينطبق',
-    delivery: 'متوفر',
-    negotiable: 'لا',
-    color: 'أسود',
-    city: 'صنعاء',
-    sellerName: 'العصرية للإكسسوارات',
-    sellerPhone: '967777000111',
-    isVerified: true,
-    images: [
-      'https://images.unsplash.com/photo-1583863788434-e58a36330cf0?w=900&auto=format&fit=crop&q=85'
-    ],
-    category: 'accessories',
-    createdAt: 'أمس'
-  }
-];
+const DUMMY_PHONE_IDS = new Set(['ph-1', 'ph-2', 'ph-3', 'ph-4', 'ph-5']);
+const INITIAL_PHONES: PhoneDeviceItem[] = [];
+
 
 export const PhoneMarketPage: React.FC<{ onNavigate: (path: string) => void; embedded?: boolean }> = ({ onNavigate, embedded = false }) => {
   const [activeTab, setActiveTab] = useState<'all' | PhoneCategory>('all');
@@ -522,19 +388,16 @@ export const PhoneMarketPage: React.FC<{ onNavigate: (path: string) => void; emb
       const saved = localStorage.getItem(PHONES_STORAGE_KEY);
       if (saved) {
         const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          const defaultsById = new Map(INITIAL_PHONES.map((x) => [x.id, x]));
-          return parsed.map((item: PhoneDeviceItem) => {
-            const def = defaultsById.get(item.id);
-            if (def && !item.adTier) {
-              return { ...def, ...item, adTier: def.adTier, headline: def.headline, highlights: def.highlights, ctaLabel: def.ctaLabel, viewsCount: def.viewsCount };
-            }
-            return item;
-          });
+        if (Array.isArray(parsed)) {
+          const cleaned = parsed.filter((item: any) => item && !DUMMY_PHONE_IDS.has(item.id));
+          if (cleaned.length !== parsed.length) {
+            localStorage.setItem(PHONES_STORAGE_KEY, JSON.stringify(cleaned));
+          }
+          return cleaned;
         }
       }
     } catch {}
-    return INITIAL_PHONES;
+    return [];
   });
 
   const [selectedPhone, setSelectedPhone] = useState<PhoneDeviceItem | null>(null);
@@ -602,21 +465,22 @@ export const PhoneMarketPage: React.FC<{ onNavigate: (path: string) => void; emb
     adSubscriptionsService
       .getActivePhoneAdPosts()
       .then((cloudPosts) => {
-        if (!cloudPosts || cloudPosts.length === 0) return;
-        const mapped = cloudPosts
+        const mapped = (cloudPosts || [])
           .map((cp) => ({
             ...(cp.item_payload || {}),
             id: cp.id,
             adTier: cp.ad_tier || cp.item_payload?.adTier || 'basic',
             createdAt: cp.created_at || cp.item_payload?.createdAt || new Date().toISOString(),
             expiresAt: cp.ends_at,
+            isCloudPhoneAd: true,
           }))
-          .filter((x: any) => Boolean(x && x.name)) as PhoneDeviceItem[];
-        if (mapped.length === 0) return;
+          .filter((x: any) => Boolean(x && x.name)) as unknown as PhoneDeviceItem[];
+
         setPhonesList((prev) => {
-          const existingIds = new Set(prev.map((x) => x.id));
-          const fresh = mapped.filter((m: any) => !existingIds.has(m.id));
-          return fresh.length > 0 ? [...fresh, ...prev] : prev;
+          const nonCloud = prev.filter((item: any) => !DUMMY_PHONE_IDS.has(item.id) && !item.isCloudPhoneAd && !item.expiresAt);
+          const next = [...mapped, ...nonCloud];
+          try { localStorage.setItem(PHONES_STORAGE_KEY, JSON.stringify(next)); } catch {}
+          return next;
         });
       })
       .catch(() => {});

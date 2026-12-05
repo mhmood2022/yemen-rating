@@ -16,6 +16,9 @@ import {
   Gift,
   Eye,
   Loader2,
+  MessageCircle,
+  Megaphone,
+  Info,
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import {
@@ -375,11 +378,15 @@ export const AdSubscriptionWizardModal: React.FC<Props> = ({
       const effSection = adType === 'phone_feed' ? 'phones' : sectionId;
       const effSlot = adType === 'sponsor' ? 'header_sponsor' : adType === 'phone_feed' ? 'all' : slotKey;
 
-      const adPayload: Record<string, any> = {
-        advertiserName: advertiserName.trim() || 'معلن',
-        title: adTitle.trim() || advertiserName.trim() || selectedPkg.name,
-        description: adDescription.trim(),
-        linkUrl: linkUrl.trim(),
+      const rawLink = linkUrl.trim();
+        const normalizedLink = /^[+0-9\s-]{7,}$/.test(rawLink)
+          ? `https://wa.me/${rawLink.replace(/[^0-9]/g, '')}`
+          : rawLink;
+        const adPayload: Record<string, any> = {
+          advertiserName: advertiserName.trim() || 'معلن',
+          title: adTitle.trim(),
+          description: adDescription.trim(),
+          linkUrl: normalizedLink,
         ctaText: ctaText.trim() || 'زيارة الصفحة',
         mediaUrl: mediaUrl.trim(),
         mediaType: 'image',
@@ -408,6 +415,111 @@ export const AdSubscriptionWizardModal: React.FC<Props> = ({
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const renderCustomerLivePreview = () => {
+    const resolvedLink = linkUrl.trim();
+    const isWa = resolvedLink.includes('wa.me') || /^[+0-9\s-]{7,}$/.test(resolvedLink) || ctaText.includes('واتساب');
+    if (adType === 'sponsor') {
+      const adv = advertiserName.trim();
+      const ttl = adTitle.trim();
+      return (
+        <div className="relative w-full overflow-hidden bg-[#090E1A]" style={{ minHeight: '104px' }}>
+          {mediaUrl ? (
+            <img src={mediaUrl} alt="Sponsor" className="absolute inset-0 w-full h-full object-cover" />
+          ) : (
+            <div className="absolute inset-0 bg-gradient-to-l from-[#101828] via-[#090E1A] to-black" />
+          )}
+          <div className={`relative z-10 min-h-[104px] flex flex-col justify-between p-2 ${(adv || ttl) ? 'bg-gradient-to-t from-black/55 via-transparent to-transparent' : ''}`}>
+            <div className="flex items-center justify-between gap-2">
+              <span className="px-1.5 py-[1px] text-[8px] font-bold rounded-full bg-[#F5C400]/20 text-[#F5C400] backdrop-blur-sm inline-flex items-center gap-1">
+                <Sparkles size={8} />
+                <span>{sponsorTag || 'الراعي الرسمي'}</span>
+              </span>
+              <span className="text-[7px] text-white/85 bg-black/35 px-1.5 py-[1px] rounded-full inline-flex items-center gap-0.5">
+                <Info size={7} />
+                <span>إعلان الراعي</span>
+              </span>
+            </div>
+            <div className="flex items-end justify-between gap-2 pt-4">
+              <div className="flex items-center gap-1.5 min-w-0">
+                <div className="w-5 h-5 rounded-full bg-black/70 text-[#FFC500] flex items-center justify-center text-[10px] font-black shrink-0">
+                  {(adv || 'ر').charAt(0)}
+                </div>
+                <span className="text-white text-[11px] font-bold truncate">{adv || 'اسم الجهة الراعية'}</span>
+              </div>
+              <div className="flex items-center gap-1.5 shrink-0">
+                {ttl && ttl !== adv && <span className="text-[9.5px] font-bold text-zinc-200 truncate max-w-[130px]">{ttl}</span>}
+                <span className="text-[9px] font-bold px-2 py-[2px] rounded-full bg-[#16A34A] text-white inline-flex items-center gap-1">
+                  {isWa && <MessageCircle size={9} />}
+                  <span>{ctaText || 'تواصل'}</span>
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    if (adType === 'banner') {
+      return (
+        <div className="relative w-full overflow-hidden bg-[#0B0F17] flex flex-col justify-between p-1.5" style={{ minHeight: '96px' }}>
+          {mediaUrl ? (
+            <img src={mediaUrl} alt="Banner Preview" className="absolute inset-0 w-full h-full object-cover z-0" />
+          ) : (
+            <div className="absolute inset-0 flex items-center justify-center text-[11px] text-zinc-500 z-0">
+              ستظهر صورة البانر هنا في {slotKey === 'slot_1' ? 'الوحدة الأولى (أعلى)' : 'الوحدة الثانية'}
+            </div>
+          )}
+          <div className="relative z-10 flex items-center justify-end">
+            <span className="text-[7px] text-white/80 font-mono bg-black/35 px-1 py-0 rounded inline-flex items-center gap-0.5">
+              <Info size={7} /> إعلان YR
+            </span>
+          </div>
+          <div className="relative z-10 mt-auto pt-4 flex items-center justify-between gap-2">
+            {adTitle ? <span className="text-xs font-bold text-white truncate drop-shadow">{adTitle}</span> : <span />}
+            <span className="px-2 py-[2px] rounded-full bg-[#FFC500] text-black font-bold text-[9px] inline-flex items-center gap-1 shrink-0">
+              {isWa && <MessageCircle size={9} />}
+              <span>{ctaText || 'زيارة'}</span>
+            </span>
+          </div>
+        </div>
+      );
+    }
+
+    return (
+      <div className="p-3 rounded-xl border border-[#2F3336] bg-black space-y-2 text-xs">
+        <div className="flex items-start justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <div className="w-8 h-8 rounded-full bg-zinc-900 border border-[#2F3336] flex items-center justify-center text-white font-black shrink-0">
+              {(advertiserName || 'م').charAt(0)}
+            </div>
+            <div className="min-w-0">
+              <p className="font-bold text-white truncate">{advertiserName || 'اسم المتجر / المعلن'}</p>
+              <p className="text-[10px] text-[#71767B]">الآن · {selectedPkg?.name || 'منشور ممول'}</p>
+            </div>
+          </div>
+          <span className="h-5 inline-flex items-center gap-1 px-2 rounded-full bg-[#0077E6] text-white text-[9.5px] font-black shrink-0">
+            <Megaphone size={10} />
+            <span>إعلان ممول</span>
+          </span>
+        </div>
+        {adTitle && <p className="text-xs font-bold text-white">{adTitle}</p>}
+        {adDescription && <p className="text-[11.5px] text-zinc-300 leading-relaxed whitespace-pre-wrap">{adDescription}</p>}
+        {mediaUrl && (
+          <div className="rounded-xl overflow-hidden border border-[#2F3336] max-h-48">
+            <img src={mediaUrl} alt="Post Preview" className="w-full max-h-48 object-cover" />
+          </div>
+        )}
+        <div className="flex items-center justify-between pt-1 text-[10.5px] text-zinc-400">
+          <span>الرصيد: {selectedPkg?.post_quota || 0} منشور + {selectedPkg?.highlight_quota || 0} إبراز</span>
+          <span className="px-2.5 py-0.5 rounded-full bg-[#16A34A] text-white font-bold text-[9.5px] inline-flex items-center gap-1">
+            {isWa && <MessageCircle size={9} />}
+            <span>{ctaText || 'تواصل'}</span>
+          </span>
+        </div>
+      </div>
+    );
   };
 
   if (!isOpen) return null;
@@ -532,8 +644,50 @@ export const AdSubscriptionWizardModal: React.FC<Props> = ({
                         </span>
                       </div>
                       <p className="text-xs text-[#71767B] mt-1 leading-relaxed">{card.subtitle}</p>
-                    </div>
-                  </button>
+                        <div className="mt-2.5 rounded-xl border border-[#2F3336] bg-black p-2 space-y-1.5">
+                          <span className="text-[9.5px] font-bold text-[#FFC500] block">نموذج توضيحي لشكل الإعلان في الموقع:</span>
+                          {card.id === 'phone_feed' && (
+                            <div className="p-2 rounded-lg bg-[#09090B] border border-[#27272A] space-y-1">
+                              <div className="flex items-center justify-between gap-2">
+                                <div className="flex items-center gap-1.5">
+                                  <span className="w-5 h-5 rounded-full bg-zinc-800 text-[9px] font-black flex items-center justify-center text-white">م</span>
+                                  <span className="text-[10px] font-bold text-white">متجر القمة</span>
+                                </div>
+                                <span className="px-1.5 py-0.5 rounded-full bg-[#0077E6] text-white text-[8px] font-black inline-flex items-center gap-0.5"><Megaphone size={8} /> إعلان ممول</span>
+                              </div>
+                              <p className="text-[10px] text-zinc-300">آيفون 15 برو ماكس — ضمان رسمي وسعر منافس...</p>
+                              <div className="h-8 rounded bg-gradient-to-l from-zinc-800 to-zinc-900 flex items-center justify-between px-2 text-[9px] text-zinc-400">
+                                <span>صورة المنتج داخل المنشور</span>
+                                <span className="px-1.5 py-0.5 rounded-full bg-[#16A34A] text-white font-bold">واتساب</span>
+                              </div>
+                            </div>
+                          )}
+                          {card.id === 'sponsor' && (
+                            <div className="h-14 rounded-lg overflow-hidden bg-gradient-to-l from-[#1E293B] via-[#0F172A] to-black p-1.5 flex flex-col justify-between">
+                              <div className="flex items-center justify-between">
+                                <span className="px-1.5 py-[1px] rounded-full bg-[#F5C400]/20 text-[#F5C400] text-[8px] font-bold">✨ الراعي الرسمي</span>
+                                <span className="px-1 py-[1px] rounded-full bg-black/40 text-white/80 text-[7px]">إعلان الراعي ⓘ</span>
+                              </div>
+                              <div className="flex items-center justify-between">
+                                <span className="text-[10px] font-bold text-white">اسم شركتك + الشعار</span>
+                                <span className="px-2 py-[1px] rounded-full bg-[#16A34A] text-white text-[8px] font-bold">واتساب</span>
+                              </div>
+                            </div>
+                          )}
+                          {card.id === 'banner' && (
+                            <div className="h-14 rounded-lg overflow-hidden bg-gradient-to-r from-[#18181B] via-[#27272A] to-[#09090B] p-1.5 flex flex-col justify-between">
+                              <div className="flex justify-end">
+                                <span className="px-1 py-[1px] rounded bg-black/40 text-white/80 text-[7px]">إعلان YR ⓘ</span>
+                              </div>
+                              <div className="flex items-center justify-between">
+                                <span className="text-[10px] font-bold text-white">تصميم البانر المصور الكامل</span>
+                                <span className="px-2 py-[1px] rounded-full bg-[#FFC500] text-black text-[8px] font-black">اطلب الآن</span>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </button>
                 );
               })}
             </div>
@@ -794,36 +948,52 @@ export const AdSubscriptionWizardModal: React.FC<Props> = ({
                 </div>
               )}
 
-              {adType !== 'phone_feed' && (
+              {adType === 'phone_feed' ? (
+                  <div className="p-3 rounded-xl border border-[#FFC500]/30 bg-[#FFC500]/5 text-[11.5px] text-zinc-200 leading-relaxed">
+                    بعد إرسال مبلغ الباقة وموافقة الإدارة، سيُفتح لك رصيد المنشورات مباشرة؛ اضغط على <strong className="text-[#FFC500]">الزر العائم (+)</strong> في سوق الهواتف والحواسيب لاختيار نوع الجهاز ورفع الصور وتحديد السعر ورقم الواتساب والنشر فوراً.
+                  </div>
+                ) : (
                 <>
-                  <div>
-                    <label className="block text-xs text-zinc-400 mb-1">
-                      {adType === 'sponsor' ? 'العنوان التسويقي للراعي' : 'عنوان البانر'}
-                    </label>
+                <div>
+                  <label className="block text-xs text-zinc-400 mb-1">
+                    {adType === 'sponsor' ? 'النص الترويجي للراعي (اختياري)' : 'عنوان البانر (اختياري)'}
+                  </label>
                     <input
                       type="text"
                       value={adTitle}
                       onChange={(e) => setAdTitle(e.target.value)}
-                      placeholder="مثال: أقوى عروض الهواتف بضمان رسمي"
+                      placeholder="مثال: أقوى العروض بضمان رسمي"
                       className="w-full bg-[#080808] border border-[#2F3336] rounded-xl p-2.5 text-xs text-white"
                     />
                   </div>
 
-                  <div>
-                    <label className="block text-xs text-zinc-400 mb-1">رابط صفحة المنشأة أو العرض</label>
-                    <input
-                      type="text"
-                      value={linkUrl}
-                      onChange={(e) => setLinkUrl(e.target.value)}
-                      placeholder="/business-page/... أو https://..."
-                      className="w-full bg-[#080808] border border-[#2F3336] rounded-xl p-2.5 text-xs text-white"
-                      dir="ltr"
-                    />
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div>
+                      <label className="block text-xs text-zinc-400 mb-1">رقم الواتساب أو رابط الصفحة</label>
+                      <input
+                        type="text"
+                        value={linkUrl}
+                        onChange={(e) => setLinkUrl(e.target.value)}
+                        placeholder="967777000000 أو https://..."
+                        className="w-full bg-[#080808] border border-[#2F3336] rounded-xl p-2.5 text-xs text-white"
+                        dir="ltr"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs text-zinc-400 mb-1">نص زر الإجراء</label>
+                      <input
+                        type="text"
+                        value={ctaText}
+                        onChange={(e) => setCtaText(e.target.value)}
+                        placeholder="واتساب / زيارة الصفحة"
+                        className="w-full bg-[#080808] border border-[#2F3336] rounded-xl p-2.5 text-xs text-white"
+                      />
+                    </div>
                   </div>
 
                   <div>
                     <label className="block text-xs text-zinc-400 mb-1">
-                      {adType === 'sponsor' ? 'رفع شعار الراعي' : 'رفع صورة البانر *'}
+                      {adType === 'sponsor' ? 'رفع صورة بانر الراعي' : 'رفع صورة البانر *'}
                     </label>
                     <label className="flex flex-col items-center justify-center p-4 rounded-xl border-2 border-dashed border-[#2F3336] hover:border-[#FFC500]/60 cursor-pointer bg-[#080808]">
                       {uploadingMedia ? (
@@ -848,7 +1018,7 @@ export const AdSubscriptionWizardModal: React.FC<Props> = ({
                     )}
                   </div>
                 </>
-              )}
+                )}
 
               <div>
                 <label className="block text-xs text-zinc-400 mb-1">وصف أو ملاحظات إضافية</label>
@@ -865,70 +1035,16 @@ export const AdSubscriptionWizardModal: React.FC<Props> = ({
                 />
               </div>
 
-              {/* معاينة حية */}
-              <div className="p-3.5 rounded-2xl border border-[#2F3336] bg-[#080808] space-y-2">
-                <p className="text-[11px] font-bold text-[#FFC500] flex items-center gap-1.5">
-                  <Eye className="w-3.5 h-3.5" />
-                  <span>معاينة الإعلان في موقعه الحقيقي</span>
-                </p>
+              {/* معاينة حية مطابقة للموقع */}
+                <div className="p-3.5 rounded-2xl border border-[#2F3336] bg-[#080808] space-y-2">
+                  <p className="text-[11px] font-bold text-[#FFC500] flex items-center gap-1.5">
+                    <Eye className="w-3.5 h-3.5" />
+                    <span>هكذا سيظهر إعلانك للزوار في الموقع:</span>
+                  </p>
+                  {renderCustomerLivePreview()}
+                </div>
 
-                {adType === 'sponsor' && (
-                  <div className="p-3 rounded-xl bg-[#090E1A] border border-[#FFC500]/40 flex items-center gap-3">
-                    {mediaUrl ? (
-                      <img src={mediaUrl} alt="" className="w-11 h-11 rounded-full object-cover border border-[#FFC500]" />
-                    ) : (
-                      <div className="w-11 h-11 rounded-full bg-[#16181C] border border-[#FFC500] flex items-center justify-center text-[#FFC500] font-black">
-                        {(advertiserName || 'ر').charAt(0)}
-                      </div>
-                    )}
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#FFC500]/20 text-[#FFC500] font-bold">
-                          هذا القسم برعاية · {sponsorTag}
-                        </span>
-                      </div>
-                      <p className="text-sm font-black text-white truncate mt-0.5">
-                        {advertiserName || 'اسم الراعي'}
-                      </p>
-                      {adTitle && <p className="text-[11px] text-zinc-300 truncate">{adTitle}</p>}
-                    </div>
-                  </div>
-                )}
-
-                {adType === 'banner' && (
-                  <div className="rounded-xl overflow-hidden border border-[#2F3336] bg-black">
-                    {mediaUrl ? (
-                      <img src={mediaUrl} alt="Banner Preview" className="w-full max-h-40 object-cover" />
-                    ) : (
-                      <div className="h-24 flex items-center justify-center text-xs text-zinc-500">
-                        ستظهر صورة البانر هنا في {slotKey === 'slot_1' ? 'الوحدة الأولى (أعلى)' : 'الوحدة الثانية'}
-                      </div>
-                    )}
-                    {(adTitle || advertiserName) && (
-                      <div className="px-3 py-2 flex items-center justify-between text-xs border-t border-[#222]">
-                        <span className="font-bold text-white truncate">{adTitle || advertiserName}</span>
-                        <span className="px-2.5 py-0.5 rounded-full bg-[#FFC500] text-black font-black text-[10px]">
-                          {ctaText}
-                        </span>
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                {adType === 'phone_feed' && (
-                  <div className="p-3 rounded-xl border border-[#FFC500]/40 bg-black text-xs space-y-1">
-                    <span className="px-2 py-0.5 rounded-full bg-[#FFC500] text-black text-[10px] font-black">
-                      إعلان مميز · {selectedPkg?.name}
-                    </span>
-                    <p className="font-bold text-white mt-1">{advertiserName || 'المتجر / المعلن'}</p>
-                    <p className="text-[11px] text-zinc-400">
-                      رصيد الباقة: {selectedPkg?.post_quota} منشورات + {selectedPkg?.highlight_quota} إبراز لمدة {selectedPkg?.duration_days} يوماً
-                    </p>
-                  </div>
-                )}
-              </div>
-
-              <button
+                <button
                 type="button"
                 disabled={
                   !advertiserName.trim() ||
@@ -946,6 +1062,14 @@ export const AdSubscriptionWizardModal: React.FC<Props> = ({
           {/* 5. الملخص والدفع */}
           {step === 'checkout' && selectedPkg && selectedQuote && (
             <form onSubmit={handleSubmitOrder} className="space-y-4">
+              <div className="p-3.5 rounded-2xl border border-[#FFC500]/30 bg-[#080808] space-y-2">
+                <p className="text-[11px] font-bold text-[#FFC500] flex items-center gap-1.5">
+                  <Eye className="w-3.5 h-3.5" />
+                  <span>معاينة إعلانك النهائي قبل الرفع والإرسال:</span>
+                </p>
+                {renderCustomerLivePreview()}
+              </div>
+
               <div className="p-4 rounded-2xl border border-[#2F3336] bg-[#080808] space-y-2 text-xs">
                 <h3 className="text-sm font-black text-white mb-2">ملخص الطلب والتسعير</h3>
                 <div className="flex justify-between">

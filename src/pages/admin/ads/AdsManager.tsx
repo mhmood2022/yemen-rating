@@ -1,5 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { NavLink, useNavigate } from 'react-router-dom';
+import {
+  NavLink,
+  useNavigate } from 'react-router-dom';
 import {
   Megaphone,
   Sparkles,
@@ -27,6 +29,9 @@ import {
   X,
   RefreshCw,
   Search,
+  MessageCircle,
+  Save,
+  Upload,
 } from 'lucide-react';
 import { supabase } from '../../../lib/supabase';
 import { AdsManagerTab } from '../subscriptions/tabs/AdsManagerTab';
@@ -39,6 +44,7 @@ import {
 import {
   adSubscriptionsService,
   AdSubscriptionOrder,
+  PhoneAdPostRecord,
 } from '../../../services/adSubscriptionsService';
 import {
   getDynamicMarketSections,
@@ -68,7 +74,7 @@ type AdStateBucket = 'active' | 'closed' | 'expired';
 interface UnifiedAdItem {
   uid: string;
   id: string;
-  source: 'published_ads' | 'ad_subscription_orders' | 'ads';
+  source: 'published_ads' | 'ad_subscription_orders' | 'ads' | 'phone_ad_posts';
   category: AdCategory;
   title: string;
   advertiserName: string;
@@ -84,6 +90,7 @@ interface UnifiedAdItem {
   rawPubAd?: ExtendedAdRecord;
   rawOrder?: AdSubscriptionOrder;
   rawLegacyAd?: any;
+  rawPhonePost?: PhoneAdPostRecord;
 }
 
 const CATEGORY_META: Record<AdCategory, { label: string; badgeCls: string }> = {
@@ -96,6 +103,86 @@ const STATE_META: Record<AdStateBucket, { label: string; cls: string }> = {
   active: { label: 'نشط', cls: 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30' },
   closed: { label: 'مغلق / متوقف', cls: 'bg-amber-500/15 text-amber-300 border border-amber-500/30' },
   expired: { label: 'منتهي', cls: 'bg-rose-500/15 text-rose-400 border border-rose-500/30' },
+};
+
+const BannerPreviewSlider: React.FC<{ ad: any }> = ({ ad }) => {
+  const slides: string[] = (
+    Array.isArray(ad.mediaUrls) && ad.mediaUrls.length > 0
+      ? ad.mediaUrls
+      : ad.mediaUrl
+        ? [ad.mediaUrl]
+        : []
+  ).filter(Boolean);
+  const [slideState, setSlideState] = useState<{ idx: number; prevIdx: number | null }>({ idx: 0, prevIdx: null });
+  const idx = slideState.idx;
+  const prevIdx = slideState.prevIdx;
+  const dir = ad.slideDirection || 'right';
+  const speedMs = Math.max(200, Number(ad.slideSpeedMs || 600));
+  const intervalSec = Math.max(1, Number(ad.slideIntervalSec || 4));
+
+  useEffect(() => {
+    setSlideState({ idx: 0, prevIdx: null });
+  }, [ad.id, slides.length]);
+
+  useEffect(() => {
+    if (ad.mediaType === 'video' || slides.length <= 1) return;
+    const t = setInterval(() => {
+      setSlideState((curr) => ({ prevIdx: curr.idx, idx: (curr.idx + 1) % slides.length }));
+    }, intervalSec * 1000);
+    return () => clearInterval(t);
+  }, [ad.id, ad.mediaType, slides.length, intervalSec]);
+
+  if (slides.length === 0 || ad.layoutStyle === 'text_only') return null;
+  const curUrl = slides[idx] || slides[0];
+  const oldUrl = prevIdx !== null && prevIdx !== idx ? slides[prevIdx] : null;
+  const inAnim = dir === 'left' ? 'yrAdmSlideInLeft' : 'yrAdmSlideInRight';
+  const outAnim = dir === 'left' ? 'yrAdmSlideOutRight' : 'yrAdmSlideOutLeft';
+
+  return (
+    <div className="absolute inset-0 z-0 overflow-hidden">
+      <style>{`
+        @keyframes yrAdmSlideInRight { from { transform: translateX(100%); } to { transform: translateX(0); } }
+        @keyframes yrAdmSlideOutLeft { from { transform: translateX(0); } to { transform: translateX(-100%); } }
+        @keyframes yrAdmSlideInLeft { from { transform: translateX(-100%); } to { transform: translateX(0); } }
+        @keyframes yrAdmSlideOutRight { from { transform: translateX(0); } to { transform: translateX(100%); } }
+      `}</style>
+      {ad.mediaType === 'video' ? (
+        <video src={curUrl} autoPlay loop muted playsInline className="w-full h-full object-cover" />
+      ) : (
+        <>
+          {oldUrl && (
+            <div
+              key={`out-${idx}-${prevIdx}`}
+              style={{ animation: `${outAnim} ${speedMs}ms ease-in-out forwards` }}
+              className="absolute inset-0 w-full h-full overflow-hidden"
+            >
+              <img
+                src={oldUrl}
+                alt=""
+                style={{ objectFit: ad.imageFit || 'cover', objectPosition: `${ad.imgPosX ?? 50}% ${ad.imgPosY ?? 50}%`, transform: `scale(${(ad.imgScale ?? 100) / 100})` }}
+                className="w-full h-full"
+              />
+            </div>
+          )}
+          <div
+            key={`in-${idx}-${curUrl}`}
+            style={{ animation: oldUrl ? `${inAnim} ${speedMs}ms ease-in-out forwards` : undefined }}
+            className="absolute inset-0 w-full h-full overflow-hidden"
+          >
+            <img
+              src={curUrl}
+              alt=""
+              style={{ objectFit: ad.imageFit || 'cover', objectPosition: `${ad.imgPosX ?? 50}% ${ad.imgPosY ?? 50}%`, transform: `scale(${(ad.imgScale ?? 100) / 100})` }}
+              className="w-full h-full"
+            />
+          </div>
+        </>
+      )}
+      {(ad.showHeadline || ad.showDescription || Number(ad.imgOverlay || 0) > 0) && (
+        <div className="absolute inset-0 bg-black" style={{ opacity: (Number(ad.imgOverlay ?? 35)) / 100 }} />
+      )}
+    </div>
+  );
 };
 
 function isDateExpired(endStr?: string | null): boolean {
@@ -159,11 +246,12 @@ export const AdsManager: React.FC = () => {
   const loadAllAds = async () => {
     try {
       setLoading(true);
-      const [secsRes, pubRes, ordRes, legRes] = await Promise.allSettled([
+      const [secsRes, pubRes, ordRes, legRes, phonePostsRes] = await Promise.allSettled([
         fetchCommunitySections(),
         adsDatabaseService.getAllAds(),
         adSubscriptionsService.adminGetAllOrders(),
         supabase.from('ads').select('*').order('created_at', { ascending: false }),
+        adSubscriptionsService.adminGetAllPhoneAdPosts(),
       ]);
 
       if (secsRes.status === 'fulfilled' && Array.isArray(secsRes.value)) {
@@ -190,12 +278,28 @@ export const AdsManager: React.FC = () => {
       if (legRes.status === 'fulfilled' && Array.isArray((legRes.value as any)?.data)) {
         setLegacyAds((legRes.value as any).data);
       }
+      if (phonePostsRes.status === 'fulfilled' && Array.isArray(phonePostsRes.value)) {
+        setPhonePosts(phonePostsRes.value);
+      }
     } catch (err) {
       console.error('Error loading ads:', err);
     } finally {
       setLoading(false);
     }
   };
+
+  const [phonePosts, setPhonePosts] = useState<PhoneAdPostRecord[]>([]);
+  const [editingItem, setEditingItem] = useState<UnifiedAdItem | null>(null);
+  const [editPrice, setEditPrice] = useState('');
+  const [editAdvName, setEditAdvName] = useState('');
+  const [editTitle, setEditTitle] = useState('');
+  const [editDesc, setEditDesc] = useState('');
+  const [editLink, setEditLink] = useState('');
+  const [editCta, setEditCta] = useState('');
+  const [editMedia, setEditMedia] = useState('');
+  const [editEndDate, setEditEndDate] = useState('');
+  const [editStatus, setEditStatus] = useState<string>('active');
+  const [savingEdit, setSavingEdit] = useState(false);
 
   useEffect(() => {
     loadAllAds();
@@ -297,8 +401,39 @@ export const AdsManager: React.FC = () => {
       });
     }
 
+    for (const pp of phonePosts) {
+      const payload = pp.item_payload || {};
+      const st = String(pp.status || '').toLowerCase();
+      const endDate = pp.ends_at ? String(pp.ends_at).slice(0, 10) : '';
+      const expiredByDate = isDateExpired(endDate);
+      const bucket: AdStateBucket =
+        st === 'expired' || (st === 'active' && expiredByDate)
+          ? 'expired'
+          : st === 'active'
+            ? 'active'
+            : 'closed';
+      list.push({
+        uid: `pp_${pp.id}`,
+        id: pp.id,
+        source: 'phone_ad_posts',
+        category: 'post_ad',
+        title: payload.name || payload.headline || 'إعلان منشور',
+        advertiserName: payload.sellerName || '',
+        sections: ['phones'],
+        slotKey: 'all',
+        stateBucket: bucket,
+        isExpiringSoon: checkExpiringSoon(pp.ends_at, bucket === 'active'),
+        views: Number(pp.views_count || payload.viewsCount || 0),
+        clicks: 0,
+        startDate: pp.starts_at ? String(pp.starts_at).slice(0, 10) : '',
+        endDate,
+        priority: pp.ad_tier === 'vip' ? 3 : pp.ad_tier === 'pro' ? 2 : 1,
+        rawPhonePost: pp,
+      });
+    }
+
     return list;
-  }, [pubAds, orders, legacyAds]);
+  }, [pubAds, orders, legacyAds, phonePosts]);
 
   const adStats = useMemo(() => {
     const total = unifiedAds.length;
@@ -371,6 +506,115 @@ export const AdsManager: React.FC = () => {
     }
   };
 
+  const toggleAnyAdStatus = async (item: UnifiedAdItem) => {
+    try {
+      if (item.rawPubAd) {
+        await togglePubAdStatus(item.rawPubAd);
+        return;
+      }
+      if (item.source === 'ad_subscription_orders' && item.rawOrder) {
+        const nextAction = item.rawOrder.status === 'active' ? 'pause' : 'approve_activate';
+        await adSubscriptionsService.adminReviewOrder(item.id, nextAction);
+        showNotice(nextAction === 'pause' ? 'تم إيقاف إعلان العميل مؤقتاً' : 'تم تفعيل إعلان العميل بنجاح');
+        await loadAllAds();
+        return;
+      }
+      if (item.source === 'phone_ad_posts' && item.rawPhonePost) {
+        const nextSt = item.rawPhonePost.status === 'active' ? 'paused' : 'active';
+        await adSubscriptionsService.adminUpdatePhoneAdPost(item.id, { status: nextSt });
+        showNotice(nextSt === 'active' ? 'تم تفعيل إعلان المنشور بنجاح' : 'تم إيقاف إعلان المنشور مؤقتاً');
+        await loadAllAds();
+        return;
+      }
+      if (item.source === 'ads' && item.rawLegacyAd) {
+        const cur = String(item.rawLegacyAd.status || '').toLowerCase();
+        const nextSt = cur === 'published' || cur === 'active' ? 'paused' : 'published';
+        const { error } = await supabase.from('ads').update({ status: nextSt }).eq('id', item.id);
+        if (error) throw error;
+        showNotice(nextSt === 'published' ? 'تم تفعيل الإعلان بنجاح' : 'تم إيقاف الإعلان مؤقتاً');
+        await loadAllAds();
+      }
+    } catch (err: any) {
+      showNotice(err?.message || 'تعذر تغيير حالة الإعلان', 'error');
+    }
+  };
+
+  const deleteAnyAd = async (item: UnifiedAdItem) => {
+    try {
+      if (item.rawPubAd) {
+        await deletePubAd(item.id);
+        return;
+      }
+      if (item.source === 'ad_subscription_orders') {
+        await adSubscriptionsService.adminDeleteOrder(item.id);
+        setOrders((prev) => prev.filter((o) => o.id !== item.id));
+        showNotice('تم حذف إعلان العميل نهائياً.');
+        return;
+      }
+      if (item.source === 'phone_ad_posts') {
+        await adSubscriptionsService.adminDeletePhoneAdPost(item.id);
+        setPhonePosts((prev) => prev.filter((x) => x.id !== item.id));
+        try {
+          const saved = localStorage.getItem('yr_phone_market_items_v2');
+          if (saved) {
+            const parsed = JSON.parse(saved);
+            if (Array.isArray(parsed)) {
+              localStorage.setItem('yr_phone_market_items_v2', JSON.stringify(parsed.filter((x) => x.id !== item.id)));
+            }
+          }
+        } catch {}
+        showNotice('تم حذف إعلان المنشور نهائياً.');
+        return;
+      }
+      if (item.source === 'ads') {
+        const { error } = await supabase.from('ads').delete().eq('id', item.id);
+        if (error) throw error;
+        setLegacyAds((prev) => prev.filter((a) => a.id !== item.id));
+        showNotice('تم حذف الإعلان نهائياً.');
+      }
+    } catch (err: any) {
+      showNotice(err?.message || 'تعذر حذف الإعلان', 'error');
+    }
+  };
+
+  const deleteAllExpiredAndRejected = async () => {
+    const targets = unifiedAds.filter((item) => {
+      const ordSt = String(item.rawOrder?.status || '').toLowerCase();
+      const legSt = String(item.rawLegacyAd?.status || '').toLowerCase();
+      const ppSt = String(item.rawPhonePost?.status || '').toLowerCase();
+      return (
+        item.stateBucket === 'expired' ||
+        ordSt === 'rejected' ||
+        ordSt === 'cancelled' ||
+        legSt === 'rejected' ||
+        legSt === 'cancelled' ||
+        ppSt === 'rejected'
+      );
+    });
+    if (targets.length === 0) {
+      showNotice('لا توجد إعلانات منتهية أو مرفوضة للحذف.');
+      return;
+    }
+    try {
+      for (const item of targets) {
+        if (item.rawPubAd) {
+          await adsDatabaseService.deleteAd(item.id);
+        } else if (item.source === 'ad_subscription_orders') {
+          await adSubscriptionsService.adminDeleteOrder(item.id);
+        } else if (item.source === 'phone_ad_posts') {
+          await adSubscriptionsService.adminDeletePhoneAdPost(item.id);
+        } else if (item.source === 'ads') {
+          await supabase.from('ads').delete().eq('id', item.id);
+        }
+      }
+      showNotice(`تم حذف ${targets.length} إعلان منتهٍ أو مرفوض بنجاح.`);
+      await loadAllAds();
+    } catch (err: any) {
+      showNotice(err?.message || 'حدث خطأ أثناء حذف بعض الإعلانات', 'error');
+      await loadAllAds();
+    }
+  };
+
   const handleEditItem = (item: UnifiedAdItem) => {
     if (item.source === 'published_ads') {
       if (item.category === 'sponsor') {
@@ -380,9 +624,89 @@ export const AdsManager: React.FC = () => {
       }
       return;
     }
-    if (item.source === 'ad_subscription_orders') {
-      setFocusOrderId(item.id);
-      setAdsMainTab('orders');
+    const payload = item.rawPhonePost?.item_payload || item.rawOrder?.ad_payload || item.rawLegacyAd || {};
+    setEditingItem(item);
+    setEditAdvName(payload.sellerName || payload.advertiserName || item.advertiserName || '');
+    setEditTitle(payload.name || payload.title || item.title || '');
+    setEditDesc(payload.headline || payload.description || item.rawLegacyAd?.description || item.rawLegacyAd?.content || '');
+    setEditLink(payload.sellerPhone || payload.linkUrl || payload.targetUrl || item.rawLegacyAd?.target_url || '');
+    setEditCta(payload.ctaLabel || payload.ctaText || item.rawLegacyAd?.cta_text || '');
+    setEditMedia((Array.isArray(payload.images) && payload.images[0]) || payload.mediaUrl || payload.image_url || item.rawLegacyAd?.image_url || '');
+    setEditPrice(payload.price ? String(payload.price) : '');
+    setEditEndDate(item.endDate || '');
+    setEditStatus(
+      item.rawPhonePost?.status ||
+        item.rawOrder?.status ||
+        String(item.rawLegacyAd?.status || 'active')
+    );
+  };
+
+  const handleSaveEditedOrderOrLegacy = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingItem) return;
+    setSavingEdit(true);
+    try {
+      if (editingItem.source === 'ad_subscription_orders' && editingItem.rawOrder) {
+        const oldPayload = editingItem.rawOrder.ad_payload || {};
+        const nextPayload = {
+          ...oldPayload,
+          advertiserName: editAdvName.trim(),
+          title: editTitle.trim(),
+          description: editDesc.trim(),
+          linkUrl: editLink.trim(),
+          ctaText: editCta.trim(),
+          mediaUrl: editMedia.trim(),
+        };
+        await adSubscriptionsService.adminUpdateOrder(editingItem.id, {
+          ad_payload: nextPayload,
+          status: editStatus as any,
+          ends_at: editEndDate ? `${editEndDate}T23:59:59Z` : editingItem.rawOrder.ends_at,
+        });
+        showNotice('تم تحديث إعلان العميل بنجاح.');
+      } else if (editingItem.source === 'phone_ad_posts' && editingItem.rawPhonePost) {
+        const oldP = editingItem.rawPhonePost.item_payload || {};
+        const nextImages = editMedia.trim()
+          ? [editMedia.trim(), ...(Array.isArray(oldP.images) ? oldP.images.slice(1) : [])]
+          : (Array.isArray(oldP.images) ? oldP.images : []);
+        const nextPayload = {
+          ...oldP,
+          sellerName: editAdvName.trim(),
+          name: editTitle.trim(),
+          headline: editDesc.trim(),
+          sellerPhone: editLink.trim(),
+          ctaLabel: editCta.trim(),
+          price: editPrice ? Number(editPrice) : oldP.price,
+          images: nextImages,
+        };
+        await adSubscriptionsService.adminUpdatePhoneAdPost(editingItem.id, {
+          item_payload: nextPayload,
+          status: editStatus as any,
+          ends_at: editEndDate ? `${editEndDate}T23:59:59Z` : editingItem.rawPhonePost.ends_at,
+        });
+        showNotice('تم تحديث إعلان المنشور بنجاح.');
+      } else if (editingItem.source === 'ads') {
+        const { error } = await supabase
+          .from('ads')
+          .update({
+            advertiser_name: editAdvName.trim(),
+            title: editTitle.trim(),
+            description: editDesc.trim(),
+            target_url: editLink.trim(),
+            cta_text: editCta.trim(),
+            image_url: editMedia.trim(),
+            end_date: editEndDate || null,
+            status: editStatus,
+          })
+          .eq('id', editingItem.id);
+        if (error) throw error;
+        showNotice('تم تحديث الإعلان بنجاح.');
+      }
+      setEditingItem(null);
+      await loadAllAds();
+    } catch (err: any) {
+      showNotice(err?.message || 'تعذر حفظ التعديلات', 'error');
+    } finally {
+      setSavingEdit(false);
     }
   };
 
@@ -436,20 +760,39 @@ export const AdsManager: React.FC = () => {
   };
 
   const renderPublishedPreview = (item: UnifiedAdItem) => {
-    if (item.rawPubAd && item.category === 'sponsor') {
-      const sp: any = item.rawPubAd;
+    if (item.category === 'sponsor') {
+      const sp: any = item.rawPubAd || {
+        ...(item.rawOrder?.ad_payload || {}),
+        advertiserName: item.advertiserName,
+        title: item.title,
+        showTag: true,
+        showText: true,
+        showButton: Boolean(item.rawOrder?.ad_payload?.ctaText),
+        showAdInfo: true,
+      };
       const styles = sp.styles || {};
       const bg = styles.bgColor || sp.bgColor || '#0B0B0B';
-      const accent = styles.accentColor || sp.accentColor || '#FFFFFF';
+      const accent = styles.accentColor || sp.accentColor || '#F5C400';
       const textCol = styles.textColor || sp.textColor || '#FFFFFF';
-      const btnBg = styles.btnBgColor || sp.btnBgColor || '#FFFFFF';
-      const btnTxt = styles.btnTextColor || sp.btnTextColor || '#000000';
+      const btnBg = styles.btnBgColor || sp.btnBgColor || '#16A34A';
+      const btnTxt = styles.btnTextColor || sp.btnTextColor || '#FFFFFF';
       const height = Math.min(Math.max(Number(styles.customHeight || sp.customHeight || 104), 80), 150);
+      const showTagFlag = (styles.showTag ?? sp.showTag) === true;
+      const showBtnFlag = (styles.showButton ?? sp.showButton) === true;
+      const legacyTxt = (styles.showText ?? sp.showText) === true;
+      const showLogoFlag = (styles.showLogo ?? sp.showLogo) !== undefined ? Boolean(styles.showLogo ?? sp.showLogo) : legacyTxt;
+      const showNameFlag = (styles.showName ?? sp.showName) !== undefined ? Boolean(styles.showName ?? sp.showName) : legacyTxt;
+      const showPromoFlag = (styles.showPromoText ?? sp.showPromoText) !== undefined ? Boolean(styles.showPromoText ?? sp.showPromoText) : legacyTxt;
+      const showInfoFlag = (styles.showAdInfo ?? sp.showAdInfo) === true;
+      const adv = String(sp.advertiserName || '').trim();
+      const rawTtl = String(sp.title || sp.headline || '').trim();
+      const promoTtl = rawTtl && rawTtl !== adv ? rawTtl : '';
+      const hasBottomTxt = (showNameFlag && Boolean(adv)) || (showPromoFlag && Boolean(promoTtl));
 
       return (
         <div
-          className="relative w-full overflow-hidden border-b-2"
-          style={{ backgroundColor: bg, borderColor: accent, minHeight: sp.mediaUrl ? `${height}px` : '56px' }}
+          className="relative w-full overflow-hidden"
+          style={{ backgroundColor: bg, border: 'none', minHeight: sp.mediaUrl ? `${height}px` : '52px' }}
         >
           {sp.mediaUrl ? (
             <div className="relative w-full bg-black overflow-hidden" style={{ height: `${height}px` }}>
@@ -458,46 +801,48 @@ export const AdsManager: React.FC = () => {
               ) : (
                 <img src={sp.mediaUrl} alt="" className="w-full h-full object-cover" />
               )}
-              <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-black/45 flex flex-col justify-between p-2.5">
+              <div className={`absolute inset-0 flex flex-col justify-between p-1.5 ${hasBottomTxt ? 'bg-gradient-to-t from-black/50 via-transparent to-transparent' : ''}`}>
                 <div className="flex items-center justify-between gap-2">
-                  {sp.showTag !== false ? (
-                    <span style={{ backgroundColor: `${accent}25`, color: accent, borderColor: `${accent}50` }} className="px-2 py-0.5 border text-[10px] font-black inline-flex items-center gap-1">
-                      <Sparkles size={10} />
+                  {showTagFlag ? (
+                    <span style={{ backgroundColor: `${accent}25`, color: accent }} className="px-1.5 py-[1px] rounded-full text-[8px] font-bold inline-flex items-center gap-1">
+                      <Sparkles size={8} />
                       <span>{sp.sponsorTag || 'الراعي الرسمي'}</span>
                     </span>
                   ) : <span />}
-                  <div className="flex items-center gap-1">
-                    {sp.showButton !== false && (
-                      <span style={{ backgroundColor: btnBg, color: btnTxt }} className="text-[10px] font-black px-2.5 py-0.5 shadow">
-                        {sp.ctaText || 'زيارة'}
-                      </span>
-                    )}
-                    {sp.showAdInfo !== false && (
-                      <span className="text-[9px] text-zinc-200 bg-black/80 border border-white/20 px-1.5 py-0.5 inline-flex items-center gap-1">
-                        <Info size={9} />
-                        <span>AD</span>
+                  {showInfoFlag && (
+                    <span className="text-[7px] text-white/85 bg-black/35 px-1.5 py-[1px] rounded-full inline-flex items-center gap-0.5">
+                      <Info size={7} />
+                      <span>إعلان الراعي</span>
+                    </span>
+                  )}
+                </div>
+                <div className="flex items-end justify-between gap-2">
+                  {(showLogoFlag && sp.logoUrl) || (showNameFlag && adv) ? (
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      {showLogoFlag && sp.logoUrl && <img src={sp.logoUrl} alt="" className="w-5 h-5 rounded-full object-cover bg-black shrink-0" />}
+                      {showNameFlag && adv && <span style={{ color: textCol }} className="text-[11px] font-bold truncate">{adv}</span>}
+                    </div>
+                  ) : <span />}
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {showPromoFlag && promoTtl && <span style={{ color: textCol }} className="text-[9.5px] font-bold truncate max-w-[140px]">{promoTtl}</span>}
+                    {showBtnFlag && (
+                      <span style={{ backgroundColor: btnBg, color: btnTxt }} className="text-[9px] font-bold px-2 py-[2px] rounded-full inline-flex items-center gap-1">
+                        <span>{sp.ctaText || 'زيارة'}</span>
                       </span>
                     )}
                   </div>
                 </div>
-                {sp.showText !== false && (
-                  <div className="flex items-end justify-between gap-2">
-                    <div className="flex items-center gap-1.5 min-w-0">
-                      {sp.logoUrl && <img src={sp.logoUrl} alt="" className="w-6 h-6 rounded-full object-cover border border-white/30 bg-black shrink-0" />}
-                      <span className="text-white text-xs font-black truncate">{sp.advertiserName || item.title}</span>
-                    </div>
-                    {sp.title && <span style={{ color: textCol }} className="text-[11px] font-bold truncate max-w-[45%]">{sp.title}</span>}
-                  </div>
-                )}
               </div>
             </div>
           ) : (
-            <div className="p-3 flex items-center justify-between gap-2 text-xs">
+            <div className="p-2 flex items-center justify-between gap-2 text-xs">
               <div className="flex items-center gap-2 min-w-0">
-                {sp.showTag !== false && <span style={{ color: accent, borderColor: accent }} className="px-2 py-0.5 text-[10px] font-bold border shrink-0">{sp.sponsorTag || 'الراعي الرسمي'}</span>}
-                <span className="text-white font-bold truncate">{sp.advertiserName || item.title}</span>
+                {showTagFlag && <span style={{ color: accent, backgroundColor: `${accent}20` }} className="px-1.5 py-0.5 text-[8.5px] font-bold rounded-full shrink-0">{sp.sponsorTag || 'الراعي الرسمي'}</span>}
+                {showLogoFlag && sp.logoUrl && <img src={sp.logoUrl} alt="" className="w-5 h-5 rounded-full object-cover shrink-0" />}
+                {showNameFlag && adv && <span style={{ color: textCol }} className="font-bold truncate">{adv}</span>}
+                {showPromoFlag && promoTtl && <span style={{ color: textCol }} className="text-[10px] opacity-90 truncate">{promoTtl}</span>}
               </div>
-              {sp.showButton !== false && <span style={{ backgroundColor: btnBg, color: btnTxt }} className="text-[10px] font-black px-2.5 py-1 shrink-0">{sp.ctaText || 'زيارة'}</span>}
+              {showBtnFlag && <span style={{ backgroundColor: btnBg, color: btnTxt }} className="text-[9px] font-bold px-2 py-[2px] rounded-full shrink-0">{sp.ctaText || 'زيارة'}</span>}
             </div>
           )}
         </div>
@@ -510,28 +855,12 @@ export const AdsManager: React.FC = () => {
         <div
           style={{
             borderRadius: `${ad.borderRadius || 0}px`,
-            border: ad.hasBorder ? `${ad.borderWidth || 1}px solid ${ad.borderColor || '#333'}` : '1px solid #2F3336',
+            border: 'none',
             backgroundColor: ad.bgStyle === 'transparent' ? '#000000' : (ad.bgColor || '#0B0B0B'),
           }}
           className="relative overflow-hidden w-full min-h-[120px] flex flex-col justify-between p-3"
         >
-          {ad.mediaUrl && ad.layoutStyle !== 'text_only' && (
-            <div className="absolute inset-0 z-0 overflow-hidden">
-              {ad.mediaType === 'video' ? (
-                <video src={ad.mediaUrl} autoPlay loop muted playsInline className="w-full h-full object-cover" />
-              ) : (
-                <img
-                  src={ad.mediaUrl}
-                  alt=""
-                  style={{ objectFit: ad.imageFit || 'cover', objectPosition: `${ad.imgPosX ?? 50}% ${ad.imgPosY ?? 50}%`, transform: `scale(${(ad.imgScale ?? 100) / 100})` }}
-                  className="w-full h-full"
-                />
-              )}
-              {(ad.showHeadline || ad.showDescription || Number(ad.imgOverlay || 0) > 0) && (
-                <div className="absolute inset-0 bg-black" style={{ opacity: (Number(ad.imgOverlay ?? 35)) / 100 }} />
-              )}
-            </div>
-          )}
+          <BannerPreviewSlider ad={ad} />
 
           {ad.showLogo && ad.logoUrl && (
             <img src={ad.logoUrl} alt="" style={{ width: `${ad.logoSize || 32}px`, height: `${ad.logoSize || 32}px` }} className="relative z-20 object-contain rounded-lg mb-1" />
@@ -552,39 +881,137 @@ export const AdsManager: React.FC = () => {
           </div>
 
           {ad.showButton && (
-            <div className="relative z-10 pt-2 flex items-center justify-between border-t border-white/10 mt-2">
-              <span style={{ backgroundColor: ad.btnBgColor || '#FFFFFF', color: ad.btnTextColor || '#000000' }} className="px-3 py-1 rounded-full font-black text-[10px]">{ad.ctaText || 'اطلب الآن'}</span>
+            <div className="relative z-10 pt-1.5 flex items-center justify-between mt-1">
+              <span style={{ backgroundColor: ad.btnBgColor || '#FFFFFF', color: ad.btnTextColor || '#000000' }} className="px-2 py-0.5 rounded-full font-bold text-[9.5px]">{ad.ctaText || 'اطلب الآن'}</span>
             </div>
           )}
         </div>
       );
     }
 
-    const payload = item.rawOrder?.ad_payload || item.rawLegacyAd || {};
-    const mediaSrc = payload.mediaUrl || payload.image_url || item.rawLegacyAd?.image_url || '';
-    const desc = payload.description || item.rawLegacyAd?.description || item.rawLegacyAd?.content || '';
+    const payload = item.rawPhonePost?.item_payload || item.rawOrder?.ad_payload || item.rawLegacyAd || {};
+    const postImages: string[] = Array.isArray(payload.images) ? payload.images.filter(Boolean) : [];
+    const mediaSrc = postImages[0] || payload.mediaUrl || payload.image_url || item.rawLegacyAd?.image_url || '';
+    const isVideo = payload.mediaType === 'video' || String(mediaSrc).toLowerCase().endsWith('.mp4');
+    const postHeadline = payload.headline && payload.description && payload.headline !== payload.description ? payload.headline : '';
+    const desc = payload.description || payload.headline || item.rawLegacyAd?.description || item.rawLegacyAd?.content || '';
+    const specs = [
+      payload.brand,
+      payload.condition,
+      payload.storage,
+      payload.ram,
+      payload.processor,
+      payload.color,
+      payload.simSupport,
+      payload.delivery ? `التوصيل: ${payload.delivery}` : '',
+      payload.negotiable ? `قابل للتفاوض: ${payload.negotiable}` : '',
+    ].filter((v) => v && String(v).trim() && v !== 'لا ينطبق');
+    const ctaText = payload.ctaLabel || payload.ctaText || item.rawLegacyAd?.cta_text || (payload.sellerPhone ? 'واتساب' : '');
+    const linkUrl = payload.sellerPhone || payload.linkUrl || payload.targetUrl || item.rawLegacyAd?.target_url || '';
+    const price = payload.price || item.rawLegacyAd?.price;
+    const city = payload.city || item.rawLegacyAd?.city || '';
+    const highlights: string[] = Array.isArray(payload.highlights) ? payload.highlights.filter(Boolean) : [];
+    const isPostAd = item.category === 'post_ad';
+
+    if (!isPostAd && mediaSrc) {
+      // Customer Banner ad preview matching clean borderless AdBanner
+      return (
+        <div className="relative overflow-hidden w-full min-h-[100px] bg-black flex flex-col justify-between p-2">
+          <img src={mediaSrc} alt="" className="absolute inset-0 w-full h-full object-cover z-0" />
+          <div className="relative z-10 flex items-center justify-end">
+            <span className="text-[7px] text-white/80 font-mono bg-black/35 px-1.5 py-[1px] rounded inline-flex items-center gap-0.5">
+              <Info size={7} /> إعلان YR
+            </span>
+          </div>
+          <div className="relative z-10 mt-auto flex items-center justify-between gap-2 pt-2">
+            {item.title ? <span className="text-xs font-bold text-white truncate drop-shadow">{item.title}</span> : <span />}
+            {ctaText && (
+              <span className="px-2 py-[2px] rounded-full bg-[#FFC500] text-black font-bold text-[9px] shrink-0">
+                {ctaText}
+              </span>
+            )}
+          </div>
+        </div>
+      );
+    }
+
+    // Post-style Ad Preview matching real feed post appearance (PhoneTierCards)
     return (
       <div className="p-3 bg-black border border-[#2F3336] rounded-xl space-y-2">
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex items-start justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
-            <div className="w-8 h-8 rounded-full bg-zinc-900 border border-[#2F3336] flex items-center justify-center font-black text-white text-xs shrink-0">
-              {(item.advertiserName || item.title || 'م')[0]}
+            <div className="w-9 h-9 rounded-full bg-zinc-900 border border-[#2F3336] flex items-center justify-center font-black text-white text-xs shrink-0 overflow-hidden">
+              {payload.logoUrl ? (
+                <img src={payload.logoUrl} alt="" className="w-full h-full object-cover" />
+              ) : (
+                (item.advertiserName || item.title || 'م').charAt(0)
+              )}
             </div>
             <div className="min-w-0">
-              <p className="text-xs font-bold text-white truncate">{item.advertiserName || 'معلن'}</p>
-              <p className="text-[10px] text-[#71767B] truncate">{item.title}</p>
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <p className="text-xs font-bold text-white truncate">{item.advertiserName || 'معلن'}</p>
+                <span className="text-[10.5px] text-[#71767B]" dir="ltr">@{String(item.advertiserName || 'ad').replace(/s+/g, '_').slice(0, 14)}</span>
+              </div>
+              {city && <p className="text-[10px] text-[#71767B]">{city}</p>}
             </div>
           </div>
-          <span className="text-[10px] px-2 py-0.5 rounded-full bg-white/10 text-zinc-200 border border-white/20 shrink-0">ممول</span>
+          <span className="h-5 inline-flex items-center gap-1 px-2 rounded-full bg-[#0077E6] text-white text-[9.5px] font-black shrink-0">
+            <Megaphone size={10} />
+            <span>إعلان ممول</span>
+          </span>
         </div>
-        {desc && <p className="text-xs text-zinc-300 line-clamp-2 leading-relaxed">{desc}</p>}
+
+        <div className="space-y-1">
+          <div className="flex items-baseline justify-between gap-2 flex-wrap">
+            <h4 className="text-[12.5px] font-bold text-white leading-snug">{item.title}</h4>
+            {Number(price) > 0 && (
+              <span className="text-[11px] font-bold font-mono text-[#38BDF8] shrink-0">
+                {Number(price).toLocaleString()} ر.ي
+              </span>
+            )}
+          </div>
+          {postHeadline && <p className="text-[12px] font-bold text-amber-300 whitespace-pre-wrap break-words">{postHeadline}</p>}
+          {desc && <p className="text-[12px] text-[#D6D9DB] whitespace-pre-wrap break-words leading-relaxed">{desc}</p>}
+          {specs.length > 0 && (
+            <div className="flex flex-wrap gap-1 pt-0.5">
+              {specs.map((sp, i) => (
+                <span key={i} className="text-[10px] px-2 py-0.5 rounded bg-[#0B0B0B] text-zinc-300 border border-[#2F3336]">{sp}</span>
+              ))}
+            </div>
+          )}
+          {highlights.length > 0 && (
+            <div className="flex flex-wrap gap-1.5 pt-0.5">
+              {highlights.slice(0, 4).map((h, i) => (
+                <span key={i} className="text-[10px] px-2 py-0.5 rounded-full bg-white/5 text-zinc-300 border border-[#2F3336]">✓ {h}</span>
+              ))}
+            </div>
+          )}
+        </div>
+
         {mediaSrc && (
-          <div className="rounded-xl overflow-hidden border border-[#2F3336] max-h-40 bg-[#0B0B0B]">
-            <img src={mediaSrc} alt="" className="w-full h-full object-cover" />
+          <div className="rounded-xl overflow-hidden border border-[#2F3336] bg-[#0B0B0B] max-h-64">
+            {isVideo ? (
+              <video src={mediaSrc} controls muted playsInline className="w-full max-h-64 object-cover" />
+            ) : (
+              <img src={mediaSrc} alt="" className="w-full max-h-64 object-cover" />
+            )}
           </div>
         )}
+
+        {(ctaText || linkUrl) && (
+          <div className="flex items-center justify-between gap-2 pt-1">
+            <span className="text-[10px] text-[#71767B] truncate" dir="ltr">{linkUrl}</span>
+            {ctaText && (
+              <span className="px-2.5 py-1 rounded-full bg-[#16A34A] text-white font-bold text-[10px] inline-flex items-center gap-1 shrink-0">
+                <MessageCircle size={11} />
+                <span>{ctaText}</span>
+              </span>
+            )}
+          </div>
+        )}
+
         {item.rawOrder?.ad_type === 'phone_feed' && (
-          <div className="flex items-center gap-3 text-[11px] text-[#71767B] pt-1 border-t border-[#2F3336]/60">
+          <div className="flex items-center gap-3 text-[11px] text-[#71767B] pt-1.5 border-t border-[#2F3336]/60">
             <span>المنشورات المتبقية: {item.rawOrder.remaining_posts}/{item.rawOrder.post_quota}</span>
             <span>الإبراز المتبقي: {item.rawOrder.remaining_highlights}/{item.rawOrder.highlight_quota}</span>
           </div>
@@ -657,6 +1084,10 @@ export const AdsManager: React.FC = () => {
                 <button type="button" onClick={loadAllAds} className="px-3 py-1.5 rounded-full bg-[#0B0B0B] border border-[#2F3336] hover:border-white text-white text-xs font-bold inline-flex items-center gap-1 cursor-pointer">
                   <RefreshCw size={13} className={loading ? 'animate-spin' : ''} />
                   <span>تحديث</span>
+                </button>
+                <button type="button" onClick={deleteAllExpiredAndRejected} className="px-3 py-1.5 rounded-full bg-rose-500/15 border border-rose-500/30 hover:bg-rose-600 hover:text-white text-rose-300 text-xs font-bold inline-flex items-center gap-1 cursor-pointer transition">
+                  <Trash2 size={13} />
+                  <span>حذف المنتهية والمرفوضة</span>
                 </button>
                 <NavLink to="/admin/sponsor" className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-[#0B0B0B] hover:border-white text-white border border-[#2F3336] font-bold text-xs transition">
                   <Sparkles size={13} />
@@ -745,26 +1176,20 @@ export const AdsManager: React.FC = () => {
                         <div className="text-xs font-bold text-white truncate">{sectionsLabel} • {SLOT_LABEL[item.slotKey] || 'تدوير تلقائي'}</div>
                       </div>
                       <div className="flex items-center gap-1 shrink-0">
-                        {item.rawPubAd && (
-                          <button type="button" onClick={() => togglePubAdStatus(item.rawPubAd!)} className="p-2 rounded-full bg-[#0B0B0B] text-white hover:border-white border border-[#2F3336] cursor-pointer" title={item.rawPubAd.status === 'active' ? 'إيقاف مؤقت' : 'تفعيل'}>
-                            {item.rawPubAd.status === 'active' ? <Pause size={12} /> : <Play size={12} />}
-                          </button>
-                        )}
+                        <button type="button" onClick={() => toggleAnyAdStatus(item)} className="p-2 rounded-full bg-[#0B0B0B] text-white hover:border-white border border-[#2F3336] cursor-pointer" title={item.stateBucket === 'active' ? 'إيقاف مؤقت' : 'تفعيل'}>
+                          {item.stateBucket === 'active' ? <Pause size={12} /> : <Play size={12} />}
+                        </button>
                         {item.rawPubAd && (
                           <button type="button" onClick={() => duplicatePubAd(item.rawPubAd!)} className="p-2 rounded-full bg-[#0B0B0B] text-white hover:border-white border border-[#2F3336] cursor-pointer" title="تكرار الإعلان">
                             <Copy size={12} />
                           </button>
                         )}
-                        {item.source !== 'ads' && (
-                          <button type="button" onClick={() => handleEditItem(item)} className="px-3 py-1.5 rounded-full bg-white hover:bg-zinc-200 text-black font-black text-[11px] inline-flex items-center gap-1 cursor-pointer transition" title="تعديل نفس الإعلان">
-                            <Pencil size={11} /><span>تعديل</span>
-                          </button>
-                        )}
-                        {item.rawPubAd && (
-                          <button type="button" onClick={() => deletePubAd(item.id)} className="p-2 rounded-full bg-rose-500/10 text-rose-400 hover:bg-rose-500 hover:text-white border border-rose-500/20 cursor-pointer transition" title="حذف الإعلان">
-                            <Trash2 size={12} />
-                          </button>
-                        )}
+                        <button type="button" onClick={() => handleEditItem(item)} className="px-3 py-1.5 rounded-full bg-white hover:bg-zinc-200 text-black font-black text-[11px] inline-flex items-center gap-1 cursor-pointer transition" title="تعديل الإعلان">
+                          <Pencil size={11} /><span>تعديل</span>
+                        </button>
+                        <button type="button" onClick={() => deleteAnyAd(item)} className="p-2 rounded-full bg-rose-500/10 text-rose-400 hover:bg-rose-500 hover:text-white border border-rose-500/20 cursor-pointer transition" title="حذف الإعلان نهائياً">
+                          <Trash2 size={12} />
+                        </button>
                       </div>
                     </div>
                     {renderPublishedPreview(item)}
@@ -811,9 +1236,9 @@ export const AdsManager: React.FC = () => {
                         <td className="py-2.5 px-3 text-center"><span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${stMeta.cls}`}>{stMeta.label}</span></td>
                         <td className="py-2.5 px-3 text-center">
                           <div className="flex items-center justify-center gap-1">
-                            {item.rawPubAd && <button type="button" onClick={() => togglePubAdStatus(item.rawPubAd!)} className="p-1.5 rounded-full bg-[#0B0B0B] border border-[#2F3336] hover:border-white cursor-pointer">{item.rawPubAd.status === 'active' ? <Pause size={12} /> : <Play size={12} />}</button>}
-                            {item.source !== 'ads' && <button type="button" onClick={() => handleEditItem(item)} className="px-2.5 py-1 rounded-full bg-white text-black font-black text-[10px] cursor-pointer">تعديل</button>}
-                            {item.rawPubAd && <button type="button" onClick={() => deletePubAd(item.id)} className="p-1.5 rounded-full bg-rose-500/10 text-rose-400 cursor-pointer"><Trash2 size={12} /></button>}
+                            <button type="button" onClick={() => toggleAnyAdStatus(item)} className="p-1.5 rounded-full bg-[#0B0B0B] border border-[#2F3336] hover:border-white cursor-pointer" title={item.stateBucket === 'active' ? 'إيقاف مؤقت' : 'تفعيل'}>{item.stateBucket === 'active' ? <Pause size={12} /> : <Play size={12} />}</button>
+                            <button type="button" onClick={() => handleEditItem(item)} className="px-2.5 py-1 rounded-full bg-white text-black font-black text-[10px] cursor-pointer">تعديل</button>
+                            <button type="button" onClick={() => deleteAnyAd(item)} className="p-1.5 rounded-full bg-rose-500/10 text-rose-400 hover:bg-rose-500 hover:text-white cursor-pointer" title="حذف"><Trash2 size={12} /></button>
                           </div>
                         </td>
                       </tr>
@@ -824,6 +1249,80 @@ export const AdsManager: React.FC = () => {
             </div>
           )}
         </>
+      )}
+
+      {editingItem && (
+        <div className="fixed inset-0 z-[230] bg-black/85 flex items-end sm:items-center justify-center p-0 sm:p-4" dir="rtl" onClick={() => setEditingItem(null)}>
+          <div onClick={(e) => e.stopPropagation()} className="w-full sm:max-w-lg bg-black border-t sm:border border-[#2F3336] rounded-t-2xl sm:rounded-2xl p-4 sm:p-5 space-y-3.5 text-xs max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between border-b border-[#2F3336] pb-3">
+              <h3 className="text-sm font-black text-white">تعديل إعلان العميل / المنشور</h3>
+              <button type="button" onClick={() => setEditingItem(null)} className="w-8 h-8 rounded-full bg-[#0B0B0B] border border-[#2F3336] text-zinc-300 hover:text-white flex items-center justify-center cursor-pointer"><X size={15} /></button>
+            </div>
+            <form onSubmit={handleSaveEditedOrderOrLegacy} className="space-y-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div>
+                  <label className="block text-[11px] text-[#71767B] mb-1">اسم المعلن</label>
+                  <input value={editAdvName} onChange={(e) => setEditAdvName(e.target.value)} className="w-full h-10 bg-[#0B0B0B] border border-[#2F3336] focus:border-white rounded px-3 text-white outline-none" />
+                </div>
+                <div>
+                  <label className="block text-[11px] text-[#71767B] mb-1">عنوان الإعلان</label>
+                  <input value={editTitle} onChange={(e) => setEditTitle(e.target.value)} className="w-full h-10 bg-[#0B0B0B] border border-[#2F3336] focus:border-white rounded px-3 text-white outline-none" />
+                </div>
+              </div>
+              <div>
+                <label className="block text-[11px] text-[#71767B] mb-1">نص / وصف الإعلان</label>
+                <textarea rows={3} value={editDesc} onChange={(e) => setEditDesc(e.target.value)} className="w-full bg-[#0B0B0B] border border-[#2F3336] focus:border-white rounded p-2.5 text-white outline-none resize-none" />
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div>
+                  <label className="block text-[11px] text-[#71767B] mb-1">الرابط / رقم الواتساب</label>
+                  <input dir="ltr" value={editLink} onChange={(e) => setEditLink(e.target.value)} className="w-full h-10 bg-[#0B0B0B] border border-[#2F3336] focus:border-white rounded px-3 text-white outline-none" />
+                </div>
+                <div>
+                  <label className="block text-[11px] text-[#71767B] mb-1">نص زر الإجراء</label>
+                  <input value={editCta} onChange={(e) => setEditCta(e.target.value)} className="w-full h-10 bg-[#0B0B0B] border border-[#2F3336] focus:border-white rounded px-3 text-white outline-none" />
+                </div>
+              </div>
+              {editingItem.source === 'phone_ad_posts' && (
+                <div>
+                  <label className="block text-[11px] text-[#71767B] mb-1">السعر</label>
+                  <input type="number" dir="ltr" value={editPrice} onChange={(e) => setEditPrice(e.target.value)} className="w-full h-10 bg-[#0B0B0B] border border-[#2F3336] focus:border-white rounded px-3 text-white outline-none" />
+                </div>
+              )}
+              <div>
+                <label className="block text-[11px] text-[#71767B] mb-1">رابط الصورة / الفيديو</label>
+                <input dir="ltr" value={editMedia} onChange={(e) => setEditMedia(e.target.value)} className="w-full h-10 bg-[#0B0B0B] border border-[#2F3336] focus:border-white rounded px-3 text-white outline-none" />
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div>
+                  <label className="block text-[11px] text-[#71767B] mb-1">الحالة</label>
+                  <select value={editStatus} onChange={(e) => setEditStatus(e.target.value)} className="w-full h-10 bg-[#0B0B0B] border border-[#2F3336] rounded px-3 text-white outline-none">
+                    <option value={editingItem.source === 'ads' ? 'published' : 'active'}>نشط</option>
+                    <option value="paused">موقوف مؤقتاً</option>
+                    <option value="rejected">مرفوض</option>
+                    <option value="expired">منتهي</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-[11px] text-[#71767B] mb-1">تاريخ الانتهاء</label>
+                  <input type="date" value={editEndDate} onChange={(e) => setEditEndDate(e.target.value)} style={{ colorScheme: 'dark' }} className="w-full h-10 bg-[#0B0B0B] border border-[#2F3336] rounded px-3 text-white font-mono outline-none" />
+                </div>
+              </div>
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#2F3336]">
+                {editingItem.source === 'ad_subscription_orders' && (
+                  <button type="button" onClick={() => { setFocusOrderId(editingItem.id); setEditingItem(null); setAdsMainTab('orders'); }} className="mr-auto px-3 py-2 rounded-full bg-[#0B0B0B] border border-[#2F3336] text-zinc-300 hover:text-white font-bold cursor-pointer">
+                    فتح تفاصيل الطلب والإيصال
+                  </button>
+                )}
+                <button type="button" onClick={() => setEditingItem(null)} className="px-4 py-2 rounded-full bg-[#0B0B0B] border border-[#2F3336] text-white font-bold cursor-pointer">إلغاء</button>
+                <button type="submit" disabled={savingEdit} className="px-5 py-2 rounded-full bg-white hover:bg-zinc-200 text-black font-black inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50">
+                  <Save size={13} />
+                  <span>{savingEdit ? 'جارٍ الحفظ...' : 'حفظ التعديلات'}</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
       )}
 
       {addSecOpen && (

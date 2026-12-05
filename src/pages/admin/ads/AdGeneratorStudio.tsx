@@ -5,7 +5,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { 
   Sparkles, Smartphone, Tablet, Monitor, Image as ImageIcon, 
   Crop, Video, Upload, Layers, Eye, CheckCircle2, 
-  ArrowRight, Trash2, Maximize2, Move, MessageCircle, Phone, 
+  ArrowRight, ArrowLeft, Trash2, Maximize2, Move, MessageCircle, Phone, 
   Link as LinkIcon, Calendar, Flame, Award, Clock, Type, Palette as PaletteIcon,
   Tag, QrCode, Star, ShieldCheck, DollarSign, Layout, Play, RefreshCw, Sliders, Shield, ChevronDown
 } from 'lucide-react';
@@ -36,6 +36,10 @@ export interface PublishedAd {
   
   // الوسائط
   mediaUrl: string;
+  mediaUrls?: string[];
+  slideDirection?: 'right' | 'left';
+  slideSpeedMs?: number;
+  slideIntervalSec?: number;
   mediaType: 'image' | 'video';
   imageFit: 'contain' | 'cover';
   useBlurBackground: boolean;
@@ -158,7 +162,14 @@ export const AdGeneratorStudio: React.FC = () => {
             if (targetAd.designTheme) setDesignTheme(targetAd.designTheme);
             if (targetAd.layoutStyle) setLayoutStyle(targetAd.layoutStyle);
 
-            if (targetAd.mediaUrl !== undefined) setMediaFileUrl(targetAd.mediaUrl);
+            const loadedUrls = Array.isArray((targetAd as any).mediaUrls) && (targetAd as any).mediaUrls.length > 0
+              ? (targetAd as any).mediaUrls
+              : (targetAd.mediaUrl ? [targetAd.mediaUrl] : []);
+            setMediaUrls(loadedUrls);
+            if (targetAd.mediaUrl !== undefined) setMediaFileUrl(targetAd.mediaUrl || loadedUrls[0] || '');
+            if ((targetAd as any).slideDirection) setSlideDirection((targetAd as any).slideDirection);
+            if ((targetAd as any).slideSpeedMs !== undefined) setSlideSpeedMs(Number((targetAd as any).slideSpeedMs) || 600);
+            if ((targetAd as any).slideIntervalSec !== undefined) setSlideIntervalSec(Number((targetAd as any).slideIntervalSec) || 4);
             if (targetAd.mediaType) setMediaType(targetAd.mediaType);
             if (targetAd.imageFit) setImageFit(targetAd.imageFit);
             if (targetAd.useBlurBackground !== undefined) setUseBlurBackground(targetAd.useBlurBackground);
@@ -238,7 +249,7 @@ export const AdGeneratorStudio: React.FC = () => {
             if (typeof targetAd.clicks === 'number') setEditClicks(targetAd.clicks);
             setOpenSections({
               layout: Boolean(targetAd.layoutStyle && targetAd.layoutStyle !== 'full_overlay') || Boolean(targetAd.adCategoryType && targetAd.adCategoryType !== 'image_text'),
-              media: Boolean(targetAd.mediaUrl || targetAd.showLogo),
+              media: Boolean(targetAd.mediaUrl || ((targetAd as any).mediaUrls && (targetAd as any).mediaUrls.length > 0) || targetAd.showLogo),
               typography: Boolean(targetAd.showHeadline || targetAd.showDescription || targetAd.headline || targetAd.description),
               pricing: Boolean(targetAd.showPricing || targetAd.showRating || targetAd.showLocation || targetAd.showVerifiedBadge || targetAd.showQrCode || (targetAd.promoSticker && targetAd.promoSticker !== 'none')),
               action: Boolean(targetAd.showButton || targetAd.targetUrl || targetAd.whatsappPhone || targetAd.callPhone),
@@ -264,6 +275,13 @@ export const AdGeneratorStudio: React.FC = () => {
 
   // الوسائط
   const [mediaFileUrl, setMediaFileUrl] = useState<string>('');
+  const [mediaUrls, setMediaUrls] = useState<string[]>([]);
+  const [slideDirection, setSlideDirection] = useState<'right' | 'left'>('right');
+  const [slideSpeedMs, setSlideSpeedMs] = useState<number>(600);
+  const [slideIntervalSec, setSlideIntervalSec] = useState<number>(4);
+  const [slideState, setSlideState] = useState<{ idx: number; prevIdx: number | null }>({ idx: 0, prevIdx: null });
+  const slideIdx = slideState.idx;
+  const prevSlideIdx = slideState.prevIdx;
   const [mediaType, setMediaType] = useState<'image' | 'video'>('image');
   const [imageFit, setImageFit] = useState<'contain' | 'cover'>('cover');
   const [useBlurBackground, setUseBlurBackground] = useState(false);
@@ -399,39 +417,83 @@ export const AdGeneratorStudio: React.FC = () => {
 
     
 
+  useEffect(() => {
+    setSlideState({ idx: 0, prevIdx: null });
+  }, [mediaUrls.length, mediaFileUrl]);
+
+  useEffect(() => {
+    const slides = mediaUrls.length > 0 ? mediaUrls : (mediaFileUrl ? [mediaFileUrl] : []);
+    if (mediaType === 'video' || slides.length <= 1) return;
+    const intervalMs = Math.max(1000, Number(slideIntervalSec || 4) * 1000);
+    const t = setInterval(() => {
+      setSlideState((curr) => ({ prevIdx: curr.idx, idx: (curr.idx + 1) % slides.length }));
+    }, intervalMs);
+    return () => clearInterval(t);
+  }, [mediaUrls, mediaFileUrl, mediaType, slideIntervalSec]);
+
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      const isVid = file.type.startsWith('video/');
-      setMediaType(isVid ? 'video' : 'image');
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0) return;
+
+    const firstVideo = files.find((f) => f.type.startsWith('video/'));
+    if (firstVideo && files.length === 1) {
+      setMediaType('video');
       setIsMediaUploading(true);
-      setUploadStatusText('جاري رفع الملف إلى السحابة... يرجى الانتظار');
-
+      setUploadStatusText('جاري رفع الفيديو إلى السحابة...');
       try {
-        const ext = file.name.split('.').pop() || (isVid ? 'mp4' : 'jpg');
+        const ext = firstVideo.name.split('.').pop() || 'mp4';
         const fileName = `ads/${Date.now()}_${Math.random().toString(36).substring(7)}.${ext}`;
-        const { error: uploadErr } = await supabase.storage
-          .from('businesses')
-          .upload(fileName, file, { upsert: true });
-
+        const { error: uploadErr } = await supabase.storage.from('businesses').upload(fileName, firstVideo, { upsert: true });
         if (!uploadErr) {
-          const { data: { publicUrl } } = supabase.storage
-            .from('businesses')
-            .getPublicUrl(fileName);
+          const { data: { publicUrl } } = supabase.storage.from('businesses').getPublicUrl(fileName);
           if (publicUrl) {
             setMediaFileUrl(publicUrl);
-            setUploadStatusText('تم رفع الملف إلى السحابة بنجاح وبشكل دائم');
+            setMediaUrls([]);
+            setUploadStatusText('تم رفع الفيديو إلى السحابة بنجاح');
           }
         } else {
           setUploadStatusText('فشل الرفع للسحابة: ' + uploadErr.message);
-          setMediaFileUrl(URL.createObjectURL(file));
         }
       } catch (err: any) {
         setUploadStatusText('خطأ في الاتصال أثناء الرفع: ' + err.message);
-        setMediaFileUrl(URL.createObjectURL(file));
       } finally {
         setIsMediaUploading(false);
+        e.target.value = '';
       }
+      return;
+    }
+
+    const imageFiles = files.filter((f) => !f.type.startsWith('video/'));
+    if (imageFiles.length === 0) return;
+    setMediaType('image');
+    setIsMediaUploading(true);
+    setUploadStatusText(`جاري رفع ${imageFiles.length} صورة إلى السحابة... يرجى الانتظار`);
+
+    try {
+      const uploaded: string[] = [];
+      for (const file of imageFiles) {
+        const ext = file.name.split('.').pop() || 'jpg';
+        const fileName = `ads/${Date.now()}_${Math.random().toString(36).substring(7)}.${ext}`;
+        const { error: uploadErr } = await supabase.storage.from('businesses').upload(fileName, file, { upsert: true });
+        if (!uploadErr) {
+          const { data: { publicUrl } } = supabase.storage.from('businesses').getPublicUrl(fileName);
+          if (publicUrl) uploaded.push(publicUrl);
+        }
+      }
+      if (uploaded.length > 0) {
+        const base = mediaUrls.length > 0 ? mediaUrls : (mediaFileUrl ? [mediaFileUrl] : []);
+        const next = [...base, ...uploaded];
+        setMediaUrls(next);
+        setMediaFileUrl(next[0] || '');
+        setUploadStatusText(firstVideo ? `تم رفع ${uploaded.length} صورة (لرفع فيديو اختر الفيديو لوحده)` : `تم رفع ${uploaded.length} صورة إلى السحابة بنجاح وبشكل دائم`);
+      } else {
+        setUploadStatusText('تعذر رفع الصور للسحابة');
+      }
+    } catch (err: any) {
+      setUploadStatusText('خطأ في الاتصال أثناء الرفع: ' + err.message);
+    } finally {
+      setIsMediaUploading(false);
+      e.target.value = '';
     }
   };
 
@@ -488,8 +550,9 @@ export const AdGeneratorStudio: React.FC = () => {
   };
 
   const handleSaveAndPublish = () => {
-    const finalTarget = actionType === 'whatsapp' 
-      ? `https://wa.me/${whatsappPhone}?text=${encodeURIComponent(whatsappMessage)}`
+    const cleanWa = whatsappPhone.replace(/[^\d]/g, '');
+    const finalTarget = actionType === 'whatsapp'
+      ? `https://wa.me/${cleanWa}${whatsappMessage ? `?text=${encodeURIComponent(whatsappMessage)}` : ''}`
       : actionType === 'call' ? `tel:${callPhone}` : targetUrl;
 
     const newAd: PublishedAd = {
@@ -500,7 +563,11 @@ export const AdGeneratorStudio: React.FC = () => {
       designTheme,
       layoutStyle,
       adTier,
-      mediaUrl: mediaFileUrl,
+      mediaUrl: mediaUrls[0] || mediaFileUrl,
+      mediaUrls: mediaType === 'image' ? (mediaUrls.length > 0 ? mediaUrls : (mediaFileUrl ? [mediaFileUrl] : [])) : [],
+      slideDirection,
+      slideSpeedMs,
+      slideIntervalSec,
       mediaType,
       imageFit,
       useBlurBackground,
@@ -629,6 +696,10 @@ export const AdGeneratorStudio: React.FC = () => {
         .anim-bounce { animation: yrBounce 2s infinite ease-in-out; }
         .anim-pulse-glow { animation: yrPulseGlow 2.5s infinite ease-in-out; }
         .anim-shimmer { background-size: 200% 100% !important; background-image: linear-gradient(110deg, transparent 30%, rgba(255,255,255,0.4) 50%, transparent 70%) !important; animation: yrShimmerEffect 3s infinite linear !important; }
+        @keyframes yrSlideInFromRight { from { transform: translateX(100%); } to { transform: translateX(0); } }
+        @keyframes yrSlideOutToLeft { from { transform: translateX(0); } to { transform: translateX(-100%); } }
+        @keyframes yrSlideInFromLeft { from { transform: translateX(-100%); } to { transform: translateX(0); } }
+        @keyframes yrSlideOutToRight { from { transform: translateX(0); } to { transform: translateX(100%); } }
         .anim-kenburns { animation: yrKenBurnsZoom 16s ease-in-out infinite alternate !important; }
       `}</style>
 
@@ -684,37 +755,70 @@ export const AdGeneratorStudio: React.FC = () => {
                 </div>
               )}
 
-              {/* الوسائط مع حركات Ken Burns */}
-              {mediaFileUrl && layoutStyle !== 'text_only' && (
+              {/* الوسائط المتعددة مع الانزلاق يمين/يسار */}
+              {((mediaUrls.length > 0 ? mediaUrls : (mediaFileUrl ? [mediaFileUrl] : [])).length > 0) && layoutStyle !== 'text_only' && (() => {
+                const previewSlides = mediaUrls.length > 0 ? mediaUrls : (mediaFileUrl ? [mediaFileUrl] : []);
+                const currentSlideUrl = previewSlides[slideIdx] || previewSlides[0];
+                const prevSlideUrl = prevSlideIdx !== null && prevSlideIdx !== slideIdx ? previewSlides[prevSlideIdx] : null;
+                const inAnim = slideDirection === 'left' ? 'yrSlideInFromLeft' : 'yrSlideInFromRight';
+                const outAnim = slideDirection === 'left' ? 'yrSlideOutToRight' : 'yrSlideOutToLeft';
+                return (
                 <div className={`overflow-hidden flex items-center justify-center ${
                   layoutStyle === 'image_left' || layoutStyle === 'image_right' ? 'w-1/3 h-28 rounded-xl shrink-0 relative z-10' :
                   layoutStyle === 'image_top' ? 'w-full h-36 rounded-xl shrink-0 relative z-10 mb-3' : 'absolute inset-0 z-0'
                 }`}>
                   {imageFit === 'contain' && useBlurBackground && mediaType === 'image' && layoutStyle === 'full_overlay' && (
-                    <img src={mediaFileUrl} alt="Blur" className="absolute inset-0 w-full h-full object-cover blur-lg scale-125 opacity-50" />
+                    <img src={currentSlideUrl} alt="Blur" className="absolute inset-0 w-full h-full object-cover blur-lg scale-125 opacity-50" />
                   )}
 
                   {mediaType === 'video' ? (
                     <video src={mediaFileUrl} autoPlay loop muted playsInline className="w-full h-full object-cover" />
                   ) : (
-                    <img 
-                      src={mediaFileUrl} 
-                      alt="Ad" 
-                      style={{ 
-                        objectFit: imageFit,
-                        objectPosition: `${imgPosX}% ${imgPosY}%`,
-                        transform: `scale(${imgScale / 100})`,
-                        filter: `brightness(${brightness}%) contrast(${contrast}%)`,
-                        imageRendering: 'crisp-edges'
-                      }}
-                      className={`w-full h-full relative z-10 transition-all duration-300 ${mediaMotion === 'kenBurns' ? 'anim-kenburns' : mediaMotion === 'fadeIn' ? 'anim-fade' : ''}`} 
-                    />
+                    <>
+                      {prevSlideUrl && (
+                        <div
+                          key={`out-${slideIdx}-${prevSlideIdx}`}
+                          style={{ animation: `${outAnim} ${slideSpeedMs}ms ease-in-out forwards` }}
+                          className="absolute inset-0 w-full h-full z-10 overflow-hidden"
+                        >
+                          <img
+                            src={prevSlideUrl}
+                            alt="Ad prev"
+                            style={{
+                              objectFit: imageFit,
+                              objectPosition: `${imgPosX}% ${imgPosY}%`,
+                              transform: `scale(${imgScale / 100})`,
+                              filter: `brightness(${brightness}%) contrast(${contrast}%)`,
+                            }}
+                            className="w-full h-full"
+                          />
+                        </div>
+                      )}
+                      <div
+                        key={`in-${slideIdx}-${currentSlideUrl}`}
+                        style={{ animation: prevSlideUrl ? `${inAnim} ${slideSpeedMs}ms ease-in-out forwards` : undefined }}
+                        className="absolute inset-0 w-full h-full z-10 overflow-hidden"
+                      >
+                        <img
+                          src={currentSlideUrl}
+                          alt="Ad"
+                          style={{
+                            objectFit: imageFit,
+                            objectPosition: `${imgPosX}% ${imgPosY}%`,
+                            transform: `scale(${imgScale / 100})`,
+                            filter: `brightness(${brightness}%) contrast(${contrast}%)`,
+                          }}
+                          className={`w-full h-full ${mediaMotion === 'kenBurns' ? 'anim-kenburns' : mediaMotion === 'fadeIn' ? 'anim-fade' : ''}`}
+                        />
+                      </div>
+                    </>
                   )}
                   {imgOverlay > 0 && layoutStyle === 'full_overlay' && (
                     <div className="absolute inset-0 bg-black z-10" style={{ opacity: imgOverlay / 100 }} />
                   )}
                 </div>
-              )}
+                );
+              })()}
 
               {/* الشعار */}
               {showLogo && logoUrl && (
@@ -825,11 +929,11 @@ export const AdGeneratorStudio: React.FC = () => {
 
               {/* زر الإجراء السفلي والـ QR Code */}
               {(showButton || showQrCode) && (
-                <div className="relative z-20 pt-2 mt-1.5 flex justify-between items-center border-t border-white/10 shrink-0">
+                <div className="relative z-20 pt-1.5 mt-1 flex justify-between items-center shrink-0">
                   {showButton ? (
                     <button 
                       style={{ backgroundColor: btnBgColor, color: btnTextColor }} 
-                      className={`font-black shadow-xl flex items-center gap-1.5 cursor-pointer transition-all hover:scale-105 active:scale-95 ${
+                      className={`font-bold flex items-center gap-1 cursor-pointer transition-all hover:scale-105 active:scale-95 ${
                         btnShape === 'pill' ? 'rounded-full' : btnShape === 'square' ? 'rounded-none' : 'rounded-xl'
                       } ${
                         btnSize === 'lg' ? 'px-5 py-2.5 text-sm' : btnSize === 'md' ? 'px-4 py-2 text-xs' : 'px-3 py-1.5 text-[11px]'
@@ -1021,20 +1125,90 @@ export const AdGeneratorStudio: React.FC = () => {
 <div className="p-3.5 pt-2 border-t border-[#2F3336]">
           <div className="space-y-4">
             <div>
-              <label className="text-xs font-bold text-white block mb-2">تحميل صورة أو فيديو الإعلان من هاتفك:</label>
-              <input ref={fileInputRef} type="file" accept="image/*,video/*" onChange={handleFileUpload} className="hidden" />
-              <div className="flex gap-2">
-                <button onClick={() => fileInputRef.current?.click()} className="flex-1 py-3 px-4 rounded-xl bg-[#0B0B0B] border-2 border-dashed border-[#FFC500] text-white text-xs font-bold flex items-center justify-center gap-2 cursor-pointer">
-                  <Upload size={16} className="text-[#FFC500]" />
-                  <span>تحميل وسائط من الهاتف</span>
-                </button>
-                {mediaFileUrl && (
-                  <button onClick={() => setMediaFileUrl('')} className="p-3 rounded-xl bg-[#DC2626]/10 text-[#DC2626] border border-[#DC2626]/30">
-                    <Trash2 size={16} />
+              <label className="text-xs font-bold text-white block mb-2">تحديد وتحميل صورة أو عدة صور (أو فيديو) من هاتفك دفعة واحدة:</label>
+                <input ref={fileInputRef} type="file" multiple accept="image/*,video/*" onChange={handleFileUpload} className="hidden" />
+                <div className="flex gap-2">
+                  <button type="button" onClick={() => fileInputRef.current?.click()} className="flex-1 py-3 px-4 rounded-xl bg-[#0B0B0B] border-2 border-dashed border-white/50 hover:border-white text-white text-xs font-bold flex items-center justify-center gap-2 cursor-pointer">
+                    <Upload size={16} className="text-white" />
+                    <span>تحديد صورة أو عدة صور من الهاتف</span>
                   </button>
+                  {(mediaUrls.length > 0 || mediaFileUrl) && (
+                    <button type="button" onClick={() => { setMediaUrls([]); setMediaFileUrl(''); }} className="p-3 rounded-xl bg-rose-500/10 text-rose-400 border border-rose-500/30 cursor-pointer" title="مسح جميع الصور">
+                      <Trash2 size={16} />
+                    </button>
+                  )}
+                </div>
+
+                {mediaUrls.length > 0 && (
+                  <div className="mt-3 space-y-2">
+                    <div className="flex items-center justify-between text-[11px] text-[#71767B]">
+                      <span>الصور المختارة للانزلاق ({mediaUrls.length})</span>
+                      <span>الأولى تظهر أولاً ثم تنزلق التالية</span>
+                    </div>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                      {mediaUrls.map((url, idx) => (
+                        <div key={url + idx} className="relative rounded-xl overflow-hidden border border-[#2F3336] bg-black group">
+                          <img src={url} alt="" className="w-full h-20 object-cover" />
+                          <span className="absolute top-1 right-1 px-1.5 py-0.5 rounded bg-black/80 text-white text-[10px] font-black">{idx + 1}</span>
+                          <div className="flex items-center justify-between p-1 bg-[#0B0B0B] border-t border-[#2F3336]">
+                            <div className="flex items-center gap-1">
+                              <button type="button" disabled={idx === 0} onClick={() => {
+                                const copy = [...mediaUrls];
+                                [copy[idx - 1], copy[idx]] = [copy[idx], copy[idx - 1]];
+                                setMediaUrls(copy);
+                                setMediaFileUrl(copy[0] || '');
+                              }} className="p-1 rounded bg-black border border-[#2F3336] text-white disabled:opacity-30 cursor-pointer"><ArrowRight size={11} /></button>
+                              <button type="button" disabled={idx === mediaUrls.length - 1} onClick={() => {
+                                const copy = [...mediaUrls];
+                                [copy[idx + 1], copy[idx]] = [copy[idx], copy[idx + 1]];
+                                setMediaUrls(copy);
+                                setMediaFileUrl(copy[0] || '');
+                              }} className="p-1 rounded bg-black border border-[#2F3336] text-white disabled:opacity-30 cursor-pointer"><ArrowLeft size={11} /></button>
+                            </div>
+                            <button type="button" onClick={() => {
+                              const next = mediaUrls.filter((_, i) => i !== idx);
+                              setMediaUrls(next);
+                              setMediaFileUrl(next[0] || '');
+                            }} className="p-1 rounded bg-rose-500/15 text-rose-400 cursor-pointer"><Trash2 size={11} /></button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
                 )}
+
+                {/* إعدادات الانزلاق المتتابع للصور (اليمين أو العكس + السرعة + وقت الصورة التالية) */}
+                <div className="mt-3 p-3 bg-[#0B0B0B] rounded-xl border border-[#2F3336] space-y-3">
+                  <div className="text-xs font-black text-white">إعدادات انزلاق الإعلان والصور المتتالية</div>
+                  <div>
+                    <label className="text-[11px] text-[#71767B] block mb-1.5">اتجاه الانزلاق:</label>
+                    <div className="grid grid-cols-2 gap-2">
+                      <button type="button" onClick={() => setSlideDirection('right')} className={`py-2 px-3 rounded-xl border text-xs font-bold cursor-pointer transition ${slideDirection === 'right' ? 'bg-white text-black border-white font-black' : 'bg-black text-zinc-300 border-[#2F3336]'}`}>
+                        ينزلق من اليمين إلى اليسار
+                      </button>
+                      <button type="button" onClick={() => setSlideDirection('left')} className={`py-2 px-3 rounded-xl border text-xs font-bold cursor-pointer transition ${slideDirection === 'left' ? 'bg-white text-black border-white font-black' : 'bg-black text-zinc-300 border-[#2F3336]'}`}>
+                        ينزلق من اليسار إلى اليمين (العكس)
+                      </button>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <div className="flex justify-between text-[11px] text-[#71767B] mb-1">
+                        <span>سرعة حركة الانزلاق</span>
+                        <span className="font-mono text-white font-bold">{(slideSpeedMs / 1000).toFixed(2)} ث ({slideSpeedMs}ms)</span>
+                      </div>
+                      <input type="range" min={200} max={2000} step={50} value={slideSpeedMs} onChange={(e) => setSlideSpeedMs(Number(e.target.value))} className="w-full accent-white cursor-pointer" />
+                    </div>
+                    <div>
+                      <div className="flex justify-between text-[11px] text-[#71767B] mb-1">
+                        <span>مدة ظهور الصورة قبل التالية</span>
+                        <span className="font-mono text-white font-bold">{slideIntervalSec} ثانية</span>
+                      </div>
+                      <input type="range" min={1} max={15} step={1} value={slideIntervalSec} onChange={(e) => setSlideIntervalSec(Number(e.target.value))} className="w-full accent-white cursor-pointer" />
+                    </div>
+                  </div>
+                </div>
               </div>
-            </div>
 
             {/* الشعار Logo */}
             <div className="p-3 bg-[#0B0B0B] rounded-xl border border-[#2F3336] space-y-3">
@@ -1247,14 +1421,94 @@ export const AdGeneratorStudio: React.FC = () => {
                           className="shrink-0 px-2.5 py-1 rounded-lg bg-black border border-[#2F3336] text-[11px] text-white hover:border-[#FFC500]"
                         >
                           {text}
-                        </button>
-                      ))}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="pt-2 border-t border-[#2F3336] space-y-2.5">
+                      <div>
+                        <label className="text-[11px] text-[#9CA3AF] block mb-1">إجراء الزر عند الضغط:</label>
+                        <div className="grid grid-cols-3 gap-1.5">
+                          {[
+                            { id: 'whatsapp', label: 'واتساب' },
+                            { id: 'call', label: 'اتصال هاتفي' },
+                            { id: 'link', label: 'رابط موقع' },
+                          ].map((act) => (
+                            <button
+                              key={act.id}
+                              type="button"
+                              onClick={() => setActionType(act.id as any)}
+                              className={`py-1.5 px-2 rounded-lg border text-[11px] font-bold cursor-pointer transition ${
+                                actionType === act.id
+                                  ? 'bg-white text-black border-white font-black'
+                                  : 'bg-black text-zinc-300 border-[#2F3336]'
+                              }`}
+                            >
+                              {act.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      {actionType === 'whatsapp' && (
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                          <div>
+                            <label className="text-[11px] text-[#9CA3AF] block mb-1">رقم الواتساب (مع رمز الدولة، مثل 967777000000):</label>
+                            <input
+                              type="tel"
+                              dir="ltr"
+                              value={whatsappPhone}
+                              onChange={(e) => setWhatsappPhone(e.target.value)}
+                              placeholder="967777000000"
+                              className="w-full px-3 py-2 rounded-lg bg-black border border-[#2F3336] text-xs text-white focus:border-white outline-none"
+                            />
+                          </div>
+                          <div>
+                            <label className="text-[11px] text-[#9CA3AF] block mb-1">رسالة الواتساب الجاهزة (اختياري):</label>
+                            <input
+                              type="text"
+                              value={whatsappMessage}
+                              onChange={(e) => setWhatsappMessage(e.target.value)}
+                              placeholder="مرحباً، أستفسر عن الإعلان"
+                              className="w-full px-3 py-2 rounded-lg bg-black border border-[#2F3336] text-xs text-white focus:border-white outline-none"
+                            />
+                          </div>
+                        </div>
+                      )}
+
+                      {actionType === 'call' && (
+                        <div>
+                          <label className="text-[11px] text-[#9CA3AF] block mb-1">رقم الهاتف للاتصال:</label>
+                          <input
+                            type="tel"
+                            dir="ltr"
+                            value={callPhone}
+                            onChange={(e) => setCallPhone(e.target.value)}
+                            placeholder="+967777000000"
+                            className="w-full px-3 py-2 rounded-lg bg-black border border-[#2F3336] text-xs text-white focus:border-white outline-none"
+                          />
+                        </div>
+                      )}
+
+                      {(actionType === 'link' || actionType === 'internal') && (
+                        <div>
+                          <label className="text-[11px] text-[#9CA3AF] block mb-1">الرابط عند الضغط (URL):</label>
+                          <input
+                            type="url"
+                            dir="ltr"
+                            value={targetUrl}
+                            onChange={(e) => setTargetUrl(e.target.value)}
+                            placeholder="https://example.com"
+                            className="w-full px-3 py-2 rounded-lg bg-black border border-[#2F3336] text-xs text-white focus:border-white outline-none"
+                          />
+                        </div>
+                      )}
                     </div>
                   </div>
-                </div>
-              )}
+                )}
+              </div>
             </div>
-          </div>
         
 </div>
 )}

@@ -1,5 +1,9 @@
-import { sendSubscriptionNotification } from '../../../../utils/notifySubscription';
-import React, { useEffect, useMemo, useState } from 'react';
+import {
+  sendSubscriptionNotification } from '../../../../utils/notifySubscription';
+import React,
+  { useEffect,
+  useMemo,
+  useState } from 'react';
 import {
   Megaphone,
   CheckCircle2,
@@ -14,6 +18,9 @@ import {
   Gift,
   Sparkles,
   X,
+  Trash2,
+  Pencil,
+  Save,
 } from 'lucide-react';
 import {
   adSubscriptionsService,
@@ -232,6 +239,61 @@ export const AdsManagerTab: React.FC<AdsManagerTabProps> = ({ initialOrderId }) 
     }
   };
 
+  const [editMode, setEditMode] = useState(false);
+  const [editAdv, setEditAdv] = useState('');
+  const [editTtl, setEditTtl] = useState('');
+  const [editDesc, setEditDesc] = useState('');
+  const [editLink, setEditLink] = useState('');
+  const [editCta, setEditCta] = useState('');
+
+  const handleDeleteOrder = async (orderId: string) => {
+    try {
+      setBusyId(orderId);
+      await adSubscriptionsService.adminDeleteOrder(orderId);
+      setOrders((prev) => prev.filter((o) => o.id !== orderId));
+      if (selectedOrder?.id === orderId) setSelectedOrder(null);
+      showToast('تم حذف الطلب نهائياً.', 'success');
+    } catch (err: any) {
+      showToast(err?.message || 'تعذر حذف الطلب', 'error');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleDeleteExpiredRejected = async () => {
+    try {
+      const count = await adSubscriptionsService.adminDeleteExpiredAndRejectedOrders();
+      showToast(count > 0 ? `تم حذف ${count} طلب منتهٍ/مرفوض.` : 'لا توجد طلبات منتهية أو مرفوضة للحذف.', 'success');
+      await loadOrders();
+    } catch (err: any) {
+      showToast(err?.message || 'تعذر الحذف الجماعي', 'error');
+    }
+  };
+
+  const handleSaveOrderEdit = async () => {
+    if (!selectedOrder) return;
+    try {
+      setBusyId(selectedOrder.id);
+      const nextPayload = {
+        ...(selectedOrder.ad_payload || {}),
+        advertiserName: editAdv.trim(),
+        title: editTtl.trim(),
+        description: editDesc.trim(),
+        linkUrl: editLink.trim(),
+        ctaText: editCta.trim(),
+      };
+      const updated = await adSubscriptionsService.adminUpdateOrder(selectedOrder.id, { ad_payload: nextPayload });
+      setOrders((prev) => prev.map((o) => (o.id === selectedOrder.id ? { ...o, ad_payload: updated.ad_payload } : o)));
+      setSelectedOrder({ ...selectedOrder, ad_payload: updated.ad_payload });
+      setEditMode(false);
+      showToast('تم حفظ تعديلات الإعلان بنجاح.', 'success');
+    } catch (err: any) {
+      showToast(err?.message || 'تعذر حفظ التعديلات', 'error');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
   const handleExpireElapsed = async () => {
     try {
       const cnt = await adSubscriptionsService.adminExpireElapsed();
@@ -267,14 +329,24 @@ export const AdsManagerTab: React.FC<AdsManagerTabProps> = ({ initialOrderId }) 
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={handleExpireElapsed}
-          className="px-4 py-2 rounded-full bg-white hover:bg-zinc-200 text-xs font-black text-black flex items-center gap-1.5 self-start sm:self-auto cursor-pointer transition"
-        >
-          <RefreshCw className="w-3.5 h-3.5" />
-          <span>تحديث الاشتراكات المنتهية</span>
-        </button>
+        <div className="flex items-center gap-2 flex-wrap self-start sm:self-auto">
+          <button
+            type="button"
+            onClick={handleExpireElapsed}
+            className="px-4 py-2 rounded-full bg-white hover:bg-zinc-200 text-xs font-black text-black flex items-center gap-1.5 cursor-pointer transition"
+          >
+            <RefreshCw className="w-3.5 h-3.5" />
+            <span>تحديث الاشتراكات المنتهية</span>
+          </button>
+          <button
+            type="button"
+            onClick={handleDeleteExpiredRejected}
+            className="px-4 py-2 rounded-full bg-rose-500/15 border border-rose-500/30 hover:bg-rose-600 hover:text-white text-xs font-bold text-rose-300 flex items-center gap-1.5 cursor-pointer transition"
+          >
+            <Trash2 className="w-3.5 h-3.5" />
+            <span>حذف المنتهية والمرفوضة</span>
+          </button>
+        </div>
       </div>
 
       {/* لوحة التقارير والإيرادات */}
@@ -461,6 +533,12 @@ export const AdsManagerTab: React.FC<AdsManagerTabProps> = ({ initialOrderId }) 
                     type="button"
                     onClick={() => {
                       setSelectedOrder(order);
+                      setEditMode(false);
+                      setEditAdv(order.ad_payload?.advertiserName || order.business_name || '');
+                      setEditTtl(order.ad_payload?.title || '');
+                      setEditDesc(order.ad_payload?.description || '');
+                      setEditLink(order.ad_payload?.linkUrl || '');
+                      setEditCta(order.ad_payload?.ctaText || '');
                       setAdminNotes(order.admin_notes || '');
                       setCustomEndDate(order.ends_at ? order.ends_at.slice(0, 10) : '');
                     }}
@@ -493,6 +571,15 @@ export const AdsManagerTab: React.FC<AdsManagerTabProps> = ({ initialOrderId }) 
                       <span>إيقاف مؤقت</span>
                     </button>
                   )}
+                  <button
+                    type="button"
+                    disabled={busyId === order.id}
+                    onClick={() => handleDeleteOrder(order.id)}
+                    className="px-3.5 py-1.5 rounded-full bg-rose-600/15 hover:bg-rose-600 text-rose-300 hover:text-white border border-rose-500/30 text-xs font-bold flex items-center gap-1 cursor-pointer transition"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>حذف</span>
+                  </button>
                 </div>
               </div>
             );
@@ -608,7 +695,24 @@ export const AdsManagerTab: React.FC<AdsManagerTabProps> = ({ initialOrderId }) 
               </div>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 border-t border-[#2F3336]">
+            {editMode && (
+              <div className="p-3 rounded-xl bg-[#0B0B0B] border border-[#2F3336] space-y-2.5 text-xs">
+                <p className="font-black text-white">تعديل محتوى إعلان العميل</p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <input value={editAdv} onChange={(e) => setEditAdv(e.target.value)} placeholder="اسم المعلن" className="h-9 px-2.5 rounded bg-black border border-[#2F3336] text-white" />
+                  <input value={editTtl} onChange={(e) => setEditTtl(e.target.value)} placeholder="عنوان الإعلان" className="h-9 px-2.5 rounded bg-black border border-[#2F3336] text-white" />
+                  <input dir="ltr" value={editLink} onChange={(e) => setEditLink(e.target.value)} placeholder="الرابط أو رقم الواتساب" className="h-9 px-2.5 rounded bg-black border border-[#2F3336] text-white" />
+                  <input value={editCta} onChange={(e) => setEditCta(e.target.value)} placeholder="نص الزر" className="h-9 px-2.5 rounded bg-black border border-[#2F3336] text-white" />
+                </div>
+                <textarea rows={2} value={editDesc} onChange={(e) => setEditDesc(e.target.value)} placeholder="الوصف" className="w-full p-2.5 rounded bg-black border border-[#2F3336] text-white resize-none" />
+                <div className="flex justify-end gap-2">
+                  <button type="button" onClick={() => setEditMode(false)} className="px-3 py-1.5 rounded-full bg-black border border-[#2F3336] text-zinc-300 cursor-pointer">إلغاء</button>
+                  <button type="button" disabled={busyId === selectedOrder.id} onClick={handleSaveOrderEdit} className="px-4 py-1.5 rounded-full bg-white text-black font-black flex items-center gap-1 cursor-pointer"><Save className="w-3.5 h-3.5" /><span>حفظ</span></button>
+                </div>
+              </div>
+            )}
+
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 pt-2 border-t border-[#2F3336]">
               <button
                 type="button"
                 disabled={busyId === selectedOrder.id}
@@ -628,6 +732,14 @@ export const AdsManagerTab: React.FC<AdsManagerTabProps> = ({ initialOrderId }) 
               </button>
               <button
                 type="button"
+                onClick={() => setEditMode((v) => !v)}
+                className="py-2.5 rounded-full bg-[#0B0B0B] border border-[#2F3336] hover:border-white text-white font-bold flex items-center justify-center gap-1 cursor-pointer"
+              >
+                <Pencil className="w-3.5 h-3.5" />
+                <span>تعديل</span>
+              </button>
+              <button
+                type="button"
                 disabled={busyId === selectedOrder.id}
                 onClick={() => runAction(selectedOrder, 'reject')}
                 className="py-2.5 rounded-full bg-rose-600/20 text-rose-300 border border-rose-500/30 font-bold flex items-center justify-center gap-1 cursor-pointer"
@@ -638,10 +750,11 @@ export const AdsManagerTab: React.FC<AdsManagerTabProps> = ({ initialOrderId }) 
               <button
                 type="button"
                 disabled={busyId === selectedOrder.id}
-                onClick={() => runAction(selectedOrder, 'cancel')}
-                className="py-2.5 rounded-full bg-[#0B0B0B] border border-[#2F3336] text-zinc-400 font-bold cursor-pointer"
+                onClick={() => handleDeleteOrder(selectedOrder.id)}
+                className="py-2.5 rounded-full bg-rose-600 hover:bg-rose-500 text-white font-black flex items-center justify-center gap-1 cursor-pointer"
               >
-                إلغاء الطلب
+                <Trash2 className="w-4 h-4" />
+                <span>حذف نهائي</span>
               </button>
             </div>
           </div>

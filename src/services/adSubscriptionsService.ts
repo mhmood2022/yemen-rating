@@ -616,6 +616,82 @@ export const adSubscriptionsService = {
     return Number(data || 0);
   },
 
+  async adminDeleteOrder(orderId: string): Promise<void> {
+    const { error } = await supabase
+      .from('ad_subscription_orders')
+      .delete()
+      .eq('id', orderId);
+    if (error) throw error;
+  },
+
+  async adminDeleteExpiredAndRejectedOrders(): Promise<number> {
+    const { data, error } = await supabase
+      .from('ad_subscription_orders')
+      .delete()
+      .in('status', ['expired', 'rejected', 'cancelled'])
+      .select('id');
+    if (error) throw error;
+    return Array.isArray(data) ? data.length : 0;
+  },
+
+  async adminUpdateOrder(
+    orderId: string,
+    updates: {
+      ad_payload?: Record<string, any>;
+      status?: AdSubscriptionOrder['status'];
+      section_id?: string;
+      slot_key?: string;
+      ends_at?: string | null;
+      admin_notes?: string | null;
+    }
+  ): Promise<AdSubscriptionOrder> {
+    const { data, error } = await supabase
+      .from('ad_subscription_orders')
+      .update(updates)
+      .eq('id', orderId)
+      .select('*')
+      .single();
+    if (error) throw error;
+    return data as AdSubscriptionOrder;
+  },
+
+  async adminGetAllPhoneAdPosts(): Promise<PhoneAdPostRecord[]> {
+    const { data, error } = await supabase
+      .from('phone_ad_posts')
+      .select('*')
+      .order('created_at', { ascending: false });
+    if (error) return [];
+    return (data || []) as PhoneAdPostRecord[];
+  },
+
+  async adminUpdatePhoneAdPost(
+    postId: string,
+    updates: {
+      status?: PhoneAdPostRecord['status'];
+      item_payload?: Record<string, any>;
+      ends_at?: string;
+      ad_tier?: 'basic' | 'pro' | 'vip';
+      is_highlighted?: boolean;
+    }
+  ): Promise<PhoneAdPostRecord> {
+    const { data, error } = await supabase
+      .from('phone_ad_posts')
+      .update(updates)
+      .eq('id', postId)
+      .select('*')
+      .single();
+    if (error) throw error;
+    return data as PhoneAdPostRecord;
+  },
+
+  async adminDeletePhoneAdPost(postId: string): Promise<void> {
+    const { error } = await supabase
+      .from('phone_ad_posts')
+      .delete()
+      .eq('id', postId);
+    if (error) throw error;
+  },
+
   async adminGetPricingAuditLogs(limit = 60): Promise<AdPricingAuditLog[]> {
     const { data, error } = await supabase
       .from('ad_pricing_audit_logs')

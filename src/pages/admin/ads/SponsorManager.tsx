@@ -114,7 +114,9 @@ export const SponsorManager: React.FC = () => {
   // الخيارات مغلقة افتراضياً عند إضافة إعلان جديد
   const [showTag, setShowTag] = useState(false);
   const [showButton, setShowButton] = useState(false);
-  const [showText, setShowText] = useState(false);
+  const [showLogo, setShowLogo] = useState(false);
+  const [showName, setShowName] = useState(false);
+  const [showPromoText, setShowPromoText] = useState(false);
   const [showAdInfo, setShowAdInfo] = useState(false);
 
   const [linkType, setLinkType] = useState<'whatsapp' | 'website'>('whatsapp');
@@ -133,6 +135,10 @@ export const SponsorManager: React.FC = () => {
   const [btnTextColor, setBtnTextColor] = useState('#000000');
   const [animationEffect, setAnimationEffect] = useState<'none' | 'shimmer' | 'pulse' | 'glow'>('none');
   const [customHeight, setCustomHeight] = useState(112);
+  const [textSize, setTextSize] = useState<'sm' | 'md' | 'lg'>('sm');
+  const [btnShape, setBtnShape] = useState<'pill' | 'rounded' | 'square'>('pill');
+  const [btnSize, setBtnSize] = useState<'xs' | 'sm' | 'md'>('sm');
+  const [btnAnimation, setBtnAnimation] = useState<'none' | 'pulse' | 'shimmer'>('none');
 
   const [openSections, setOpenSections] = useState<Record<SectionKey, boolean>>(ALL_CLOSED);
   const toggleAccordion = (k: SectionKey) =>
@@ -162,7 +168,9 @@ export const SponsorManager: React.FC = () => {
     setDescription('');
     setShowTag(false);
     setShowButton(false);
-    setShowText(false);
+    setShowLogo(false);
+    setShowName(false);
+    setShowPromoText(false);
     setShowAdInfo(false);
     setLinkType('whatsapp');
     setWhatsappNumber('');
@@ -178,6 +186,10 @@ export const SponsorManager: React.FC = () => {
     setBtnTextColor('#000000');
     setAnimationEffect('none');
     setCustomHeight(112);
+    setTextSize('sm');
+    setBtnShape('pill');
+    setBtnSize('sm');
+    setBtnAnimation('none');
     setOpenSections(ALL_CLOSED);
   };
 
@@ -189,13 +201,17 @@ export const SponsorManager: React.FC = () => {
     const eDate = sp.endDate || sp.contractExpiry || '';
     const prio = Number(sp.priority || 1);
 
-    const sTag = d.showTag === true;
-    const sBtn = d.showButton === true;
-    const sTxt = d.showText === true;
-    const sInfo = d.showAdInfo === true;
+    const sTag = (styles.showTag ?? d.showTag) === true;
+    const sBtn = (styles.showButton ?? d.showButton) === true;
+    const sLegacyTxt = (styles.showText ?? d.showText) === true;
+    const sLogo = (styles.showLogo ?? d.showLogo) !== undefined ? Boolean(styles.showLogo ?? d.showLogo) : sLegacyTxt;
+    const sName = (styles.showName ?? d.showName) !== undefined ? Boolean(styles.showName ?? d.showName) : sLegacyTxt;
+    const sPromo = (styles.showPromoText ?? d.showPromoText) !== undefined ? Boolean(styles.showPromoText ?? d.showPromoText) : sLegacyTxt;
+    const sInfo = (styles.showAdInfo ?? d.showAdInfo) === true;
 
-    const advName = d.advertiserName || '';
-    const ttl = d.title || d.headline || '';
+    const advName = String(d.advertiserName || '').trim();
+    const rawTtl = String(d.title || d.headline || '').trim();
+    const ttl = rawTtl && rawTtl !== advName ? rawTtl : '';
     const desc = d.description || '';
 
     const savedUrl = d.targetUrl || '';
@@ -234,7 +250,9 @@ export const SponsorManager: React.FC = () => {
     setDescription(desc);
     setShowTag(sTag);
     setShowButton(sBtn);
-    setShowText(sTxt);
+    setShowLogo(sLogo);
+    setShowName(sName);
+    setShowPromoText(sPromo);
     setShowAdInfo(sInfo);
     setCtaText(d.ctaText || '');
     setLogoUrl(lUrl);
@@ -245,16 +263,24 @@ export const SponsorManager: React.FC = () => {
     setTextColor(styles.textColor || d.textColor || '#FFFFFF');
     setBtnBgColor(styles.btnBgColor || d.btnBgColor || '#FFFFFF');
     setBtnTextColor(styles.btnTextColor || d.btnTextColor || '#000000');
+    const tSz = (styles.textSize || d.textSize || 'sm') as 'sm' | 'md' | 'lg';
+    const bShp = (styles.btnShape || d.btnShape || 'pill') as 'pill' | 'rounded' | 'square';
+    const bSz = (styles.btnSize || d.btnSize || 'sm') as 'xs' | 'sm' | 'md';
+    const bAnim = (styles.btnAnimation || d.btnAnimation || 'none') as 'none' | 'pulse' | 'shimmer';
     setAnimationEffect(anim);
     setCustomHeight(cHeight);
+    setTextSize(tSz);
+    setBtnShape(bShp);
+    setBtnSize(bSz);
+    setBtnAnimation(bAnim);
 
     setOpenSections({
       sections: secs.length > 0 || Boolean(sDate || eDate || prio > 1),
-      elements: sTag || sBtn || sTxt || sInfo,
+      elements: sTag || sBtn || sLogo || sName || sPromo || sInfo,
       content: Boolean(advName || ttl || desc),
       link: hasWa || hasWeb,
       media: Boolean(lUrl || mUrl),
-      style: anim !== 'none' || cHeight !== 112,
+      style: anim !== 'none' || cHeight !== 112 || tSz !== 'sm' || bShp !== 'pill' || bSz !== 'sm' || bAnim !== 'none',
     });
   };
 
@@ -396,7 +422,13 @@ export const SponsorManager: React.FC = () => {
     try {
       setSaving(true);
       const id = sponsorRecordId || (typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `sponsor_${Date.now()}`);
-      const stylesData = { bgColor, accentColor, textColor, btnBgColor, btnTextColor, animationEffect, customHeight };
+      const stylesData = {
+        bgColor, accentColor, textColor, btnBgColor, btnTextColor,
+        animationEffect, customHeight,
+        showTag, showButton, showLogo, showName, showPromoText, showAdInfo,
+        showText: showName || showPromoText || showLogo,
+        textSize, btnShape, btnSize, btnAnimation,
+      };
       const targetUrl = getFinalTargetUrl();
       const effectiveSections = targetSections.length > 0 ? targetSections : ['all'];
       const normalizedTargets = effectiveSections.map(normalizeAdTargetSection);
@@ -409,9 +441,10 @@ export const SponsorManager: React.FC = () => {
         status: statusToSave ? 'active' : 'paused', adKind: 'sponsor', isSponsor: true,
         targetSections: effectiveSections, slotKey: 'header_sponsor', priority, startDate, endDate,
         contractExpiry: endDate, advertiserName: advertiserName.trim(), sponsorTag: sponsorTag.trim() || 'الراعي الرسمي',
-        title: title.trim(), headline: title.trim() || advertiserName.trim(), description: description.trim(),
+        title: title.trim(), headline: title.trim(), description: description.trim(),
         targetUrl, ctaText: ctaText.trim() || (linkType === 'whatsapp' ? 'تواصل واتساب' : 'زيارة الموقع'),
-        logoUrl, mediaUrl, mediaType, showTag, showButton, showText, showAdInfo,
+        logoUrl, mediaUrl, mediaType, showTag, showButton, showLogo, showName, showPromoText, showText: showName || showPromoText || showLogo, showAdInfo,
+        textSize, btnShape, btnSize, btnAnimation,
         styles: stylesData, bgColor, accentColor, textColor, btnBgColor, btnTextColor,
         animationEffect, customHeight, views: viewsCount, clicks: clicksCount, createdAt: new Date().toISOString(),
       };
@@ -536,34 +569,69 @@ export const SponsorManager: React.FC = () => {
           <div className="flex items-center gap-1.5 text-zinc-300 font-bold text-[11px]"><Eye size={13} className="text-white" /><span>معاينة حية (مطابقة للظهور في رأس القسم تماماً):</span></div>
           <span className={`text-[10px] font-bold ${isActive ? 'text-emerald-400' : 'text-amber-400'}`}>{isActive ? 'نشط' : 'متوقف'}</span>
         </div>
-        <div className="relative w-full rounded-none overflow-hidden border-b-2" style={{ backgroundColor: bgColor, borderColor: accentColor, minHeight: mediaUrl ? `${bannerHeight}px` : '52px' }}>
-          {mediaUrl ? (
-            <div className="relative w-full bg-black overflow-hidden" style={{ height: `${bannerHeight}px` }}>
-              {mediaType === 'video' ? <video src={mediaUrl} autoPlay loop muted playsInline className="w-full h-full object-cover" /> : <img src={mediaUrl} alt="preview" className="w-full h-full object-cover" />}
-              <div className={`absolute inset-0 flex flex-col justify-between p-2 z-10 ${showText || showButton || showTag ? 'bg-gradient-to-t from-black/80 via-black/20 to-black/40' : ''}`}>
-                <div className="flex items-center justify-between gap-1.5">
-                  {showTag ? <span style={{ backgroundColor: `${accentColor}25`, color: accentColor, borderColor: `${accentColor}50` }} className="px-1.5 py-0.5 border text-[9px] font-black rounded-none flex items-center gap-1"><Sparkles size={10} /><span>{sponsorTag}</span></span> : <span />}
-                  <div className="flex items-center gap-1">
-                    {showButton && <span style={{ backgroundColor: btnBgColor, color: btnTextColor }} className="text-[9px] font-black px-2.5 py-0.5 rounded-none flex items-center gap-1 shadow-md"><span>{ctaText || 'زيارة'}</span><ExternalLink size={9} /></span>}
-                    {showAdInfo && (<><span className="text-[8px] text-zinc-300 bg-black border border-white/15 px-1.5 py-0.5 rounded-none inline-flex items-center gap-1"><span>إعلان الراعي</span><Info size={8} /></span><span className="text-[8px] font-black text-zinc-100 bg-white/15 border border-white/25 px-1 py-0.5 rounded-none font-sans">AD</span></>)}
+        <div className="relative w-full rounded-none overflow-hidden" style={{ backgroundColor: bgColor, border: 'none', boxShadow: 'none', minHeight: mediaUrl ? `${bannerHeight}px` : '52px' }}>
+          <style>{`
+            @keyframes yrSpPrevPulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.025); } }
+            @keyframes yrSpPrevGlow { 0%,100% { filter: brightness(1); } 50% { filter: brightness(1.08); } }
+            @keyframes yrSpPrevShimmer { 0% { transform: translateX(-160%) skewX(-18deg); } 100% { transform: translateX(260%) skewX(-18deg); } }
+            @keyframes yrSpPrevBtnPulse { 0%,100% { transform: scale(1); box-shadow: 0 0 0 rgba(255,255,255,0); } 50% { transform: scale(1.04); box-shadow: 0 0 10px rgba(255,255,255,0.28); } }
+            @keyframes yrSpPrevBtnShine { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
+            .yr-sp-prev-pulse { animation: yrSpPrevPulse 10s ease-in-out infinite; }
+            .yr-sp-prev-glow { animation: yrSpPrevGlow 6s ease-in-out infinite; }
+            .yr-sp-prev-shimmer { position: absolute; top: 0; bottom: 0; width: 32%; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.09), transparent); animation: yrSpPrevShimmer 5.2s infinite ease-in-out; pointer-events: none; z-index: 5; }
+            .yr-sp-prev-btn-pulse { animation: yrSpPrevBtnPulse 2.6s ease-in-out infinite; }
+            .yr-sp-prev-btn-shimmer { background-size: 200% 100% !important; background-image: linear-gradient(110deg, transparent 35%, rgba(255,255,255,0.32) 50%, transparent 65%) !important; animation: yrSpPrevBtnShine 3.2s infinite linear !important; }
+          `}</style>
+          {(() => {
+            const hasPrevBottomText = (showName && Boolean(advertiserName)) || (showPromoText && Boolean(title));
+            const pNameCls = textSize === 'lg' ? 'text-xs sm:text-sm' : textSize === 'md' ? 'text-[11px] sm:text-xs' : 'text-[10px]';
+            const pPromoCls = textSize === 'lg' ? 'text-[11px] sm:text-xs' : textSize === 'md' ? 'text-[10px]' : 'text-[9px]';
+            const pBtnRadius = btnShape === 'square' ? 'rounded-none' : btnShape === 'rounded' ? 'rounded-lg' : 'rounded-full';
+            const pBtnSize = btnSize === 'md' ? 'text-[10.5px] px-3 py-1' : btnSize === 'xs' ? 'text-[8px] px-1.5 py-[1px]' : 'text-[9px] px-2 py-[2px]';
+            const pBtnIcon = btnSize === 'md' ? 11 : btnSize === 'xs' ? 8 : 9;
+            const pBtnAnimCls = btnAnimation === 'pulse' ? 'yr-sp-prev-btn-pulse' : btnAnimation === 'shimmer' ? 'yr-sp-prev-btn-shimmer' : '';
+            const pMediaAnimCls = animationEffect === 'pulse' ? 'yr-sp-prev-pulse' : animationEffect === 'glow' ? 'yr-sp-prev-glow' : '';
+            return mediaUrl ? (
+              <div className="relative w-full bg-black overflow-hidden" style={{ height: `${bannerHeight}px` }}>
+                {mediaType === 'video' ? <video src={mediaUrl} autoPlay loop muted playsInline className={`w-full h-full object-cover ${pMediaAnimCls}`} /> : <img src={mediaUrl} alt="preview" className={`w-full h-full object-cover ${pMediaAnimCls}`} />}
+                {animationEffect === 'shimmer' && <div className="yr-sp-prev-shimmer" />}
+                <div className={`absolute inset-0 flex flex-col justify-between p-1.5 z-10 ${hasPrevBottomText ? 'bg-gradient-to-t from-black/50 via-transparent to-transparent' : ''}`}>
+                  <div className="flex items-center justify-between gap-1.5">
+                    {showTag ? <span style={{ backgroundColor: `${accentColor}25`, color: accentColor }} className="px-1.5 py-[1px] text-[8px] font-bold rounded-full backdrop-blur-sm flex items-center gap-1"><Sparkles size={8} /><span>{sponsorTag}</span></span> : <span />}
+                    <div className="flex items-center gap-1">
+                      {showAdInfo && <span className="text-[7px] text-white/85 bg-black/35 px-1.5 py-[1px] rounded-full inline-flex items-center gap-0.5"><Info size={7} /><span>إعلان الراعي</span></span>}
+                    </div>
+                  </div>
+                  <div className="flex items-end justify-between gap-2">
+                    {(showLogo && logoUrl) || (showName && advertiserName) ? (
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        {showLogo && logoUrl && <img src={logoUrl} alt="logo" className="w-5 h-5 rounded-full object-cover bg-black shrink-0" />}
+                        {showName && advertiserName && <h4 style={{ color: textColor }} className={`${pNameCls} font-bold truncate`}>{advertiserName}</h4>}
+                      </div>
+                    ) : <span />}
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      {showPromoText && title && <p style={{ color: textColor }} className={`${pPromoCls} font-bold shrink-0`}>{title}</p>}
+                      {showButton && <span style={{ backgroundColor: btnBgColor, color: btnTextColor }} className={`${pBtnSize} ${pBtnRadius} ${pBtnAnimCls} font-bold flex items-center gap-1 relative overflow-hidden`}>{(linkType === 'whatsapp' || (ctaText && ctaText.includes('واتساب'))) ? <MessageCircle size={pBtnIcon} /> : <ExternalLink size={pBtnIcon} />}<span>{ctaText || 'زيارة'}</span></span>}
+                    </div>
                   </div>
                 </div>
-                <div className="flex items-end justify-between gap-2">
-                  {showText ? <div className="flex items-center gap-1.5 min-w-0">{logoUrl && <img src={logoUrl} alt="logo" style={{ borderColor: accentColor }} className="w-5 h-5 rounded-full object-cover border bg-black shrink-0" />}<h4 className="text-white text-[11px] sm:text-xs font-bold truncate drop-shadow-md">{advertiserName || 'اسم الجهة الراعية'}</h4></div> : <span />}
-                  {showText && title && <p style={{ color: textColor }} className="text-[10px] font-bold drop-shadow-md shrink-0">{title}</p>}
+              </div>
+            ) : (
+              <div className="p-2 flex items-center justify-between text-xs">
+                <div className="flex items-center gap-2 min-w-0">
+                  {showTag && <span style={{ color: accentColor, backgroundColor: `${accentColor}20` }} className="px-1.5 py-0.5 text-[8.5px] font-bold rounded-full flex items-center gap-1"><Sparkles size={9} /><span>{sponsorTag}</span></span>}
+                  {showLogo && logoUrl && <img src={logoUrl} alt="logo" className="w-5 h-5 rounded-full object-cover shrink-0" />}
+                  {showName && advertiserName && <span style={{ color: textColor }} className={`${pNameCls} font-bold truncate`}>{advertiserName}</span>}
+                  {showPromoText && title && <span style={{ color: textColor }} className={`${pPromoCls} opacity-90 truncate`}>{title}</span>}
+                  {!showTag && !showLogo && !showName && !showPromoText && !showButton && <span className="text-[#71767B] text-[11px]">افتح الخيارات بالأسفل لتفعيل عناصر الراعي</span>}
+                </div>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  {showButton && <span style={{ backgroundColor: btnBgColor, color: btnTextColor }} className={`${pBtnSize} ${pBtnRadius} ${pBtnAnimCls} font-bold flex items-center gap-1 relative overflow-hidden`}>{(linkType === 'whatsapp' || (ctaText && ctaText.includes('واتساب'))) ? <MessageCircle size={pBtnIcon} /> : <ExternalLink size={pBtnIcon} />}<span>{ctaText || 'زيارة'}</span></span>}
+                  {showAdInfo && <span className="text-[7px] text-white/80 bg-black/35 px-1.5 py-[1px] rounded-full inline-flex items-center gap-0.5"><Info size={7} /><span>إعلان الراعي</span></span>}
                 </div>
               </div>
-            </div>
-          ) : (
-            <div className="p-2.5 flex items-center justify-between text-xs">
-              <div className="flex items-center gap-2 min-w-0">
-                {showTag && <span style={{ color: accentColor, borderColor: accentColor }} className="px-1.5 py-0.5 text-[9px] font-bold border rounded-none flex items-center gap-1"><Sparkles size={9} /><span>{sponsorTag}</span></span>}
-                {showText && <span className="text-white text-xs font-bold truncate">{advertiserName || 'اسم الجهة الراعية'}</span>}
-                {!showTag && !showText && !showButton && <span className="text-[#71767B] text-[11px]">افتح الخيارات بالأسفل لتفعيل عناصر الراعي</span>}
-              </div>
-              {showButton && <span style={{ backgroundColor: btnBgColor, color: btnTextColor }} className="text-[9px] font-black px-2 py-0.5 rounded-none flex items-center gap-0.5"><span>{ctaText || 'زيارة'}</span><ExternalLink size={9} /></span>}
-            </div>
-          )}
+            );
+          })()}
         </div>
       </div>
 
@@ -600,8 +668,15 @@ export const SponsorManager: React.FC = () => {
             <ChevronDown size={16} className={`transition-transform ${openSections.elements ? 'rotate-180' : ''}`} />
           </button>
           {openSections.elements && (
-            <div className="p-3.5 pt-3 border-t border-[#2F3336] grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-              {[{ label: 'شارة الراعي', val: showTag, set: setShowTag }, { label: 'الاسم والعنوان', val: showText, set: setShowText }, { label: 'زر الإجراء', val: showButton, set: setShowButton }, { label: 'وسم AD ومعلومات', val: showAdInfo, set: setShowAdInfo }].map((t) => (
+            <div className="p-3.5 pt-3 border-t border-[#2F3336] grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
+              {[
+                { label: 'الشعار', val: showLogo, set: setShowLogo },
+                { label: 'اسم الراعي', val: showName, set: setShowName },
+                { label: 'النص الترويجي', val: showPromoText, set: setShowPromoText },
+                { label: 'شارة عرض حصري', val: showTag, set: setShowTag },
+                { label: 'وسم إعلان الراعي', val: showAdInfo, set: setShowAdInfo },
+                { label: 'زر الإجراء', val: showButton, set: setShowButton },
+              ].map((t) => (
                 <button key={t.label} type="button" onClick={() => t.set(!t.val)} className={`py-2 px-3 rounded-xl border font-bold cursor-pointer transition ${t.val ? 'bg-white text-black border-white font-black' : 'bg-[#0B0B0B] border-[#2F3336] text-zinc-400 hover:text-white'}`}>{t.label}: {t.val ? 'ظاهر' : 'مخفي'}</button>
               ))}
             </div>
@@ -686,7 +761,7 @@ export const SponsorManager: React.FC = () => {
           {openSections.style && (
             <div className="p-3.5 pt-3 border-t border-[#2F3336] space-y-3">
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[10px]">
-                {[{ label: 'لون الزر', val: btnBgColor, set: setBtnBgColor }, { label: 'نص الزر', val: btnTextColor, set: setBtnTextColor }, { label: 'لون العنوان', val: textColor, set: setTextColor }, { label: 'لون الإطار', val: accentColor, set: setAccentColor }].map((cItem) => (
+                {[{ label: 'لون الزر', val: btnBgColor, set: setBtnBgColor }, { label: 'نص الزر', val: btnTextColor, set: setBtnTextColor }, { label: 'لون العنوان', val: textColor, set: setTextColor }, { label: 'لون الشارة', val: accentColor, set: setAccentColor }].map((cItem) => (
                   <div key={cItem.label} className="p-2 bg-[#0B0B0B] rounded-lg border border-[#2F3336] flex items-center justify-between"><span className="text-white font-bold">{cItem.label}</span><input type="color" value={cItem.val} onChange={(e) => cItem.set(e.target.value)} className="w-6 h-6 rounded cursor-pointer bg-transparent border-0" /></div>
                 ))}
               </div>
@@ -695,6 +770,41 @@ export const SponsorManager: React.FC = () => {
                 <div>
                   <div className="flex justify-between text-[10px] text-[#71767B] mb-1"><span>ارتفاع بانر الراعي</span><span className="font-mono text-white">{customHeight}px</span></div>
                   <input type="range" min={88} max={160} step={4} value={customHeight} onChange={(e) => setCustomHeight(Number(e.target.value))} className="w-full accent-white cursor-pointer" />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs pt-2 border-t border-[#2F3336]">
+                <div>
+                  <label className="block text-[10px] text-[#71767B] mb-1">حجم النص (الاسم والعنوان)</label>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {[{ id: 'sm', label: 'صغير' }, { id: 'md', label: 'متوسط' }, { id: 'lg', label: 'كبير' }].map((o) => (
+                      <button key={o.id} type="button" onClick={() => setTextSize(o.id as any)} className={`py-1.5 rounded-lg border text-[11px] font-bold cursor-pointer ${textSize === o.id ? 'bg-white text-black border-white font-black' : 'bg-[#0B0B0B] text-zinc-300 border-[#2F3336]'}`}>{o.label}</button>
+                    ))}
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-[10px] text-[#71767B] mb-1">حركة زر الإجراء (واتساب / رابط)</label>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {[{ id: 'none', label: 'ثابت' }, { id: 'pulse', label: 'نبض خفيف' }, { id: 'shimmer', label: 'لمعان ناعم' }].map((o) => (
+                      <button key={o.id} type="button" onClick={() => setBtnAnimation(o.id as any)} className={`py-1.5 rounded-lg border text-[11px] font-bold cursor-pointer ${btnAnimation === o.id ? 'bg-white text-black border-white font-black' : 'bg-[#0B0B0B] text-zinc-300 border-[#2F3336]'}`}>{o.label}</button>
+                    ))}
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-[10px] text-[#71767B] mb-1">شكل زر الواتساب / الإجراء</label>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {[{ id: 'pill', label: 'كبسولة دائرية' }, { id: 'rounded', label: 'حواف ناعمة' }, { id: 'square', label: 'مربع' }].map((o) => (
+                      <button key={o.id} type="button" onClick={() => setBtnShape(o.id as any)} className={`py-1.5 rounded-lg border text-[11px] font-bold cursor-pointer ${btnShape === o.id ? 'bg-white text-black border-white font-black' : 'bg-[#0B0B0B] text-zinc-300 border-[#2F3336]'}`}>{o.label}</button>
+                    ))}
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-[10px] text-[#71767B] mb-1">حجم زر الواتساب / الإجراء</label>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {[{ id: 'xs', label: 'صغير جداً' }, { id: 'sm', label: 'صغير' }, { id: 'md', label: 'متوسط' }].map((o) => (
+                      <button key={o.id} type="button" onClick={() => setBtnSize(o.id as any)} className={`py-1.5 rounded-lg border text-[11px] font-bold cursor-pointer ${btnSize === o.id ? 'bg-white text-black border-white font-black' : 'bg-[#0B0B0B] text-zinc-300 border-[#2F3336]'}`}>{o.label}</button>
+                    ))}
+                  </div>
                 </div>
               </div>
             </div>

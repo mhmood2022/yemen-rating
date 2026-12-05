@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ExternalLink, Sparkles } from 'lucide-react';
+import { ExternalLink, Info, MessageCircle, Sparkles } from 'lucide-react';
 import {
   adsDatabaseService,
   ExtendedAdRecord,
@@ -94,14 +94,28 @@ export const MarketSponsorSlot: React.FC<MarketSponsorSlotProps> = ({
   const mediaType =
     d.mediaType || (String(mediaUrl).endsWith('.mp4') ? 'video' : 'image');
   const logoUrl = d.logoUrl || d.sponsor_logo || '';
-  const advertiserName = d.advertiserName || d.sponsor_name || '';
+  const advertiserName = String(d.advertiserName || d.sponsor_name || '').trim();
   const sponsorTag = d.sponsorTag || d.sponsor_tag || 'الراعي الرسمي';
-  const title = d.title || d.headline || '';
+  const rawTitle = String(d.title || d.headline || '').trim();
+  const title = rawTitle && rawTitle !== advertiserName ? rawTitle : '';
   const ctaText = d.ctaText || 'زيارة الراعي';
-  const showTag = d.showTag !== false;
-  const showButton = d.showButton !== false;
-  const showText = d.showText !== false;
-  const showAdInfo = d.showAdInfo !== false;
+  const showTag = (styles.showTag ?? d.showTag) === true;
+  const showButton = (styles.showButton ?? d.showButton) === true;
+  const legacyShowText = (styles.showText ?? d.showText) === true;
+  const showLogo = (styles.showLogo ?? d.showLogo) !== undefined ? Boolean(styles.showLogo ?? d.showLogo) : legacyShowText;
+  const showName = (styles.showName ?? d.showName) !== undefined ? Boolean(styles.showName ?? d.showName) : legacyShowText;
+  const showPromoText = (styles.showPromoText ?? d.showPromoText) !== undefined ? Boolean(styles.showPromoText ?? d.showPromoText) : legacyShowText;
+  const showAdInfo = (styles.showAdInfo ?? d.showAdInfo) === true;
+  const textSize = (styles.textSize || d.textSize || 'sm') as 'sm' | 'md' | 'lg';
+  const btnShape = (styles.btnShape || d.btnShape || 'pill') as 'pill' | 'rounded' | 'square';
+  const btnSize = (styles.btnSize || d.btnSize || 'sm') as 'xs' | 'sm' | 'md';
+  const btnAnimation = (styles.btnAnimation || d.btnAnimation || 'none') as 'none' | 'pulse' | 'shimmer';
+  const hasBottomText = (showName && Boolean(advertiserName)) || (showPromoText && Boolean(title));
+  const nameCls = textSize === 'lg' ? 'text-xs sm:text-sm' : textSize === 'md' ? 'text-[11px] sm:text-xs' : 'text-[10px]';
+  const promoCls = textSize === 'lg' ? 'text-[11px] sm:text-xs' : textSize === 'md' ? 'text-[10px]' : 'text-[9px]';
+  const btnRadiusCls = btnShape === 'square' ? 'rounded-none' : btnShape === 'rounded' ? 'rounded-lg' : 'rounded-full';
+  const btnSizeCls = btnSize === 'md' ? 'text-[10.5px] px-3 py-1' : btnSize === 'xs' ? 'text-[8px] px-1.5 py-[1px]' : 'text-[9px] px-2 py-[2px]';
+  const btnIconSize = btnSize === 'md' ? 11 : btnSize === 'xs' ? 8 : 9;
   const bannerHeight = Math.min(Math.max(customHeight, 88), 160);
   const targetUrl =
     d.actionType === 'whatsapp' && d.whatsappPhone
@@ -118,16 +132,24 @@ export const MarketSponsorSlot: React.FC<MarketSponsorSlotProps> = ({
   const innerContent = (
     <>
       <style>{`
-        @keyframes yrSpPulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.03); } }
-        @keyframes yrSpGlow { 0%,100% { filter: brightness(1); } 50% { filter: brightness(1.22); } }
-        @keyframes yrSpShimmer { 0% { transform: translateX(-150%) skewX(-20deg); } 100% { transform: translateX(250%) skewX(-20deg); } }
-        .yr-sp-pulse { animation: yrSpPulse 5s ease-in-out infinite; }
-        .yr-sp-glow { animation: yrSpGlow 4s ease-in-out infinite; }
+        @keyframes yrSpPulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.025); } }
+        @keyframes yrSpGlow { 0%,100% { filter: brightness(1); } 50% { filter: brightness(1.08); } }
+        @keyframes yrSpShimmer { 0% { transform: translateX(-160%) skewX(-18deg); } 100% { transform: translateX(260%) skewX(-18deg); } }
+        @keyframes yrSpBtnPulse { 0%,100% { transform: scale(1); box-shadow: 0 0 0 rgba(255,255,255,0); } 50% { transform: scale(1.04); box-shadow: 0 0 10px rgba(255,255,255,0.28); } }
+        @keyframes yrSpBtnShine { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
+        .yr-sp-pulse { animation: yrSpPulse 10s ease-in-out infinite; }
+        .yr-sp-glow { animation: yrSpGlow 6s ease-in-out infinite; }
         .yr-sp-shimmer {
-          position: absolute; top: 0; bottom: 0; width: 45%;
-          background: linear-gradient(90deg, transparent, rgba(255,255,255,0.22), transparent);
-          animation: yrSpShimmer 3.8s infinite ease-in-out;
+          position: absolute; top: 0; bottom: 0; width: 32%;
+          background: linear-gradient(90deg, transparent, rgba(255,255,255,0.09), transparent);
+          animation: yrSpShimmer 5.2s infinite ease-in-out;
           pointer-events: none; z-index: 5;
+        }
+        .yr-sp-btn-pulse { animation: yrSpBtnPulse 2.6s ease-in-out infinite; }
+        .yr-sp-btn-shimmer {
+          background-size: 200% 100% !important;
+          background-image: linear-gradient(110deg, transparent 35%, rgba(255,255,255,0.32) 50%, transparent 65%) !important;
+          animation: yrSpBtnShine 3.2s infinite linear !important;
         }
       `}</style>
       {mediaUrl ? (
@@ -161,131 +183,126 @@ export const MarketSponsorSlot: React.FC<MarketSponsorSlotProps> = ({
             />
           )}
           {animEffect === 'shimmer' && <div className="yr-sp-shimmer" />}
-          <div className={`absolute inset-0 flex flex-col justify-between p-2 z-10 ${showText || showButton || showTag ? 'bg-gradient-to-t from-black/80 via-black/20 to-black/40' : ''}`}>
+          <div className={`absolute inset-0 flex flex-col justify-between p-1.5 z-10 ${hasBottomText ? 'bg-gradient-to-t from-black/50 via-transparent to-transparent' : ''}`}>
             <div className="flex items-center justify-between gap-1.5">
               {showTag ? (
                 <span
                   style={{
                     backgroundColor: `${accentColor}25`,
                     color: accentColor,
-                    borderColor: `${accentColor}50`,
                   }}
-                  className="px-1.5 py-0.5 border text-[9px] font-black rounded-none flex items-center gap-1 shrink-0"
+                  className="px-1.5 py-[1px] text-[8px] font-bold rounded-full backdrop-blur-sm flex items-center gap-1 shrink-0"
                 >
-                  <Sparkles size={10} />
+                  <Sparkles size={8} />
                   <span>{sponsorTag}</span>
                 </span>
               ) : <span />}
               <div className="flex items-center gap-1 shrink-0">
-                {showButton && (
-                  <span
-                    style={{ backgroundColor: btnBg, color: btnTxt }}
-                    className="text-[9px] font-black px-2.5 py-0.5 rounded-none flex items-center gap-1 shadow-md"
-                  >
-                    <span>{ctaText}</span>
-                    <ExternalLink size={9} />
-                  </span>
-                )}
                 {showAdInfo && (
-                  <>
-                    <span className="text-[8px] text-zinc-300 bg-black border border-white/15 px-1.5 py-0.5 rounded-none">
-                      إعلان الراعي ⓘ
-                    </span>
-                    <span className="text-[8px] font-black text-zinc-100 bg-white/15 border border-white/25 px-1 py-0.5 rounded-none font-sans">
-                      AD
-                    </span>
-                  </>
+                  <span className="text-[7px] text-white/85 bg-black/35 px-1.5 py-[1px] rounded-full inline-flex items-center gap-0.5">
+                    <Info size={7} />
+                    <span>إعلان الراعي</span>
+                  </span>
                 )}
               </div>
             </div>
             <div className="flex items-end justify-between gap-2">
-              {showText ? (
+              {(showLogo && logoUrl) || (showName && advertiserName) ? (
                 <div className="flex items-center gap-1.5 min-w-0">
-                  {logoUrl && (
+                  {showLogo && logoUrl && (
                     <img
                       src={logoUrl}
                       alt="logo"
-                      style={{ borderColor: accentColor }}
-                      className="w-5 h-5 rounded-full object-cover border bg-black shrink-0"
+                      className="w-5 h-5 rounded-full object-cover bg-black shrink-0"
                     />
                   )}
-                  <h4 className="text-white text-[11px] sm:text-xs font-bold truncate drop-shadow-md">
-                    {advertiserName || title}
-                  </h4>
+                  {showName && advertiserName && (
+                    <h4 style={{ color: textColor }} className={`${nameCls} font-bold truncate`}>
+                      {advertiserName}
+                    </h4>
+                  )}
                 </div>
               ) : <span />}
-              <div className="flex items-center gap-2 shrink-0">
-                {showText && title && advertiserName && (
+              <div className="flex items-center gap-1.5 shrink-0">
+                {showPromoText && title && (
                   <p
                     style={{ color: textColor }}
-                    className="text-[10px] font-bold drop-shadow-md text-left truncate max-w-[160px] sm:max-w-[260px]"
+                    className={`${promoCls} font-bold text-left truncate max-w-[150px] sm:max-w-[230px]`}
                   >
                     {title}
                   </p>
                 )}
-                {sponsors.length > 1 && (
-                  <div
-                    className="flex items-center gap-1"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      e.stopPropagation();
-                    }}
+                {showButton && (
+                  <span
+                    style={{ backgroundColor: btnBg, color: btnTxt }}
+                    className={`${btnSizeCls} ${btnRadiusCls} font-bold flex items-center gap-1 shrink-0 relative overflow-hidden ${
+                      btnAnimation === 'pulse' ? 'yr-sp-btn-pulse' : btnAnimation === 'shimmer' ? 'yr-sp-btn-shimmer' : ''
+                    }`}
                   >
-                    {sponsors.map((sp, idx) => (
-                      <button
-                        key={sp.id}
-                        type="button"
-                        aria-label={`راعي ${idx + 1}`}
-                        onClick={() => setActiveIdx(idx)}
-                        className={`h-1 rounded-none transition-all cursor-pointer ${
-                          idx === activeIdx
-                            ? 'w-3.5 bg-[#FFC500]'
-                            : 'w-1.5 bg-white/35 hover:bg-white/70'
-                        }`}
-                      />
-                    ))}
-                  </div>
+                    {(targetUrl.includes('wa.me') || ctaText.includes('واتساب')) ? (
+                      <MessageCircle size={btnIconSize} />
+                    ) : (
+                      <ExternalLink size={btnIconSize} />
+                    )}
+                    <span>{ctaText}</span>
+                  </span>
                 )}
               </div>
             </div>
           </div>
         </div>
       ) : (
-        <div className="p-2.5 flex items-center justify-between gap-2 text-xs">
+        <div className="p-2 flex items-center justify-between gap-2 text-xs">
           <div className="flex items-center gap-2 min-w-0">
-            <span
-              style={{ color: accentColor, borderColor: accentColor }}
-              className="px-1.5 py-0.5 text-[9px] font-bold border rounded-none flex items-center gap-1 shrink-0"
-            >
-              <Sparkles size={9} />
-              <span>{sponsorTag}</span>
-            </span>
-            {logoUrl && (
+            {showTag && (
+              <span
+                style={{ color: accentColor, backgroundColor: `${accentColor}20` }}
+                className="px-1.5 py-0.5 text-[8.5px] font-bold rounded-full flex items-center gap-1 shrink-0"
+              >
+                <Sparkles size={9} />
+                <span>{sponsorTag}</span>
+              </span>
+            )}
+            {showLogo && logoUrl && (
               <img
                 src={logoUrl}
                 alt="logo"
-                className="w-5 h-5 rounded-full object-cover border shrink-0"
-                style={{ borderColor: accentColor }}
+                className="w-5 h-5 rounded-full object-cover shrink-0"
               />
             )}
-            <span className="text-white text-xs font-bold truncate">
-              {advertiserName || title || 'راعي القسم'}
-            </span>
+            {showName && advertiserName && (
+              <span style={{ color: textColor }} className={`${nameCls} font-bold truncate`}>
+                {advertiserName}
+              </span>
+            )}
+            {showPromoText && title && (
+              <span style={{ color: textColor }} className={`${promoCls} opacity-90 truncate`}>
+                {title}
+              </span>
+            )}
           </div>
-          <div className="flex items-center gap-1 shrink-0">
-            <span
-              style={{ backgroundColor: btnBg, color: btnTxt }}
-              className="text-[9px] font-black px-2.5 py-0.5 rounded-none flex items-center gap-1 shadow-md"
-            >
-              <span>{ctaText}</span>
-              <ExternalLink size={9} />
-            </span>
-            <span className="text-[8px] text-zinc-300 bg-black border border-white/15 px-1.5 py-0.5 rounded-none">
-              إعلان الراعي ⓘ
-            </span>
-            <span className="text-[8px] font-black text-zinc-100 bg-white/15 border border-white/25 px-1 py-0.5 rounded-none font-sans">
-              AD
-            </span>
+          <div className="flex items-center gap-1.5 shrink-0">
+            {showButton && (
+              <span
+                style={{ backgroundColor: btnBg, color: btnTxt }}
+                className={`${btnSizeCls} ${btnRadiusCls} font-bold flex items-center gap-1 relative overflow-hidden ${
+                  btnAnimation === 'pulse' ? 'yr-sp-btn-pulse' : btnAnimation === 'shimmer' ? 'yr-sp-btn-shimmer' : ''
+                }`}
+              >
+                {(targetUrl.includes('wa.me') || ctaText.includes('واتساب')) ? (
+                  <MessageCircle size={btnIconSize} />
+                ) : (
+                  <ExternalLink size={btnIconSize} />
+                )}
+                <span>{ctaText}</span>
+              </span>
+            )}
+            {showAdInfo && (
+              <span className="text-[7px] text-white/80 bg-black/35 px-1.5 py-[1px] rounded-full inline-flex items-center gap-0.5">
+                <Info size={7} />
+                <span>إعلان الراعي</span>
+              </span>
+            )}
           </div>
         </div>
       )}
@@ -293,17 +310,18 @@ export const MarketSponsorSlot: React.FC<MarketSponsorSlotProps> = ({
   );
 
   const boxClass =
-    'block relative w-full rounded-none overflow-hidden transition-all duration-300 border-b-2 group hover:brightness-110';
+    'block relative w-full rounded-none overflow-hidden transition-all duration-300 group hover:brightness-105';
   const boxStyle: React.CSSProperties = {
     backgroundColor: bgColor,
-    borderColor: accentColor,
     borderRadius: '0px',
+    border: 'none',
+    boxShadow: 'none',
     minHeight: mediaUrl ? `${bannerHeight}px` : '52px',
   };
 
   if (isInternal) {
     return (
-      <div dir="rtl" className={`w-full ${className}`}>
+      <div dir="rtl" className={`w-full mt-1.5 ${className}`}>
         <Link
           to={targetUrl}
           onClick={onSponsorClick}
@@ -317,7 +335,7 @@ export const MarketSponsorSlot: React.FC<MarketSponsorSlotProps> = ({
   }
 
   return (
-    <div dir="rtl" className={`w-full ${className}`}>
+    <div dir="rtl" className={`w-full mt-1.5 ${className}`}>
       <a
         href={targetUrl}
         target={targetUrl.startsWith('tel:') ? '_self' : '_blank'}

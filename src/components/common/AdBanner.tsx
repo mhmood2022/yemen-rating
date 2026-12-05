@@ -34,6 +34,9 @@ export const AdBanner: React.FC<AdBannerProps> = ({
   const [adData, setAdData] = useState<PublishedAd | null>(null);
   const [isDismissed, setIsDismissed] = useState<boolean>(false);
   const [sectionRev, setSectionRev] = useState(0);
+  const [slideState, setSlideState] = useState<{ idx: number; prevIdx: number | null }>({ idx: 0, prevIdx: null });
+  const slideIdx = slideState.idx;
+  const prevSlideIdx = slideState.prevIdx;
   const excludeKey = excludeAdIds.join(',');
 
   useEffect(() => {
@@ -105,6 +108,33 @@ export const AdBanner: React.FC<AdBannerProps> = ({
     };
   }, [placementId, section, slot, excludeKey, enabled, isBannerAllowedBySection, sectionRev]);
 
+  const bannerSlides: string[] = adData
+    ? (Array.isArray(adData.mediaUrls) && adData.mediaUrls.length > 0
+        ? adData.mediaUrls
+        : adData.mediaUrl
+          ? [adData.mediaUrl]
+          : []
+      ).filter((u) => u && !String(u).startsWith('blob:'))
+    : [];
+  const slideDirection = adData?.slideDirection || 'right';
+  const slideSpeedMs = Math.max(200, Number(adData?.slideSpeedMs || 600));
+  const slideIntervalSec = Math.max(1, Number(adData?.slideIntervalSec || 4));
+
+  useEffect(() => {
+    setSlideState({ idx: 0, prevIdx: null });
+  }, [adData?.id, bannerSlides.length]);
+
+  useEffect(() => {
+    if (!adData || adData.mediaType === 'video' || bannerSlides.length <= 1) return;
+    const t = setInterval(() => {
+      setSlideState((curr) => ({
+        prevIdx: curr.idx,
+        idx: (curr.idx + 1) % bannerSlides.length,
+      }));
+    }, slideIntervalSec * 1000);
+    return () => clearInterval(t);
+  }, [adData?.id, adData?.mediaType, bannerSlides.length, slideIntervalSec]);
+
   if (!isBannerAllowedBySection || !adData || isDismissed) return null;
 
   const isFooterSticky = placementId === '10';
@@ -118,15 +148,15 @@ export const AdBanner: React.FC<AdBannerProps> = ({
   return (
     <div
       dir="rtl"
-      className={`relative overflow-hidden transition-all duration-300 w-full shadow-lg ${
-        isFooterSticky ? 'border-t' : 'border my-1.5'
-      } ${className}`}
-      style={{
-        borderRadius: '0px',
-        border: adData.hasBorder ? `${adData.borderWidth || 1}px solid ${adData.borderColor || '#FFC500'}` : '1px solid #2F3336',
-        backgroundColor: adData.bgColor || '#0B0F17',
-        backgroundImage: adData.bgStyle === 'gradient' ? `linear-gradient(135deg, ${adData.bgColor || '#0B0F17'} 0%, #161D2B 100%)` : 'none',
-        boxShadow: adData.hasGlow && adData.hasBorder ? `0 0 20px ${adData.borderColor || '#FFC500'}35` : '0 4px 15px rgba(0,0,0,0.6)',
+      className={`relative overflow-hidden transition-all duration-300 w-full flex flex-col ${
+          isFooterSticky ? '' : 'my-1.5'
+        } ${className}`}
+        style={{
+          borderRadius: '0px',
+          border: 'none',
+          backgroundColor: adData.bgColor || '#0B0F17',
+          backgroundImage: adData.bgStyle === 'gradient' ? `linear-gradient(135deg, ${adData.bgColor || '#0B0F17'} 0%, #161D2B 100%)` : 'none',
+          boxShadow: 'none',
         minHeight: isFooterSticky ? '54px' : (!adData.showHeadline && !adData.showDescription && !adData.showButton && !adData.showPricing ? '96px' : '82px')
       }}
     >
@@ -169,6 +199,10 @@ export const AdBanner: React.FC<AdBannerProps> = ({
           background-image: linear-gradient(110deg, transparent 30%, rgba(255,255,255,0.45) 50%, transparent 70%) !important;
           animation: yrShineContinuous 2.8s infinite linear !important;
         }
+        @keyframes yrBannerSlideInRight { from { transform: translateX(100%); } to { transform: translateX(0); } }
+        @keyframes yrBannerSlideOutLeft { from { transform: translateX(0); } to { transform: translateX(-100%); } }
+        @keyframes yrBannerSlideInLeft { from { transform: translateX(-100%); } to { transform: translateX(0); } }
+        @keyframes yrBannerSlideOutRight { from { transform: translateX(0); } to { transform: translateX(100%); } }
         .yr-live-kenburns { animation: yrKenBurnsMotion 18s ease-in-out infinite alternate !important; }
       `}</style>
 
@@ -184,38 +218,69 @@ export const AdBanner: React.FC<AdBannerProps> = ({
         </div>
       )}
 
-      {adData.mediaUrl && adData.layoutStyle !== 'text_only' && (
+      {bannerSlides.length > 0 && adData.layoutStyle !== 'text_only' && (() => {
+        const currentSlideUrl = bannerSlides[slideIdx] || bannerSlides[0];
+        const prevSlideUrl = prevSlideIdx !== null && prevSlideIdx !== slideIdx ? bannerSlides[prevSlideIdx] : null;
+        const inAnim = slideDirection === 'left' ? 'yrBannerSlideInLeft' : 'yrBannerSlideInRight';
+        const outAnim = slideDirection === 'left' ? 'yrBannerSlideOutRight' : 'yrBannerSlideOutLeft';
+        return (
         <div className="absolute inset-0 z-0 overflow-hidden flex items-center justify-center">
           {adData.imageFit === 'contain' && adData.useBlurBackground && adData.mediaType === 'image' && (
             <img
-              src={adData.mediaUrl}
+              src={currentSlideUrl}
               alt="Blur fill"
               className="absolute inset-0 w-full h-full object-cover blur-lg scale-125 opacity-45"
             />
           )}
 
           {adData.mediaType === 'video' ? (
-            <video 
-              src={adData.mediaUrl} 
-              autoPlay 
-              loop 
-              muted 
-              playsInline 
-              className="w-full h-full object-cover relative z-10" 
+            <video
+              src={currentSlideUrl}
+              autoPlay
+              loop
+              muted
+              playsInline
+              className="w-full h-full object-cover relative z-10"
             />
           ) : (
-            <img
-              src={adData.mediaUrl}
-              alt="Ad"
-              style={{
-                objectFit: 'cover',
-                objectPosition: `${adData.imgPosX ?? 50}% ${adData.imgPosY ?? 50}%`,
-                transform: `scale(${(adData.imgScale ?? 100) / 100})`,
-                filter: `brightness(${adData.brightness ?? 100}%) contrast(${adData.contrast ?? 100}%)`,
-                imageRendering: 'crisp-edges'
-              }}
-              className={`w-full h-full relative z-10 ${adData.mediaMotion === 'kenBurns' ? 'yr-live-kenburns' : ''}`}
-            />
+            <>
+              {prevSlideUrl && (
+                  <div
+                    key={`out-${slideIdx}-${prevSlideIdx}`}
+                    style={{ animation: `${outAnim} ${slideSpeedMs}ms ease-in-out forwards` }}
+                    className="absolute inset-0 w-full h-full z-10 overflow-hidden"
+                  >
+                    <img
+                      src={prevSlideUrl}
+                      alt="Ad prev"
+                      style={{
+                        objectFit: adData.imageFit || 'cover',
+                        objectPosition: `${adData.imgPosX ?? 50}% ${adData.imgPosY ?? 50}%`,
+                        transform: `scale(${(adData.imgScale ?? 100) / 100})`,
+                        filter: `brightness(${adData.brightness ?? 100}%) contrast(${adData.contrast ?? 100}%)`,
+                      }}
+                      className="w-full h-full"
+                    />
+                  </div>
+                )}
+                <div
+                  key={`in-${slideIdx}-${currentSlideUrl}`}
+                  style={{ animation: prevSlideUrl ? `${inAnim} ${slideSpeedMs}ms ease-in-out forwards` : undefined }}
+                  className="absolute inset-0 w-full h-full z-10 overflow-hidden"
+                >
+                  <img
+                    src={currentSlideUrl}
+                    alt="Ad"
+                    style={{
+                      objectFit: adData.imageFit || 'cover',
+                      objectPosition: `${adData.imgPosX ?? 50}% ${adData.imgPosY ?? 50}%`,
+                      transform: `scale(${(adData.imgScale ?? 100) / 100})`,
+                      filter: `brightness(${adData.brightness ?? 100}%) contrast(${adData.contrast ?? 100}%)`,
+                    }}
+                    className={`w-full h-full ${adData.mediaMotion === 'kenBurns' ? 'yr-live-kenburns' : ''}`}
+                  />
+                </div>
+            </>
           )}
 
           {(adData.showHeadline || adData.showDescription) && (
@@ -225,22 +290,23 @@ export const AdBanner: React.FC<AdBannerProps> = ({
             />
           )}
         </div>
-      )}
+        );
+      })()}
 
-      <div className="relative z-20 p-2.5 sm:p-3 flex flex-col justify-between h-full min-h-[54px]">
+      <div className="relative z-20 p-1.5 flex-1 flex flex-col justify-between w-full">
         {/* شارة التوثيق وشارة جوجل الرسمية + زر الإغلاق ✕ حصراً في الفوتر الثابت */}
         <div className="flex items-center justify-between gap-2 pb-0.5">
           <div className="flex items-center gap-1 flex-wrap">
             {adData.showVerifiedBadge && (
-              <span className="inline-flex items-center gap-0.5 px-1 py-0.2 rounded-none bg-[#16A34A]/25 text-[#16A34A] border border-[#16A34A]/40 text-[8.5px] font-bold whitespace-nowrap">
+              <span className="inline-flex items-center gap-0.5 px-1 py-0.2 rounded-none bg-[#16A34A]/30 text-[#4ADE80] text-[7.5px] font-bold whitespace-nowrap">
                 <ShieldCheck size={10} /> موثّق YR
               </span>
             )}
           </div>
 
           <div className="flex items-center gap-1 pointer-events-auto">
-            <span className="text-[8px] text-zinc-300 font-mono bg-black px-1.5 py-0.2 rounded-none border border-white/10  flex items-center gap-0.5">
-              <Info size={8} /> إعلان YR
+            <span className="text-[7px] text-white/80 font-mono bg-black/35 px-1 py-0 rounded flex items-center gap-0.5">
+              <Info size={7} /> إعلان YR
             </span>
             {isFooterSticky && (
               <button
@@ -250,7 +316,7 @@ export const AdBanner: React.FC<AdBannerProps> = ({
                   e.preventDefault();
                   setIsDismissed(true);
                 }}
-                className="w-4 h-4 rounded-none bg-black hover:bg-red-600 text-zinc-300 hover:text-white flex items-center justify-center text-[8.5px] font-bold border border-white/15 transition-colors cursor-pointer"
+                className="w-4 h-4 rounded bg-black/45 hover:bg-red-600 text-zinc-200 hover:text-white flex items-center justify-center text-[8.5px] font-bold transition-colors cursor-pointer"
                 title="إغلاق هذا الإعلان"
               >
                 ✕
@@ -259,7 +325,8 @@ export const AdBanner: React.FC<AdBannerProps> = ({
           </div>
         </div>
 
-        <div className="space-y-0.5 max-w-lg my-0.5">
+        {((adData.showHeadline && adData.headline) || (adData.showDescription && adData.description)) && (
+          <div className="space-y-0.5 max-w-lg my-0.5">
           {adData.showHeadline && adData.headline && (
             <h3
               style={{
@@ -288,38 +355,49 @@ export const AdBanner: React.FC<AdBannerProps> = ({
             </p>
           )}
         </div>
+        )}
 
-        {(adData.showPricing || adData.showButton) && (<div className="pt-1 flex items-center justify-between border-t border-white/10 mt-0.5 flex-wrap gap-2 shrink-0">
+        {(adData.showPricing || adData.showButton) && (<div className="mt-auto pt-1 flex items-center justify-between flex-wrap gap-1.5 shrink-0">
           {adData.showPricing && (
             <div className="flex items-center gap-1 font-mono">
-              <span className="text-xs font-black text-[#FFC500] drop-shadow">{adData.currentPrice} {adData.currency || 'YER'}</span>
+              <span className="text-xs font-black text-[#FFC500]">{adData.currentPrice} {adData.currency || 'YER'}</span>
               {adData.oldPrice && <span className="text-[9px] text-gray-400 line-through">{adData.oldPrice}</span>}
               {adData.discountPercentage && <span className="text-[8px] px-1 rounded bg-red-600 text-white font-bold">-{adData.discountPercentage}</span>}
             </div>
           )}
 
-          {adData.showButton && (
-            <a
-              href={adData.targetUrl || '#'}
-              target={adData.actionType === 'link' ? '_blank' : '_self'}
-              rel="noopener noreferrer"
-              onClick={() => adsDatabaseService.recordClick(adData.id)}
-              style={{
-                backgroundColor: adData.btnBgColor || '#FFC500',
-                color: adData.btnTextColor || '#000000',
-                borderRadius: getBtnRadius()
-              }}
-              className={`px-3 py-1 font-black text-[11px] shadow-lg flex items-center gap-1 hover:scale-105 active:scale-95 transition-all cursor-pointer shrink-0 ${
-                adData.btnAnimation === 'pulse' ? 'yr-live-pulse' :
-                adData.btnAnimation === 'shimmer' ? 'yr-live-shimmer' : ''
-              }`}
-            >
-              {adData.actionType === 'whatsapp' && <MessageCircle size={12} />}
-              {adData.actionType === 'call' && <Phone size={12} />}
-              <span>{adData.ctaText || 'اطلب الآن'}</span>
-              <ArrowRight size={11} className="rtl:rotate-180" />
-            </a>
-          )}
+          {adData.showButton && (() => {
+            const cleanWa = String(adData.whatsappPhone || '').replace(/[^\d]/g, '');
+            const resolvedHref =
+              adData.actionType === 'whatsapp' && cleanWa
+                ? `https://wa.me/${cleanWa}${adData.whatsappMessage ? `?text=${encodeURIComponent(adData.whatsappMessage)}` : ''}`
+                : adData.actionType === 'call' && adData.callPhone
+                  ? `tel:${adData.callPhone}`
+                  : adData.targetUrl || '#';
+            const resolvedTarget = adData.actionType === 'link' || adData.actionType === 'whatsapp' ? '_blank' : '_self';
+            return (
+              <a
+                href={resolvedHref}
+                target={resolvedTarget}
+                rel="noopener noreferrer"
+                onClick={() => adsDatabaseService.recordClick(adData.id)}
+                style={{
+                  backgroundColor: adData.btnBgColor || '#FFC500',
+                  color: adData.btnTextColor || '#000000',
+                  borderRadius: getBtnRadius()
+                }}
+                className={`px-2 py-[2px] font-bold text-[9px] flex items-center gap-1 hover:scale-105 active:scale-95 transition-all cursor-pointer shrink-0 ${
+                  adData.btnAnimation === 'pulse' ? 'yr-live-pulse' :
+                  adData.btnAnimation === 'shimmer' ? 'yr-live-shimmer' : ''
+                }`}
+              >
+                {adData.actionType === 'whatsapp' && <MessageCircle size={10} />}
+                {adData.actionType === 'call' && <Phone size={10} />}
+                <span>{adData.ctaText || 'اطلب الآن'}</span>
+                <ArrowRight size={9} className="rtl:rotate-180" />
+              </a>
+            );
+          })()}
         </div>)}
       </div>
     </div>
