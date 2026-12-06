@@ -3,16 +3,21 @@
 import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import type { User } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
-import { UserProfile } from '../types/auth';
+import { UserProfile, UserRole } from '../types/auth';
+import { hasRolePermission } from '../constants/permissions';
 
 interface AuthContextType {
   user: User | null;
   profile: UserProfile | null;
+  role: UserRole;
   loading: boolean;
   isLoading: boolean;
   isOwner: boolean;
   isAdmin: boolean;
+  isStaff: boolean;
+  isSuperAdmin: boolean;
   isVisitor: boolean;
+  can: (permission: string) => boolean;
   signInWithGoogle: () => Promise<void>;
   signOut: () => Promise<void>;
   logout: () => Promise<void>;
@@ -37,31 +42,32 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       if (data) {
         setProfile(data as UserProfile);
+      } else {
+        setProfile(null);
       }
     } catch (err) {
       console.error('Error fetching profile:', err);
     }
-  }, [supabase]);
+  }, []);
 
   const refreshProfile = async () => {
     if (user) await fetchProfile(user.id);
   };
 
   useEffect(() => {
+    let alive = true;
+
     const init = async () => {
       try {
         const { data: { session } } = await supabase.auth.getSession();
-      
-      // تحديث last_seen
-      if (session?.user) {
-          void supabase.from('profiles').update({ last_seen: new Date().toISOString() }).eq('id', session.user.id);
-        }
+
         if (session?.user) {
-          setUser(session.user);
+          void supabase.from('profiles').update({ last_seen: new Date().toISOString() }).eq('id', session.user.id);
+          if (alive) setUser(session.user);
           await fetchProfile(session.user.id);
         }
       } finally {
-        setLoading(false);
+        if (alive) setLoading(false);
       }
     };
 
@@ -81,17 +87,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setLoading(false);
     });
 
-    return () => subscription.unsubscribe();
-    }, []);
+    return () => {
+      alive = false;
+      subscription.unsubscribe();
+    };
+  }, [fetchProfile]);
 
-  // تحديث last_seen دورياً (كل 60 ثانية)
+  // تحديث last_seen دورياً (كل 5 دقائق عند نشاط الصفحة)
   useEffect(() => {
     const interval = setInterval(async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (user) {
-        await supabase.from('profiles').update({ last_seen: new Date().toISOString() }).eq('id', user.id);
+      if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return;
+      const { data: { user: currentUser } } = await supabase.auth.getUser();
+      if (currentUser) {
+        await supabase.from('profiles').update({ last_seen: new Date().toISOString() }).eq('id', currentUser.id);
       }
-    }, 60000);
+    }, 300000);
     return () => clearInterval(interval);
   }, []);
 
@@ -111,6 +121,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const loginAdmin = async (email: string, password: string) => {
     try {
       const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+
       if (error) return { success: false, error: error.message };
 
       if (data.user) {
@@ -120,9 +131,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           .eq('id', data.user.id)
           .single();
 
-        if (!adminProfile || (adminProfile.role !== 'admin' && adminProfile.role !== 'super_admin')) {
+        const pRole = adminProfile?.role;
+        const pActive = String(adminProfile?.status || '').toLowerCase() === 'active' && !adminProfile?.is_blocked;
+        const allowed = pActive && ['staff', 'admin', 'super_admin'].includes(pRole);
+
+        if (!adminProfile || !allowed) {
           await supabase.auth.signOut();
-          return { success: false, error: 'هذا الحساب لا يملك صلاحيات إدارية' };
+          return { success: false, error: 'هذا الحساب لا يملك صلاحيات إدارية أو أنه غير نشط' };
         }
 
         setUser(data.user);
@@ -135,16 +150,31 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
+  const role: UserRole = (profile?.role as UserRole) || 'visitor';
+  const isProfileActive = String(profile?.status || '').toLowerCase() === 'active' && !profile?.is_blocked;
+  const isStaff = isProfileActive && ['staff', 'admin', 'super_admin'].includes(role);
+  const isAdmin = isProfileActive && (role === 'admin' || role === 'super_admin');
+  const isSuperAdmin = isProfileActive && role === 'super_admin';
+
+  const can = useCallback(
+    (permission: string) => isProfileActive && hasRolePermission(role, permission),
+    [isProfileActive, role]
+  );
+
   return (
     <AuthContext.Provider
       value={{
         user,
         profile,
+        role,
         loading,
         isLoading: loading,
-        isOwner: profile?.role === 'owner' && profile?.status === 'active',
-        isAdmin: profile?.role === 'admin' || profile?.role === 'super_admin',
-        isVisitor: profile?.role === 'visitor' || !profile?.role,
+        isOwner: role === 'owner' && isProfileActive,
+        isAdmin,
+        isStaff,
+        isSuperAdmin,
+        isVisitor: role === 'visitor' || !profile?.role,
+        can,
         signInWithGoogle,
         signOut,
         logout: signOut,

@@ -43,10 +43,7 @@ export const AdminMaster: React.FC = () => {
       const a = await getAccess();
       if (!alive) return;
       setAccess(a);
-      const isSupabaseAdmin =
-        a?.email?.toLowerCase() === 'info.yemenrating@gmail.com' ||
-        a?.email?.toLowerCase() === 'mhmood7015@gmail.com' ||
-        a.isStaff;
+      const isSupabaseAdmin = Boolean(a?.active && a?.isStaff);
 
       if (isSupabaseAdmin) {
         setIsAuthenticated(true);
@@ -131,7 +128,6 @@ export const AdminMaster: React.FC = () => {
   useEffect(() => {
     if (isAuthenticated) {
       fetchAllNotifications();
-      const interval = setInterval(fetchAllNotifications, 10000);
 
       // استماع لحظي Realtime لتحديث الإشعارات فور وصولها
       let channel: any = null;
@@ -144,7 +140,6 @@ export const AdminMaster: React.FC = () => {
       }
 
       return () => {
-        clearInterval(interval);
         if (channel && supabase) supabase.removeChannel(channel);
       };
     }

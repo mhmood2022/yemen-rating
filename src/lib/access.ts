@@ -1,15 +1,8 @@
 import { supabase } from './supabase';
+import { hasRolePermission } from '../constants/permissions';
+import type { UserRole } from '../types/auth';
 
-export type Role = 'visitor' | 'owner' | 'staff' | 'admin' | 'super_admin';
-
-// مرآة لدالة has_permission في القاعدة
-const PERMS: Record<Role, string[] | '*'> = {
-  super_admin: '*',
-  admin: ['users.view', 'users.edit', 'roles.view'],
-  staff: ['users.view'],
-  owner: [],
-  visitor: [],
-};
+export type Role = UserRole;
 
 export interface AccessInfo {
   userId: string | null;
@@ -34,21 +27,15 @@ export async function getAccess(): Promise<AccessInfo> {
     const { data: { session } } = await supabase.auth.getSession();
     if (!session?.user) return empty;
 
-    const email = (session.user.email || '').toLowerCase();
-    const emailClean = (session.user.email || "").toLowerCase();
-    const isMasterOwner = emailClean === "info.yemenrating@gmail.com";
-    const isSecondaryAdmin = emailClean === "mhmood7015@gmail.com";
-
     const { data: p } = await supabase
       .from('profiles')
       .select('role,status,is_blocked')
       .eq('id', session.user.id)
       .maybeSingle();
 
-    const role: Role = isMasterOwner ? "super_admin" : (isSecondaryAdmin ? "admin" : ((p?.role as Role) || "visitor"));
-    const active = isMasterOwner || isSecondaryAdmin || (String(p?.status || "").toLowerCase() === "active" && !p?.is_blocked);
-    const isStaff = isMasterOwner || isSecondaryAdmin || (active && ["staff", "admin", "super_admin"].includes(role));
-    const list = PERMS[role] ?? [];
+    const role: Role = (p?.role as Role) || 'visitor';
+    const active = String(p?.status || '').toLowerCase() === 'active' && !p?.is_blocked;
+    const isStaff = active && ['staff', 'admin', 'super_admin'].includes(role);
 
     return {
       userId: session.user.id,
@@ -56,7 +43,7 @@ export async function getAccess(): Promise<AccessInfo> {
       role,
       active,
       isStaff,
-      can: (k) => active && (list === '*' || list.includes(k)),
+      can: (permission: string) => active && hasRolePermission(role, permission),
     };
   } catch {
     return empty;

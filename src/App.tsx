@@ -1,9 +1,12 @@
-import { CommunityManager } from './pages/admin/community/CommunityManager';
 import { NotificationsPage } from './pages/NotificationsPage';
 import { CommunityFeedPage } from './pages/CommunityFeedPage';
 import PostEngagementsPage from './pages/PostEngagementsPage';
 import { SearchPage } from './pages/SearchPage';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { Suspense, useEffect, useRef, useState } from 'react';
+
+const lazyNamed = <T extends Record<string, any>>(loader: () => Promise<T>, name: keyof T) =>
+  React.lazy(() => loader().then((m) => ({ default: m[name] as React.ComponentType<any> })));
+const CommunityManager = lazyNamed(() => import('./pages/admin/community/CommunityManager'), 'CommunityManager');
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 
 // الهيكل الموحد App Shell
@@ -21,44 +24,45 @@ import { AuthModal } from './components/auth/AuthModal';
 import { OwnerDashboardPage } from './pages/owner/OwnerDashboardPage';
 import { PremiumPage } from './pages/premium/PremiumPage';
 import { PremiumCheckout } from './pages/premium/PremiumCheckout';
-import { SubscriptionsManager } from './pages/admin/subscriptions/SubscriptionsManager';
-import { OperationsHub } from './pages/admin/operations/OperationsHub';
-import { PaymentsManager } from './pages/admin/payments/PaymentsManager';
+const SubscriptionsManager = lazyNamed(() => import('./pages/admin/subscriptions/SubscriptionsManager'), 'SubscriptionsManager');
+const OperationsHub = lazyNamed(() => import('./pages/admin/operations/OperationsHub'), 'OperationsHub');
+const PaymentsManager = lazyNamed(() => import('./pages/admin/payments/PaymentsManager'), 'PaymentsManager');
 import { AccountPage } from "./pages/AccountPage";
 import { BusinessPage } from "./pages/BusinessPage";
 import { MyPaymentsPage } from './pages/user/MyPaymentsPage';
 
 // لوحة التحكم الإدارية
-import { AdminMaster } from './pages/admin/AdminMaster';
-import { AdminDashboardOverview } from './pages/admin/AdminDashboardOverview';
-import { CompaniesManager } from './pages/admin/companies/CompaniesManager';
-import { RatingsManager } from './pages/admin/ratings/RatingsManager';
-import { BanksManager } from './pages/admin/banks/BanksManager';
-import { AuctionsManager } from './pages/admin/auctions/AuctionsManager';
-import { AuctionLiveMonitor } from './pages/admin/auctions/AuctionLiveMonitor';
-import { AdsManager } from './pages/admin/ads/AdsManager';
-import { SponsorManager } from './pages/admin/ads/SponsorManager';
-import { AdGeneratorStudio } from './pages/admin/ads/AdGeneratorStudio';
-import { RealEstateManager } from './pages/admin/real-estate/RealEstateManager';
-import { CategoriesManager } from './pages/admin/categories/CategoriesManager';
-import { UsersRolesManager } from './pages/admin/users/UsersRolesManager';
-import { AccountsManager } from './pages/admin/accounts/AccountsManager';
-import { PagesManager } from './pages/admin/pages/PagesManager';
-import { JobsManager } from './pages/admin/jobs/JobsManager';
-import { MatchingAIManager } from './pages/admin/matching/MatchingAIManager';
-import { SettingsAuditManager } from './pages/admin/settings/SettingsAuditManager';
-import { MarketsManager } from './pages/admin/markets/MarketsManager';
-import { PhonesManager } from './pages/admin/phones/PhonesManager';
-import { CleaningManager } from './pages/admin/cleaning/CleaningManager';
-import { AnalyticsFinanceManager } from './pages/admin/analytics/AnalyticsFinanceManager';
-import { SectionsManager } from './pages/admin/sections/SectionsManager';
+const AdminMaster = lazyNamed(() => import('./pages/admin/AdminMaster'), 'AdminMaster');
+import { ProtectedAdminRoute } from './components/admin/ProtectedAdminRoute';
+const AdminDashboardOverview = lazyNamed(() => import('./pages/admin/AdminDashboardOverview'), 'AdminDashboardOverview');
+const CompaniesManager = lazyNamed(() => import('./pages/admin/companies/CompaniesManager'), 'CompaniesManager');
+const RatingsManager = lazyNamed(() => import('./pages/admin/ratings/RatingsManager'), 'RatingsManager');
+const BanksManager = lazyNamed(() => import('./pages/admin/banks/BanksManager'), 'BanksManager');
+const AuctionsManager = lazyNamed(() => import('./pages/admin/auctions/AuctionsManager'), 'AuctionsManager');
+const AuctionLiveMonitor = lazyNamed(() => import('./pages/admin/auctions/AuctionLiveMonitor'), 'AuctionLiveMonitor');
+const AdsManager = lazyNamed(() => import('./pages/admin/ads/AdsManager'), 'AdsManager');
+const SponsorManager = lazyNamed(() => import('./pages/admin/ads/SponsorManager'), 'SponsorManager');
+const AdGeneratorStudio = lazyNamed(() => import('./pages/admin/ads/AdGeneratorStudio'), 'AdGeneratorStudio');
+const RealEstateManager = lazyNamed(() => import('./pages/admin/real-estate/RealEstateManager'), 'RealEstateManager');
+const CategoriesManager = lazyNamed(() => import('./pages/admin/categories/CategoriesManager'), 'CategoriesManager');
+const UsersRolesManager = lazyNamed(() => import('./pages/admin/users/UsersRolesManager'), 'UsersRolesManager');
+const AccountsManager = lazyNamed(() => import('./pages/admin/accounts/AccountsManager'), 'AccountsManager');
+const PagesManager = lazyNamed(() => import('./pages/admin/pages/PagesManager'), 'PagesManager');
+const JobsManager = lazyNamed(() => import('./pages/admin/jobs/JobsManager'), 'JobsManager');
+const MatchingAIManager = lazyNamed(() => import('./pages/admin/matching/MatchingAIManager'), 'MatchingAIManager');
+const SettingsAuditManager = lazyNamed(() => import('./pages/admin/settings/SettingsAuditManager'), 'SettingsAuditManager');
+const MarketsManager = lazyNamed(() => import('./pages/admin/markets/MarketsManager'), 'MarketsManager');
+const PhonesManager = lazyNamed(() => import('./pages/admin/phones/PhonesManager'), 'PhonesManager');
+const CleaningManager = lazyNamed(() => import('./pages/admin/cleaning/CleaningManager'), 'CleaningManager');
+const AnalyticsFinanceManager = lazyNamed(() => import('./pages/admin/analytics/AnalyticsFinanceManager'), 'AnalyticsFinanceManager');
+const SectionsManager = lazyNamed(() => import('./pages/admin/sections/SectionsManager'), 'SectionsManager');
 import FollowersPage from './pages/social/FollowersPage';
 import { BookmarksPage } from './pages/BookmarksPage';
 import { SubscriptionsPage } from './pages/SubscriptionsPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { HelpCenterPage } from './pages/HelpCenterPage';
 import { SupportPage } from './pages/SupportPage';
-import { HelpCenterManager } from './pages/admin/help/HelpCenterManager';
+const HelpCenterManager = lazyNamed(() => import('./pages/admin/help/HelpCenterManager'), 'HelpCenterManager');
 
 
 const GlobalSideDrawerHost: React.FC = () => {
@@ -306,6 +310,7 @@ export function App() {
       <AuthProvider>
         <ModalProvider>
           <BrowserRouter>
+      <Suspense fallback={<div className="min-h-screen bg-black flex items-center justify-center text-white font-['Cairo']">جارٍ التحميل...</div>}>
       <Routes>
         
         {/* المسارات العامة الموحدة داخل الـ App Shell */}
@@ -322,36 +327,64 @@ export function App() {
         <Route path="/profile" element={<Navigate to="/account" replace />} />
 
                                                                     {/* لوحة التحكم الإدارية الموحدة /admin */}
+        <Route element={<ProtectedAdminRoute />}>
         <Route path="/admin" element={<AdminMaster />}>
           <Route index element={<AdminDashboardOverview />} />
-          <Route path="companies" element={<CompaniesManager />} />
-          <Route path="reports" element={<Navigate to="/admin/operations" replace />} />
-          <Route path="community" element={<CommunityManager />} />
-          <Route path="ratings" element={<RatingsManager />} />
-          <Route path="banks" element={<Navigate to="/admin/companies?category=banks" replace />} />
-          <Route path="categories" element={<CategoriesManager />} />
-          <Route path="claims" element={<Navigate to="/admin/operations" replace />} />
-          <Route path="subscriptions" element={<SubscriptionsManager />} />
-          <Route path="payments" element={<PaymentsManager />} />
-          <Route path="operations" element={<OperationsHub />} />
-          <Route path="markets" element={<MarketsManager />} />
-          <Route path="auctions" element={<AuctionsManager />} />
-          <Route path="auctions/:id" element={<AuctionLiveMonitor />} />
-          <Route path="ads" element={<AdsManager />} />
+
+          {/* صلاحية المنشآت والعمليات */}
+          <Route element={<ProtectedAdminRoute requiredPermission="facilities.view" />}>
+            <Route path="companies" element={<CompaniesManager />} />
+            <Route path="banks" element={<Navigate to="/admin/companies?category=banks" replace />} />
+          </Route>
+          <Route element={<ProtectedAdminRoute requiredPermission="facilities.edit" />}>
+            <Route path="reports" element={<Navigate to="/admin/operations" replace />} />
+            <Route path="claims" element={<Navigate to="/admin/operations" replace />} />
+            <Route path="operations" element={<OperationsHub />} />
+            <Route path="pages" element={<PagesManager />} />
+            <Route path="community" element={<CommunityManager />} />
+            <Route path="ratings" element={<RatingsManager />} />
+            <Route path="markets" element={<MarketsManager />} />
+            <Route path="jobs" element={<JobsManager />} />
+            <Route path="real-estate" element={<RealEstateManager />} />
+            <Route path="phones" element={<PhonesManager />} />
+            <Route path="cleaning" element={<CleaningManager />} />
+          </Route>
+
+          {/* صلاحية الإعلانات */}
+          <Route element={<ProtectedAdminRoute requiredPermission="ads.view" />}>
+            <Route path="ads" element={<AdsManager />} />
             <Route path="sponsor" element={<SponsorManager />} />
-          <Route path="ads/generator" element={<AdGeneratorStudio />} />
-          <Route path="jobs" element={<JobsManager />} />
-          <Route path="real-estate" element={<RealEstateManager />} />
-          <Route path="phones" element={<PhonesManager />} />
-          <Route path="cleaning" element={<CleaningManager />} />
-          <Route path="accounts" element={<AccountsManager />} />
-          <Route path="pages" element={<PagesManager />} />
-          <Route path="users" element={<UsersRolesManager />} />
-          <Route path="analytics" element={<AnalyticsFinanceManager />} />
-          <Route path="matching" element={<MatchingAIManager />} />
-          <Route path="sections" element={<SectionsManager />} />
-          <Route path="help" element={<HelpCenterManager />} />
-          <Route path="settings" element={<SettingsAuditManager />} />
+          </Route>
+          <Route element={<ProtectedAdminRoute requiredPermission="ads.edit" />}>
+            <Route path="ads/generator" element={<AdGeneratorStudio />} />
+          </Route>
+
+          {/* صلاحية المدفوعات والمالية (محجوبة عن staff) */}
+          <Route element={<ProtectedAdminRoute requiredPermission="payments.view" />}>
+            <Route path="subscriptions" element={<SubscriptionsManager />} />
+            <Route path="payments" element={<PaymentsManager />} />
+            <Route path="auctions" element={<AuctionsManager />} />
+            <Route path="auctions/:id" element={<AuctionLiveMonitor />} />
+            <Route path="analytics" element={<AnalyticsFinanceManager />} />
+          </Route>
+
+          {/* صلاحية إدارة المستخدمين والحسابات */}
+          <Route element={<ProtectedAdminRoute requiredPermission="users.edit" />}>
+            <Route path="accounts" element={<AccountsManager />} />
+            <Route path="users" element={<UsersRolesManager />} />
+          </Route>
+
+          {/* صلاحية إعدادات المنصة */}
+          <Route element={<ProtectedAdminRoute requiredPermission="settings.view" />}>
+            <Route path="categories" element={<CategoriesManager />} />
+            <Route path="sections" element={<SectionsManager />} />
+            <Route path="help" element={<HelpCenterManager />} />
+          </Route>
+          <Route element={<ProtectedAdminRoute requiredPermission="settings.edit" />}>
+            <Route path="matching" element={<MatchingAIManager />} />
+            <Route path="settings" element={<SettingsAuditManager />} />
+          </Route>
+        </Route>
         </Route>
 
         <Route path="*" element={<CommunityFeedPage />} />
@@ -379,6 +412,7 @@ export function App() {
         <Route path="/support" element={<SupportPage />} />
         <Route path="/login" element={<AccountPage />} />
       </Routes>
+      </Suspense>
       <GlobalSideDrawerHost />
       <NetworkStatusBanner />
     </BrowserRouter>

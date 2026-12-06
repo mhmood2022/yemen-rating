@@ -1,6 +1,6 @@
 import { Permission, UserRole } from '../types/auth';
 
-// 1. مصفوفة الصلاحيات معربة 100%
+// 1. مصفوفة الصلاحيات الموحدة
 export const SYSTEM_PERMISSIONS: Permission[] = [
   // مجال إدارة المستخدمين والحسابات
   { id: 'users.view', domain: 'users', name: 'الاطلاع على قائمة المستخدمين', description: 'عرض بيانات المستخدمين والحسابات المسجلة' },
@@ -19,37 +19,49 @@ export const SYSTEM_PERMISSIONS: Permission[] = [
   { id: 'ads.edit', domain: 'ads', name: 'تفعيل واعتماد الإعلانات', description: 'مراجعة ونشر الحملات الإعلانية' },
   { id: 'ads.delete', domain: 'ads', name: 'إيقاف وحذف الإعلانات', description: 'إنهاء الحملات الإعلانية المنتهية' },
 
-  // مجال إعدادات النظام والتقارير المالية
-  { id: 'settings.view', domain: 'settings', name: 'مشاهدة إعدادات ومؤشرات النظام', description: 'الاطلاع على التقارير والمؤشرات العامة' },
-  { id: 'settings.edit', domain: 'settings', name: 'تعديل ثوابت وسياسات المنصة', description: 'تعديل نسب العمولات والإعدادات العامة' },
+  // مجال المدفوعات والاشتراكات والمزادات والتقارير المالية
+  { id: 'payments.view', domain: 'payments', name: 'عرض المدفوعات والتقارير المالية', description: 'الاطلاع على المدفوعات والاشتراكات والمزادات والمالية' },
+  { id: 'payments.manage', domain: 'payments', name: 'إدارة واعتماد المدفوعات', description: 'مراجعة الحوالات وتفعيل الاشتراكات المدفوعة' },
+
+  // مجال إعدادات النظام
+  { id: 'settings.view', domain: 'settings', name: 'مشاهدة إعدادات ومؤشرات النظام', description: 'الاطلاع على التصنيفات والأقسام ومركز المساعدة' },
+  { id: 'settings.edit', domain: 'settings', name: 'تعديل ثوابت وسياسات المنصة', description: 'صلاحية عليا لتعديل ثوابت النظام والإعدادات والذكاء' },
 ];
 
 // 2. ربط الصلاحيات بالأدوار (المشرف العام يمتلك الكل)
 export const ROLE_PERMISSIONS_MAP: Record<UserRole, string[]> = {
-  super_admin: SYSTEM_PERMISSIONS.map(p => p.id), // كافة الصلاحيات بدون استثناء
+  super_admin: SYSTEM_PERMISSIONS.map((p) => p.id),
 
   admin: [
     'users.view', 'users.edit',
     'facilities.view', 'facilities.create', 'facilities.edit', 'facilities.delete',
     'ads.view', 'ads.create', 'ads.edit',
-    'settings.view'
+    'payments.view', 'payments.manage',
+    'settings.view',
   ],
 
   staff: [
     'users.view',
     'facilities.view', 'facilities.edit',
-    'ads.view'
+    'ads.view',
   ],
 
   owner: [
     'facilities.view', 'facilities.edit',
-    'ads.view', 'ads.create'
+    'ads.view', 'ads.create',
   ],
 
   visitor: [
-    'facilities.view'
-  ]
+    'facilities.view',
+  ],
 };
+
+export function hasRolePermission(role: UserRole | string | null | undefined, permission: string): boolean {
+  if (!role) return false;
+  if (role === 'super_admin') return true;
+  const list = ROLE_PERMISSIONS_MAP[role as UserRole];
+  return Array.isArray(list) ? list.includes(permission) : false;
+}
 
 // 3. أسماء الأدوار باللغة العربية الخالصة
 export const ROLE_DETAILS: Record<UserRole, { label: string; desc: string; color: string }> = {

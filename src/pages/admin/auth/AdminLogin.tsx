@@ -30,10 +30,7 @@ export const AdminLogin: React.FC<AdminLoginProps> = ({ access }) => {
 
       if (!signInError && data?.session) {
         const acc = await getAccess();
-        const isAllowedAdmin =
-          acc.email?.toLowerCase() === "info.yemenrating@gmail.com" ||
-          acc.email?.toLowerCase() === "mhmood7015@gmail.com" ||
-          acc.isStaff;
+        const isAllowedAdmin = acc.active && acc.isStaff;
 
         if (!isAllowedAdmin) {
           await supabase.auth.signOut();
@@ -56,8 +53,7 @@ export const AdminLogin: React.FC<AdminLoginProps> = ({ access }) => {
     setLoading(false);
   };
 
-  const isCurrentMahmoud = access?.email?.toLowerCase() === "info.yemenrating@gmail.com" || access?.email?.toLowerCase() === "mhmood7015@gmail.com";
-  const signedInNoAccess = !isCurrentMahmoud && !!access?.userId && !access.isStaff;
+  const signedInNoAccess = !!access?.userId && !(access.active && access.isStaff);
 
   const handleGoogle = async () => {
     setLoading(true);

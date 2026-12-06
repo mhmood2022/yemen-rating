@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { supabase } from '../../lib/supabase';
 import { NavLink, useLocation } from 'react-router-dom';
 import { OFFICIAL_CATEGORIES } from '../../data/categories';
+import { useAuth } from '../../context/AuthContext';
 import {
   LayoutDashboard,
   FolderTree,
@@ -25,32 +26,33 @@ import {
   Tag,
 } from 'lucide-react';
 
-const ADMIN_OPERATIONS = [
+const ADMIN_OPERATIONS: Array<{ id: string; label: string; icon: any; path: string; permission?: string }> = [
   { id: 'dashboard', label: 'لوحة التحكم الرئيسية', icon: LayoutDashboard, path: '/admin' },
-  { id: 'accounts_mgmt', label: 'إدارة الحسابات', icon: Users, path: '/admin/accounts' },
-  { id: 'pages_mgmt', label: 'إدارة الصفحات (X)', icon: Building2, path: '/admin/pages' },
-  { id: 'all_companies', label: 'كافة المنشآت والأنشطة', icon: Building2, path: '/admin/companies' },
-  { id: 'subscriptions', label: 'إدارة التوثيق والاشتراكات', icon: CreditCard, path: '/admin/subscriptions' },
-  { id: 'operations', label: 'مركز العمليات والإدارة', icon: Inbox, path: '/admin/operations' },
-  { id: 'help_center', label: 'إدارة مركز المساعدة', icon: FileText, path: '/admin/help' },
-  { id: 'payments', label: 'إدارة المدفوعات والمالية', icon: Wallet, path: '/admin/payments' },
-  { id: 'community', label: 'المجتمع والتغريدات (X)', icon: MessageSquare, path: '/admin/community' },
-  { id: 'sections', label: 'إدارة الأقسام والتبويبات', icon: LayoutGrid, path: '/admin/sections' },
-  { id: 'real-estate', label: 'العقارات والاستثمار', icon: Home, path: '/admin/real-estate' },
-  { id: 'jobs', label: 'الوظائف الشاغرة', icon: Briefcase, path: '/admin/jobs' },
-  { id: 'ratings', label: 'التحكم بالتقييمات والنسب', icon: Star, path: '/admin/ratings' },
-  { id: 'categories', label: 'إدارة التصنيفات الرسمية', icon: FolderTree, path: '/admin/categories' },
-  { id: 'ads', label: 'الإعلانات و YR Ads', icon: Megaphone, path: '/admin/ads' },
-  { id: 'ad_orders', label: 'طلبات الاشتراكات الإعلانية', icon: ClipboardList, path: '/admin/ads?tab=orders' },
-  { id: 'ad_pricing', label: 'أسعار وباقات الإعلانات', icon: Tag, path: '/admin/ads?tab=pricing' },
-  { id: 'auctions', label: 'المزادات والعمولات', icon: Gavel, path: '/admin/auctions' },
-  { id: 'markets', label: 'الأسواق ومؤشرات الأسعار', icon: Store, path: '/admin/markets' },
-  { id: 'users', label: 'المستخدمون والأدوار', icon: Users, path: '/admin/users' },
-  { id: 'analytics', label: 'التقارير والمالية', icon: BarChart3, path: '/admin/analytics' },
-  { id: 'settings', label: 'السجل والإعدادات', icon: Settings, path: '/admin/settings' },
+  { id: 'accounts_mgmt', label: 'إدارة الحسابات', icon: Users, path: '/admin/accounts', permission: 'users.edit' },
+  { id: 'pages_mgmt', label: 'إدارة الصفحات (X)', icon: Building2, path: '/admin/pages', permission: 'facilities.edit' },
+  { id: 'all_companies', label: 'كافة المنشآت والأنشطة', icon: Building2, path: '/admin/companies', permission: 'facilities.view' },
+  { id: 'subscriptions', label: 'إدارة التوثيق والاشتراكات', icon: CreditCard, path: '/admin/subscriptions', permission: 'payments.view' },
+  { id: 'operations', label: 'مركز العمليات والإدارة', icon: Inbox, path: '/admin/operations', permission: 'facilities.edit' },
+  { id: 'help_center', label: 'إدارة مركز المساعدة', icon: FileText, path: '/admin/help', permission: 'settings.view' },
+  { id: 'payments', label: 'إدارة المدفوعات والمالية', icon: Wallet, path: '/admin/payments', permission: 'payments.view' },
+  { id: 'community', label: 'المجتمع والتغريدات (X)', icon: MessageSquare, path: '/admin/community', permission: 'facilities.edit' },
+  { id: 'sections', label: 'إدارة الأقسام والتبويبات', icon: LayoutGrid, path: '/admin/sections', permission: 'settings.view' },
+  { id: 'real-estate', label: 'العقارات والاستثمار', icon: Home, path: '/admin/real-estate', permission: 'facilities.edit' },
+  { id: 'jobs', label: 'الوظائف الشاغرة', icon: Briefcase, path: '/admin/jobs', permission: 'facilities.edit' },
+  { id: 'ratings', label: 'التحكم بالتقييمات والنسب', icon: Star, path: '/admin/ratings', permission: 'facilities.edit' },
+  { id: 'categories', label: 'إدارة التصنيفات الرسمية', icon: FolderTree, path: '/admin/categories', permission: 'settings.view' },
+  { id: 'ads', label: 'الإعلانات و YR Ads', icon: Megaphone, path: '/admin/ads', permission: 'ads.view' },
+  { id: 'ad_orders', label: 'طلبات الاشتراكات الإعلانية', icon: ClipboardList, path: '/admin/ads?tab=orders', permission: 'ads.edit' },
+  { id: 'ad_pricing', label: 'أسعار وباقات الإعلانات', icon: Tag, path: '/admin/ads?tab=pricing', permission: 'ads.edit' },
+  { id: 'auctions', label: 'المزادات والعمولات', icon: Gavel, path: '/admin/auctions', permission: 'payments.view' },
+  { id: 'markets', label: 'الأسواق ومؤشرات الأسعار', icon: Store, path: '/admin/markets', permission: 'facilities.edit' },
+  { id: 'users', label: 'المستخدمون والأدوار', icon: Users, path: '/admin/users', permission: 'users.edit' },
+  { id: 'analytics', label: 'التقارير والمالية', icon: BarChart3, path: '/admin/analytics', permission: 'payments.view' },
+  { id: 'settings', label: 'السجل والإعدادات', icon: Settings, path: '/admin/settings', permission: 'settings.edit' },
 ];
 export const AdminSidebar: React.FC<{ isOpen: boolean; onClose: () => void }> = ({ isOpen, onClose }) => {
   const location = useLocation();
+  const { can } = useAuth();
   const [sectorsOpen, setSectorsOpen] = useState(true);
   const [badgeCounts, setBadgeCounts] = useState<Record<string, number>>({});
 
@@ -171,7 +173,7 @@ export const AdminSidebar: React.FC<{ isOpen: boolean; onClose: () => void }> = 
             <p className="px-3 text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1.5">
               أدوات الإدارة والعمليات
             </p>
-            {ADMIN_OPERATIONS.map((item) => {
+            {ADMIN_OPERATIONS.filter((item) => !item.permission || can(item.permission)).map((item) => {
                 const Icon = item.icon;
                 const isActive = item.path.includes('?')
                   ? `${location.pathname}${location.search}` === item.path

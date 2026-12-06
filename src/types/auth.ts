@@ -8,7 +8,7 @@ export type AccountType = 'visitor' | 'owner';
 export type UserStatus = 'active' | 'suspended' | 'disabled';
 
 // مجالات الصلاحيات
-export type PermissionDomain = 'users' | 'facilities' | 'ads' | 'settings';
+export type PermissionDomain = 'users' | 'facilities' | 'ads' | 'payments' | 'settings';
 
 export interface Permission {
   id: string;
@@ -26,12 +26,13 @@ export interface UserProfile {
   account_type?: AccountType;
   role: UserRole;
   status: UserStatus;
+  is_blocked?: boolean;
   created_at: string;
   updated_at?: string;
   last_sign_in_at?: string;
 }
 
-export type OwnerRequestStatus = 
+export type OwnerRequestStatus =
   | 'draft'
   | 'submitted'
   | 'under_review'

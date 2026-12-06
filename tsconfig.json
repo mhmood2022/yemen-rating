@@ -29,8 +29,6 @@
     }
   ],
   "exclude": [
-    "src/components_bak_before_remove_blur",
-    "src/pages/admin_bak_before_black",
     "node_modules",
     "dist"
   ]
