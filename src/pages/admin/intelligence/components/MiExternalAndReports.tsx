@@ -1,9 +1,23 @@
 import React, { useEffect, useState } from 'react';
 import { Globe, FileText, Download, Printer, Plus, Briefcase, AlertCircle } from 'lucide-react';
+import { YRSelect } from '../../../../components/common/YRSelect';
 import {
   marketIntelligenceService, buildRealOpportunities, type MiDashboardData
 } from '../../../../services/marketIntelligenceService';
 import { useAuth } from '../../../../context/AuthContext';
+
+const REPORT_TYPE_OPTIONS = [
+  { value: 'daily', label: 'تقرير يومي' },
+  { value: 'weekly', label: 'تقرير أسبوعي' },
+  { value: 'monthly', label: 'تقرير شهري' },
+  { value: 'yearly', label: 'تقرير سنوي' },
+  { value: 'sector', label: 'تقرير حسب القطاع' },
+  { value: 'governorate', label: 'تقرير حسب المحافظة' },
+  { value: 'pricing', label: 'تقرير حركة الأسعار' },
+  { value: 'supply_demand', label: 'تقرير العرض والطلب' },
+  { value: 'search_trends', label: 'تقرير اتجاهات البحث' },
+  { value: 'opportunities', label: 'تقرير الفرص التجارية' },
+];
 
 export const MiExternalAndReports: React.FC<{
   data: MiDashboardData;
@@ -104,20 +118,17 @@ export const MiExternalAndReports: React.FC<{
 
   return (
     <div className="space-y-5">
-      {/* 1. التقارير التجارية والتصدير */}
       <div className="bg-[#0B0F17] border border-[#2F3336] rounded-2xl p-4 space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <h3 className="text-xs font-black text-white flex items-center gap-1.5"><FileText size={15} className="text-[#FFC500]" /> التقارير التجارية وتصدير PDF / Excel</h3>
           {can('intelligence.export') && (
-            <div className="flex flex-wrap gap-2">
-              <select value={repType} onChange={(e) => setRepType(e.target.value)} className="bg-black border border-[#2F3336] rounded-xl px-2.5 py-1.5 text-xs text-white">
-                <option value="daily">يومي</option><option value="weekly">أسبوعي</option><option value="monthly">شهري</option><option value="yearly">سنوي</option>
-                <option value="sector">حسب القطاع</option><option value="governorate">حسب المحافظة</option><option value="pricing">حركة الأسعار</option>
-                <option value="supply_demand">العرض والطلب</option><option value="search_trends">اتجاهات البحث</option><option value="opportunities">الفرص التجارية</option>
-              </select>
-              <button onClick={handleGenerateReport} disabled={busy} className="px-3 py-1.5 rounded-xl bg-[#FFC500] text-black text-xs font-black cursor-pointer">حفظ لقطة تقرير</button>
-              <button onClick={() => marketIntelligenceService.exportExcelCsv(`yemen-mi-${data.period_days}d.csv`, exportHeaders, exportRows)} className="px-3 py-1.5 rounded-xl bg-black border border-[#2F3336] text-xs text-white flex items-center gap-1 cursor-pointer"><Download size={13} /> Excel/CSV</button>
-              <button onClick={() => marketIntelligenceService.exportPrintablePdf('تقرير ذكاء السوق اليمني', metaLine, exportHeaders, exportRows)} className="px-3 py-1.5 rounded-xl bg-black border border-[#2F3336] text-xs text-white flex items-center gap-1 cursor-pointer"><Printer size={13} /> PDF</button>
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="w-44">
+                <YRSelect compact value={repType} onChange={setRepType} options={REPORT_TYPE_OPTIONS} />
+              </div>
+              <button onClick={handleGenerateReport} disabled={busy} className="px-3 py-2 rounded-xl bg-[#FFC500] text-black text-xs font-black cursor-pointer">حفظ لقطة تقرير</button>
+              <button onClick={() => marketIntelligenceService.exportExcelCsv(`yemen-mi-${data.period_days}d.csv`, exportHeaders, exportRows)} className="px-3 py-2 rounded-xl bg-black border border-[#2F3336] text-xs text-white flex items-center gap-1 cursor-pointer"><Download size={13} /> Excel/CSV</button>
+              <button onClick={() => marketIntelligenceService.exportPrintablePdf('تقرير ذكاء السوق اليمني', metaLine, exportHeaders, exportRows)} className="px-3 py-2 rounded-xl bg-black border border-[#2F3336] text-xs text-white flex items-center gap-1 cursor-pointer"><Printer size={13} /> PDF</button>
             </div>
           )}
         </div>
@@ -135,7 +146,6 @@ export const MiExternalAndReports: React.FC<{
         )}
       </div>
 
-      {/* 2. مصادر البيانات الخارجية المنفصلة */}
       <div className="bg-[#0B0F17] border border-[#2F3336] rounded-2xl p-4 space-y-3">
         <h3 className="text-xs font-black text-white flex items-center gap-1.5"><Globe size={15} className="text-sky-400" /> مصادر البيانات الخارجية (منفصلة تماماً عن بيانات المنصة)</h3>
         <div className="p-3 rounded-xl bg-sky-500/10 border border-sky-500/20 text-[11px] text-sky-200 flex items-start gap-2">
@@ -152,9 +162,9 @@ export const MiExternalAndReports: React.FC<{
         </div>
         {can('intelligence.manage') && sources.length > 0 && (
           <form onSubmit={handleAddExternal} className="flex flex-col sm:flex-row gap-2">
-            <select value={extSourceId} onChange={(e) => setExtSourceId(e.target.value)} className="bg-black border border-[#2F3336] rounded-xl px-3 py-2 text-xs text-white">
-              {sources.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-            </select>
+            <div className="sm:w-56">
+              <YRSelect compact value={extSourceId} onChange={setExtSourceId} options={sources.map((s) => ({ value: s.id, label: s.name }))} />
+            </div>
             <input value={extKeyword} onChange={(e) => setExtKeyword(e.target.value)} placeholder="كلمة/مؤشر خارجي" className="flex-1 bg-black border border-[#2F3336] rounded-xl px-3 py-2 text-xs text-white" />
             <input value={extIndex} onChange={(e) => setExtIndex(e.target.value)} type="number" placeholder="المؤشر (0-100)" className="w-full sm:w-32 bg-black border border-[#2F3336] rounded-xl px-3 py-2 text-xs text-white" />
             <button type="submit" disabled={busy} className="px-4 py-2 rounded-xl bg-sky-500 text-black text-xs font-black flex items-center justify-center gap-1 cursor-pointer"><Plus size={14} /> تسجيل</button>
@@ -172,7 +182,6 @@ export const MiExternalAndReports: React.FC<{
         )}
       </div>
 
-      {/* 3. البنية التجارية للاشتراكات المدفوعة */}
       <div className="bg-[#0B0F17] border border-[#2F3336] rounded-2xl p-4 space-y-3">
         <div className="flex items-center justify-between">
           <h3 className="text-xs font-black text-white flex items-center gap-1.5"><Briefcase size={15} className="text-emerald-400" /> البنية التجارية لتقارير الشركات والتجار</h3>

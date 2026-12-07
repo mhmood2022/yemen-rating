@@ -46,3 +46,4 @@ node_modules/.vite
 .local_backups/
 .safe_backups/
 backup_safe_*/
+yr_apply_in_supabase.sql

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { TrendingUp, RefreshCw, Calendar, AlertTriangle } from 'lucide-react';
+import { TrendingUp, RefreshCw, Calendar, AlertTriangle, Database } from 'lucide-react';
 import { YEMEN_GOVS_21 } from '../../../components/common/XMarketUI';
+import { YRSelect } from '../../../components/common/YRSelect';
 import {
   marketIntelligenceService, type LiveMarketSector, type MiDashboardData
 } from '../../../services/marketIntelligenceService';
@@ -23,6 +24,25 @@ const TABS: Array<{ id: MiTab; label: string }> = [
   { id: 'reports', label: 'التقارير والمصادر' },
 ];
 
+const PERIOD_OPTIONS = [
+  { value: '1', label: 'آخر 24 ساعة' },
+  { value: '7', label: 'آخر 7 أيام' },
+  { value: '30', label: 'آخر 30 يوماً' },
+  { value: '90', label: 'آخر 3 أشهر' },
+  { value: '365', label: 'سنة كاملة' },
+];
+
+const EMPTY_DATA = (days: number): MiDashboardData => ({
+  data_collection_started_at: null,
+  period_days: days,
+  kpis: {
+    total_searches: 0, prev_searches: 0, unique_products_searched: 0, zero_result_searches: 0,
+    total_views: 0, prev_views: 0, total_contacts: 0, prev_contacts: 0,
+    total_bookmarks: 0, active_ads_count: 0, active_merchants_count: 0,
+  },
+  timeline: [], top_searches: [], zero_result_queries: [], top_products: [], price_stats: [], governorates: [],
+});
+
 export const MarketIntelligenceManager: React.FC = () => {
   const [tab, setTab] = useState<MiTab>('overview');
   const [days, setDays] = useState<number>(30);
@@ -33,9 +53,11 @@ export const MarketIntelligenceManager: React.FC = () => {
   const [sectors, setSectors] = useState<LiveMarketSector[]>([]);
   const [loading, setLoading] = useState(true);
   const [tableMissing, setTableMissing] = useState(false);
+  const [dashError, setDashError] = useState<string | null>(null);
 
   const loadAll = async (refreshAgg = false) => {
     setLoading(true);
+    setDashError(null);
     try {
       if (refreshAgg) await marketIntelligenceService.refreshDailyAggregations(days);
       const [dashRes, secRes] = await Promise.all([
@@ -43,6 +65,7 @@ export const MarketIntelligenceManager: React.FC = () => {
         marketIntelligenceService.fetchLiveSectors(),
       ]);
       setTableMissing(dashRes.tableMissing);
+      setDashError(dashRes.error || null);
       setData(dashRes.data);
       setSectors(secRes);
     } finally {
@@ -51,6 +74,16 @@ export const MarketIntelligenceManager: React.FC = () => {
   };
 
   useEffect(() => { loadAll(false); }, [days, section, governorate]);
+
+  const activeData = data || EMPTY_DATA(days);
+  const sectionOptions = [
+    { value: 'all', label: 'جميع الأسواق والقطاعات' },
+    ...sectors.map((s) => ({ value: s.slug, label: s.label })),
+  ];
+  const govOptions = [
+    { value: 'all', label: 'جميع المحافظات' },
+    ...YEMEN_GOVS_21.map((g) => ({ value: g, label: g })),
+  ];
 
   return (
     <div dir="rtl" className="space-y-4 font-['Tahoma',sans-serif] max-w-full overflow-x-hidden">
@@ -69,31 +102,19 @@ export const MarketIntelligenceManager: React.FC = () => {
         </button>
       </div>
 
-      {/* شريط الفلاتر الموحدة وبداية جمع البيانات */}
+      {/* فلاتر موحدة بتصميم YRSelect الداكن */}
       <div className="bg-[#0B0F17] border border-[#2F3336] rounded-2xl p-3 space-y-2.5">
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-          <select value={days} onChange={(e) => setDays(Number(e.target.value))} className="bg-black border border-[#2F3336] rounded-xl px-3 py-2 text-xs text-white">
-            <option value={1}>آخر 24 ساعة</option>
-            <option value={7}>آخر 7 أيام</option>
-            <option value={30}>آخر 30 يوماً</option>
-            <option value={90}>آخر 3 أشهر</option>
-            <option value={365}>سنة كاملة</option>
-          </select>
-          <select value={section} onChange={(e) => setSection(e.target.value)} className="bg-black border border-[#2F3336] rounded-xl px-3 py-2 text-xs text-white">
-            <option value="all">جميع الأسواق والقطاعات</option>
-            {sectors.map((s) => <option key={s.slug} value={s.slug}>{s.label}</option>)}
-          </select>
-          <select value={governorate} onChange={(e) => setGovernorate(e.target.value)} className="bg-black border border-[#2F3336] rounded-xl px-3 py-2 text-xs text-white">
-            <option value="all">جميع المحافظات</option>
-            {YEMEN_GOVS_21.map((g) => <option key={g} value={g}>{g}</option>)}
-          </select>
+          <YRSelect compact value={String(days)} onChange={(v) => setDays(Number(v))} options={PERIOD_OPTIONS} />
+          <YRSelect compact searchable value={section} onChange={setSection} options={sectionOptions} />
+          <YRSelect compact searchable value={governorate} onChange={setGovernorate} options={govOptions} />
         </div>
         <div className="text-[11px] text-[#9CA3AF] flex items-center gap-1.5">
           <Calendar size={12} className="text-[#FFC500]" />
           <span>
             بداية جمع البيانات الفعلية:{' '}
             <strong className="text-white">
-              {data?.data_collection_started_at ? new Date(data.data_collection_started_at).toLocaleString('ar-YE') : 'لم يبدأ تسجيل الأحداث في القاعدة بعد'}
+              {activeData.data_collection_started_at ? new Date(activeData.data_collection_started_at).toLocaleString('ar-YE') : 'بانتظار أول حدث بعد ترحيل القاعدة'}
             </strong>
           </span>
         </div>
@@ -114,25 +135,33 @@ export const MarketIntelligenceManager: React.FC = () => {
         ))}
       </div>
 
-      {tableMissing ? (
-        <div className="p-5 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-200 space-y-2">
-          <div className="font-black flex items-center gap-2"><AlertTriangle size={16} /> جداول ذكاء السوق لم تُطبّق في Supabase بعد</div>
-          <p>يرجى تنفيذ ملفات الهجرة الثلاثة الجديدة في Supabase SQL Editor (20261211 و20261212 و20261213) لتفعيل قراءة وحفظ مؤشرات ذكاء السوق اليمني.</p>
+      {(tableMissing || dashError) && (
+        <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-200 space-y-1.5">
+          <div className="font-black flex items-center gap-2">
+            {tableMissing ? <Database size={16} /> : <AlertTriangle size={16} />}
+            <span>{tableMissing ? 'يلزم ترحيل جداول ذكاء السوق إلى قاعدة Supabase السحابية' : 'تعذر جلب مؤشرات ذكاء السوق من Supabase'}</span>
+          </div>
+          <p className="text-[11px] text-amber-100/90 leading-relaxed">
+            الأرقام المعروضة أدناه (0) تعكس عدم تنفيذ ملف الترحيل على Supabase بعد (أو عدم كفاية الصلاحية). نفّذ الملف الموحّد في Supabase SQL Editor ثم اضغط «تحديث وتجميع المؤشرات».
+          </p>
+          {dashError && <div className="text-[10px] font-mono bg-black/50 p-2 rounded-lg text-amber-300 break-all" dir="ltr">{dashError}</div>}
         </div>
-      ) : loading && !data ? (
+      )}
+
+      {loading && !data ? (
         <div className="py-12 text-center text-xs text-[#9CA3AF]">جارٍ تحميل تحليلات ذكاء السوق اليمني...</div>
-      ) : data ? (
+      ) : (
         <>
-          {tab === 'overview' && <MiOverviewAndCharts data={data} sectors={sectors} />}
-          {tab === 'search' && <MiSearchAndProducts data={data} mode="search" />}
-          {tab === 'products' && <MiSearchAndProducts data={data} mode="products" />}
-          {tab === 'prices' && <MiPricesAndGeo data={data} mode="prices" />}
-          {tab === 'geo' && <MiPricesAndGeo data={data} mode="geo" />}
-          {tab === 'sectors' && <MiSectorsAndOpportunities data={data} sectors={sectors} mode="sectors" onSelectSector={(slug) => { setSection(slug); setTab('overview'); }} />}
-          {tab === 'opportunities' && <MiSectorsAndOpportunities data={data} sectors={sectors} mode="opportunities" onSelectSector={(slug) => { setSection(slug); setTab('overview'); }} />}
-          {tab === 'reports' && <MiExternalAndReports data={data} section={section} governorate={governorate} />}
+          {tab === 'overview' && <MiOverviewAndCharts data={activeData} sectors={sectors} />}
+          {tab === 'search' && <MiSearchAndProducts data={activeData} mode="search" />}
+          {tab === 'products' && <MiSearchAndProducts data={activeData} mode="products" />}
+          {tab === 'prices' && <MiPricesAndGeo data={activeData} mode="prices" />}
+          {tab === 'geo' && <MiPricesAndGeo data={activeData} mode="geo" />}
+          {tab === 'sectors' && <MiSectorsAndOpportunities data={activeData} sectors={sectors} mode="sectors" onSelectSector={(slug) => { setSection(slug); setTab('overview'); }} />}
+          {tab === 'opportunities' && <MiSectorsAndOpportunities data={activeData} sectors={sectors} mode="opportunities" onSelectSector={(slug) => { setSection(slug); setTab('overview'); }} />}
+          {tab === 'reports' && <MiExternalAndReports data={activeData} section={section} governorate={governorate} />}
         </>
-      ) : null}
+      )}
     </div>
   );
 };
