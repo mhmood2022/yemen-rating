@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, Camera, MapPin, MessageCircle, Phone, Search, SlidersHorizontal, X } from 'lucide-react';
 import { YRSelect, YRSelectOption } from './YRSelect';
 import { VerifiedBadge, BadgeType } from './VerifiedBadge';
-import { trackMarketEvent, trackMarketSearch } from '../../services/marketIntelligenceTracker';
+import { resolveSectionSlug, trackMarketEvent, trackMarketSearch } from '../../services/marketIntelligenceTracker';
 
 function parseDeclaredPrice(priceText?: string): { amount: number | null; currency: 'YER' | 'USD' | 'SAR' | null } {
   if (!priceText) return { amount: null, currency: null };
@@ -109,23 +109,37 @@ export const XSearchFilterBar: React.FC<{
   onOpenFilter: () => void;
   sectionIcon?: React.ReactNode;
   trackingSection?: string;
+  trackingCategory?: string;
   trackingGovernorate?: string;
   trackingResultsCount?: number;
-}> = ({ searchQuery, onSearchChange, placeholder, activeFiltersCount, onOpenFilter, sectionIcon, trackingSection, trackingGovernorate, trackingResultsCount }) => {
+}> = ({ searchQuery, onSearchChange, placeholder, activeFiltersCount, onOpenFilter, sectionIcon, trackingSection, trackingCategory, trackingGovernorate, trackingResultsCount }) => {
+  const userInteractedRef = useRef(false);
+  const latestRef = useRef({ searchQuery, trackingSection, trackingCategory, trackingGovernorate, trackingResultsCount });
+  latestRef.current = { searchQuery, trackingSection, trackingCategory, trackingGovernorate, trackingResultsCount };
+
+  const submitTrack = () => {
+    const cur = latestRef.current;
+    const q = cur.searchQuery.trim();
+    if (q.length < 2) return;
+    userInteractedRef.current = false;
+    void trackMarketSearch({
+      rawQuery: q,
+      sectionSlug: cur.trackingSection || 'market_section',
+      categorySlug: cur.trackingCategory && cur.trackingCategory !== 'all' ? cur.trackingCategory : null,
+      governorate: cur.trackingGovernorate && cur.trackingGovernorate !== 'all' ? cur.trackingGovernorate : null,
+      resultsCount: cur.trackingResultsCount ?? 0,
+      source: 'section_search',
+    });
+  };
+
   useEffect(() => {
+    if (!userInteractedRef.current) return;
     const q = searchQuery.trim();
     if (q.length < 2) return;
-    const t = setTimeout(() => {
-      void trackMarketSearch({
-        rawQuery: q,
-        sectionSlug: trackingSection || 'market_section',
-        governorate: trackingGovernorate && trackingGovernorate !== 'all' ? trackingGovernorate : null,
-        resultsCount: trackingResultsCount ?? 1,
-        source: 'section_search',
-      });
-    }, 750);
+    const t = setTimeout(submitTrack, 1200);
     return () => clearTimeout(t);
-  }, [searchQuery, trackingSection, trackingGovernorate, trackingResultsCount]);
+  }, [searchQuery]);
+
   return (
   <div className="flex items-center justify-between gap-2.5">
     {sectionIcon && (
@@ -138,7 +152,8 @@ export const XSearchFilterBar: React.FC<{
       <input
         type="text"
         value={searchQuery}
-        onChange={(e) => onSearchChange(e.target.value)}
+        onChange={(e) => { userInteractedRef.current = true; onSearchChange(e.target.value); }}
+        onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); submitTrack(); } }}
         placeholder={placeholder}
         className="flex-1 min-w-0 bg-transparent text-[12.5px] text-white placeholder-[#71767B] outline-none caret-white"
       />
@@ -336,12 +351,12 @@ export const XMarketTweetCard: React.FC<{
               </Link>
             )}
             {waHref ? (
-              <a href={waHref} target="_blank" rel="noopener noreferrer" onClick={() => { void trackMarketEvent({ eventType: "contact_click", sectionSlug: item.tagLabel || "markets", entityType: "listing", entityId: item.id, productKey: item.title, governorate: item.city || null, source: "market_card", dedupWindow: "hour", metadata: { channel: "whatsapp" } }); }} className="flex items-center gap-1.5 hover:text-[#00BA7C] transition-colors py-1">
+              <a href={waHref} target="_blank" rel="noopener noreferrer" onClick={() => { void trackMarketEvent({ eventType: "contact_click", sectionSlug: resolveSectionSlug(item.tagLabel), entityType: "listing", entityId: item.id, productKey: item.title, governorate: item.city || null, source: "market_card", dedupWindow: "hour", metadata: { channel: "whatsapp" } }); }} className="flex items-center gap-1.5 hover:text-[#00BA7C] transition-colors py-1">
                 <MessageCircle size={14.5} /><span className="text-[11.5px] font-medium">واتساب</span>
               </a>
             ) : <span className="flex items-center gap-1.5 opacity-40 py-1 text-[11.5px]"><MessageCircle size={14.5} /> واتساب</span>}
             {item.phone ? (
-              <a href={`tel:${item.phone}`} onClick={() => { void trackMarketEvent({ eventType: "contact_click", sectionSlug: item.tagLabel || "markets", entityType: "listing", entityId: item.id, productKey: item.title, governorate: item.city || null, source: "market_card", dedupWindow: "hour", metadata: { channel: "phone" } }); }} className="flex items-center gap-1.5 hover:text-[#FFC500] transition-colors py-1">
+              <a href={`tel:${item.phone}`} onClick={() => { void trackMarketEvent({ eventType: "contact_click", sectionSlug: resolveSectionSlug(item.tagLabel), entityType: "listing", entityId: item.id, productKey: item.title, governorate: item.city || null, source: "market_card", dedupWindow: "hour", metadata: { channel: "phone" } }); }} className="flex items-center gap-1.5 hover:text-[#FFC500] transition-colors py-1">
                 <Phone size={14} /><span className="text-[11.5px] font-medium">اتصال</span>
               </a>
             ) : <span className="flex items-center gap-1.5 opacity-40 py-1 text-[11.5px]"><Phone size={14} /> اتصال</span>}
@@ -367,7 +382,7 @@ export const XMarketDetailView: React.FC<{
     const parsed = parseDeclaredPrice(item.priceText);
     void trackMarketEvent({
       eventType: 'listing_view',
-      sectionSlug: item.tagLabel || 'markets',
+      sectionSlug: resolveSectionSlug(item.tagLabel),
       entityType: 'listing',
       entityId: item.id,
       productKey: item.title,
@@ -379,7 +394,7 @@ export const XMarketDetailView: React.FC<{
     });
     document.body.dataset.yrDetailOpen = '1';
     return () => { document.body.dataset.yrDetailOpen = '0'; };
-  }, []);
+  }, [item.id]);
   const cleanImages = (Array.isArray(item.images) ? item.images : [])
     .map((u) => (u || '').trim())
     .filter((u) => Boolean(u && !u.includes('yr-logo')));
@@ -556,6 +571,19 @@ export const XMarketDetailView: React.FC<{
                 href={waHref}
                 target="_blank"
                 rel="noopener noreferrer"
+                onClick={() => {
+                  void trackMarketEvent({
+                    eventType: 'contact_click',
+                    sectionSlug: resolveSectionSlug(item.tagLabel),
+                    entityType: 'listing',
+                    entityId: item.id,
+                    productKey: item.title,
+                    governorate: item.city || null,
+                    source: 'market_detail',
+                    dedupWindow: 'hour',
+                    metadata: { channel: 'whatsapp' },
+                  });
+                }}
                 className="flex-1 flex items-center justify-center gap-1 py-1.5 px-2 rounded-none border border-[#2F3336]/80 bg-transparent text-[#E7E9EA] hover:border-white/50 transition text-[11.5px] font-medium"
               >
                 <MessageCircle size={13} />
@@ -565,6 +593,19 @@ export const XMarketDetailView: React.FC<{
             {hasPhone && (
               <a
                 href={`tel:${item.phone}`}
+                onClick={() => {
+                  void trackMarketEvent({
+                    eventType: 'contact_click',
+                    sectionSlug: resolveSectionSlug(item.tagLabel),
+                    entityType: 'listing',
+                    entityId: item.id,
+                    productKey: item.title,
+                    governorate: item.city || null,
+                    source: 'market_detail',
+                    dedupWindow: 'hour',
+                    metadata: { channel: 'phone' },
+                  });
+                }}
                 className="flex-1 flex items-center justify-center gap-1 py-1.5 px-2 rounded-none border border-[#2F3336]/80 bg-transparent text-[#E7E9EA] hover:border-white/50 transition text-[11.5px] font-medium"
               >
                 <Phone size={13} />

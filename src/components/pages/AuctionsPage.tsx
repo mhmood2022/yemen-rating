@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { XSpinner } from '../ui/LoadingSpinner';
 import { Gavel, ArrowRight, RefreshCw, AlertCircle, Plus, X, ImagePlus, Trash2, MapPin, Video, FileImage } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
+import { trackMarketEvent } from '../../services/marketIntelligenceTracker';
 import { AdBanner } from '../common/AdBanner';
 import { MarketSponsorSlot } from '../ads/MarketSponsorSlot';
 import { YRSelect } from '../common/YRSelect';
@@ -63,6 +64,17 @@ export const AuctionsPage: React.FC<{ onBack?: () => void; embedded?: boolean }>
     } catch { return []; }
   });
   const [selectedItem, setSelectedItem] = useState<XMarketItem | null>(null);
+  const openedDeepLinkRef = useRef<string | null>(null);
+  useEffect(() => {
+    const itemId = new URLSearchParams(window.location.search).get('itemId');
+    if (!itemId || openedDeepLinkRef.current === itemId || auctions.length === 0) return;
+    const matched = auctions.find((a) => String(a.id) === String(itemId));
+    if (matched) {
+      openedDeepLinkRef.current = itemId;
+      setSelectedItem(toAucX(matched));
+      setActiveImageIndex(0);
+    }
+  }, [auctions]);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);
   const [biddingAuction, setBiddingAuction] = useState<any | null>(null);
@@ -379,6 +391,7 @@ export const AuctionsPage: React.FC<{ onBack?: () => void; embedded?: boolean }>
 
       const { error } = await supabase.from('auctions').insert([payload]);
       if (error) throw error;
+      void trackMarketEvent({ eventType: 'ad_publish', sectionSlug: 'auctions', categorySlug: payload.category || null, entityType: 'auction', productKey: payload.title, governorate: payload.city || null, priceAmount: payload.starting_price > 0 ? payload.starting_price : null, currency: ['YER', 'USD', 'SAR'].includes(payload.currency) ? payload.currency : null, source: 'auction_publish', dedupWindow: 'none' });
 
       setUploadedImages([]);
       setDocImage('');
@@ -530,7 +543,7 @@ export const AuctionsPage: React.FC<{ onBack?: () => void; embedded?: boolean }>
       {selectedItem ? <XMarketDetailView item={selectedItem} activeImageIndex={activeImageIndex} onChangeImageIndex={setActiveImageIndex} onBack={() => setSelectedItem(null)} onOpenLightbox={() => setIsLightboxOpen(true)} onShare={() => onShareX(selectedItem)} /> : (<>
         {embedded && <MarketSponsorSlot section="auctions" />}
           <div className={embedded ? "px-3 pt-2.5 pb-2.5 space-y-2 bg-black border-b border-[#2F3336]/40" : "bg-[#000000] p-3 rounded-2xl border border-[#2F3336] space-y-2.5"}>
-          <XSearchFilterBar searchQuery={searchQuery} onSearchChange={setSearchQuery} placeholder="ابحث في المزادات والبيع المباشر..." activeFiltersCount={activeFiltersCount} onOpenFilter={() => setIsFilterModalOpen(true)} sectionIcon={<Gavel size={18} className="text-[#FFC500]" />} />
+          <XSearchFilterBar searchQuery={searchQuery} onSearchChange={setSearchQuery} placeholder="ابحث في المزادات والبيع المباشر..." activeFiltersCount={activeFiltersCount} onOpenFilter={() => setIsFilterModalOpen(true)} sectionIcon={<Gavel size={18} className="text-[#FFC500]" />} trackingSection="auctions" trackingCategory={selectedCat} trackingGovernorate={cityFilter} trackingResultsCount={displayedListings.length} />
         </div>
 
         {loading ? (

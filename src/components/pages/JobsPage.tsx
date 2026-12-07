@@ -11,6 +11,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { Briefcase, ArrowRight, RefreshCw, AlertCircle, Plus, CheckCircle2, ShieldCheck, X, Building2, MapPin, Coins, PhoneCall, FileText, Lock, Sparkles, Search } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
+import { trackMarketEvent } from '../../services/marketIntelligenceTracker';
 import { AdBanner } from '../common/AdBanner';
 import { MarketSponsorSlot } from '../ads/MarketSponsorSlot';
 import { JobCard } from '../jobs/JobCard';
@@ -84,6 +85,17 @@ export const JobsPage: React.FC<{ onBack?: () => void; embedded?: boolean }> = (
   const bottomSentinelRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => { if (!embedded) window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior }); }, [embedded]);
   const [selectedItem, setSelectedItem] = useState<XMarketItem | null>(null);
+  const openedDeepLinkRef = useRef<string | null>(null);
+  useEffect(() => {
+    const itemId = new URLSearchParams(window.location.search).get('itemId');
+    if (!itemId || openedDeepLinkRef.current === itemId || jobs.length === 0) return;
+    const matched = jobs.find((j) => String(j.id) === String(itemId));
+    if (matched) {
+      openedDeepLinkRef.current = itemId;
+      setSelectedItem(toJobXItem(matched));
+      setActiveImageIndex(0);
+    }
+  }, [jobs]);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);
   const [applyingJob, setApplyingJob] = useState<any | null>(null);
@@ -376,6 +388,7 @@ export const JobsPage: React.FC<{ onBack?: () => void; embedded?: boolean }> = (
 
       const { error } = await supabase.from('jobs').insert([payload]);
       if (error) throw error;
+      void trackMarketEvent({ eventType: 'ad_publish', sectionSlug: 'jobs', categorySlug: payload.sector || null, entityType: 'job', productKey: payload.title, governorate: payload.city || null, source: 'job_publish', dedupWindow: 'none' });
 
       setIsAddModalOpen(false);
       setNewTitle('');
@@ -593,6 +606,10 @@ export const JobsPage: React.FC<{ onBack?: () => void; embedded?: boolean }> = (
               placeholder="ابحث عن وظيفة أو مدينة..."
               activeFiltersCount={activeFiltersCount}
               onOpenFilter={() => setIsFilterModalOpen(true)}
+              trackingSection="jobs"
+              trackingCategory={sectorFilter}
+              trackingGovernorate={cityFilter}
+              trackingResultsCount={filteredJobs.length}
               sectionIcon={<Briefcase size={18} className="text-[#FFC500]" />}
             />
             </div>

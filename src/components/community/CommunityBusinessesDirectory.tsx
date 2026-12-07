@@ -1,4 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { trackMarketSearch } from '../../services/marketIntelligenceTracker';
 import { useNavigate } from 'react-router-dom';
 import { Building2, Search } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
@@ -18,6 +19,8 @@ export const CommunityBusinessesDirectory: React.FC = () => {
   const [reviewsMap, setReviewsMap] = useState<Map<string, { avg: number; count: number }>>(new Map());
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
+  const userTypedRef = useRef(false);
+  const latestDirRef = useRef({ searchQuery, count: 0 });
 
   useEffect(() => {
     let active = true;
@@ -84,6 +87,19 @@ export const CommunityBusinessesDirectory: React.FC = () => {
     });
   }, [businesses, searchQuery, taxAllSubs]);
 
+  latestDirRef.current = { searchQuery, count: filtered.length };
+  const submitDirSearch = () => {
+    const q = latestDirRef.current.searchQuery.trim();
+    if (q.length < 2) return;
+    userTypedRef.current = false;
+    void trackMarketSearch({ rawQuery: q, sectionSlug: 'businesses', resultsCount: latestDirRef.current.count, source: 'businesses_directory' });
+  };
+  useEffect(() => {
+    if (!userTypedRef.current || searchQuery.trim().length < 2) return;
+    const t = setTimeout(submitDirSearch, 1200);
+    return () => clearTimeout(t);
+  }, [searchQuery]);
+
   return (
     <div className="bg-black text-white pb-16" dir="rtl">
       <MarketSponsorSlot section="businesses" />
@@ -94,7 +110,8 @@ export const CommunityBusinessesDirectory: React.FC = () => {
           <input
             type="text"
             value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
+            onChange={(e) => { userTypedRef.current = true; setSearchQuery(e.target.value); }}
+            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); submitDirSearch(); } }}
             placeholder="ابحث في دليل المنشآت..."
             className="w-full bg-[#16181C] border border-[#2F3336] focus:border-[#FFC500] rounded-full pr-10 pl-4 py-2 text-xs text-white placeholder-[#71767B] outline-none transition"
           />

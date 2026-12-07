@@ -11,6 +11,7 @@ import {
   Layers,
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
+import { trackMarketEvent } from '../../services/marketIntelligenceTracker';
 import {
   checkUserActionAllowed,
   uploadSocialImage,
@@ -655,6 +656,16 @@ export const TierMarketSectionView: React.FC<TierMarketSectionViewProps> = ({
       .filter((x): x is { card: PhoneCardData; specs: PhoneCardSpec[]; fv: Record<string, any>; subType: string } => Boolean(x));
   }, [rows, marketKind, section.label, likedIds, repostedIds, currentUserId]);
 
+  const openedDeepLinkRef = useRef<string | null>(null);
+  useEffect(() => {
+    const itemId = new URLSearchParams(window.location.search).get('itemId');
+    if (!itemId || openedDeepLinkRef.current === itemId || parsedListings.length === 0) return;
+    const matched = parsedListings.find((e) => String(e.card.id) === String(itemId));
+    if (matched) {
+      openedDeepLinkRef.current = itemId;
+      setSelectedItemId(matched.card.id);
+    }
+  }, [parsedListings]);
   const selectedEntry = useMemo(
     () => (selectedItemId ? parsedListings.find((e) => e.card.id === selectedItemId) || null : null),
     [selectedItemId, parsedListings]
@@ -800,6 +811,19 @@ export const TierMarketSectionView: React.FC<TierMarketSectionViewProps> = ({
     const next = already ? bookmarkedIds.filter((x) => x !== item.id) : [...bookmarkedIds, item.id];
     setBookmarkedIds(next);
     try { localStorage.setItem('yr_tab_bookmarked_ids', JSON.stringify(next)); } catch {}
+    if (!already) {
+      void trackMarketEvent({
+        eventType: 'bookmark',
+        sectionSlug: section.id,
+        categorySlug: item.category || null,
+        entityType: 'listing',
+        entityId: item.id,
+        productKey: item.name,
+        governorate: item.city || null,
+        source: 'tier_market_bookmark',
+        dedupWindow: 'hour',
+      });
+    }
     showToast(already ? 'تمت الإزالة من المحفوظات' : 'تم الحفظ في العلامات المرجعية');
   };
 
@@ -807,6 +831,20 @@ export const TierMarketSectionView: React.FC<TierMarketSectionViewProps> = ({
     setSelectedItemId(it.id);
     setActiveImageIndex(0);
     void recordRealView(it.id);
+    const cur = ['YER', 'USD', 'SAR'].includes(it.currency) ? (it.currency as 'YER' | 'USD' | 'SAR') : null;
+    void trackMarketEvent({
+      eventType: 'listing_view',
+      sectionSlug: section.id,
+      categorySlug: it.category || null,
+      entityType: 'listing',
+      entityId: it.id,
+      productKey: it.name,
+      governorate: it.city || null,
+      priceAmount: it.price > 0 ? it.price : null,
+      currency: cur,
+      source: 'tier_market_detail',
+      dedupWindow: 'hour',
+    });
   };
 
   const openLightbox = (it: PhoneCardData) => {
@@ -1396,6 +1434,7 @@ export const TierMarketSectionView: React.FC<TierMarketSectionViewProps> = ({
                     href={toWaLink(selectedEntry.card.sellerPhone, buildPhoneWaText(selectedEntry.card, section.label))}
                     target="_blank"
                     rel="noopener noreferrer"
+                    onClick={() => { void trackMarketEvent({ eventType: 'contact_click', sectionSlug: section.id, categorySlug: selectedEntry.card.category || null, entityType: 'listing', entityId: selectedEntry.card.id, productKey: selectedEntry.card.name, governorate: selectedEntry.card.city || null, source: 'tier_market_detail', dedupWindow: 'hour', metadata: { channel: 'whatsapp' } }); }}
                     className="flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-none border border-[#2F3336]/80 bg-transparent text-[#E7E9EA] hover:border-white/50 transition text-[12px] font-medium"
                   >
                     <MessageCircle size={13.5} />
@@ -1403,6 +1442,7 @@ export const TierMarketSectionView: React.FC<TierMarketSectionViewProps> = ({
                   </a>
                   <a
                     href={`tel:${selectedEntry.card.sellerPhone}`}
+                    onClick={() => { void trackMarketEvent({ eventType: 'contact_click', sectionSlug: section.id, categorySlug: selectedEntry.card.category || null, entityType: 'listing', entityId: selectedEntry.card.id, productKey: selectedEntry.card.name, governorate: selectedEntry.card.city || null, source: 'tier_market_detail', dedupWindow: 'hour', metadata: { channel: 'phone' } }); }}
                     className="flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-none border border-[#2F3336]/80 bg-transparent text-[#E7E9EA] hover:border-white/50 transition text-[12px] font-medium"
                   >
                     <Phone size={13.5} />
@@ -1557,6 +1597,7 @@ export const TierMarketSectionView: React.FC<TierMarketSectionViewProps> = ({
                     </a>
                     <a
                       href={`tel:${selectedEntry.card.sellerPhone}`}
+                    onClick={() => { void trackMarketEvent({ eventType: 'contact_click', sectionSlug: section.id, categorySlug: selectedEntry.card.category || null, entityType: 'listing', entityId: selectedEntry.card.id, productKey: selectedEntry.card.name, governorate: selectedEntry.card.city || null, source: 'tier_market_detail', dedupWindow: 'hour', metadata: { channel: 'phone' } }); }}
                       className="px-3.5 py-2 rounded-full bg-[#192227] hover:bg-[#202b32] text-white border border-white/10 text-xs font-bold flex items-center gap-1.5"
                     >
                       <Phone size={14} /><span>اتصال</span>

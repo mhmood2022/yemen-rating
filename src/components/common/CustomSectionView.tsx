@@ -170,6 +170,9 @@ export const CustomSectionView: React.FC<CustomSectionViewProps> = ({
           activeFiltersCount={activeFiltersCount}
           onOpenFilter={() => setShowFilterModal(true)}
           sectionIcon={<SecIcon size={18} className="text-[#FFC500]" />}
+          trackingSection={sectionKey}
+          trackingGovernorate={cityFilter}
+          trackingResultsCount={sectionItems.length}
         />
       </div>
 

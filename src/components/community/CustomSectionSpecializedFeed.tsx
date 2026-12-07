@@ -1,9 +1,10 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState , useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   X, MapPin, Phone, Image as ImageIcon, Globe, Mail, Briefcase, Clock, Star, MoreHorizontal, Zap,
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
+import { trackMarketEvent } from '../../services/marketIntelligenceTracker';
 import { checkUserActionAllowed } from '../../services/socialService';
 import { resolveSpecializedMarketKind, type CommunitySection } from '../../services/sectionsService';
 import { TierMarketSectionView } from './TierMarketSectionView';
@@ -76,6 +77,16 @@ export const CustomSectionSpecializedFeed: React.FC<CustomSectionSpecializedFeed
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState('');
   const [detailItem, setDetailItem] = useState<any | null>(null);
+  const openedDeepLinkRef = useRef<string | null>(null);
+  useEffect(() => {
+    const itemId = new URLSearchParams(window.location.search).get('itemId');
+    if (!itemId || openedDeepLinkRef.current === itemId || listings.length === 0) return;
+    const matched = listings.find((it) => String(it.id) === String(itemId));
+    if (matched) {
+      openedDeepLinkRef.current = itemId;
+      setDetailItem(matched);
+    }
+  }, [listings]);
   useEffect(() => {
     if (detailItem || isComposerOpen) {
       document.body.dataset.yrDetailOpen = '1';
@@ -383,8 +394,8 @@ export const CustomSectionSpecializedFeed: React.FC<CustomSectionSpecializedFeed
                               <div className="pt-1.5 flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
                                 <div className="flex items-center gap-0.5">
                                   <button type="button" onClick={() => { const s = String(b.website || '').trim(); if (!s) return showToast('لم يتم إضافة موقع إلكتروني بعد'); window.open(s.startsWith('http') ? s : `https://${s}`, '_blank', 'noopener,noreferrer'); }} className="w-6 h-6 rounded-full flex items-center justify-center text-[#8B98A5] hover:text-[#FFC500] hover:bg-white/10 transition cursor-pointer"><Globe size={13.5} /></button>
-                                  <button type="button" onClick={() => { const p = String(b.phone || '').trim(); if (!p) return showToast('لم يتم إضافة رقم اتصال بعد'); window.location.href = `tel:${p}`; }} className="w-6 h-6 rounded-full flex items-center justify-center text-[#8B98A5] hover:text-[#FFC500] hover:bg-white/10 transition cursor-pointer"><Phone size={13.5} /></button>
-                                  <button type="button" onClick={() => { const d = String(b.whatsapp || b.phone || '').replace(/[^\d]/g, ''); if (!d) return showToast('لم يتم إضافة واتساب بعد'); window.open(`https://wa.me/${d.length === 9 && d.startsWith('7') ? `967${d}` : d}`, '_blank', 'noopener,noreferrer'); }} className="w-6 h-6 rounded-full flex items-center justify-center text-[#8B98A5] hover:text-[#FFC500] hover:bg-white/10 transition cursor-pointer"><i className="fa-brands fa-whatsapp text-[13.5px] leading-none" aria-hidden="true" /></button>
+                                  <button type="button" onClick={() => { const p = String(b.phone || '').trim(); if (!p) return showToast('لم يتم إضافة رقم اتصال بعد'); void trackMarketEvent({ eventType: 'contact_click', sectionSlug: section.id, entityType: 'business', entityId: b.id, productKey: b.name, governorate: b.city || null, source: 'specialized_feed', dedupWindow: 'hour', metadata: { channel: 'phone' } }); window.location.href = `tel:${p}`; }} className="w-6 h-6 rounded-full flex items-center justify-center text-[#8B98A5] hover:text-[#FFC500] hover:bg-white/10 transition cursor-pointer"><Phone size={13.5} /></button>
+                                  <button type="button" onClick={() => { const d = String(b.whatsapp || b.phone || '').replace(/[^\d]/g, ''); if (!d) return showToast('لم يتم إضافة واتساب بعد'); void trackMarketEvent({ eventType: 'contact_click', sectionSlug: section.id, entityType: 'business', entityId: b.id, productKey: b.name, governorate: b.city || null, source: 'specialized_feed', dedupWindow: 'hour', metadata: { channel: 'whatsapp' } }); window.open(`https://wa.me/${d.length === 9 && d.startsWith('7') ? `967${d}` : d}`, '_blank', 'noopener,noreferrer'); }} className="w-6 h-6 rounded-full flex items-center justify-center text-[#8B98A5] hover:text-[#FFC500] hover:bg-white/10 transition cursor-pointer"><i className="fa-brands fa-whatsapp text-[13.5px] leading-none" aria-hidden="true" /></button>
                                   <button type="button" onClick={() => navigate(`/business-page/${b.id}`)} className="w-6 h-6 rounded-full flex items-center justify-center text-[#8B98A5] hover:text-[#FFC500] hover:bg-white/10 transition cursor-pointer"><Mail size={13.5} /></button>
                                 </div>
                                 <button type="button" onClick={() => navigate(`/business-page/${b.id}`)} className="px-3 py-1 rounded-full bg-white hover:bg-zinc-200 text-black text-[11px] font-bold leading-none cursor-pointer">عرض</button>
@@ -451,7 +462,7 @@ export const CustomSectionSpecializedFeed: React.FC<CustomSectionSpecializedFeed
       {showFeedBlock && (
         <div className="border-b border-[#2F3336]/40 bg-black divide-y divide-[#2F3336]">
           {filteredListings.map((item) => (
-            <div key={item.id} onClick={() => setDetailItem(item)} className="p-3 hover:bg-white/[0.03] transition cursor-pointer">
+            <div key={item.id} onClick={() => { setDetailItem(item); const cur = ['YER', 'USD', 'SAR'].includes(String(item.currency || '')) ? item.currency : null; void trackMarketEvent({ eventType: 'listing_view', sectionSlug: section.id, entityType: 'listing', entityId: item.id, productKey: item.title, governorate: item.city || null, priceAmount: Number(item.price) > 0 ? Number(item.price) : null, currency: cur, source: 'specialized_feed', dedupWindow: 'hour' }); }} className="p-3 hover:bg-white/[0.03] transition cursor-pointer">
               <div className="flex items-center justify-between gap-2"><h3 className="text-sm font-bold text-white">{item.title}</h3>{item.city && <span className="text-[11px] text-[#71767B]">{item.city}</span>}</div>
               {item.description && <p className="text-xs text-[#D6D9DB] mt-1 line-clamp-2">{item.description}</p>}
             </div>

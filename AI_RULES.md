@@ -32,3 +32,9 @@
 - **الصلاحيات:** intelligence.view, intelligence.export, intelligence.manage (محمية في Supabase عبر has_permission والواجهة عبر ProtectedAdminRoute).
 - **التتبع والخصوصية:** يتم عبر src/services/marketIntelligenceTracker.ts وRPCs mi_track_event / mi_track_search مع منع التكرار ومكافحة السبام وإخفاء الهوية وحجب عينات المحافظات < 3 جلسات.
 - **البيانات:** لا أرقام وهمية، لا خلط للعملات (YER/USD/SAR)، وفصل تام للمصادر الخارجية عن بيانات المنصة.
+
+### نظام التقارير التجارية الذكية (Commercial Market Reports)
+- **الخدمة والمحرك:** `src/services/commercialReportsService.ts` + `src/services/commercialPdfGenerator.ts` (توليد PDF عربي A4 حقيقي عبر `jspdf` و`html2canvas` بتحميل كسول).
+- **الواجهات:** `CommercialReportBuilder.tsx` و`CommercialReportsRegistry.tsx` داخل `src/pages/admin/intelligence/components/`.
+- **القاعدة والخصوصية:** جداول `mi_reports`، `mi_report_versions` (إصدارات غير قابلة للحذف)، `mi_commercial_clients`، وحاوية التخزين الخاصة `mi-commercial-reports`، ودوال `mi_get_filter_catalog` و`mi_calc_report_supply_and_prices` و`mi_build_commercial_report` و`mi_save_commercial_report_version`.
+- **ضوابط الجودة:** فحص الجاهزية الإلزامي قبل البيع، فصل العملات والمواصفات، حجب عينات المحافظات < 3 جلسات، والفصل الصارم بين بيانات المنصة والمصادر الخارجية (Google Trends).

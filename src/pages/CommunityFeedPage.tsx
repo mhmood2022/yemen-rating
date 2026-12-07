@@ -454,11 +454,13 @@ export const CommunityFeedPage: React.FC = () => {
     setSwipeProgress(activeTab === 'forYou' ? 0 : 1);
     const currentParam = searchParams.get('tab') || 'forYou';
     if (currentParam !== activeTab) {
+      const nextParams = new URLSearchParams(searchParams);
       if (activeTab === 'forYou') {
-        setSearchParams({}, { replace: true });
+        nextParams.delete('tab');
       } else {
-        setSearchParams({ tab: activeTab }, { replace: true });
+        nextParams.set('tab', activeTab);
       }
+      setSearchParams(nextParams, { replace: true });
     }
   }, [activeTab]);
 
@@ -699,6 +701,16 @@ export const CommunityFeedPage: React.FC = () => {
       return cached ? JSON.parse(cached) : [];
     } catch { return []; }
   });
+  const openedPostIdRef = useRef<string | null>(null);
+  useEffect(() => {
+    const pid = searchParams.get('postId');
+    if (!pid || openedPostIdRef.current === pid) return;
+    const found = tweets.find((t) => String(t.id) === String(pid));
+    if (found) {
+      openedPostIdRef.current = pid;
+      setViewingDetailTweet(found);
+    }
+  }, [searchParams, tweets]);
   const [isInitialFeedLoading, setIsInitialFeedLoading] = useState<boolean>(() => {
     try {
       const cached = localStorage.getItem(GLOBAL_FEED_KEY);
@@ -2193,6 +2205,9 @@ const handleAddComment = async (e?: React.FormEvent) => {
                   activeFiltersCount={isTierMarketSection ? tierMarketFiltersCount : customActiveFiltersCount}
                   onOpenFilter={() => isTierMarketSection ? setSpecializedFilterTick((n) => n + 1) : setShowCustomFilterModal(true)}
                   sectionIcon={<SecIcon size={18} className="text-[#FFC500]" />}
+                  trackingSection={currentCustomSection.id}
+                  trackingGovernorate={customCityFilter}
+                  trackingResultsCount={isShowcaseSection ? showcaseMeta.filteredCount : displayedTweets.length}
                 />
               </div>
               {currentCustomSection.allowPosting === false && (

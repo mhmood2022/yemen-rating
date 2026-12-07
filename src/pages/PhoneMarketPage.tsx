@@ -1403,7 +1403,7 @@ export const PhoneMarketPage: React.FC<{ onNavigate: (path: string) => void; emb
         <div className={embedded ? "divide-y divide-[#2F3336]/40" : "space-y-3"}>
           {embedded && <MarketSponsorSlot section="phones" />}
           <div className={embedded ? "px-3 pt-2.5 pb-2.5 space-y-2 bg-black border-b border-[#2F3336]/40" : "space-y-2 bg-[#0F0F12] p-2.5 rounded-2xl border border-[#222226]"}>
-            <XSearchFilterBar searchQuery={searchQuery} onSearchChange={setSearchQuery} placeholder="ابحث في سوق الهواتف والأجهزة..." activeFiltersCount={activeFiltersCount} onOpenFilter={() => setIsFilterModalOpen(true)} sectionIcon={<Smartphone size={18} className="text-[#FFC500]" />} />
+            <XSearchFilterBar searchQuery={searchQuery} onSearchChange={setSearchQuery} placeholder="ابحث في سوق الهواتف والأجهزة..." activeFiltersCount={activeFiltersCount} onOpenFilter={() => setIsFilterModalOpen(true)} sectionIcon={<Smartphone size={18} className="text-[#FFC500]" />} trackingSection="phones" trackingCategory={activeTab} trackingGovernorate={selectedCity} trackingResultsCount={filteredPhones.length} />
             <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-0.5">
               <button
                 type="button"

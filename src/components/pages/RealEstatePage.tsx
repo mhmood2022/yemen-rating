@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { XSpinner } from '../ui/LoadingSpinner';
 import { Building, ArrowRight, RefreshCw, AlertCircle, Plus, ShieldCheck, X, ImagePlus, Trash2, MapPin, Video, FileImage } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
+import { trackMarketEvent } from '../../services/marketIntelligenceTracker';
 import { AdBanner } from '../common/AdBanner';
 import { MarketSponsorSlot } from '../ads/MarketSponsorSlot';
 import { PropertyCard } from '../properties/PropertyCard';
@@ -79,6 +80,17 @@ export const RealEstatePage: React.FC<{ onBack?: () => void; embedded?: boolean 
   const [myProfile, setMyProfile] = useState<any>(null);
   const [formError, setFormError] = useState('');
   const [selectedItem, setSelectedItem] = useState<XMarketItem | null>(null);
+  const openedDeepLinkRef = useRef<string | null>(null);
+  useEffect(() => {
+    const itemId = new URLSearchParams(window.location.search).get('itemId');
+    if (!itemId || openedDeepLinkRef.current === itemId || properties.length === 0) return;
+    const matched = properties.find((p) => String(p.id) === String(itemId));
+    if (matched) {
+      openedDeepLinkRef.current = itemId;
+      setSelectedItem(toPropX(matched));
+      setActiveImageIndex(0);
+    }
+  }, [properties]);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<XToastState | null>(null);
@@ -393,6 +405,7 @@ export const RealEstatePage: React.FC<{ onBack?: () => void; embedded?: boolean 
 
       const { error } = await supabase.from('properties').insert([payload]);
       if (error) throw error;
+      void trackMarketEvent({ eventType: 'ad_publish', sectionSlug: 'real-estate', categorySlug: payload.property_type || null, entityType: 'property', productKey: payload.title, governorate: payload.city || null, priceAmount: payload.price > 0 ? payload.price : null, currency: ['YER', 'USD', 'SAR'].includes(payload.currency) ? payload.currency : null, source: 'real_estate_publish', dedupWindow: 'none' });
 
       setIsAddModalOpen(false);
       setNewTitle('');
@@ -568,7 +581,7 @@ export const RealEstatePage: React.FC<{ onBack?: () => void; embedded?: boolean 
       {selectedItem ? <XMarketDetailView item={selectedItem} activeImageIndex={activeImageIndex} onChangeImageIndex={setActiveImageIndex} onBack={() => setSelectedItem(null)} onOpenLightbox={() => setIsLightboxOpen(true)} onShare={() => onShareX(selectedItem)} /> : (<>
         {embedded && <MarketSponsorSlot section="realestate" />}
           <div className={embedded ? "px-3 pt-2.5 pb-2.5 space-y-2 bg-black border-b border-[#2F3336]/40" : "bg-[#000000] p-3 rounded-2xl border border-[#2F3336] space-y-2.5"}>
-          <XSearchFilterBar searchQuery={searchQuery} onSearchChange={setSearchQuery} placeholder="ابحث عن عقار، حي، أو مدينة..." activeFiltersCount={activeFiltersCount} onOpenFilter={() => setIsFilterModalOpen(true)} sectionIcon={<Building size={18} className="text-[#FFC500]" />} />
+          <XSearchFilterBar searchQuery={searchQuery} onSearchChange={setSearchQuery} placeholder="ابحث عن عقار، حي، أو مدينة..." activeFiltersCount={activeFiltersCount} onOpenFilter={() => setIsFilterModalOpen(true)} sectionIcon={<Building size={18} className="text-[#FFC500]" />} trackingSection="real-estate" trackingCategory={typeFilter} trackingGovernorate={cityFilter} trackingResultsCount={filteredProperties.length} />
         </div>
 
         {loading ? (

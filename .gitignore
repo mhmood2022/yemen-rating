@@ -47,3 +47,5 @@ node_modules/.vite
 .safe_backups/
 backup_safe_*/
 yr_apply_in_supabase.sql
+.backups/
+mi_audit_report.txt
