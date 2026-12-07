@@ -21,6 +21,7 @@ import {
   Wallet,
   FileText,
   Inbox,
+  TrendingUp,
   LayoutGrid,
   ClipboardList,
   Tag,
@@ -28,6 +29,7 @@ import {
 
 const ADMIN_OPERATIONS: Array<{ id: string; label: string; icon: any; path: string; permission?: string }> = [
   { id: 'dashboard', label: 'لوحة التحكم الرئيسية', icon: LayoutDashboard, path: '/admin' },
+  { id: 'intelligence', label: 'ذكاء السوق اليمني', icon: TrendingUp, path: '/admin/intelligence', permission: 'intelligence.view' },
   { id: 'accounts_mgmt', label: 'إدارة الحسابات', icon: Users, path: '/admin/accounts', permission: 'users.edit' },
   { id: 'pages_mgmt', label: 'إدارة الصفحات (X)', icon: Building2, path: '/admin/pages', permission: 'facilities.edit' },
   { id: 'all_companies', label: 'كافة المنشآت والأنشطة', icon: Building2, path: '/admin/companies', permission: 'facilities.view' },
@@ -37,7 +39,6 @@ const ADMIN_OPERATIONS: Array<{ id: string; label: string; icon: any; path: stri
   { id: 'payments', label: 'إدارة المدفوعات والمالية', icon: Wallet, path: '/admin/payments', permission: 'payments.view' },
   { id: 'community', label: 'المجتمع والتغريدات (X)', icon: MessageSquare, path: '/admin/community', permission: 'facilities.edit' },
   { id: 'sections', label: 'إدارة الأقسام والتبويبات', icon: LayoutGrid, path: '/admin/sections', permission: 'settings.view' },
-  { id: 'real-estate', label: 'العقارات والاستثمار', icon: Home, path: '/admin/real-estate', permission: 'facilities.edit' },
   { id: 'jobs', label: 'الوظائف الشاغرة', icon: Briefcase, path: '/admin/jobs', permission: 'facilities.edit' },
   { id: 'ratings', label: 'التحكم بالتقييمات والنسب', icon: Star, path: '/admin/ratings', permission: 'facilities.edit' },
   { id: 'categories', label: 'إدارة التصنيفات الرسمية', icon: FolderTree, path: '/admin/categories', permission: 'settings.view' },
@@ -45,7 +46,6 @@ const ADMIN_OPERATIONS: Array<{ id: string; label: string; icon: any; path: stri
   { id: 'ad_orders', label: 'طلبات الاشتراكات الإعلانية', icon: ClipboardList, path: '/admin/ads?tab=orders', permission: 'ads.edit' },
   { id: 'ad_pricing', label: 'أسعار وباقات الإعلانات', icon: Tag, path: '/admin/ads?tab=pricing', permission: 'ads.edit' },
   { id: 'auctions', label: 'المزادات والعمولات', icon: Gavel, path: '/admin/auctions', permission: 'payments.view' },
-  { id: 'markets', label: 'الأسواق ومؤشرات الأسعار', icon: Store, path: '/admin/markets', permission: 'facilities.edit' },
   { id: 'users', label: 'المستخدمون والأدوار', icon: Users, path: '/admin/users', permission: 'users.edit' },
   { id: 'analytics', label: 'التقارير والمالية', icon: BarChart3, path: '/admin/analytics', permission: 'payments.view' },
   { id: 'settings', label: 'السجل والإعدادات', icon: Settings, path: '/admin/settings', permission: 'settings.edit' },
@@ -120,10 +120,6 @@ export const AdminSidebar: React.FC<{ isOpen: boolean; onClose: () => void }> = 
         return '/admin/companies?category=banks';
       case 'jobs':
         return '/admin/jobs';
-      case 'real-estate':
-        return '/admin/real-estate';
-      case 'phones':
-        return '/admin/phones';
       case 'cleaning-companies':
         return '/admin/cleaning';
       default:

@@ -46,14 +46,8 @@ export const PaymentProofsTab: React.FC = () => {
   const logAction = async (action: string, tableName: string, recordId: string, notes: string, oldValue?: any, newValue?: any) => {
     try {
       // الحصول على معرف المدير من localStorage (إذا لم يكن هناك Supabase Auth)
-      let adminId = null;
-      try {
-        const stored = localStorage.getItem('yr_admin_user') || localStorage.getItem('admin_session');
-        if (stored) {
-          const parsed = JSON.parse(stored);
-          adminId = parsed.id || null;
-        }
-      } catch {}
+      const { data: { user } } = await supabase.auth.getUser();
+      const adminId = user?.id || null;
       
       await supabase.rpc('log_financial_action', {
         p_user_id: adminId,

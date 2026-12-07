@@ -25,6 +25,10 @@ export const SYSTEM_PERMISSIONS: Permission[] = [
 
   // مجال إعدادات النظام
   { id: 'settings.view', domain: 'settings', name: 'مشاهدة إعدادات ومؤشرات النظام', description: 'الاطلاع على التصنيفات والأقسام ومركز المساعدة' },
+  { id: 'intelligence.view', domain: 'intelligence', name: 'عرض ذكاء السوق اليمني', description: 'الاطلاع على مؤشرات البحث والعرض والطلب والأسعار' },
+  { id: 'intelligence.export', domain: 'intelligence', name: 'تصدير تقارير ذكاء السوق', description: 'إنشاء وتصدير تقارير PDF و Excel التجارية' },
+  { id: 'intelligence.manage', domain: 'intelligence', name: 'إدارة إعدادات ذكاء السوق', description: 'إدارة المصادر الخارجية والمرادفات والباقات التجارية' },
+
   { id: 'settings.edit', domain: 'settings', name: 'تعديل ثوابت وسياسات المنصة', description: 'صلاحية عليا لتعديل ثوابت النظام والإعدادات والذكاء' },
 ];
 
@@ -38,6 +42,7 @@ export const ROLE_PERMISSIONS_MAP: Record<UserRole, string[]> = {
     'ads.view', 'ads.create', 'ads.edit',
     'payments.view', 'payments.manage',
     'settings.view',
+    'intelligence.view', 'intelligence.export',
   ],
 
   staff: [

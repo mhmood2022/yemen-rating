@@ -26,3 +26,9 @@
 ## 5. التحقق بعد أي تعديل
 - شغّل: npx tsc --noEmit && npm run build
 - ملاحظة: tsconfig.json بـ strict: false (متبقٍ 24 خطأ strictNullChecks للترقية لاحقاً).
+
+## 6. نظام ذكاء السوق اليمني (Yemen Market Intelligence)
+- **الجداول:** mi_events, mi_search_logs, mi_keyword_aliases, mi_daily_metrics, mi_external_sources, mi_external_trends, mi_reports, mi_commercial_plans, mi_commercial_subscriptions.
+- **الصلاحيات:** intelligence.view, intelligence.export, intelligence.manage (محمية في Supabase عبر has_permission والواجهة عبر ProtectedAdminRoute).
+- **التتبع والخصوصية:** يتم عبر src/services/marketIntelligenceTracker.ts وRPCs mi_track_event / mi_track_search مع منع التكرار ومكافحة السبام وإخفاء الهوية وحجب عينات المحافظات < 3 جلسات.
+- **البيانات:** لا أرقام وهمية، لا خلط للعملات (YER/USD/SAR)، وفصل تام للمصادر الخارجية عن بيانات المنصة.

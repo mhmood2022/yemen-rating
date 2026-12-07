@@ -8,7 +8,7 @@ export type AccountType = 'visitor' | 'owner';
 export type UserStatus = 'active' | 'suspended' | 'disabled';
 
 // مجالات الصلاحيات
-export type PermissionDomain = 'users' | 'facilities' | 'ads' | 'payments' | 'settings';
+export type PermissionDomain = 'users' | 'facilities' | 'ads' | 'payments' | 'settings' | 'intelligence';
 
 export interface Permission {
   id: string;

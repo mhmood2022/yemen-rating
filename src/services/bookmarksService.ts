@@ -1,4 +1,5 @@
 import { supabase } from '../lib/supabase';
+import { trackMarketEvent } from './marketIntelligenceTracker';
 
 export interface BookmarkSnapshot {
   id: string;
@@ -105,6 +106,15 @@ export async function toggleBookmarkItem(params: {
     });
 
   if (insErr) return { saved: false, error: insErr.message };
+  void trackMarketEvent({
+    eventType: 'bookmark',
+    sectionSlug: params.businessId ? 'businesses' : 'community',
+    entityType: itemType,
+    entityId: targetId,
+    productKey: params.snapshot?.authorName || (params.snapshot?.text ? params.snapshot.text.slice(0, 60) : null),
+    source: 'bookmark',
+    dedupWindow: 'hour',
+  });
   emitBookmarksChange(targetId, true);
   return { saved: true };
 }

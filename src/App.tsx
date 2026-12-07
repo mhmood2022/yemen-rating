@@ -37,24 +37,19 @@ import { ProtectedAdminRoute } from './components/admin/ProtectedAdminRoute';
 const AdminDashboardOverview = lazyNamed(() => import('./pages/admin/AdminDashboardOverview'), 'AdminDashboardOverview');
 const CompaniesManager = lazyNamed(() => import('./pages/admin/companies/CompaniesManager'), 'CompaniesManager');
 const RatingsManager = lazyNamed(() => import('./pages/admin/ratings/RatingsManager'), 'RatingsManager');
-const BanksManager = lazyNamed(() => import('./pages/admin/banks/BanksManager'), 'BanksManager');
 const AuctionsManager = lazyNamed(() => import('./pages/admin/auctions/AuctionsManager'), 'AuctionsManager');
 const AuctionLiveMonitor = lazyNamed(() => import('./pages/admin/auctions/AuctionLiveMonitor'), 'AuctionLiveMonitor');
 const AdsManager = lazyNamed(() => import('./pages/admin/ads/AdsManager'), 'AdsManager');
 const SponsorManager = lazyNamed(() => import('./pages/admin/ads/SponsorManager'), 'SponsorManager');
 const AdGeneratorStudio = lazyNamed(() => import('./pages/admin/ads/AdGeneratorStudio'), 'AdGeneratorStudio');
-const RealEstateManager = lazyNamed(() => import('./pages/admin/real-estate/RealEstateManager'), 'RealEstateManager');
 const CategoriesManager = lazyNamed(() => import('./pages/admin/categories/CategoriesManager'), 'CategoriesManager');
 const UsersRolesManager = lazyNamed(() => import('./pages/admin/users/UsersRolesManager'), 'UsersRolesManager');
 const AccountsManager = lazyNamed(() => import('./pages/admin/accounts/AccountsManager'), 'AccountsManager');
 const PagesManager = lazyNamed(() => import('./pages/admin/pages/PagesManager'), 'PagesManager');
 const JobsManager = lazyNamed(() => import('./pages/admin/jobs/JobsManager'), 'JobsManager');
-const MatchingAIManager = lazyNamed(() => import('./pages/admin/matching/MatchingAIManager'), 'MatchingAIManager');
 const SettingsAuditManager = lazyNamed(() => import('./pages/admin/settings/SettingsAuditManager'), 'SettingsAuditManager');
-const MarketsManager = lazyNamed(() => import('./pages/admin/markets/MarketsManager'), 'MarketsManager');
-const PhonesManager = lazyNamed(() => import('./pages/admin/phones/PhonesManager'), 'PhonesManager');
-const CleaningManager = lazyNamed(() => import('./pages/admin/cleaning/CleaningManager'), 'CleaningManager');
 const AnalyticsFinanceManager = lazyNamed(() => import('./pages/admin/analytics/AnalyticsFinanceManager'), 'AnalyticsFinanceManager');
+const MarketIntelligenceManager = lazyNamed(() => import('./pages/admin/intelligence/MarketIntelligenceManager'), 'MarketIntelligenceManager');
 const SectionsManager = lazyNamed(() => import('./pages/admin/sections/SectionsManager'), 'SectionsManager');
 import FollowersPage from './pages/social/FollowersPage';
 import { BookmarksPage } from './pages/BookmarksPage';
@@ -343,11 +338,7 @@ export function App() {
             <Route path="pages" element={<PagesManager />} />
             <Route path="community" element={<CommunityManager />} />
             <Route path="ratings" element={<RatingsManager />} />
-            <Route path="markets" element={<MarketsManager />} />
             <Route path="jobs" element={<JobsManager />} />
-            <Route path="real-estate" element={<RealEstateManager />} />
-            <Route path="phones" element={<PhonesManager />} />
-            <Route path="cleaning" element={<CleaningManager />} />
           </Route>
 
           {/* صلاحية الإعلانات */}
@@ -367,6 +358,9 @@ export function App() {
             <Route path="auctions/:id" element={<AuctionLiveMonitor />} />
             <Route path="analytics" element={<AnalyticsFinanceManager />} />
           </Route>
+          <Route element={<ProtectedAdminRoute requiredPermission="intelligence.view" />}>
+            <Route path="intelligence" element={<MarketIntelligenceManager />} />
+          </Route>
 
           {/* صلاحية إدارة المستخدمين والحسابات */}
           <Route element={<ProtectedAdminRoute requiredPermission="users.edit" />}>
@@ -381,7 +375,6 @@ export function App() {
             <Route path="help" element={<HelpCenterManager />} />
           </Route>
           <Route element={<ProtectedAdminRoute requiredPermission="settings.edit" />}>
-            <Route path="matching" element={<MatchingAIManager />} />
             <Route path="settings" element={<SettingsAuditManager />} />
           </Route>
         </Route>

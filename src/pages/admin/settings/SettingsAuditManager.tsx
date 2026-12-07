@@ -1,414 +1,286 @@
-import { YRSelect } from "../../../components/common/YRSelect";
-import React, { useState, useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
-  Settings,
-  ShieldAlert,
-  History,
-  Key,
-  Lock,
-  Search,
-  Filter,
-  Download,
-  Check,
-  AlertTriangle,
-  RefreshCw,
-  Server,
-  ShieldCheck,
-  Globe,
-  Phone,
-  Mail,
-  UserCheck,
-  ToggleLeft,
-  ToggleRight,
-  Database,
-  Cpu,
-  Activity
+  Settings, History, RefreshCw, Download, Search,
+  Save, ShieldCheck, CheckCircle2, AlertTriangle
 } from 'lucide-react';
+import { supabase } from '../../../lib/supabase';
 
-export interface AuditLog {
+interface UnifiedAuditRow {
   id: string;
-  admin: string;
-  role: string;
+  actor: string;
   action: string;
-  category: 'توثيق' | 'عمولات ومزادات' | 'أسعار وسلع' | 'سوق الهواتف' | 'صلاحيات وأمان';
+  source: string;
   target: string;
-  ip: string;
-  time: string;
-  status: 'success' | 'warning' | 'critical';
+  details: string;
+  createdAt: string;
 }
 
-const INITIAL_LOGS: AuditLog[] = [
-  { id: 'LOG-881', admin: 'أحمد الوصابي', role: 'Super Admin', action: 'تعديل شارة المنشأة إلى GOLD', category: 'توثيق', target: 'مجموعة بن محفوظ التجارية', ip: '185.220.101.5', time: 'منذ 5 دقائق', status: 'success' },
-  { id: 'LOG-882', admin: 'سامي المنصوري', role: 'Auctions Mgr', action: 'تحديد عمولة مخصصة للمزاد', category: 'عمولات ومزادات', target: 'AUC-101 (كتربلر 500KVA)', ip: '185.220.101.12', time: 'منذ 35 دقيقة', status: 'success' },
-  { id: 'LOG-883', admin: 'فاطمة باحاج', role: 'Claims Officer', action: 'قبول طلب توثيق رسمي', category: 'توثيق', target: 'مستشفى النخبة التخصصي', ip: '82.114.160.4', time: 'اليوم، 11:20 ص', status: 'success' },
-  { id: 'LOG-884', admin: 'عمر القاضي', role: 'Markets Officer', action: 'تحديث تسعيرة مؤشر السكر والأرز', category: 'أسعار وسلع', target: 'سوق الجملة المركزي (صنعاء)', ip: '82.114.160.9', time: 'اليوم، 09:40 ص', status: 'success' },
-  { id: 'LOG-885', admin: 'طارق اليافعي', role: 'Phones Mgr', action: 'رفض إعلان هاتف لمخالفة السعر', category: 'سوق الهواتف', target: 'PH-1004 (iPhone 13)', ip: '185.220.101.20', time: 'أمس، 06:15 م', status: 'warning' },
-  { id: 'LOG-886', admin: 'أحمد الوصابي', role: 'Super Admin', action: 'تغيير سياسة العمولة (OFF)', category: 'صلاحيات وأمان', target: 'Phone Market Commission', ip: '185.220.101.5', time: 'منذ يومين', status: 'critical' },
-];
+interface PlatformGeneralConfig {
+  site_name: string;
+  support_phone: string;
+  support_email: string;
+  maintenance_mode: boolean;
+  allow_new_registrations: boolean;
+  require_business_approval: boolean;
+  require_ad_approval: boolean;
+}
+
+const DEFAULT_CONFIG: PlatformGeneralConfig = {
+  site_name: 'يمن ريتنج - Yemen Rating',
+  support_phone: '',
+  support_email: '',
+  maintenance_mode: false,
+  allow_new_registrations: true,
+  require_business_approval: true,
+  require_ad_approval: true,
+};
+
+const CONFIG_KEY = 'platform_general_config';
 
 export const SettingsAuditManager: React.FC = () => {
-  const [activeTab, setActiveTab] = useState<'audit' | 'general' | 'security' | 'system'>('audit');
-  const [logs] = useState<AuditLog[]>(INITIAL_LOGS);
-  
-  // فلاتر سجل التدقيق
-  const [searchQuery, setSearchQuery] = useState('');
-  const [categoryFilter, setCategoryFilter] = useState<string>('all');
+  const [tab, setTab] = useState<'logs' | 'settings'>('logs');
+  const [logs, setLogs] = useState<UnifiedAuditRow[]>([]);
+  const [loadingLogs, setLoadingLogs] = useState(true);
+  const [search, setSearch] = useState('');
 
-  // إعدادات المنصة العامة
-  const [siteName, setSiteName] = useState('منصة يمن ريتغ - Yemen Rating');
-  const [siteTagline, setSiteTagline] = useState('دليل التقييم والأنشطة والأسواق الشامل في اليمن');
-  const [supportPhone, setSupportPhone] = useState('+967 777 000 111');
-  const [supportEmail, setSupportEmail] = useState('support@yemen-rating.com');
-  const [isMaintenanceMode, setIsMaintenanceMode] = useState(false);
-  const [saveSuccessToast, setSaveSuccessToast] = useState(false);
-  const [cacheClearedToast, setCacheClearedToast] = useState(false);
+  const [config, setConfig] = useState<PlatformGeneralConfig>(DEFAULT_CONFIG);
+  const [loadingCfg, setLoadingCfg] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [msg, setMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
-  // حفظ الإعدادات
-  const handleSaveGeneralSettings = (e: React.FormEvent) => {
+  const loadLogs = async () => {
+    setLoadingLogs(true);
+    try {
+      const [modRes, adRes, tabRes] = await Promise.allSettled([
+        supabase.from('admin_moderation_logs').select('id, actor_name, action_type, target_type, target_name, reason, created_at').order('created_at', { ascending: false }).limit(150),
+        supabase.from('ad_pricing_audit_logs').select('id, admin_name, target_table, target_id, action, created_at').order('created_at', { ascending: false }).limit(100),
+        supabase.from('community_tabs_audit_logs').select('id, actor_name, action, target_name, created_at').order('created_at', { ascending: false }).limit(100),
+      ]);
+
+      const mod = modRes.status === 'fulfilled' && !modRes.value.error ? (modRes.value.data || []) : [];
+      const ad = adRes.status === 'fulfilled' && !adRes.value.error ? (adRes.value.data || []) : [];
+      const tb = tabRes.status === 'fulfilled' && !tabRes.value.error ? (tabRes.value.data || []) : [];
+
+      const merged: UnifiedAuditRow[] = [
+        ...mod.map((x: any) => ({
+          id: `mod-${x.id}`,
+          actor: x.actor_name || 'مشرف',
+          action: x.action_type || 'إجراء',
+          source: 'الرقابة والحسابات',
+          target: x.target_name || x.target_type || '—',
+          details: x.reason || '—',
+          createdAt: x.created_at,
+        })),
+        ...ad.map((x: any) => ({
+          id: `ad-${x.id}`,
+          actor: x.admin_name || 'مشرف',
+          action: x.action || 'تعديل تسعير',
+          source: 'تسعير الإعلانات',
+          target: `${x.target_table || ''} (${x.target_id || ''})`,
+          details: 'تعديل في باقات/أسعار الإعلانات',
+          createdAt: x.created_at,
+        })),
+        ...tb.map((x: any) => ({
+          id: `tab-${x.id}`,
+          actor: x.actor_name || 'مشرف',
+          action: x.action || 'إجراء',
+          source: 'تبويبات المجتمع',
+          target: x.target_name || '—',
+          details: 'تحديث صلاحيات/تبويبات المجتمع',
+          createdAt: x.created_at,
+        })),
+      ].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+
+      setLogs(merged);
+    } finally {
+      setLoadingLogs(false);
+    }
+  };
+
+  const loadConfig = async () => {
+    setLoadingCfg(true);
+    try {
+      const { data } = await supabase.from('platform_settings').select('value').eq('key', CONFIG_KEY).maybeSingle();
+      if (data?.value && typeof data.value === 'object') {
+        setConfig({ ...DEFAULT_CONFIG, ...(data.value as Partial<PlatformGeneralConfig>) });
+      }
+    } finally {
+      setLoadingCfg(false);
+    }
+  };
+
+  useEffect(() => {
+    loadLogs();
+    loadConfig();
+  }, []);
+
+  const saveConfig = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSaveSuccessToast(true);
-    setTimeout(() => setSaveSuccessToast(false), 2500);
+    setSaving(true);
+    setMsg(null);
+    try {
+      const { error } = await supabase
+        .from('platform_settings')
+        .upsert({ key: CONFIG_KEY, value: config, updated_at: new Date().toISOString() }, { onConflict: 'key' });
+      if (error) throw error;
+      setMsg({ type: 'ok', text: 'تم حفظ إعدادات المنصة في قاعدة البيانات بنجاح.' });
+    } catch (err: any) {
+      setMsg({ type: 'err', text: err?.message || 'تعذر حفظ الإعدادات' });
+    } finally {
+      setSaving(false);
+    }
   };
 
-  // تفريغ الكاش
-  const handleClearCache = () => {
-    setCacheClearedToast(true);
-    setTimeout(() => setCacheClearedToast(false), 2500);
-  };
-
-  // تصفية السجلات
   const filteredLogs = useMemo(() => {
-    return logs.filter(log => {
-      const matchSearch =
-        log.admin.includes(searchQuery) ||
-        log.action.includes(searchQuery) ||
-        log.target.includes(searchQuery) ||
-        log.ip.includes(searchQuery) ||
-        log.id.toLowerCase().includes(searchQuery.toLowerCase());
-      const matchCat = categoryFilter === 'all' || log.category === categoryFilter;
-      return matchSearch && matchCat;
-    });
-  }, [logs, searchQuery, categoryFilter]);
+    const q = search.trim().toLowerCase();
+    if (!q) return logs;
+    return logs.filter((l) => `${l.actor} ${l.action} ${l.source} ${l.target} ${l.details}`.toLowerCase().includes(q));
+  }, [logs, search]);
+
+  const exportCsv = () => {
+    const header = ['المشرف', 'القسم', 'الإجراء', 'الهدف', 'التفاصيل', 'التاريخ'];
+    const lines = filteredLogs.map((l) => [l.actor, l.source, l.action, l.target, l.details, new Date(l.createdAt).toLocaleString('ar-YE')].map((v) => `"${String(v).replace(/"/g, '""')}"`).join(','));
+    const blob = new Blob(['\uFEFF' + [header.join(','), ...lines].join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'yemen-rating-audit-logs.csv';
+    a.click();
+    URL.revokeObjectURL(url);
+  };
 
   return (
-    <div dir="rtl" className="space-y-6 text-zinc-100 font-sans">
-      {/* 1. رأس الصفحة والتبويبات */}
-      <div className="bg-[#111111]/80 border border-[#2F3336] p-5 rounded-2xl">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-[#2F3336]">
-          <div className="flex items-center gap-3">
-            <div className="p-3 rounded-xl bg-yellow-500/10 text-yellow-400 border border-yellow-500/20">
-              <History className="w-6 h-6" />
-            </div>
-            <div>
-              <h1 className="text-xl sm:text-2xl font-black text-white">سجل العمليات الأمني وإعدادات النظام</h1>
-              <p className="text-xs sm:text-sm text-zinc-400 mt-0.5">
-                تتبع العمليات الإدارية (Audit Logs)، ضبط إعدادات المنصة، ومراقبة سياسات الأمان وRLS
-              </p>
-            </div>
+    <div dir="rtl" className="space-y-5 font-['Cairo',sans-serif] max-w-full overflow-x-hidden">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#2F3336]">
+        <div className="flex items-center gap-3">
+          <div className="w-11 h-11 rounded-2xl bg-[#FFC500]/10 border border-[#FFC500]/30 flex items-center justify-center text-[#FFC500] shrink-0">
+            <ShieldCheck size={22} />
           </div>
-
-          <div className="flex items-center gap-2">
-            <span className="flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-              <ShieldCheck className="w-4 h-4" /> حماية RLS مفعلة
-            </span>
+          <div>
+            <h1 className="text-lg sm:text-xl font-black text-white">السجل الرقابي وإعدادات المنصة</h1>
+            <p className="text-xs text-[#9CA3AF]">سجلات فعلية من Supabase وإعدادات محفوظة في جدول platform_settings</p>
           </div>
         </div>
-
-        {/* التبويبات */}
-        <div className="flex items-center gap-2 pt-4 overflow-x-auto">
-          {[
-            { id: 'audit', label: 'سجل التدقيق والعمليات', icon: History, count: logs.length },
-            { id: 'general', label: 'إعدادات المنصة العامة', icon: Settings },
-            { id: 'security', label: 'الأمان وصلاحيات المشرفين', icon: Lock },
-            { id: 'system', label: 'أدوات النظام والخادم', icon: Server },
-          ].map(tab => {
-            const Icon = tab.icon;
-            const isActive = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id as any)}
-                className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-all ${
-                  isActive
-                    ? 'bg-yellow-500 text-zinc-950 shadow-md shadow-yellow-500/10'
-                    : 'text-zinc-400 hover:text-white hover:bg-[#1A1A1A]'
-                }`}
-              >
-                <Icon className="w-4 h-4" />
-                <span>{tab.label}</span>
-                {tab.count !== undefined && (
-                  <span className={`text-[10px] px-2 py-0.5 rounded-full ${isActive ? 'bg-black/20 text-zinc-950' : 'bg-[#1A1A1A] text-zinc-300'}`}>
-                    {tab.count}
-                  </span>
-                )}
-              </button>
-            );
-          })}
+        <div className="flex items-center gap-2">
+          <button onClick={() => setTab('logs')} className={`px-3.5 py-2 rounded-xl text-xs font-black flex items-center gap-1.5 cursor-pointer ${tab === 'logs' ? 'bg-[#FFC500] text-black' : 'bg-[#0B0F17] border border-[#2F3336] text-gray-300'}`}>
+            <History size={14} /> السجل ({logs.length})
+          </button>
+          <button onClick={() => setTab('settings')} className={`px-3.5 py-2 rounded-xl text-xs font-black flex items-center gap-1.5 cursor-pointer ${tab === 'settings' ? 'bg-[#FFC500] text-black' : 'bg-[#0B0F17] border border-[#2F3336] text-gray-300'}`}>
+            <Settings size={14} /> الإعدادات
+          </button>
         </div>
       </div>
 
-      {/* ========================================================= */}
-      {/* التبويب 1: سجل التدقيق الأمني (Audit Logs)                 */}
-      {/* ========================================================= */}
-      {activeTab === 'audit' && (
+      {tab === 'logs' ? (
         <div className="space-y-4">
-          {/* شريط البحث والفلترة */}
-          <div className="p-4 rounded-2xl bg-black border border-[#2F3336] flex flex-col sm:flex-row items-center justify-between gap-3">
-            <div className="relative w-full sm:w-80">
-              <Search className="w-4 h-4 text-zinc-400 absolute right-3.5 top-3" />
-              <input
-                type="text"
-                placeholder="بحث باسم المشرف، الإجراء، الهدف، أو IP..."
-                value={searchQuery}
-                onChange={e => setSearchQuery(e.target.value)}
-                className="w-full bg-[#111111] border border-[#2F3336] rounded-xl pr-10 pl-4 py-2 text-xs sm:text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-yellow-500"
-              />
+          <div className="flex flex-col sm:flex-row gap-2">
+            <div className="relative flex-1">
+              <Search size={15} className="absolute right-3 top-3 text-[#9CA3AF]" />
+              <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="بحث في السجل الرقابي..." className="w-full bg-[#0B0F17] border border-[#2F3336] rounded-xl pr-9 pl-3 py-2 text-xs text-white focus:border-[#FFC500]" />
             </div>
-
-            <div className="flex items-center gap-2 w-full sm:w-auto">
-              <div className="w-full sm:w-auto min-w-[180px]">
-            <YRSelect
-              value={categoryFilter}
-              onChange={(val) => setCategoryFilter(val as any)}
-              options={[{"value":"all","label":"كل أقسام العمليات"},{"value":"توثيق","label":"توثيق وشارات"},{"value":"عمولات ومزادات","label":"عمولات ومزادات"},{"value":"حسابات","label":"إدارة المستخدمين"},{"value":"نظام","label":"إعدادات النظام"}]}
-              compact
-            />
-          </div>
-
-              <button
-                onClick={() => alert('تم تصدير سجل التدقيق كملف CSV')}
-                className="flex items-center gap-1.5 px-3.5 py-2 bg-[#111111] hover:bg-[#1A1A1A] text-zinc-300 rounded-xl text-xs font-bold border border-[#2F3336] shrink-0 transition"
-              >
-                <Download className="w-3.5 h-3.5" /> تصدير
+            <div className="flex gap-2">
+              <button onClick={loadLogs} className="px-3 py-2 rounded-xl bg-[#0B0F17] border border-[#2F3336] text-xs font-bold text-white flex items-center gap-1.5 cursor-pointer">
+                <RefreshCw size={14} className={loadingLogs ? 'animate-spin' : ''} /> تحديث
+              </button>
+              <button onClick={exportCsv} disabled={filteredLogs.length === 0} className="px-3 py-2 rounded-xl bg-[#FFC500] text-black text-xs font-black flex items-center gap-1.5 disabled:opacity-40 cursor-pointer">
+                <Download size={14} /> CSV
               </button>
             </div>
           </div>
 
-          {/* جدول السجلات */}
-          <div className="bg-black rounded-2xl border border-[#2F3336] overflow-hidden shadow-xl">
-            <div className="overflow-x-auto">
-              <table className="w-full text-right text-xs">
-                <thead className="bg-[#111111] text-zinc-400 border-b border-[#2F3336]">
-                  <tr>
-                    <th className="py-3.5 px-4">رقم السجل</th>
-                    <th className="py-3.5 px-4">المشرف المسؤول</th>
-                    <th className="py-3.5 px-4">القسم</th>
-                    <th className="py-3.5 px-4">نوع الإجراء والعملية</th>
-                    <th className="py-3.5 px-4">العنصر المتأثر</th>
-                    <th className="py-3.5 px-4 text-center">عنوان IP</th>
-                    <th className="py-3.5 px-4 text-center">التاريخ والوقت</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-zinc-800 text-zinc-200">
-                  {filteredLogs.map(log => (
-                    <tr key={log.id} className="hover:bg-[#111111]/50 transition">
-                      <td className="py-3.5 px-4 font-mono font-bold text-zinc-500">{log.id}</td>
-                      <td className="py-3.5 px-4">
-                        <span className="font-bold text-white block">{log.admin}</span>
-                        <span className="text-[10px] text-zinc-500 font-mono">{log.role}</span>
-                      </td>
-                      <td className="py-3.5 px-4">
-                        <span className="px-2 py-0.5 rounded bg-[#111111] text-zinc-300 text-[11px] border border-[#2F3336]">
-                          {log.category}
-                        </span>
-                      </td>
-                      <td className="py-3.5 px-4">
-                        <span
-                          className={`font-semibold text-xs ${
-                            log.status === 'critical'
-                              ? 'text-rose-400'
-                              : log.status === 'warning'
-                              ? 'text-amber-400'
-                              : 'text-yellow-400'
-                          }`}
-                        >
-                          {log.action}
-                        </span>
-                      </td>
-                      <td className="py-3.5 px-4 font-bold text-zinc-300">{log.target}</td>
-                      <td className="py-3.5 px-4 text-center font-mono text-zinc-500 text-[11px]">{log.ip}</td>
-                      <td className="py-3.5 px-4 text-center text-zinc-400 text-[11px]">{log.time}</td>
+          {loadingLogs ? (
+            <div className="py-12 text-center text-xs text-[#9CA3AF]">جارٍ تحميل السجل من القاعدة...</div>
+          ) : filteredLogs.length === 0 ? (
+            <div className="py-12 text-center text-xs text-[#9CA3AF] bg-[#0B0F17] rounded-2xl border border-[#2F3336]">لا توجد سجلات مطابقة.</div>
+          ) : (
+            <>
+              <div className="grid grid-cols-1 gap-2.5 md:hidden">
+                {filteredLogs.map((l) => (
+                  <div key={l.id} className="p-3.5 rounded-2xl bg-[#0B0F17] border border-[#2F3336] space-y-1.5 text-xs">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-bold text-[#FFC500]">{l.action}</span>
+                      <span className="text-[10px] text-[#9CA3AF]">{new Date(l.createdAt).toLocaleString('ar-YE')}</span>
+                    </div>
+                    <div className="text-white font-semibold">{l.target}</div>
+                    <div className="text-[11px] text-[#9CA3AF]">{l.details}</div>
+                    <div className="text-[10px] text-gray-500">المشرف: {l.actor} • {l.source}</div>
+                  </div>
+                ))}
+              </div>
+              <div className="hidden md:block bg-[#0B0F17] border border-[#2F3336] rounded-2xl overflow-x-auto">
+                <table className="w-full text-right text-xs">
+                  <thead className="bg-black text-[#9CA3AF] border-b border-[#2F3336]">
+                    <tr>
+                      <th className="py-3 px-4">المشرف</th>
+                      <th className="py-3 px-4">القسم</th>
+                      <th className="py-3 px-4">الإجراء</th>
+                      <th className="py-3 px-4">الهدف</th>
+                      <th className="py-3 px-4">التفاصيل</th>
+                      <th className="py-3 px-4">التاريخ</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ========================================================= */}
-      {/* التبويب 2: إعدادات المنصة العامة                           */}
-      {/* ========================================================= */}
-      {activeTab === 'general' && (
-        <div className="bg-black border border-[#2F3336] rounded-2xl p-6 space-y-6 shadow-xl">
-          <div className="pb-4 border-b border-[#2F3336]">
-            <h2 className="text-base font-bold text-white">إعدادات الهوية والتواصل للمنصة</h2>
-            <p className="text-xs text-zinc-400 mt-1">التحكم في بيانات الواجهة، قنوات الدعم، ووضع الصيانة</p>
-          </div>
-
-          <form onSubmit={handleSaveGeneralSettings} className="space-y-4 max-w-2xl">
-            <div>
-              <label className="block text-xs font-bold text-zinc-300 mb-1.5">اسم المنصة الرسمي:</label>
-              <input
-                type="text"
-                value={siteName}
-                onChange={e => setSiteName(e.target.value)}
-                className="w-full bg-[#111111] border border-[#2F3336] rounded-xl px-4 py-2 text-sm text-white focus:outline-none focus:border-yellow-500"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-bold text-zinc-300 mb-1.5">الشعار / الوصف التعريفي (Tagline):</label>
-              <input
-                type="text"
-                value={siteTagline}
-                onChange={e => setSiteTagline(e.target.value)}
-                className="w-full bg-[#111111] border border-[#2F3336] rounded-xl px-4 py-2 text-xs sm:text-sm text-white focus:outline-none focus:border-yellow-500"
-              />
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-bold text-zinc-300 mb-1.5">هاتف وواتساب الدعم:</label>
-                <div className="relative">
-                  <Phone className="w-4 h-4 text-zinc-500 absolute right-3.5 top-3" />
-                  <input
-                    type="text"
-                    value={supportPhone}
-                    onChange={e => setSupportPhone(e.target.value)}
-                    className="w-full bg-[#111111] border border-[#2F3336] rounded-xl pr-10 pl-4 py-2 text-xs sm:text-sm text-white focus:outline-none focus:border-yellow-500 font-mono"
-                  />
-                </div>
+                  </thead>
+                  <tbody className="divide-y divide-[#2F3336] text-white">
+                    {filteredLogs.map((l) => (
+                      <tr key={l.id} className="hover:bg-black/50">
+                        <td className="py-3 px-4 font-bold">{l.actor}</td>
+                        <td className="py-3 px-4 text-[#9CA3AF]">{l.source}</td>
+                        <td className="py-3 px-4 text-[#FFC500] font-bold">{l.action}</td>
+                        <td className="py-3 px-4">{l.target}</td>
+                        <td className="py-3 px-4 text-[#9CA3AF]">{l.details}</td>
+                        <td className="py-3 px-4 text-[11px] text-[#9CA3AF]">{new Date(l.createdAt).toLocaleString('ar-YE')}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
-
-              <div>
-                <label className="block text-xs font-bold text-zinc-300 mb-1.5">بريد خدمة العملاء:</label>
-                <div className="relative">
-                  <Mail className="w-4 h-4 text-zinc-500 absolute right-3.5 top-3" />
-                  <input
-                    type="email"
-                    value={supportEmail}
-                    onChange={e => setSupportEmail(e.target.value)}
-                    className="w-full bg-[#111111] border border-[#2F3336] rounded-xl pr-10 pl-4 py-2 text-xs sm:text-sm text-white focus:outline-none focus:border-yellow-500 font-mono"
-                  />
-                </div>
-              </div>
-            </div>
-
-            {/* وضع الصيانة */}
-            <div className="flex items-center justify-between p-4 rounded-xl bg-[#111111] border border-[#2F3336] mt-4">
-              <div>
-                <h4 className="font-bold text-sm text-white">وضع الصيانة المؤقت (Maintenance Mode)</h4>
-                <p className="text-xs text-zinc-400 mt-0.5">إظهار صفحة أعمال الصيانة للزوار مع إبقاء لوحة التحكم للمشرفين</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsMaintenanceMode(prev => !prev)}
-                className={`w-14 h-7 rounded-full transition-colors relative p-1 ${
-                  isMaintenanceMode ? 'bg-yellow-500' : 'bg-[#1A1A1A]'
-                }`}
-              >
-                <div
-                  className={`w-5 h-5 rounded-full bg-black transition-transform ${
-                    isMaintenanceMode ? 'translate-x-0' : '-translate-x-7'
-                  }`}
-                />
-              </button>
-            </div>
-
-            <div className="pt-3">
-              <button
-                type="submit"
-                className="px-6 py-2.5 bg-yellow-500 hover:bg-yellow-400 text-zinc-950 font-bold rounded-xl text-xs transition flex items-center gap-2 shadow-md shadow-yellow-500/10"
-              >
-                {saveSuccessToast ? <><Check className="w-4 h-4" /> تم حفظ الإعدادات بنجاح</> : 'حفظ الإعدادات'}
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
-
-      {/* ========================================================= */}
-      {/* التبويب 3: الأمان وسياسات RLS والمشرفين                     */}
-      {/* ========================================================= */}
-      {activeTab === 'security' && (
-        <div className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="p-5 rounded-2xl bg-black border border-[#2F3336] space-y-2">
-              <div className="flex items-center gap-2 text-emerald-400">
-                <ShieldCheck className="w-5 h-5" />
-                <h3 className="font-bold text-sm text-white">حماية الصفوف RLS</h3>
-              </div>
-              <p className="text-xs text-zinc-400 leading-relaxed">
-                قواعد Row Level Security مفعلة لعزل بيانات المنشآت الحساسة وأرقام التواصل وأسعار الصفقات.
-              </p>
-            </div>
-
-            <div className="p-5 rounded-2xl bg-black border border-[#2F3336] space-y-2">
-              <div className="flex items-center gap-2 text-yellow-400">
-                <Key className="w-5 h-5" />
-                <h3 className="font-bold text-sm text-white">إدارة الجلسات والأمان</h3>
-              </div>
-              <p className="text-xs text-zinc-400 leading-relaxed">
-                تنتهي جلسة الإدارة تلقائياً بعد ساعتين من عدم النشاط لحماية حسابات المشرفين من أي وصول غير مصرح.
-              </p>
-            </div>
-
-            <div className="p-5 rounded-2xl bg-black border border-[#2F3336] space-y-2">
-              <div className="flex items-center gap-2 text-blue-400">
-                <Lock className="w-5 h-5" />
-                <h3 className="font-bold text-sm text-white">صلاحيات المشرفين</h3>
-              </div>
-              <p className="text-xs text-zinc-400 leading-relaxed">
-                تدرج هرمي للأدوار: Super Admin، مسؤولي التوثيق (Claims)، مسؤولي الأسواق، ومسؤولي الإعلانات.
-              </p>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ========================================================= */}
-      {/* التبويب 4: أدوات النظام والخادم                            */}
-      {/* ========================================================= */}
-      {activeTab === 'system' && (
-        <div className="bg-black border border-[#2F3336] rounded-2xl p-6 space-y-5 shadow-xl">
-          <div className="pb-3 border-b border-[#2F3336]">
-            <h2 className="text-base font-bold text-white">أدوات فحص وصيانة الخادم</h2>
-            <p className="text-xs text-zinc-400 mt-1">تفريغ الكاش، فحص الاستجابة، وحالة النظام البرمجي</p>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="p-4 rounded-xl bg-[#111111] border border-[#2F3336] flex items-center justify-between">
-              <div>
-                <h4 className="font-bold text-sm text-white">تفريغ الذاكرة المؤقتة (Clear Cache)</h4>
-                <p className="text-xs text-zinc-400 mt-0.5">إعادة تحميل مؤشرات الأسعار والأنشطة المحفوظة</p>
-              </div>
-              <button
-                onClick={handleClearCache}
-                className="flex items-center gap-1.5 px-3 py-2 bg-[#1A1A1A] hover:bg-yellow-500 hover:text-zinc-950 text-zinc-200 rounded-xl text-xs font-bold transition"
-              >
-                <RefreshCw className="w-3.5 h-3.5" /> تفريغ
-              </button>
-            </div>
-
-            <div className="p-4 rounded-xl bg-[#111111] border border-[#2F3336] flex items-center justify-between">
-              <div>
-                <h4 className="font-bold text-sm text-white">حالة الخادم ووقت التشغيل</h4>
-                <p className="text-xs text-emerald-400 mt-0.5">● Uptime: 99.98% (استجابة سريعة)</p>
-              </div>
-              <span className="font-mono text-xs font-bold text-zinc-400 bg-[#1A1A1A] px-2.5 py-1 rounded-lg">
-                24ms
-              </span>
-            </div>
-          </div>
-
-          {cacheClearedToast && (
-            <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-bold flex items-center gap-2">
-              <Check className="w-4 h-4" /> تم تفريغ الكاش وتحديث الذاكرة المؤقتة بنجاح!
-            </div>
+            </>
           )}
         </div>
+      ) : (
+        <form onSubmit={saveConfig} className="bg-[#0B0F17] border border-[#2F3336] rounded-2xl p-4 sm:p-6 space-y-4 max-w-2xl">
+          {msg && (
+            <div className={`p-3 rounded-xl border text-xs flex items-center gap-2 ${msg.type === 'ok' ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400' : 'bg-rose-500/10 border-rose-500/30 text-rose-400'}`}>
+              {msg.type === 'ok' ? <CheckCircle2 size={15} /> : <AlertTriangle size={15} />}
+              <span>{msg.text}</span>
+            </div>
+          )}
+          {loadingCfg ? (
+            <div className="text-xs text-[#9CA3AF]">جارٍ تحميل الإعدادات...</div>
+          ) : (
+            <>
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-gray-300">اسم المنصة</label>
+                <input value={config.site_name} onChange={(e) => setConfig({ ...config, site_name: e.target.value })} className="w-full bg-black border border-[#2F3336] rounded-xl px-3 py-2 text-xs text-white focus:border-[#FFC500]" />
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <label className="text-xs font-bold text-gray-300">بريد الدعم</label>
+                  <input dir="ltr" value={config.support_email} onChange={(e) => setConfig({ ...config, support_email: e.target.value })} className="w-full bg-black border border-[#2F3336] rounded-xl px-3 py-2 text-xs text-white focus:border-[#FFC500]" />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs font-bold text-gray-300">هاتف الدعم</label>
+                  <input dir="ltr" value={config.support_phone} onChange={(e) => setConfig({ ...config, support_phone: e.target.value })} className="w-full bg-black border border-[#2F3336] rounded-xl px-3 py-2 text-xs text-white focus:border-[#FFC500]" />
+                </div>
+              </div>
+              <div className="space-y-2.5 pt-2">
+                {([
+                  ['allow_new_registrations', 'السماح بتسجيل حسابات جديدة'],
+                  ['require_business_approval', 'مراجعة طلبات المنشآت قبل الاعتماد'],
+                  ['require_ad_approval', 'مراجعة الإعلانات قبل النشر'],
+                  ['maintenance_mode', 'تفعيل وضع الصيانة'],
+                ] as const).map(([key, label]) => (
+                  <label key={key} className="flex items-center justify-between p-3 rounded-xl bg-black border border-[#2F3336] text-xs text-white cursor-pointer">
+                    <span>{label}</span>
+                    <input type="checkbox" checked={config[key]} onChange={(e) => setConfig({ ...config, [key]: e.target.checked })} className="accent-[#FFC500] w-4 h-4" />
+                  </label>
+                ))}
+              </div>
+              <button type="submit" disabled={saving} className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-[#FFC500] text-black text-xs font-black flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer">
+                <Save size={15} /> {saving ? 'جارٍ الحفظ...' : 'حفظ الإعدادات في قاعدة البيانات'}
+              </button>
+            </>
+          )}
+        </form>
       )}
     </div>
   );

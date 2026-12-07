@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Search, ArrowRight, X, SlidersHorizontal, User, Sparkles, Clock, Users, Image as ImageIcon, Heart, MessageCircle, Repeat2, Share, MoreHorizontal, BadgeCheck, Building2, MapPin } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
+import { trackMarketEvent, trackMarketSearch } from '../services/marketIntelligenceTracker';
 
 type FilterType = 'top' | 'latest' | 'businesses' | 'people' | 'media';
 
@@ -51,6 +52,7 @@ export const SearchPage: React.FC = () => {
       setLoading(true);
       setHasSearched(true);
       const searchTerm = `%${query}%`;
+      let totalResultsCount = 0;
 
       try {
         // 0. البحث في المنشآت (بالاسم والمدينة والتصنيف العام)
@@ -89,6 +91,7 @@ export const SearchPage: React.FC = () => {
             const { data: extraCats } = await supabase.from('categories').select('id, name, short_name').in('id', allBizCatIds);
             (extraCats || []).forEach((c: any) => catMap.set(c.id, c));
           }
+          totalResultsCount += visibleBiz.length;
           setBusinesses(visibleBiz.map((b: any) => ({ ...b, shortLabel: catMap.get(b.category_id)?.short_name || b.sub_category || catMap.get(b.category_id)?.name || '' })));
         } else {
           setBusinesses([]);
@@ -101,6 +104,7 @@ export const SearchPage: React.FC = () => {
             .select('id, full_name, username, avatar_url, is_verified')
             .or(`full_name.ilike.${searchTerm},username.ilike.${searchTerm}`)
             .limit(10);
+          totalResultsCount += (usersData || []).length;
           setUsers(usersData || []);
         } else {
           setUsers([]);
@@ -135,6 +139,7 @@ export const SearchPage: React.FC = () => {
               ...post,
               author: authorsData?.find(a => a.id === post.user_id)
             }));
+            totalResultsCount += postsWithAuthors.length;
             setPosts(postsWithAuthors);
           } else {
             setPosts([]);
@@ -143,6 +148,12 @@ export const SearchPage: React.FC = () => {
           setPosts([]);
         }
 
+              void trackMarketSearch({
+          rawQuery: query,
+          sectionSlug: filter === 'top' ? 'all' : filter,
+          resultsCount: totalResultsCount,
+          source: 'search_page',
+        });
       } catch (error) {
         console.error('Search error:', error);
       } finally {

@@ -3,6 +3,18 @@ import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, Camera, MapPin, MessageCircle, Phone, Search, SlidersHorizontal, X } from 'lucide-react';
 import { YRSelect, YRSelectOption } from './YRSelect';
 import { VerifiedBadge, BadgeType } from './VerifiedBadge';
+import { trackMarketEvent, trackMarketSearch } from '../../services/marketIntelligenceTracker';
+
+function parseDeclaredPrice(priceText?: string): { amount: number | null; currency: 'YER' | 'USD' | 'SAR' | null } {
+  if (!priceText) return { amount: null, currency: null };
+  const m = String(priceText).replace(/,/g, '').match(/(\d+(?:\.\d+)?)/);
+  const amount = m ? Number(m[1]) : null;
+  if (!amount || amount <= 0) return { amount: null, currency: null };
+  if (/usd|\$|دولار/i.test(priceText)) return { amount, currency: 'USD' };
+  if (/sar|سعودي|ر\.س/i.test(priceText)) return { amount, currency: 'SAR' };
+  if (/yer|ريال|﷼/i.test(priceText)) return { amount, currency: 'YER' };
+  return { amount: null, currency: null };
+}
 
 export const YEMEN_GOVS_21 = [
   'صنعاء', 'عدن', 'تعز', 'حضرموت', 'إب', 'الحديدة', 'ذمار', 'مأرب',
@@ -96,7 +108,25 @@ export const XSearchFilterBar: React.FC<{
   activeFiltersCount: number;
   onOpenFilter: () => void;
   sectionIcon?: React.ReactNode;
-}> = ({ searchQuery, onSearchChange, placeholder, activeFiltersCount, onOpenFilter, sectionIcon }) => (
+  trackingSection?: string;
+  trackingGovernorate?: string;
+  trackingResultsCount?: number;
+}> = ({ searchQuery, onSearchChange, placeholder, activeFiltersCount, onOpenFilter, sectionIcon, trackingSection, trackingGovernorate, trackingResultsCount }) => {
+  useEffect(() => {
+    const q = searchQuery.trim();
+    if (q.length < 2) return;
+    const t = setTimeout(() => {
+      void trackMarketSearch({
+        rawQuery: q,
+        sectionSlug: trackingSection || 'market_section',
+        governorate: trackingGovernorate && trackingGovernorate !== 'all' ? trackingGovernorate : null,
+        resultsCount: trackingResultsCount ?? 1,
+        source: 'section_search',
+      });
+    }, 750);
+    return () => clearTimeout(t);
+  }, [searchQuery, trackingSection, trackingGovernorate, trackingResultsCount]);
+  return (
   <div className="flex items-center justify-between gap-2.5">
     {sectionIcon && (
       <div className="shrink-0 flex items-center justify-center">
@@ -136,7 +166,8 @@ export const XSearchFilterBar: React.FC<{
       )}
     </button>
   </div>
-);
+  );
+};
 
 export const XFilterModal: React.FC<{
   isOpen: boolean;
@@ -305,12 +336,12 @@ export const XMarketTweetCard: React.FC<{
               </Link>
             )}
             {waHref ? (
-              <a href={waHref} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 hover:text-[#00BA7C] transition-colors py-1">
+              <a href={waHref} target="_blank" rel="noopener noreferrer" onClick={() => { void trackMarketEvent({ eventType: "contact_click", sectionSlug: item.tagLabel || "markets", entityType: "listing", entityId: item.id, productKey: item.title, governorate: item.city || null, source: "market_card", dedupWindow: "hour", metadata: { channel: "whatsapp" } }); }} className="flex items-center gap-1.5 hover:text-[#00BA7C] transition-colors py-1">
                 <MessageCircle size={14.5} /><span className="text-[11.5px] font-medium">واتساب</span>
               </a>
             ) : <span className="flex items-center gap-1.5 opacity-40 py-1 text-[11.5px]"><MessageCircle size={14.5} /> واتساب</span>}
             {item.phone ? (
-              <a href={`tel:${item.phone}`} className="flex items-center gap-1.5 hover:text-[#FFC500] transition-colors py-1">
+              <a href={`tel:${item.phone}`} onClick={() => { void trackMarketEvent({ eventType: "contact_click", sectionSlug: item.tagLabel || "markets", entityType: "listing", entityId: item.id, productKey: item.title, governorate: item.city || null, source: "market_card", dedupWindow: "hour", metadata: { channel: "phone" } }); }} className="flex items-center gap-1.5 hover:text-[#FFC500] transition-colors py-1">
                 <Phone size={14} /><span className="text-[11.5px] font-medium">اتصال</span>
               </a>
             ) : <span className="flex items-center gap-1.5 opacity-40 py-1 text-[11.5px]"><Phone size={14} /> اتصال</span>}
@@ -333,6 +364,19 @@ export const XMarketDetailView: React.FC<{
   const navigate = useNavigate();
   const touchX = useRef<number | null>(null);
   useEffect(() => {
+    const parsed = parseDeclaredPrice(item.priceText);
+    void trackMarketEvent({
+      eventType: 'listing_view',
+      sectionSlug: item.tagLabel || 'markets',
+      entityType: 'listing',
+      entityId: item.id,
+      productKey: item.title,
+      governorate: item.city || null,
+      priceAmount: parsed.amount,
+      currency: parsed.currency,
+      source: 'market_detail',
+      dedupWindow: 'hour',
+    });
     document.body.dataset.yrDetailOpen = '1';
     return () => { document.body.dataset.yrDetailOpen = '0'; };
   }, []);

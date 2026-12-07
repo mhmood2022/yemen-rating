@@ -18,6 +18,7 @@ import { createPortal } from 'react-dom';
 import { XImagePlayer } from '../components/feed/XImagePlayer';
 import { useNavigate, useSearchParams, useLocation, useParams } from 'react-router-dom';
 import { supabase } from "../lib/supabase";
+import { trackMarketEvent } from "../services/marketIntelligenceTracker";
 import { getAccess } from "../lib/access";
 import { getUserProfile, updateUserProfile, getUserPosts, createPost, deletePost, togglePostLike, toggleFollow, checkIsFollowing, toggleBlockUser, checkIsBlocked, uploadSocialImage, checkUserActionAllowed, Profile, PostItem } from "../services/socialService";
 import { Star, ArrowRight, ArrowLeft, BarChart2,
@@ -426,6 +427,16 @@ export const BusinessPage: React.FC = () => {
             if (!ok) { setIsHiddenFromPublic(true); return; }
           }
           setBusinessPage(biz);
+          void trackMarketEvent({
+            eventType: 'business_view',
+            sectionSlug: 'businesses',
+            entityType: 'business',
+            entityId: biz.id,
+            productKey: biz.name,
+            governorate: biz.city || null,
+            source: 'business_page',
+            dedupWindow: 'hour',
+          });
           setName(biz.name);
           setUsername(biz.username);
           setAvatarUrl(biz.avatarUrl);
@@ -1915,6 +1926,7 @@ if (loading) {
                         showToast('لم يتم إضافة رقم اتصال لهذه المنشأة بعد');
                         return;
                       }
+                      void trackMarketEvent({ eventType: "contact_click", sectionSlug: "businesses", entityType: "business", entityId: businessPage?.id || null, productKey: businessPage?.name || null, governorate: (businessPage as any)?.city || null, source: "business_page", dedupWindow: "hour", metadata: { channel: "phone" } });
                       window.location.href = `tel:${rawPhone}`;
                     }}
                     className="p-1 text-white/90 hover:text-[#FFC500] active:scale-95 transition"
@@ -1932,6 +1944,7 @@ if (loading) {
                         return;
                       }
                       const waNum = digits.length === 9 && digits.startsWith('7') ? `967${digits}` : digits;
+                      void trackMarketEvent({ eventType: 'contact_click', sectionSlug: 'businesses', entityType: 'business', entityId: businessPage?.id || null, productKey: businessPage?.name || null, governorate: (businessPage as any)?.city || null, source: 'business_page', dedupWindow: 'hour', metadata: { channel: 'whatsapp' } });
                       window.open(`https://wa.me/${waNum}`, '_blank', 'noopener,noreferrer');
                     }}
                     className="p-1 text-white/90 hover:text-[#FFC500] active:scale-95 transition"
@@ -1941,7 +1954,7 @@ if (loading) {
                   </button>
                   <button
                     type="button"
-                    onClick={() => setIsDmOpen(true)}
+                    onClick={() => { void trackMarketEvent({ eventType: "contact_click", sectionSlug: "businesses", entityType: "business", entityId: businessPage?.id || null, productKey: businessPage?.name || null, governorate: (businessPage as any)?.city || null, source: "business_page", dedupWindow: "hour", metadata: { channel: "dm" } }); setIsDmOpen(true); }}
                     className="p-1 text-white/90 hover:text-[#FFC500] active:scale-95 transition"
                     title="مراسلة خاصة"
                   >
