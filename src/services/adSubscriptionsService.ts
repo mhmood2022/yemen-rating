@@ -456,6 +456,40 @@ export const adSubscriptionsService = {
     return data as PhoneAdPostRecord;
   },
 
+  async publishTabFeaturedListing(params: {
+    orderId: string;
+    sectionId: string;
+    adTier: 'basic' | 'pro' | 'vip';
+    title: string;
+    description?: string | null;
+    price?: number | null;
+    currency?: string;
+    city?: string | null;
+    phone?: string | null;
+    images?: string[];
+    fieldValues?: Record<string, any>;
+    formSnapshot?: Array<{ key: string; label: string; type: string }>;
+    businessId?: string | null;
+  }): Promise<any> {
+    const { data, error } = await supabase.rpc('publish_tab_featured_listing', {
+      p_order_id: params.orderId,
+      p_section_id: params.sectionId,
+      p_ad_tier: params.adTier,
+      p_title: params.title,
+      p_description: params.description || null,
+      p_price: params.price ?? null,
+      p_currency: params.currency || 'YER',
+      p_city: params.city || null,
+      p_phone: params.phone || null,
+      p_images: params.images || [],
+      p_field_values: params.fieldValues || {},
+      p_form_snapshot: params.formSnapshot || [],
+      p_business_id: params.businessId || null,
+    });
+    if (error) throw error;
+    return data;
+  },
+
   async getActivePhoneAdPosts(): Promise<PhoneAdPostRecord[]> {
     const { data, error } = await supabase
       .from('phone_ad_posts')

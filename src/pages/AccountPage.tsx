@@ -33,6 +33,7 @@ import { createPortal } from 'react-dom';
 import { XImagePlayer } from '../components/feed/XImagePlayer';
 import { useNavigate, useSearchParams, useLocation } from 'react-router-dom';
 import { supabase } from "../lib/supabase";
+import { yrToast } from "../components/ui/Toast";
 import { getUserProfile, updateUserProfile, getUserPosts, createPost, deletePost, togglePostLike, toggleFollow, checkIsFollowing, toggleBlockUser, checkIsBlocked, uploadSocialImage, checkUserActionAllowed, Profile, PostItem } from "../services/socialService";
 import { Bookmark, ArrowRight, BarChart2,
   RotateCw,
@@ -267,8 +268,8 @@ export const AccountPage: React.FC = () => {
         createdAt: postObj.createdAt,
       },
     });
-    if (res.error) showToast(res.error);
-    else showToast(res.saved ? 'تمت الإضافة إلى السجل' : 'تمت الإزالة من السجل');
+    if (res.error) yrToast.error(res.error);
+    else yrToast.bookmark(res.saved);
   };
 
   // بيانات الحساب المعروض الحقيقي
@@ -598,8 +599,13 @@ const [activeMenuPost, setActiveMenuPost] = useState<Post | null>(null);
   const postImageInputRef = useRef<HTMLInputElement>(null);
 
   const showToast = (msg: string) => {
-    setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 3000);
+    const m = String(msg || '').trim();
+    if (!m) return;
+    if (/فشل|تعذر|خطأ|يرجى|تقييد|غير محدد|لم يتم|تحذير|⚠️/.test(m)) {
+      yrToast.error(m);
+    } else {
+      yrToast.success(m);
+    }
   };
 
   // 1. فحص الجلسة الحقيقية وتحميل الحساب الحقيقي
@@ -1250,8 +1256,7 @@ const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>, target: 'avat
         localStorage.removeItem('yr_community_feed');
         window.dispatchEvent(new Event('storage'));
       } catch(_) {}
-      setShowMySentToast(true);
-      setTimeout(() => setShowMySentToast(false), 4500);
+      yrToast.success('تم إرسال منشورك');
     } catch (err: any) {
       setIsPostingModal(false);
       console.error("Post error:", err);
@@ -1395,27 +1400,26 @@ const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>, target: 'avat
         .maybeSingle();
       
       if (existing) {
-        // إلغاء
-        await supabase
+        const { error: delErr } = await supabase
           .from('post_reposts')
           .delete()
-          .eq('post_id', postId)
-          .eq('user_id', sessionUser.id);
-        
-        setUserPosts(prev => prev.map(p => 
+          .eq('id', existing.id);
+        if (delErr) throw delErr;
+
+        setUserPosts(prev => prev.map(p =>
           p.id === postId ? { ...p, reposts: Math.max(0, (p.reposts || 0) - 1) } : p
         ));
-        showToast('تم إلغاء إعادة النشر');
+        yrToast.info('تم إلغاء إعادة النشر');
       } else {
-        // إعادة جديدة
-        await supabase
+        const { error: insErr } = await supabase
           .from('post_reposts')
-          .insert({ post_id: postId, user_id: sessionUser.id });
-        
-        setUserPosts(prev => prev.map(p => 
+          .insert({ post_id: postId.replace(/^repost-/, ''), user_id: sessionUser.id });
+        if (insErr) throw insErr;
+
+        setUserPosts(prev => prev.map(p =>
           p.id === postId ? { ...p, reposts: (p.reposts || 0) + 1 } : p
         ));
-        showToast('تمت إعادة النشر');
+        yrToast.success('تمّت إعادة النشر');
       }
     } catch (e: any) {
       console.error('repost error:', e);
@@ -1431,6 +1435,10 @@ const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>, target: 'avat
         showToast(perm.reason || 'تم تقييد صلاحية التفاعل لهذا الحساب');
         return;
       }
+    }
+    const realLikeId = postId.replace(/^repost-/, '');
+    if (sessionUser?.id && /^[0-9a-f-]{36}$/i.test(realLikeId)) {
+      void togglePostLike(realLikeId, sessionUser.id);
     }
     const updated = userPosts.map(p => {
       if (p.id === postId) {

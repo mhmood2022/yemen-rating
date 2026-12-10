@@ -11,7 +11,7 @@ import { VerifiedBadge } from '../components/common/VerifiedBadge';
 import PostEngagementsModal from '../components/feed/PostEngagementsModal';
 import { RichTextarea } from '../components/common/RichTextarea';
 import { HashtagText } from '../components/common/HashtagText';
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useLayoutEffect, useState, useEffect, useRef } from 'react';
 import { MobileBottomNav } from '../components/navigation/MobileBottomNav';
 import { getUserBookmarkedPostIds, toggleBookmarkItem } from '../services/bookmarksService';
 import { useNavigate, useSearchParams, useLocation } from 'react-router-dom';
@@ -32,6 +32,7 @@ import { XSearchFilterBar, XFilterModal, YEMEN_GOV_FILTER_OPTIONS } from '../com
 import { AdBanner } from '../components/common/AdBanner';
 import { MarketSponsorSlot } from '../components/ads/MarketSponsorSlot';
 import { CustomSectionSpecializedFeed } from '../components/community/CustomSectionSpecializedFeed';
+import { TopRatedBusinessesFeedCard } from '../components/community/TopRatedBusinessesFeedCard';
 import { 
   ArrowRight,
   Image as ImageIcon,
@@ -352,8 +353,23 @@ export const CommunityFeedPage: React.FC = () => {
   const [visibleTweetsCount, setVisibleTweetsCount] = useState(12);
   const [isLoadingMoreTweets, setIsLoadingMoreTweets] = useState(false);
   const feedBottomRef = useRef<HTMLDivElement | null>(null);
-  const [swipeProgress, setSwipeProgress] = useState(0);
+  const [tabSwipeDelta, setTabSwipeDelta] = useState(0);
   const [isSwiping, setIsSwiping] = useState(false);
+  const [swipePx, setSwipePx] = useState(0);
+  const [isPagerAnimating, setIsPagerAnimating] = useState(false);
+  const [dragDirection, setDragDirection] = useState<'next' | 'prev' | null>(null);
+  const [pagerTransition, setPagerTransition] = useState<{
+    fromTab: string;
+    toTab: string;
+    dir: 'next' | 'prev';
+    active: boolean;
+  } | null>(null);
+  const [dragScrollOffsetPx, setDragScrollOffsetPx] = useState(0);
+  const pagerViewportRef = useRef<HTMLDivElement | null>(null);
+  const pagerSettleTimerRef = useRef<number | null>(null);
+  const headerRef = useRef<HTMLElement | null>(null);
+  const isTransitioningRef = useRef(false);
+  isTransitioningRef.current = Boolean(pagerTransition || isPagerAnimating);
   const [searchParams, setSearchParams] = useSearchParams();
   const initialUrlTab = searchParams.get('tab');
   const [communitySections, setCommunitySections] = useState<CommunitySection[]>(() => getCachedCommunitySections());
@@ -448,10 +464,30 @@ export const CommunityFeedPage: React.FC = () => {
       }
     }
   }, [activeTab, communitySections]);
+  const tabOrder: string[] = inSubSectionsMode
+    ? activeSubSections.map((s) => s.id)
+    : ['forYou', 'latest', ...topLevelOpenSections.map((s) => s.id)];
+  const currentTabOrderIdx = tabOrder.indexOf(activeTab);
+  const prevTabId = currentTabOrderIdx > 0 ? tabOrder[currentTabOrderIdx - 1] : null;
+  const nextTabId =
+    currentTabOrderIdx >= 0 && currentTabOrderIdx < tabOrder.length - 1
+      ? tabOrder[currentTabOrderIdx + 1]
+      : null;
+
   useEffect(() => {
-    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+    return () => {
+      if (pagerSettleTimerRef.current) window.clearTimeout(pagerSettleTimerRef.current);
+    };
+  }, []);
+
+  useLayoutEffect(() => {
+    try {
+      window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+    } catch {
+      window.scrollTo(0, 0);
+    }
     setVisibleTweetsCount(12);
-    setSwipeProgress(activeTab === 'forYou' ? 0 : 1);
+    setTabSwipeDelta(0);
     const currentParam = searchParams.get('tab') || 'forYou';
     if (currentParam !== activeTab) {
       const nextParams = new URLSearchParams(searchParams);
@@ -464,14 +500,61 @@ export const CommunityFeedPage: React.FC = () => {
     }
   }, [activeTab]);
 
-  // --- كود السحب الأفقي الآمن بين التبويبات ---
+  const switchTabWithSlide = (targetTabId: string, indicatorDelta?: number) => {
+    if (targetTabId === activeTab) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    const curIdx = tabOrder.indexOf(activeTab);
+    const targetIdx = tabOrder.indexOf(targetTabId);
+    if (curIdx === -1 || targetIdx === -1) {
+      setActiveTab(targetTabId);
+      return;
+    }
+    if (pagerSettleTimerRef.current) {
+      window.clearTimeout(pagerSettleTimerRef.current);
+      pagerSettleTimerRef.current = null;
+    }
+    const dir: 'next' | 'prev' = targetIdx > curIdx ? 'next' : 'prev';
+    const visibleHeaderBottom = !isSectionTab ? (headerRef.current?.offsetHeight || 0) : 0;
+    const pagerTop = pagerViewportRef.current?.getBoundingClientRect().top ?? 0;
+    setDragScrollOffsetPx(Math.max(0, Math.round(visibleHeaderBottom - pagerTop)));
+    setIsSwiping(false);
+    setIsPagerAnimating(false);
+    setSwipePx(0);
+    setDragDirection(null);
+    setHideHeaderOnScroll(false);
+    setPagerTransition({ fromTab: activeTab, toTab: targetTabId, dir, active: false });
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        setPagerTransition((prev) =>
+          prev && prev.toTab === targetTabId ? { ...prev, active: true } : prev
+        );
+        if (typeof indicatorDelta === 'number') {
+          setTabSwipeDelta(indicatorDelta);
+        } else {
+          setTabSwipeDelta(dir === 'next' ? 1 : -1);
+        }
+      });
+    });
+    pagerSettleTimerRef.current = window.setTimeout(() => {
+      setActiveTab(targetTabId);
+      setPagerTransition(null);
+      setTabSwipeDelta(0);
+      setDragScrollOffsetPx(0);
+      pagerSettleTimerRef.current = null;
+    }, 245);
+  };
+
+  // --- كود السحب الأفقي الحي لصفحات الأقسام مثل X ---
   useEffect(() => {
     let touchStartX = 0;
     let touchStartY = 0;
+    let touchStartTime = 0;
     let ignoreSwipe = false;
-    const tabOrder: string[] = [
-      ...(inSubSectionsMode ? activeSubSections.map((s) => s.id) : ['forYou', 'latest', ...topLevelOpenSections.map((s) => s.id)])
-    ];
+    let swipeLock: 'none' | 'horizontal' | 'vertical' = 'none';
+    let vipCarouselEl: HTMLElement | null = null;
+    let vipDirectionDecided = false;
 
     const isStrictlyForYou = !inSubSectionsMode && activeTab === 'forYou';
     document.body.dataset.yrForYouTab = isStrictlyForYou ? '1' : '0';
@@ -480,9 +563,11 @@ export const CommunityFeedPage: React.FC = () => {
       let cur: HTMLElement | null = target;
       while (cur && cur !== document.body) {
         if (cur.tagName === 'INPUT' || cur.tagName === 'TEXTAREA' || cur.tagName === 'SELECT') return true;
-        const st = window.getComputedStyle(cur);
-        if ((st.overflowX === 'auto' || st.overflowX === 'scroll') && cur.scrollWidth > cur.clientWidth + 4) {
-          return true;
+        if (!cur.hasAttribute('data-vip-carousel')) {
+          const st = window.getComputedStyle(cur);
+          if ((st.overflowX === 'auto' || st.overflowX === 'scroll') && cur.scrollWidth > cur.clientWidth + 4) {
+            return true;
+          }
         }
         cur = cur.parentElement;
       }
@@ -492,8 +577,8 @@ export const CommunityFeedPage: React.FC = () => {
     const hasVisibleOverlay = (targetEl?: HTMLElement | null) => {
       if (document.body.dataset.yrDetailOpen === '1') return true;
       if (document.body.classList.contains('yr-modal-scroll-lock')) return true;
-      if (targetEl?.closest('[data-no-tab-swipe="true"], [data-no-drawer-swipe="true"], [role="dialog"], [aria-modal="true"]')) return true;
-      const els = Array.from(document.querySelectorAll('[role="dialog"][aria-modal="true"], [role="dialog"], .fixed.inset-0, [data-no-tab-swipe="true"], [data-no-drawer-swipe="true"]'));
+      if (targetEl?.closest('[data-no-tab-swipe="true"], [data-no-drawer-swipe="true"], [data-carousel-lock="true"], [role="dialog"], [aria-modal="true"]')) return true;
+      const els = Array.from(document.querySelectorAll('[role="dialog"][aria-modal="true"], [role="dialog"], .fixed.inset-0'));
       return els.some((el) => {
         const st = window.getComputedStyle(el);
         if (st.display === 'none' || st.visibility === 'hidden' || st.pointerEvents === 'none' || st.opacity === '0') return false;
@@ -503,64 +588,187 @@ export const CommunityFeedPage: React.FC = () => {
     };
 
     const handleTouchStart = (e: TouchEvent) => {
+      if (e.touches.length !== 1 || isTransitioningRef.current) {
+        ignoreSwipe = true;
+        swipeLock = 'vertical';
+        return;
+      }
       const targetEl = e.target as HTMLElement | null;
       touchStartX = e.touches[0].clientX;
       touchStartY = e.touches[0].clientY;
+      touchStartTime = Date.now();
+      swipeLock = 'none';
+      vipCarouselEl = targetEl?.closest('[data-vip-carousel="true"]') as HTMLElement | null;
+      vipDirectionDecided = false;
       ignoreSwipe = hasVisibleOverlay(targetEl) || isHorizontalScrollTarget(targetEl);
-      setIsSwiping(!ignoreSwipe);
     };
 
     const handleTouchMove = (e: TouchEvent) => {
-      if (ignoreSwipe || hasVisibleOverlay(e.target as HTMLElement | null)) {
+      if (ignoreSwipe || swipeLock === 'vertical' || e.touches.length !== 1) return;
+      if (hasVisibleOverlay(e.target as HTMLElement | null)) {
         ignoreSwipe = true;
+        swipeLock = 'vertical';
         setIsSwiping(false);
+        setSwipePx(0);
+        setTabSwipeDelta(0);
+        setDragDirection(null);
         return;
       }
       const currentX = e.touches[0].clientX;
       const currentY = e.touches[0].clientY;
-      const distX = touchStartX - currentX;
-      const distY = touchStartY - currentY;
+      const dx = currentX - touchStartX; // موجب = سحب لليمين (يفتح التبويب التالي يساراً في RTL)
+      const dy = currentY - touchStartY;
+      const distX = -dx;
 
-      // السحب لتبويبات المجتمع من اليسار إلى اليمين (distX < 0 للتقدم)
-      if (Math.abs(distX) > Math.abs(distY) * 1.25) {
-        const maxSwipe = window.innerWidth * 0.25;
-        const progress = Math.min(1, Math.abs(distX) / maxSwipe);
-        if (activeTab === 'forYou' && distX < 0) setSwipeProgress(progress);
-        else if (activeTab === 'latest' && distX > 0) setSwipeProgress(1 - progress);
+      if (vipCarouselEl && !vipDirectionDecided && Math.abs(distX) > 10 && Math.abs(distX) > Math.abs(dy) * 1.15) {
+        vipDirectionDecided = true;
+        const maxScroll = Math.max(0, vipCarouselEl.scrollWidth - vipCarouselEl.clientWidth);
+        const canVipScroll =
+          maxScroll > 8 &&
+          (distX > 0 ? vipCarouselEl.scrollLeft < maxScroll - 6 : vipCarouselEl.scrollLeft > 6);
+        if (canVipScroll) {
+          ignoreSwipe = true;
+          swipeLock = 'vertical';
+          return;
+        }
+      }
+
+      if (swipeLock === 'none') {
+        if (Math.abs(dy) > 10 && Math.abs(dy) >= Math.abs(dx)) {
+          swipeLock = 'vertical';
+          return;
+        }
+        if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.25) {
+          // في تبويب "لك" السحب لليسار مخصص لفتح القائمة الجانبية في App.tsx
+          if (dx < 0 && !prevTabId) {
+            ignoreSwipe = true;
+            swipeLock = 'vertical';
+            return;
+          }
+          swipeLock = 'horizontal';
+          const visibleHeaderBottom = !isSectionTab ? (headerRef.current?.offsetHeight || 0) : 0;
+          const pagerTop = pagerViewportRef.current?.getBoundingClientRect().top ?? 0;
+          setDragScrollOffsetPx(Math.max(0, Math.round(visibleHeaderBottom - pagerTop)));
+          setHideHeaderOnScroll(false);
+          setIsSwiping(true);
+        } else {
+          return;
+        }
+      }
+
+      if (swipeLock === 'horizontal') {
+        if (e.cancelable) e.preventDefault();
+        const width = pagerViewportRef.current?.clientWidth || window.innerWidth || 360;
+        let clampedDx = 0;
+        if (dx > 0) {
+          if (nextTabId) {
+            clampedDx = Math.min(width, dx);
+            setDragDirection('next');
+            setTabSwipeDelta(Math.min(1, clampedDx / width));
+          } else {
+            clampedDx = Math.min(44, dx * 0.18);
+            setDragDirection(null);
+            setTabSwipeDelta(0);
+          }
+        } else if (dx < 0) {
+          if (prevTabId) {
+            clampedDx = Math.max(-width, dx);
+            setDragDirection('prev');
+            setTabSwipeDelta(-Math.min(1, Math.abs(clampedDx) / width));
+          } else {
+            clampedDx = 0;
+            setDragDirection(null);
+            setTabSwipeDelta(0);
+          }
+        } else {
+          setTabSwipeDelta(0);
+        }
+        setSwipePx(clampedDx);
       }
     };
 
     const handleTouchEnd = (e: TouchEvent) => {
+      if (swipeLock !== 'horizontal') {
+        swipeLock = 'none';
+        return;
+      }
+      swipeLock = 'none';
       setIsSwiping(false);
-      if (ignoreSwipe || hasVisibleOverlay(e.target as HTMLElement | null)) return;
+
+      if (ignoreSwipe || hasVisibleOverlay(e.target as HTMLElement | null)) {
+        setSwipePx(0);
+        setTabSwipeDelta(0);
+        setDragDirection(null);
+        setDragScrollOffsetPx(0);
+        return;
+      }
+
       const touchEndX = e.changedTouches[0].clientX;
-      const touchEndY = e.changedTouches[0].clientY;
+      const dx = touchEndX - touchStartX;
+      const elapsed = Math.max(1, Date.now() - touchStartTime);
+      const velocity = Math.abs(dx) / elapsed;
+      const width = pagerViewportRef.current?.clientWidth || window.innerWidth || 360;
+      const committed = Math.abs(dx) > width * 0.25 || (velocity > 0.35 && Math.abs(dx) > 40);
 
-      const distX = touchStartX - touchEndX;
-      const distY = touchStartY - touchEndY;
+      if (pagerSettleTimerRef.current) {
+        window.clearTimeout(pagerSettleTimerRef.current);
+        pagerSettleTimerRef.current = null;
+      }
 
-      if (Math.abs(distX) > Math.abs(distY) * 1.25 && Math.abs(distX) > 55) {
-        const idx = tabOrder.indexOf(activeTab as any);
-        if (idx !== -1) {
-          if (distX < 0 && idx < tabOrder.length - 1) setActiveTab(tabOrder[idx + 1]);
-          else if (distX > 0 && idx > 0) setActiveTab(tabOrder[idx - 1]);
-        }
+      if (committed && dx > 0 && nextTabId) {
+        setIsPagerAnimating(true);
+        setDragDirection('next');
+        setSwipePx(width);
+        setTabSwipeDelta(1);
+        pagerSettleTimerRef.current = window.setTimeout(() => {
+          setActiveTab(nextTabId);
+          setIsPagerAnimating(false);
+          setSwipePx(0);
+          setTabSwipeDelta(0);
+          setDragDirection(null);
+          setDragScrollOffsetPx(0);
+          pagerSettleTimerRef.current = null;
+        }, 245);
+      } else if (committed && dx < 0 && prevTabId) {
+        setIsPagerAnimating(true);
+        setDragDirection('prev');
+        setSwipePx(-width);
+        setTabSwipeDelta(-1);
+        pagerSettleTimerRef.current = window.setTimeout(() => {
+          setActiveTab(prevTabId);
+          setIsPagerAnimating(false);
+          setSwipePx(0);
+          setTabSwipeDelta(0);
+          setDragDirection(null);
+          setDragScrollOffsetPx(0);
+          pagerSettleTimerRef.current = null;
+        }, 245);
       } else {
-        setSwipeProgress(activeTab === 'forYou' ? 0 : 1);
+        setIsPagerAnimating(true);
+        setSwipePx(0);
+        setTabSwipeDelta(0);
+        pagerSettleTimerRef.current = window.setTimeout(() => {
+          setIsPagerAnimating(false);
+          setDragDirection(null);
+          setDragScrollOffsetPx(0);
+          pagerSettleTimerRef.current = null;
+        }, 245);
       }
     };
 
     window.addEventListener('touchstart', handleTouchStart, { passive: true });
-    window.addEventListener('touchmove', handleTouchMove, { passive: true });
+    window.addEventListener('touchmove', handleTouchMove, { passive: false });
     window.addEventListener('touchend', handleTouchEnd, { passive: true });
+    window.addEventListener('touchcancel', handleTouchEnd, { passive: true });
 
     return () => {
       document.body.dataset.yrForYouTab = '0';
       window.removeEventListener('touchstart', handleTouchStart);
       window.removeEventListener('touchmove', handleTouchMove);
       window.removeEventListener('touchend', handleTouchEnd);
+      window.removeEventListener('touchcancel', handleTouchEnd);
     };
-  }, [activeTab, activeParentSectionId, openCommunitySections.map((s) => s.id).join(',')]);
+  }, [activeTab, activeParentSectionId, prevTabId, nextTabId, isSectionTab, openCommunitySections.map((s) => s.id).join(',')]);
   // ------------------------------
 
   const [toastMsg, setToastMsg] = useState<string | null>(null);
@@ -749,17 +957,30 @@ export const CommunityFeedPage: React.FC = () => {
       const isBizNotif = Boolean(publishAsBusiness && myBusinessPage);
       const notifActorName = isBizNotif ? (myBusinessPage?.name || myName) : myName;
       const notifActorAvatar = isBizNotif ? (myBusinessPage?.avatarUrl || myAvatar) : myAvatar;
-      const { data, error } = await supabase.from('notifications').insert({
-        user_id: targetUid,
-        actor_id: currentUserId,
-        actor_name: notifActorName,
-        actor_avatar: notifActorAvatar,
-        post_id: postId || null,
-        title: msg.slice(0, 100),
-        message: msg,
-        type: type,
-        read: false,
-      }).select();
+      let targetBizId: string | null = null;
+      if (postId) {
+        const cleanPid = String(postId).replace(/^repost-/, '');
+        const matchedTweet = tweets.find((t: any) => String(t.originalId || t.id || '').replace(/^repost-/, '') === cleanPid);
+        targetBizId = (matchedTweet as any)?.businessId || (matchedTweet as any)?.business_id || null;
+        if (!targetBizId && /^[0-9a-f-]{36}$/i.test(cleanPid)) {
+          const { data: postRow } = await supabase.from('posts').select('business_id').eq('id', cleanPid).maybeSingle();
+          targetBizId = (postRow as any)?.business_id || null;
+        }
+      }
+      const finalTitle = targetBizId ? `[BIZ:${targetBizId}] ${msg}`.slice(0, 140) : msg.slice(0, 100);
+      const cleanUuid = postId && /^[0-9a-f-]{36}$/i.test(String(postId).replace(/^repost-/, ''))
+        ? String(postId).replace(/^repost-/, '')
+        : null;
+      const { error } = await supabase.rpc('create_interaction_notification', {
+        p_target_user_id: targetUid,
+        p_type: type,
+        p_title: finalTitle,
+        p_message: msg,
+        p_post_id: cleanUuid,
+        p_actor_name: notifActorName,
+        p_actor_avatar: notifActorAvatar,
+      });
+      const data = error ? null : { ok: true };
       
       if (error) {
         console.error(' Notification insert FAILED:', error);
@@ -1858,56 +2079,61 @@ const handleAddComment = async (e?: React.FormEvent) => {
     }
   };
 
-  const displayedTweets = [...tweets]
+  const getTweetsForTab = (tabId: string) => {
+    const tabIsSection = !['forYou', 'latest', 'trending'].includes(tabId);
+    const tabIsBuiltInMarket = ['phones', 'jobs', 'properties', 'auctions'].includes(tabId);
+    const tabCustomSection = tabIsSection && !tabIsBuiltInMarket
+      ? openCommunitySections.find((s) => s.id === tabId)
+      : undefined;
+    const tabIsCustom = Boolean(tabCustomSection);
+
+    return [...tweets]
       .filter(t => !hiddenTweetIds.includes(t.id))
       .filter(t => {
-        if (isCustomSectionTab && currentCustomSection) {
-          if (currentCustomSection.allowFreeTweets === false || resolveSpecializedMarketKind(currentCustomSection) !== null) return false;
+        if (tabIsCustom && tabCustomSection) {
+          if (tabCustomSection.allowFreeTweets === false || resolveSpecializedMarketKind(tabCustomSection) !== null) return false;
           const text = String(t.text || '').toLowerCase();
           const author = String(t.authorName || '').toLowerCase();
-          const labelLower = currentCustomSection.label.toLowerCase();
+          const labelLower = tabCustomSection.label.toLowerCase();
           const cleanTag = labelLower.replace(/\s+/g, '_');
-          const idLower = currentCustomSection.id.toLowerCase();
+          const idLower = tabCustomSection.id.toLowerCase();
           const inSection =
-            t.section_id === currentCustomSection.id ||
+            t.section_id === tabCustomSection.id ||
             text.includes(`#${labelLower}`) ||
             text.includes(`#${cleanTag}`) ||
             text.includes(`#${idLower}`);
           if (!inSection) return false;
-          const q = customSearchQuery.trim().toLowerCase();
-          const matchSearch = !q || text.includes(q) || author.includes(q);
-          const matchCity =
-            customCityFilter === 'all' ||
-            text.includes(customCityFilter.toLowerCase()) ||
-            String((t as any).city || '').includes(customCityFilter);
-          return matchSearch && matchCity;
+          if (tabId === activeTab) {
+            const q = customSearchQuery.trim().toLowerCase();
+            const matchSearch = !q || text.includes(q) || author.includes(q);
+            const matchCity =
+              customCityFilter === 'all' ||
+              text.includes(customCityFilter.toLowerCase()) ||
+              String((t as any).city || '').includes(customCityFilter);
+            return matchSearch && matchCity;
+          }
+          return true;
         }
-        if (activeTab === 'forYou') return true;
+        if (tabId === 'forYou') return true;
         const authorId = t.authorId || t.user_id;
-        // عرض تغريدات المتابعين فقط (بدون تغريداتك الشخصية) للتأكد من عمل التبويب
         return followingIds.includes(authorId);
       })
       .sort((a, b) => {
-    if (isCustomSectionTab) {
-      if (Boolean(a.is_pinned || a.isPinned) !== Boolean(b.is_pinned || b.isPinned)) return (a.is_pinned || a.isPinned) ? -1 : 1;
-      if (customSortBy === 'popular') return (b.likes || 0) - (a.likes || 0);
-      const dateA = new Date(a.createdAt || 0).getTime();
-      const dateB = new Date(b.createdAt || 0).getTime();
-      return customSortBy === 'oldest' ? dateA - dateB : dateB - dateA;
-    }
-    // الترتيب حسب التبويب
-    if (activeTab === 'trending') return b.likes - a.likes;
-    if (activeTab === 'forYou') {
-      // ترتيب حسب التاريخ (الأحدث أولاً) — يشمل الاقتباسات
-      const dateA = new Date(a.createdAt || 0).getTime();
-      const dateB = new Date(b.createdAt || 0).getTime();
-      return dateB - dateA;
-    }
-    // latest — الأحدث أيضاً
-    const dateA = new Date(a.createdAt || 0).getTime();
-    const dateB = new Date(b.createdAt || 0).getTime();
-    return dateB - dateA;
-  });
+        if (tabIsCustom) {
+          if (Boolean(a.is_pinned || a.isPinned) !== Boolean(b.is_pinned || b.isPinned)) return (a.is_pinned || a.isPinned) ? -1 : 1;
+          const sortMode = tabId === activeTab ? customSortBy : (tabCustomSection?.specializedCardStyle === 'showcase' ? 'rating' : 'newest');
+          if (sortMode === 'popular') return (b.likes || 0) - (a.likes || 0);
+          const dateA = new Date(a.createdAt || 0).getTime();
+          const dateB = new Date(b.createdAt || 0).getTime();
+          return sortMode === 'oldest' ? dateA - dateB : dateB - dateA;
+        }
+        if (tabId === 'trending') return b.likes - a.likes;
+        const dateA = new Date(a.createdAt || 0).getTime();
+        const dateB = new Date(b.createdAt || 0).getTime();
+        return dateB - dateA;
+      });
+  };
+  const displayedTweets = getTweetsForTab(activeTab);
   
   
   useEffect(() => {
@@ -2047,9 +2273,9 @@ const handleAddComment = async (e?: React.FormEvent) => {
       )}
 
       {/* الهيدر العلوي بنمط منصة X الأصلي */}
-      <header className={`sticky top-0 z-40 bg-black/95 backdrop-blur-md transition-transform duration-300 ease-out will-change-transform ${hideHeaderOnScroll ? '-translate-y-full pointer-events-none' : 'translate-y-0'}`}>
+      <header ref={headerRef} className={`${isSectionTab ? 'relative' : 'sticky top-0'} z-40 bg-black/95 backdrop-blur-md transition-transform duration-300 ease-out will-change-transform ${!isSectionTab && hideHeaderOnScroll ? '-translate-y-full pointer-events-none' : 'translate-y-0'}`}>
         {/* الشريط العلوي */}
-        <div className={`px-4 flex items-center justify-between relative transition-all duration-300 overflow-hidden ${(isScrolled || isSectionTab) ? 'h-0 py-0 opacity-0 pointer-events-none' : 'h-[58px] py-2.5 opacity-100'}`}>
+        <div className={`px-4 flex items-center justify-between relative transition-all duration-300 overflow-hidden ${isScrolled ? 'h-0 py-0 opacity-0 pointer-events-none' : 'h-[58px] py-2.5 opacity-100'}`}>
           {(() => {
           const isBizHeader = Boolean(publishAsBusiness && myBusinessPage);
           const headerAvatar = isBizHeader
@@ -2061,7 +2287,7 @@ const handleAddComment = async (e?: React.FormEvent) => {
           return (
             <button
               type="button"
-              onClick={() => { if (!inSubSectionsMode && activeTab === 'forYou') window.dispatchEvent(new CustomEvent('yr-open-side-drawer')); }}
+              onClick={() => { if (!inSubSectionsMode && activeTab === 'forYou') window.dispatchEvent(new CustomEvent('yr-open-side-drawer')); else navigate('/account'); }}
               title="القائمة الجانبية"
               aria-label="فتح القائمة الجانبية"
               className="relative group flex-shrink-0"
@@ -2084,16 +2310,16 @@ const handleAddComment = async (e?: React.FormEvent) => {
             <img src="/yr-community-logo.jpg" alt="Yemen Rating" className="w-10 h-10 object-contain hover:opacity-85 transition" />
           </div>
 
-          <button onClick={() => navigate("/premium")} className="px-3 py-1 rounded-full bg-[#202327] hover:bg-[#2c3035] text-white text-[12px] font-bold flex flex-row-reverse items-center gap-1.5 transition active:scale-95 shadow-sm">
+          <button onClick={() => navigate("/premium")} className="px-2 py-0.5 rounded-full bg-[#202327] hover:bg-[#2c3035] text-white text-[10.5px] font-bold flex flex-row-reverse items-center gap-1 transition active:scale-95 shadow-sm">
             <span>ترقية</span>
-            <svg className="w-[18px] h-[18px] text-[#FFC500] fill-current flex-shrink-0" viewBox="0 0 24 24">
+            <svg className="w-[13px] h-[13px] text-[#FFC500] fill-current flex-shrink-0" viewBox="0 0 24 24">
               <path d="M22.5 12.5c0-1.58-.875-2.95-2.148-3.6.154-.435.238-.905.238-1.4 0-2.21-1.79-4-4-4-.495 0-.965.084-1.4.238C14.55 2.475 13.18 1.6 11.6 1.6c-1.58 0-2.95.875-3.6 2.148-.435-.154-.905-.238-1.4-.238-2.21 0-4 1.79-4 4 0 .495.084.965.238 1.4C1.575 9.55.7 10.92.7 12.5c0 1.58.875 2.95 2.148 3.6-.154.435-.238.905-.238 1.4 0 2.21 1.79 4 4 4 .495 0 .965-.084 1.4-.238 1.05 1.273 2.42 2.148 4 2.148 1.58 0 2.95-.875 3.6-2.148.435.154.905.238 1.4.238 2.21 0 4-1.79 4-4 0-.495-.084-.965-.238-1.4 1.273-1.05 2.148-2.42 2.148-4zm-12.7 3.7l-3.3-3.3 1.4-1.4 1.9 1.9 5.3-5.3 1.4 1.4-6.7 6.7z" />
             </svg>
           </button>
         </div>
 
         {/* التبويبات بتصميم صفحة المنشأة (نافذة من 3 تبويبات فقط) */}
-        <div className="bg-black border-b border-[#2F3336]/40 flex items-center justify-around text-[14px] overflow-hidden">
+        <div className="bg-black flex items-center justify-around text-[14px] overflow-hidden">
           {inSubSectionsMode && (
             <button
               type="button"
@@ -2129,50 +2355,83 @@ const handleAddComment = async (e?: React.FormEvent) => {
             const winStart = allTabs.length <= 3
               ? 0
               : Math.min(Math.max(0, curIdx - 1), allTabs.length - 3);
-            return allTabs.slice(winStart, winStart + 3);
-          })().map((tab) => {
-            const Icon = tab.icon;
-            const isActive = activeTab === tab.id;
+            const visibleTabs = allTabs.slice(winStart, winStart + 3);
+            const activeLocalIdx = Math.max(0, visibleTabs.findIndex((t) => t.id === activeTab));
+            const n = Math.max(1, visibleTabs.length);
+            const tabWidthPct = 100 / n;
+            const indicatorPos = Math.max(0, Math.min(n - 1, activeLocalIdx + tabSwipeDelta));
             return (
-              <button
-                key={tab.id}
-                onClick={() => {
-                  const subChildren = openCommunitySections.filter((s) => s.parentId === tab.id);
-                  if (subChildren.length > 0) {
-                    setActiveParentSectionId(tab.id);
-                    setActiveTab(subChildren[0].id);
-                  } else {
-                    if (!inSubSectionsMode) setActiveParentSectionId(null);
-                    setActiveTab(tab.id);
-                  }
-                }}
-                style={{ WebkitTapHighlightColor: 'transparent' }}
-                className={`flex-1 py-3.5 flex items-center justify-center relative transition ${
-                  isActive ? 'text-white font-bold' : 'text-[#71767B]'
-                }`}
-              >
-                <div className="flex flex-row items-center gap-1 whitespace-nowrap px-1">
-                  <Icon className="w-4 h-4 shrink-0" />
-                  {isActive && <span className="text-[12.5px]">{tab.label}</span>}
-                  {isActive && (
-                    <svg viewBox="0 0 24 24" fill="none" stroke="#FFC500" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className="w-3 h-3 shrink-0">
-                      <polyline points="6 9 12 15 18 9"></polyline>
-                    </svg>
-                  )}
+              <div className="relative flex-1 flex items-center min-w-0">
+                {visibleTabs.map((tab, tabLocalIdx) => {
+                  const Icon = tab.icon;
+                  const isActive = activeTab === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      onClick={() => {
+                        const subChildren = openCommunitySections.filter((s) => s.parentId === tab.id);
+                        if (subChildren.length > 0) {
+                          setActiveParentSectionId(tab.id);
+                          setActiveTab(subChildren[0].id);
+                        } else {
+                          if (!inSubSectionsMode) setActiveParentSectionId(null);
+                          switchTabWithSlide(tab.id, tabLocalIdx - activeLocalIdx);
+                        }
+                      }}
+                      style={{ WebkitTapHighlightColor: 'transparent' }}
+                      className={`flex-1 min-w-0 py-3.5 flex items-center justify-center relative transition ${
+                        isActive ? 'text-white font-bold' : 'text-[#71767B]'
+                      }`}
+                    >
+                      <div className="flex flex-row items-center justify-center gap-1 whitespace-nowrap px-1 min-w-0 max-w-full">
+                        {isActive && <Icon className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />}
+                        <span className={`truncate ${isActive ? 'text-[12.5px]' : 'text-[11.5px] sm:text-[12px]'}`}>{tab.label}</span>
+                        {isActive && (
+                          <svg viewBox="0 0 24 24" fill="none" stroke="#FFC500" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className="w-3 h-3 shrink-0">
+                            <polyline points="6 9 12 15 18 9"></polyline>
+                          </svg>
+                        )}
+                      </div>
+                    </button>
+                  );
+                })}
+                <div
+                  className="pointer-events-none absolute bottom-0 flex justify-center"
+                  style={{
+                    width: `${tabWidthPct}%`,
+                    right: `${indicatorPos * tabWidthPct}%`,
+                    transition: (isPagerAnimating || pagerTransition?.active) ? 'right 240ms cubic-bezier(0.22, 1, 0.36, 1)' : 'none',
+                  }}
+                >
+                  <div className="w-[88%] h-[2px] bg-white rounded-full" />
                 </div>
-                {isActive && <div className="absolute bottom-0 left-0 right-0 h-[3px] bg-white rounded-t-full" />}
-              </button>
+              </div>
             );
-          })}
+          })()}
         </div>
       </header>
 
-      {/* حائط التغريدات والأقسام */}
-      <div key={activeTab} className="animate-[fadeIn_0.3s_ease-in-out]">
-        {isCustomSectionTab && currentCustomSection && (() => {
-          const SecIcon = getSectionIcon(currentCustomSection.iconName);
-          const isShowcaseSection = currentCustomSection.specializedCardStyle === 'showcase';
-          const isTierMarketSection = resolveSpecializedMarketKind(currentCustomSection) !== null;
+      {/* حائط التغريدات والأقسام بنظام تمرير الصفحات الأفقي مثل X */}
+      {(() => {
+        const renderTabPane = (paneTabId: string) => {
+          const paneIsSectionTab = !['forYou', 'latest', 'trending'].includes(paneTabId);
+          const paneIsBuiltInMarketTab = ['phones', 'jobs', 'properties', 'auctions'].includes(paneTabId);
+          const paneIsCustomSectionTab = paneIsSectionTab && !paneIsBuiltInMarketTab;
+          const paneCustomSection = paneIsCustomSectionTab
+            ? openCommunitySections.find((s) => s.id === paneTabId)
+            : undefined;
+          const paneActiveSectionConfig = paneIsSectionTab
+            ? openCommunitySections.find((s) => s.id === paneTabId)
+            : undefined;
+          const paneDisplayedTweets = getTweetsForTab(paneTabId);
+
+          return (
+            <>
+
+        {paneIsCustomSectionTab && paneCustomSection && (() => {
+          const SecIcon = getSectionIcon(paneCustomSection.iconName);
+          const isShowcaseSection = paneCustomSection.specializedCardStyle === 'showcase';
+          const isTierMarketSection = resolveSpecializedMarketKind(paneCustomSection) !== null;
           const defaultCustomSort = isShowcaseSection ? 'rating' : 'newest';
           const customActiveFiltersCount =
             (isShowcaseSection && customBizTypeFilter !== 'all' ? 1 : 0) +
@@ -2180,17 +2439,17 @@ const handleAddComment = async (e?: React.FormEvent) => {
             (customSortBy !== defaultCustomSort ? 1 : 0);
           return (
             <>
-              <MarketSponsorSlot section={currentCustomSection.id} />
+              <MarketSponsorSlot section={paneCustomSection.id} />
               <div className="px-3 pt-2.5 pb-2.5 space-y-2 bg-black border-b border-[#2F3336]/40">
-                {(currentCustomSection.description || currentCustomSection.targetRoute) && (
+                {(paneCustomSection.description || paneCustomSection.targetRoute) && (
                   <div className="flex items-center justify-between gap-2 pb-1">
                     <p className="text-[11px] text-[#71767B] truncate">
-                      {currentCustomSection.description || currentCustomSection.label}
+                      {paneCustomSection.description || paneCustomSection.label}
                     </p>
-                    {currentCustomSection.targetRoute && (
+                    {paneCustomSection.targetRoute && (
                       <button
                         type="button"
-                        onClick={() => navigate(currentCustomSection.targetRoute!)}
+                        onClick={() => navigate(paneCustomSection.targetRoute!)}
                         className="px-3 py-1 rounded-full bg-[#FFC500] hover:bg-[#e6b100] text-black text-[11px] font-black shrink-0 transition cursor-pointer"
                       >
                         فتح
@@ -2199,47 +2458,47 @@ const handleAddComment = async (e?: React.FormEvent) => {
                   </div>
                 )}
                 <XSearchFilterBar
-                  searchQuery={customSearchQuery}
+                  searchQuery={paneTabId === activeTab ? customSearchQuery : ''}
                   onSearchChange={setCustomSearchQuery}
-                  placeholder={`ابحث في ${currentCustomSection.label}...`}
+                  placeholder={`ابحث في ${paneCustomSection.label}...`}
                   activeFiltersCount={isTierMarketSection ? tierMarketFiltersCount : customActiveFiltersCount}
                   onOpenFilter={() => isTierMarketSection ? setSpecializedFilterTick((n) => n + 1) : setShowCustomFilterModal(true)}
-                  sectionIcon={<SecIcon size={18} className="text-[#FFC500]" />}
-                  trackingSection={currentCustomSection.id}
+                  sectionIcon={<SecIcon size={18} className="text-white" />}
+                  trackingSection={paneCustomSection.id}
                   trackingGovernorate={customCityFilter}
-                  trackingResultsCount={isShowcaseSection ? showcaseMeta.filteredCount : displayedTweets.length}
+                  trackingResultsCount={isShowcaseSection ? showcaseMeta.filteredCount : paneDisplayedTweets.length}
                 />
               </div>
-              {currentCustomSection.allowPosting === false && (
+              {paneCustomSection.allowPosting === false && (
                 <div className="px-3 py-2 bg-amber-500/10 border-b border-amber-500/20 text-[11px] font-bold text-amber-300 text-center">
                   النشر مغلق مؤقتاً داخل هذا التبويب من الإدارة
                 </div>
               )}
-              {currentCustomSection.allowSpecializedAds !== false && (
+              {paneCustomSection.allowSpecializedAds !== false && (
                 <CustomSectionSpecializedFeed
-                  section={currentCustomSection}
+                  section={paneCustomSection}
                   searchQuery={customSearchQuery}
-                  cityFilter={customCityFilter}
-                  sortBy={customSortBy}
-                  bizTypeFilter={customBizTypeFilter}
-                  onShowcaseMetaChange={setShowcaseMeta}
-                  externalOpenComposerSignal={specializedComposerTick}
-                  externalOpenFilterSignal={specializedFilterTick}
-                  onActiveFiltersCountChange={setTierMarketFiltersCount}
+                  cityFilter={paneTabId === activeTab ? customCityFilter : 'all'}
+                  sortBy={paneTabId === activeTab ? customSortBy : defaultCustomSort}
+                  bizTypeFilter={paneTabId === activeTab ? customBizTypeFilter : 'all'}
+                  onShowcaseMetaChange={paneTabId === activeTab ? setShowcaseMeta : () => {}}
+                  externalOpenComposerSignal={paneTabId === activeTab ? specializedComposerTick : 0}
+                  externalOpenFilterSignal={paneTabId === activeTab ? specializedFilterTick : 0}
+                  onActiveFiltersCountChange={paneTabId === activeTab ? setTierMarketFiltersCount : () => {}}
                 />
               )}
 {!isTierMarketSection && (
               <XFilterModal
-                isOpen={showCustomFilterModal}
+                isOpen={paneTabId === activeTab && showCustomFilterModal}
                 onClose={() => setShowCustomFilterModal(false)}
-                title={`فلترة ${currentCustomSection.label}`}
+                title={`فلترة ${paneCustomSection.label}`}
                 activeFiltersCount={customActiveFiltersCount}
                 onReset={() => {
                   setCustomBizTypeFilter('all');
                   setCustomCityFilter('all');
                   setCustomSortBy(defaultCustomSort);
                 }}
-                resultsCount={isShowcaseSection ? showcaseMeta.filteredCount : displayedTweets.length}
+                resultsCount={isShowcaseSection ? showcaseMeta.filteredCount : paneDisplayedTweets.length}
                 fields={[
                   ...(isShowcaseSection && showcaseMeta.categories.length > 0
                     ? [
@@ -2285,14 +2544,14 @@ const handleAddComment = async (e?: React.FormEvent) => {
             </>
           );
         })()}
-        {activeTab === 'phones' ? (
+        {paneTabId === 'phones' ? (
           <div className="pb-4">
-            {currentActiveSectionConfig?.allowPosting === false && (
+            {paneActiveSectionConfig?.allowPosting === false && (
               <div className="px-3 py-2 bg-amber-500/10 border-b border-amber-500/20 text-[11px] font-bold text-amber-300 text-center">
                 النشر مغلق مؤقتاً في سوق الهواتف من الإدارة
               </div>
             )}
-            {currentActiveSectionConfig?.allowSpecializedAds !== false ? (
+            {paneActiveSectionConfig?.allowSpecializedAds !== false ? (
               <PhoneMarketPage onNavigate={(path) => navigate(path)} embedded />
             ) : (
               <div className="py-12 px-4 text-center text-xs text-[#71767B]">
@@ -2301,14 +2560,14 @@ const handleAddComment = async (e?: React.FormEvent) => {
               </div>
             )}
           </div>
-        ) : activeTab === 'jobs' ? (
+        ) : paneTabId === 'jobs' ? (
           <div className="pb-4">
-            {currentActiveSectionConfig?.allowPosting === false && (
+            {paneActiveSectionConfig?.allowPosting === false && (
               <div className="px-3 py-2 bg-amber-500/10 border-b border-amber-500/20 text-[11px] font-bold text-amber-300 text-center">
                 النشر مغلق مؤقتاً في قسم الوظائف من الإدارة
               </div>
             )}
-            {currentActiveSectionConfig?.allowSpecializedAds !== false ? (
+            {paneActiveSectionConfig?.allowSpecializedAds !== false ? (
               <JobsPage embedded />
             ) : (
               <div className="py-12 px-4 text-center text-xs text-[#71767B]">
@@ -2317,14 +2576,14 @@ const handleAddComment = async (e?: React.FormEvent) => {
               </div>
             )}
           </div>
-        ) : activeTab === 'properties' ? (
+        ) : paneTabId === 'properties' ? (
           <div className="pb-4">
-            {currentActiveSectionConfig?.allowPosting === false && (
+            {paneActiveSectionConfig?.allowPosting === false && (
               <div className="px-3 py-2 bg-amber-500/10 border-b border-amber-500/20 text-[11px] font-bold text-amber-300 text-center">
                 النشر مغلق مؤقتاً في قسم العقارات من الإدارة
               </div>
             )}
-            {currentActiveSectionConfig?.allowSpecializedAds !== false ? (
+            {paneActiveSectionConfig?.allowSpecializedAds !== false ? (
               <RealEstatePage embedded />
             ) : (
               <div className="py-12 px-4 text-center text-xs text-[#71767B]">
@@ -2333,14 +2592,14 @@ const handleAddComment = async (e?: React.FormEvent) => {
               </div>
             )}
           </div>
-        ) : activeTab === 'auctions' ? (
+        ) : paneTabId === 'auctions' ? (
           <div className="pb-4">
-            {currentActiveSectionConfig?.allowPosting === false && (
+            {paneActiveSectionConfig?.allowPosting === false && (
               <div className="px-3 py-2 bg-amber-500/10 border-b border-amber-500/20 text-[11px] font-bold text-amber-300 text-center">
                 النشر مغلق مؤقتاً في قسم المزادات من الإدارة
               </div>
             )}
-            {currentActiveSectionConfig?.allowSpecializedAds !== false ? (
+            {paneActiveSectionConfig?.allowSpecializedAds !== false ? (
               <AuctionsPage embedded />
             ) : (
               <div className="py-12 px-4 text-center text-xs text-[#71767B]">
@@ -2349,40 +2608,40 @@ const handleAddComment = async (e?: React.FormEvent) => {
               </div>
             )}
           </div>
-        ) : displayedTweets.length === 0 ? (
+        ) : paneDisplayedTweets.length === 0 ? (
           isInitialFeedLoading ? (
             <div className="py-24 flex items-center justify-center">
               <XSpinner size={28} />
             </div>
-          ) : isCustomSectionTab && (currentCustomSection?.specializedCardStyle === 'showcase' || resolveSpecializedMarketKind(currentCustomSection) !== null) ? null : (
+          ) : paneIsCustomSectionTab && (paneCustomSection?.specializedCardStyle === 'showcase' || resolveSpecializedMarketKind(paneCustomSection) !== null) ? null : (
             <div className="text-center py-20 text-zinc-500 text-xs px-4">
-            {isCustomSectionTab && currentCustomSection ? (
+            {paneIsCustomSectionTab && paneCustomSection ? (
               <div className="space-y-4">
-                {currentCustomSection.specializedCardStyle !== 'showcase' && <AdBanner section={currentCustomSection.id} slot="slot_1" onAdResolved={setCustomSlot1AdId} className="!my-0 border-x-0" />}
-                {currentCustomSection.allowFreeTweets !== false ? (
+                {paneCustomSection.specializedCardStyle !== 'showcase' && <AdBanner section={paneCustomSection.id} slot="slot_1" onAdResolved={paneTabId === activeTab ? setCustomSlot1AdId : () => {}} className="!my-0 border-x-0" />}
+                {paneCustomSection.allowFreeTweets !== false ? (
                   <div className="space-y-1.5 py-6">
                     <p className="font-bold text-white text-sm">لا توجد تغريدات عادية حديثة</p>
                     <p className="text-[#71767B] text-xs">اضغط (+) لنشر أول تغريدة أو إعلان</p>
                   </div>
                 ) : (
-                  currentCustomSection.specializedCardStyle !== 'showcase' ? <p className="text-[#71767B] text-xs py-2">التغريدات العادية غير مفعلة في هذا القسم</p> : null
+                  paneCustomSection.specializedCardStyle !== 'showcase' ? <p className="text-[#71767B] text-xs py-2">التغريدات العادية غير مفعلة في هذا القسم</p> : null
                 )}
-                {currentCustomSection.specializedCardStyle !== 'showcase' && <AdBanner section={currentCustomSection.id} slot="slot_2" enabled={customSlot1AdId !== undefined} excludeAdIds={customSlot1AdId ? [customSlot1AdId] : []} className="!my-0 border-x-0" />}
+                {paneCustomSection.specializedCardStyle !== 'showcase' && <AdBanner section={paneCustomSection.id} slot="slot_2" enabled={customSlot1AdId !== undefined} excludeAdIds={customSlot1AdId ? [customSlot1AdId] : []} className="!my-0 border-x-0" />}
               </div>
-            ) : activeTab === 'forYou' 
+            ) : paneTabId === 'forYou' 
           ? 'لا توجد منشورات حتى الآن في المجتمع. كن أول من يغرد!' 
           : 'أنت لا تتابع أحداً بعد. ابدأ بمتابعة الأشخاص لتظهر تغريداتهم هنا.'}
           </div>
           )
         ) : (
-displayedTweets.slice(0, visibleTweetsCount).map((tweet, tweetIdx, visibleList) => {
+paneDisplayedTweets.slice(0, paneTabId === activeTab ? visibleTweetsCount : 12).map((tweet, tweetIdx, visibleList) => {
             const showCustomSlot1After =
-              isCustomSectionTab &&
-              currentCustomSection &&
+              paneIsCustomSectionTab &&
+              paneCustomSection &&
               (tweetIdx === 1 || (visibleList.length < 2 && tweetIdx === visibleList.length - 1));
             const showCustomSlot2After =
-              isCustomSectionTab &&
-              currentCustomSection &&
+              paneIsCustomSectionTab &&
+              paneCustomSection &&
               (tweetIdx === 5 || (visibleList.length >= 2 && visibleList.length <= 5 && tweetIdx === visibleList.length - 1));
             
             const hasUserReposted = tweet.repostedBy?.includes(currentUserId);
@@ -2545,33 +2804,37 @@ displayedTweets.slice(0, visibleTweetsCount).map((tweet, tweetIdx, visibleList) 
                   </div>
                 </div>
               </article>
-              {showCustomSlot1After && currentCustomSection && (
+              {showCustomSlot1After && paneCustomSection && (
                 <AdBanner
-                  section={currentCustomSection.id}
+                  section={paneCustomSection.id}
                   slot="slot_1"
-                  onAdResolved={setCustomSlot1AdId}
+                  onAdResolved={paneTabId === activeTab ? setCustomSlot1AdId : () => {}}
                   className="!my-0 border-x-0"
                 />
               )}
-              {showCustomSlot2After && currentCustomSection && (
+              {showCustomSlot2After && paneCustomSection && (
                 <AdBanner
-                  section={currentCustomSection.id}
+                  section={paneCustomSection.id}
                   slot="slot_2"
                   enabled={customSlot1AdId !== undefined}
                   excludeAdIds={customSlot1AdId ? [customSlot1AdId] : []}
                   className="!my-0 border-x-0"
                 />
               )}
+              {paneTabId === 'forYou' &&
+                (tweetIdx === 4 || (visibleList.length < 5 && tweetIdx === visibleList.length - 1)) && (
+                  <TopRatedBusinessesFeedCard currentUserId={currentUserId} />
+                )}
               </React.Fragment>
             );
           })
         )}
-        {!isBuiltInMarketTab && displayedTweets.length > 0 && (
+        {!paneIsBuiltInMarketTab && paneDisplayedTweets.length > 0 && (
           <div
-            ref={feedBottomRef}
+            ref={paneTabId === activeTab ? feedBottomRef : undefined}
             className="py-3.5 flex items-center justify-center border-t border-[#2F3336]/40"
           >
-            {isLoadingMoreTweets || visibleTweetsCount < displayedTweets.length ? (
+            {isLoadingMoreTweets || (paneTabId === activeTab ? visibleTweetsCount : 12) < paneDisplayedTweets.length ? (
               <XSpinner ariaLabel="جاري تحميل المزيد" />
             ) : (
               <button
@@ -2588,7 +2851,132 @@ displayedTweets.slice(0, visibleTweetsCount).map((tweet, tweetIdx, visibleList) 
             )}
           </div>
         )}
-      </div>
+            </>
+          );
+        };
+
+        type PaneItem = {
+          tabId: string;
+          isPrimary: boolean;
+          transform: string;
+          animate: boolean;
+          topPx: number;
+          zIndex: number;
+        };
+
+        const panesToRender: PaneItem[] = [];
+        if (pagerTransition) {
+          const exitX = pagerTransition.dir === 'next' ? '100%' : '-100%';
+          const enterX = pagerTransition.dir === 'next' ? '-100%' : '100%';
+          panesToRender.push({
+            tabId: pagerTransition.fromTab,
+            isPrimary: true,
+            transform: pagerTransition.active ? `translate3d(${exitX}, 0, 0)` : 'translate3d(0, 0, 0)',
+            animate: pagerTransition.active,
+            topPx: 0,
+            zIndex: 1,
+          });
+          if (pagerTransition.toTab !== pagerTransition.fromTab) {
+            panesToRender.push({
+              tabId: pagerTransition.toTab,
+              isPrimary: false,
+              transform: pagerTransition.active ? 'translate3d(0, 0, 0)' : `translate3d(${enterX}, 0, 0)`,
+              animate: pagerTransition.active,
+              topPx: dragScrollOffsetPx,
+              zIndex: 2,
+            });
+          }
+        } else if (isSwiping || isPagerAnimating) {
+          const activeTransform = isSwiping
+            ? `translate3d(${swipePx}px, 0, 0)`
+            : swipePx > 0
+              ? 'translate3d(100%, 0, 0)'
+              : swipePx < 0
+                ? 'translate3d(-100%, 0, 0)'
+                : 'translate3d(0, 0, 0)';
+          panesToRender.push({
+            tabId: activeTab,
+            isPrimary: true,
+            transform: activeTransform,
+            animate: isPagerAnimating,
+            topPx: 0,
+            zIndex: 1,
+          });
+          const activeDir = swipePx > 0 ? 'next' : swipePx < 0 ? 'prev' : dragDirection;
+          if (activeDir === 'next' && nextTabId) {
+            const nextTransform = isSwiping
+              ? `translate3d(calc(-100% + ${swipePx}px), 0, 0)`
+              : swipePx > 0
+                ? 'translate3d(0, 0, 0)'
+                : 'translate3d(-100%, 0, 0)';
+            panesToRender.push({
+              tabId: nextTabId,
+              isPrimary: false,
+              transform: nextTransform,
+              animate: isPagerAnimating,
+              topPx: dragScrollOffsetPx,
+              zIndex: 2,
+            });
+          } else if (activeDir === 'prev' && prevTabId) {
+            const prevTransform = isSwiping
+              ? `translate3d(calc(100% + ${swipePx}px), 0, 0)`
+              : swipePx < 0
+                ? 'translate3d(0, 0, 0)'
+                : 'translate3d(100%, 0, 0)';
+            panesToRender.push({
+              tabId: prevTabId,
+              isPrimary: false,
+              transform: prevTransform,
+              animate: isPagerAnimating,
+              topPx: dragScrollOffsetPx,
+              zIndex: 2,
+            });
+          }
+        } else {
+          panesToRender.push({
+            tabId: activeTab,
+            isPrimary: true,
+            transform: 'translate3d(0, 0, 0)',
+            animate: false,
+            topPx: 0,
+            zIndex: 1,
+          });
+        }
+
+        const isPagerIdle = !isSwiping && !isPagerAnimating && !pagerTransition;
+        return (
+          <div
+            ref={pagerViewportRef}
+            className="relative w-full overflow-x-clip touch-pan-y"
+          >
+            {panesToRender.map((pane) => {
+              const useTransformLayer = !isPagerIdle;
+              return (
+                <div
+                  key={pane.tabId}
+                  className={
+                    pane.isPrimary
+                      ? `relative w-full bg-black min-h-[75vh]${useTransformLayer ? ' will-change-transform' : ''}`
+                      : 'absolute left-0 right-0 w-full bg-black min-h-[75vh] will-change-transform'
+                  }
+                  style={
+                    useTransformLayer
+                      ? {
+                          top: pane.isPrimary ? undefined : `${pane.topPx}px`,
+                          zIndex: pane.zIndex,
+                          transform: pane.transform,
+                          transition: pane.animate ? 'transform 240ms cubic-bezier(0.22, 1, 0.36, 1)' : 'none',
+                        }
+                      : undefined
+                  }
+                >
+                  {renderTabPane(pane.tabId)}
+                </div>
+              );
+            })}
+          </div>
+        );
+      })()}
 
 
       {/* نافذة عرض تفاصيل التغريدة الكاملة مع كل الردود (عند النقر على جسم التغريدة) */}

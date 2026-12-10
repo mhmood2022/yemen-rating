@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronDown, Check, Search, X } from 'lucide-react';
+import { ChevronDown, Check, X, PenLine } from 'lucide-react';
 
 export interface YRSelectOption {
   value: string;
@@ -17,6 +17,8 @@ interface YRSelectProps {
   className?: string;
   compact?: boolean;
   searchable?: boolean;
+  allowCustom?: boolean;
+  customPlaceholder?: string;
 }
 
 export const YRSelect: React.FC<YRSelectProps> = ({
@@ -28,51 +30,62 @@ export const YRSelect: React.FC<YRSelectProps> = ({
   placeholder = 'اختر...',
   className = '',
   compact = false,
-  searchable,
+  allowCustom = false,
+  customPlaceholder = 'اكتب القيمة يدوياً هنا...',
 }) => {
   const [open, setOpen] = useState(false);
-  const [query, setQuery] = useState('');
+  const [showCustomBox, setShowCustomBox] = useState(false);
+  const [customInput, setCustomInput] = useState('');
+  const customInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setOpen(false);
-        setQuery('');
-      }
+      if (e.key === 'Escape') setOpen(false);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [open]);
 
-  const showSearch = searchable ?? options.length >= 8;
-  const q = query.trim().toLowerCase();
-  const filteredOptions =
-    showSearch && q
-      ? options.filter((opt) => opt.label.toLowerCase().includes(q) || opt.value.toLowerCase().includes(q))
-      : options;
+  const cleanOptions = options.filter(
+    (opt) => opt.value !== '__custom__' && !/^(أخرى|other)$/i.test(opt.value.trim())
+  );
+  const selectedOption = cleanOptions.find((opt) => opt.value === value);
+  const hasValue = Boolean(value && String(value).trim());
+  const displayLabel = selectedOption ? selectedOption.label : hasValue ? value : placeholder;
 
-  const selectedOption = options.find((opt) => opt.value === value);
-  const displayLabel = selectedOption ? selectedOption.label : value || placeholder;
+  const commitCustomValue = (rawVal: string) => {
+    const clean = rawVal.trim();
+    if (!clean) return;
+    onChange(clean);
+    setCustomInput('');
+    setShowCustomBox(false);
+    setOpen(false);
+  };
 
   return (
     <div className="w-full text-right space-y-1" dir="rtl">
-      {label && <label className="block text-xs font-bold text-[#A1A1AA]">{label}</label>}
+      {label && <label className="block text-[11px] font-bold text-[#A1A1AA]">{label}</label>}
       <div className={`relative w-full ${className}`}>
         <button
           type="button"
           onClick={() => {
             setOpen(true);
-            setQuery('');
+            setShowCustomBox(false);
+            setCustomInput('');
           }}
           className={`w-full flex items-center justify-between gap-2 bg-black border text-right font-bold transition-all cursor-pointer ${
             open ? 'border-white ring-1 ring-white/20' : 'border-[#2F3336] hover:border-white/50'
-          } ${compact ? 'px-2.5 py-2 text-[11.5px] rounded-xl' : 'px-3 py-2.5 text-xs rounded-xl'} text-white`}
+          } ${compact ? 'px-2.5 py-2 text-[11.5px] rounded-xl' : 'px-3 py-2.5 text-xs rounded-xl'} ${
+            hasValue ? 'text-white' : 'text-[#71767B]'
+          }`}
         >
           <span className="truncate">{displayLabel}</span>
           <ChevronDown
             size={15}
-            className={`shrink-0 text-[#71767B] transition-transform duration-200 ${open ? 'rotate-180 text-white' : ''}`}
+            className={`shrink-0 text-[#71767B] transition-transform duration-200 ${
+              open ? 'rotate-180 text-white' : ''
+            }`}
           />
         </button>
       </div>
@@ -85,13 +98,10 @@ export const YRSelect: React.FC<YRSelectProps> = ({
             data-no-tab-swipe="true"
             dir="rtl"
             className="fixed inset-0 z-[999999] bg-black/80 flex items-end sm:items-center justify-center p-0 sm:p-4"
-            onClick={() => {
-              setOpen(false);
-              setQuery('');
-            }}
+            onClick={() => setOpen(false)}
           >
             <div
-              className="w-full sm:max-w-sm bg-black border-t sm:border border-[#2F3336] rounded-t-3xl sm:rounded-2xl overflow-hidden text-white max-h-[75vh] flex flex-col shadow-2xl"
+              className="w-full sm:max-w-sm bg-black border-t sm:border border-[#2F3336] rounded-t-3xl sm:rounded-2xl overflow-hidden text-white max-h-[78vh] flex flex-col shadow-2xl"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="w-10 h-1 rounded-full bg-[#2F3336] mx-auto mt-2.5 sm:hidden shrink-0" />
@@ -99,10 +109,7 @@ export const YRSelect: React.FC<YRSelectProps> = ({
                 <span className="text-xs font-black text-white">{label || placeholder}</span>
                 <button
                   type="button"
-                  onClick={() => {
-                    setOpen(false);
-                    setQuery('');
-                  }}
+                  onClick={() => setOpen(false)}
                   className="p-1 text-[#71767B] hover:text-white cursor-pointer"
                   aria-label="إغلاق"
                 >
@@ -110,46 +117,70 @@ export const YRSelect: React.FC<YRSelectProps> = ({
                 </button>
               </div>
 
-              {showSearch && (
-                <div className="p-2.5 border-b border-[#2F3336] flex items-center gap-2 bg-zinc-950 shrink-0">
-                  <Search size={14} className="text-[#71767B] shrink-0" />
-                  <input
-                    type="text"
-                    value={query}
-                    onChange={(e) => setQuery(e.target.value)}
-                    placeholder="ابحث داخل القائمة..."
-                    className="w-full bg-transparent text-xs text-white placeholder-[#71767B] outline-none caret-white py-0.5"
-                    autoFocus
-                  />
-                </div>
-              )}
-
               <div className="py-1.5 overflow-y-auto flex-1 divide-y divide-[#2F3336]/30">
-                {filteredOptions.length === 0 ? (
-                  <div className="px-4 py-6 text-xs text-[#71767B] text-center">لا توجد نتائج مطابقة</div>
-                ) : (
-                  filteredOptions.map((opt) => {
-                    const isSelected = opt.value === value;
-                    return (
-                      <button
-                        key={opt.value}
-                        type="button"
-                        onClick={() => {
-                          onChange(opt.value);
-                          setOpen(false);
-                          setQuery('');
-                        }}
-                        className={`w-full px-4 py-3 text-right text-xs font-bold flex items-center justify-between transition-colors cursor-pointer ${
-                          isSelected ? 'bg-white text-black' : 'text-white hover:bg-[#111111]'
-                        }`}
-                      >
-                        <span className="truncate">{opt.label}</span>
-                        {isSelected && <Check size={15} className="shrink-0" />}
-                      </button>
-                    );
-                  })
+                {cleanOptions.map((opt) => {
+                  const isSelected = opt.value === value;
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      onClick={() => {
+                        onChange(opt.value);
+                        setOpen(false);
+                      }}
+                      className={`w-full px-4 py-3 text-right text-xs font-bold flex items-center justify-between transition-colors cursor-pointer ${
+                        isSelected ? 'bg-white text-black' : 'text-white hover:bg-[#111111]'
+                      }`}
+                    >
+                      <span className="truncate">{opt.label}</span>
+                      {isSelected && <Check size={15} className="shrink-0" />}
+                    </button>
+                  );
+                })}
+
+                {allowCustom && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowCustomBox(true);
+                      window.setTimeout(() => customInputRef.current?.focus(), 60);
+                    }}
+                    className="w-full px-4 py-3 text-right text-xs font-bold text-[#FFC500] hover:bg-[#111111] flex items-center justify-between transition-colors cursor-pointer"
+                  >
+                    <span className="inline-flex items-center gap-1.5">
+                      <PenLine size={13} />
+                      <span>أخرى (كتابة يدوية)</span>
+                    </span>
+                  </button>
                 )}
               </div>
+
+              {allowCustom && (showCustomBox || cleanOptions.length === 0) && (
+                <div className="p-2.5 border-t border-[#2F3336] bg-zinc-950 flex items-center gap-2 shrink-0">
+                  <input
+                    ref={customInputRef}
+                    type="text"
+                    value={customInput}
+                    onChange={(e) => setCustomInput(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        commitCustomValue(customInput);
+                      }
+                    }}
+                    placeholder={customPlaceholder}
+                    className="flex-1 bg-black border border-[#2F3336] focus:border-white rounded-xl px-3 py-2 text-xs text-white placeholder-[#71767B] outline-none caret-white"
+                  />
+                  <button
+                    type="button"
+                    disabled={!customInput.trim()}
+                    onClick={() => commitCustomValue(customInput)}
+                    className="px-3 py-2 rounded-xl bg-[#FFC500] disabled:opacity-40 text-black text-xs font-black cursor-pointer shrink-0"
+                  >
+                    اعتماد
+                  </button>
+                </div>
+              )}
             </div>
           </div>,
           document.body

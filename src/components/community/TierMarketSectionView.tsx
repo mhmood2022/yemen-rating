@@ -5,10 +5,8 @@ import {
   X,
   Upload,
   Trash2,
-  ArrowRight,
-  MessageCircle,
-  Phone,
   Layers,
+  Lock,
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { trackMarketEvent } from '../../services/marketIntelligenceTracker';
@@ -19,28 +17,35 @@ import {
 import { getMyBusinessPage, type BusinessPageRecord } from '../../services/businessPageService';
 import {
   createTabSpecializedListing,
+  fetchTabFormSchema,
   fetchTabListings,
+  type TabFormField,
 } from '../../services/communityTabsAdminService';
+import { getUserBookmarkedPostIds, toggleBookmarkItem } from '../../services/bookmarksService';
+import { resolveAdminFieldConfig, getAdminExtraFields } from '../../utils/marketDynamicSchema';
 import type { CommunitySection, SpecializedMarketKind } from '../../services/sectionsService';
 import { YRSelect, type YRSelectOption } from '../common/YRSelect';
 import {
   XFilterModal,
   toArabicMarketError,
-  toWaLink,
 } from '../common/XMarketUI';
 import { AdBanner } from '../common/AdBanner';
-import { VerifiedBadge, type BadgeType } from '../common/VerifiedBadge';
+import { AdSubscriptionWizardModal } from '../ads/AdSubscriptionWizardModal';
+import { adSubscriptionsService, type AdSubscriptionOrder } from '../../services/adSubscriptionsService';
+import { type BadgeType } from '../common/VerifiedBadge';
 import { XSpinner } from '../ui/LoadingSpinner';
-import { XActionBar } from '../feed/XActionBar';
 import {
   type PhoneCardData,
   type PhoneCardSpec,
   type PhonePostTier,
-  PhoneVipBanner,
+  PhoneVipCarousel,
   PhoneProAdCard,
   PhoneBasicAdCard,
-  buildPhoneWaText,
+  UnifiedMarketAdDetail,
+  UnifiedMarketLightbox,
+  formatXTimeAgo,
 } from '../phones/PhoneTierCards';
+import { RealViewObserver } from '../common/RealViewObserver';
 
 interface TierMarketSectionViewProps {
   section: CommunitySection;
@@ -69,9 +74,10 @@ const ENERGY_PRODUCT_TYPES: YRSelectOption[] = [
   { value: 'بطارية', label: 'بطارية' },
   { value: 'لوح شمسي', label: 'لوح شمسي' },
   { value: 'انفرتر', label: 'انفرتر' },
-  { value: 'نظام كامل', label: 'نظام كامل' },
+  { value: 'منظومة كاملة', label: 'منظومة كاملة' },
   { value: 'سخان شمسي', label: 'سخان شمسي' },
   { value: 'منظم شحن', label: 'منظم شحن' },
+  { value: 'غطاس شمسي', label: 'غطاس شمسي' },
   { value: 'أخرى', label: 'أخرى' },
 ];
 
@@ -81,6 +87,92 @@ const SOLAR_TANK_CAPACITIES: YRSelectOption[] = [
   { value: '100 لتر', label: '100 لتر' },
   { value: '300 لتر', label: '300 لتر' },
   { value: 'أخرى', label: 'أخرى' },
+];
+
+const ENERGY_BRAND_OPTIONS: YRSelectOption[] = [
+  { value: 'لورينتز', label: 'لورينتز (Lorentz)' },
+  { value: 'شيمجي', label: 'شيمجي (Shimge)' },
+  { value: 'ليو', label: 'ليو (Leo)' },
+  { value: 'ديي', label: 'ديي (Deye)' },
+  { value: 'جروات', label: 'جروات (Growatt)' },
+  { value: 'ماست', label: 'ماست (Must)' },
+  { value: 'لونجي', label: 'لونجي (LONGi)' },
+  { value: 'جينكو', label: 'جينكو (Jinko)' },
+  { value: 'ترينا', label: 'ترينا (Trina)' },
+  { value: 'كانديان سولار', label: 'كانديان سولار' },
+  { value: 'جيا سولار', label: 'جيا سولار' },
+  { value: 'كوبكس', label: 'كوبكس' },
+  { value: 'جي بي', label: 'جي بي' },
+  { value: 'لوتس', label: 'لوتس' },
+  { value: 'أوربت', label: 'أوربت' },
+  { value: 'رامس', label: 'رامس' },
+];
+
+const PUMP_POWER_OPTIONS: YRSelectOption[] = [
+  { value: '١ حصان', label: '١ حصان' },
+  { value: '٢ حصان', label: '٢ حصان' },
+  { value: '٣ حصان', label: '٣ حصان' },
+  { value: '٥ حصان', label: '٥ حصان' },
+  { value: '٧.٥ حصان', label: '٧.٥ حصان' },
+  { value: '١٠ حصان', label: '١٠ حصان' },
+  { value: '١٥ حصان', label: '١٥ حصان' },
+  { value: '٢٠ حصان', label: '٢٠ حصان' },
+  { value: '٧٥٠ واط', label: '٧٥٠ واط' },
+  { value: '١٥٠٠ واط', label: '١٥٠٠ واط' },
+  { value: '٢٢٠٠ واط', label: '٢٢٠٠ واط' },
+];
+
+const PUMP_DEPTH_OPTIONS: YRSelectOption[] = [
+  { value: '٥٠ متر', label: '٥٠ متر' },
+  { value: '٨٠ متر', label: '٨٠ متر' },
+  { value: '١٠٠ متر', label: '١٠٠ متر' },
+  { value: '١٢٠ متر', label: '١٢٠ متر' },
+  { value: '١٥٠ متر', label: '١٥٠ متر' },
+  { value: '٢٠٠ متر', label: '٢٠٠ متر' },
+  { value: '٢٥٠ متر', label: '٢٥٠ متر' },
+];
+
+const PUMP_OUTLET_OPTIONS: YRSelectOption[] = [
+  { value: '١.٥ بوصة', label: '١.٥ بوصة' },
+  { value: '٢ بوصة', label: '٢ بوصة' },
+  { value: '٢.٥ بوصة', label: '٢.٥ بوصة' },
+  { value: '٣ بوصة', label: '٣ بوصة' },
+  { value: '٤ بوصة', label: '٤ بوصة' },
+];
+
+const PUMP_VOLTAGE_OPTIONS: YRSelectOption[] = [
+  { value: '٢٤ فولت', label: '٢٤ فولت' },
+  { value: '٤٨ فولت', label: '٤٨ فولت' },
+  { value: '٧٢ فولت', label: '٧٢ فولت' },
+  { value: '١١٠ فولت', label: '١١٠ فولت' },
+  { value: '٢٢٠ فولت', label: '٢٢٠ فولت' },
+  { value: '٣٨٠ فولت (٣ فاز)', label: '٣٨٠ فولت (٣ فاز)' },
+];
+
+const CURRENCY_OPTIONS: YRSelectOption[] = [
+  { value: 'YER', label: 'ريال يمني' },
+  { value: 'USD', label: 'دولار' },
+  { value: 'SAR', label: 'ريال سعودي' },
+];
+
+const MOTO_BRAND_OPTIONS: YRSelectOption[] = [
+  { value: 'هوندا', label: 'هوندا' },
+  { value: 'ياماها', label: 'ياماها' },
+  { value: 'سوزوكي', label: 'سوزوكي' },
+  { value: 'كاواساكي', label: 'كاواساكي' },
+  { value: 'باجاج', label: 'باجاج' },
+  { value: 'تي في إس', label: 'تي في إس' },
+  { value: 'هاوجي', label: 'هاوجي' },
+  { value: 'ليفان', label: 'ليفان' },
+  { value: 'دايون', label: 'دايون' },
+];
+
+const MOTO_STYLE_OPTIONS: YRSelectOption[] = [
+  { value: 'عادي / كلاسيك', label: 'عادي / كلاسيك' },
+  { value: 'رياضي (سبورت)', label: 'رياضي (سبورت)' },
+  { value: 'سكوتر', label: 'سكوتر' },
+  { value: 'صحراوي', label: 'صحراوي' },
+  { value: 'ثلاث عجلات / نقل', label: 'ثلاث عجلات / نقل' },
 ];
 
 const SOLAR_TUBE_TYPES: YRSelectOption[] = [
@@ -152,14 +244,17 @@ const SYSTEM_POWER_OPTIONS: YRSelectOption[] = [
 ];
 
 const PANEL_WATT_OPTIONS: YRSelectOption[] = [
+  { value: '700 واط', label: '700 واط' },
+  { value: '650 واط', label: '650 واط' },
+  { value: '620 واط', label: '620 واط' },
+  { value: '600 واط', label: '600 واط' },
+  { value: '580 واط', label: '580 واط' },
   { value: '550 واط', label: '550 واط' },
   { value: '450 واط', label: '450 واط' },
   { value: '300 واط', label: '300 واط' },
   { value: '200 واط', label: '200 واط' },
   { value: '150 واط', label: '150 واط' },
-  { value: '600 واط', label: '600 واط' },
   { value: '100 واط', label: '100 واط' },
-  { value: 'أخرى', label: 'أخرى' },
 ];
 
 const PANEL_TYPE_OPTIONS: YRSelectOption[] = [
@@ -222,7 +317,7 @@ const CAR_BRAND_MODELS: Record<string, string[]> = {
   'هوندا': ['أكورد', 'سيفيك', 'CR-V', 'بايلوت', 'سيتي', 'أخرى'],
   'مازدا': ['مازدا 6', 'مازدا 3', 'CX-5', 'CX-9', 'BT-50', 'أخرى'],
   'فورد': ['إكسبلورر', 'F-150', 'تورس', 'فيوجن', 'إيدج', 'موستانج', 'أخرى'],
-  'مرسيدس': ['C-Class', 'E-Class', 'S-Class', 'G-Class', 'GLE', 'GLC', 'أخرى'],
+  'مرسيدس': ['جي كلاس', 'سي كلاس', 'إي كلاس', 'إس كلاس', 'GLE', 'GLC', 'أخرى'],
   'بي ام دبليو': ['الفئة 5', 'الفئة 3', 'الفئة 7', 'X5', 'X3', 'X6', 'أخرى'],
   'أخرى': ['أخرى'],
 };
@@ -241,12 +336,20 @@ const CAR_MODEL_YEAR_OPTIONS: YRSelectOption[] = [
 ];
 
 const CAR_MILEAGE_OPTIONS: YRSelectOption[] = [
-  { value: '10,000-50,000', label: '10,000-50,000' },
-  { value: '50,000-100,000', label: '50,000-100,000' },
-  { value: '100,000-200,000', label: '100,000-200,000' },
-  { value: 'أقل من 10,000', label: 'أقل من 10,000' },
+  { value: 'جديد (0 كم)', label: 'جديد (0 كم)' },
+  { value: 'أقل من 10,000 كم', label: 'أقل من 10,000 كم' },
+  { value: 'أقل من 50,000 كم', label: 'أقل من 50,000 كم' },
+  { value: 'أقل من 100,000 كم', label: 'أقل من 100,000 كم' },
+  { value: 'أقل من 200,000 كم', label: 'أقل من 200,000 كم' },
   { value: 'أكثر من 200,000 كم', label: 'أكثر من 200,000 كم' },
   { value: 'أخرى', label: 'أخرى' },
+];
+
+const VEHICLE_CUSTOMS_OPTIONS: YRSelectOption[] = [
+  { value: 'مجمرك ومرقم', label: 'مجمرك ومرقم' },
+  { value: 'مجمرك', label: 'مجمرك' },
+  { value: 'مرقم', label: 'مرقم' },
+  { value: 'مغفر', label: 'مغفر' },
 ];
 
 const CAR_FUEL_OPTIONS: YRSelectOption[] = [
@@ -291,14 +394,13 @@ const MOTO_FUEL_OPTIONS: YRSelectOption[] = [
 ];
 
 const MOTO_ENGINE_CC_OPTIONS: YRSelectOption[] = [
-  { value: '150cc', label: '150cc' },
-  { value: '125cc', label: '125cc' },
-  { value: '200cc', label: '200cc' },
-  { value: '250cc', label: '250cc' },
-  { value: '100cc', label: '100cc' },
-  { value: '50cc', label: '50cc' },
+  { value: '150 سي سي', label: '150 سي سي' },
+  { value: '125 سي سي', label: '125 سي سي' },
+  { value: '200 سي سي', label: '200 سي سي' },
+  { value: '250 سي سي', label: '250 سي سي' },
+  { value: '100 سي سي', label: '100 سي سي' },
+  { value: '50 سي سي', label: '50 سي سي' },
   { value: 'أكثر', label: 'أكثر' },
-  { value: 'أخرى', label: 'أخرى' },
 ];
 
 const MOTO_BATTERY_OPTIONS: YRSelectOption[] = [
@@ -348,15 +450,7 @@ function isValidYemenPhone(v: string): boolean {
 }
 
 function formatTimeAgo(iso: string): string {
-  const diff = Date.now() - new Date(iso).getTime();
-  const mins = Math.floor(diff / 60000);
-  if (mins < 60) return `منذ ${Math.max(1, mins)} د`;
-  const hrs = Math.floor(mins / 60);
-  if (hrs < 24) return `منذ ${hrs} س`;
-  const days = Math.floor(hrs / 24);
-  if (days === 1) return 'أمس';
-  if (days < 7) return `منذ ${days} أيام`;
-  return new Date(iso).toLocaleDateString('en-GB');
+  return formatXTimeAgo(iso) || 'الآن';
 }
 
 function getCacheKey(sectionId: string): string {
@@ -401,7 +495,6 @@ export const TierMarketSectionView: React.FC<TierMarketSectionViewProps> = ({
 }) => {
   const navigate = useNavigate();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
-  const touchStartX = useRef<number | null>(null);
   const lastComposerSignalRef = useRef<number>(externalOpenComposerSignal);
   const lastFilterSignalRef = useRef<number>(externalOpenFilterSignal);
   const viewedIdsRef = useRef<Set<string>>(new Set());
@@ -430,7 +523,9 @@ export const TierMarketSectionView: React.FC<TierMarketSectionViewProps> = ({
   const [localSortBy, setLocalSortBy] = useState<string>(initialSortBy || 'newest');
   const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
 
-  const [activeVipIdx, setActiveVipIdx] = useState(0);
+  const [visibleCount, setVisibleCount] = useState(12);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const bottomSentinelRef = useRef<HTMLDivElement | null>(null);
   const [slot1AdId, setSlot1AdId] = useState<string | null | undefined>(undefined);
 
   const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
@@ -444,7 +539,9 @@ export const TierMarketSectionView: React.FC<TierMarketSectionViewProps> = ({
     }
     return () => { document.body.dataset.yrDetailOpen = '0'; };
   }, [selectedItemId, isLightboxOpen]);
-  const [showLightboxControls, setShowLightboxControls] = useState(true);
+  const [tabSchema, setTabSchema] = useState<TabFormField[]>([]);
+  const [customFieldValues, setCustomFieldValues] = useState<Record<string, string>>({});
+  const [defectsNote, setDefectsNote] = useState<string>('');
 
   const [toastMsg, setToastMsg] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
   const showToast = (text: string, type: 'success' | 'error' = 'success') => {
@@ -454,47 +551,95 @@ export const TierMarketSectionView: React.FC<TierMarketSectionViewProps> = ({
 
   // ======================== حالة نموذج الإعلان ========================
   const [isComposerOpen, setIsComposerOpen] = useState(false);
+  const [isSubWizardOpen, setIsSubWizardOpen] = useState(false);
+  const [activeMarketOrders, setActiveMarketOrders] = useState<AdSubscriptionOrder[]>([]);
   const [submitting, setSubmitting] = useState(false);
   const [selectedTier, setSelectedTier] = useState<PhonePostTier>('basic');
+
+  const activeMarketOrder = useMemo(() => {
+    const matching = activeMarketOrders.filter(
+      (o) => o.section_id === section.id || o.section_id === 'all'
+    );
+    return matching.find((o) => o.remaining_posts > 0) || matching[0] || null;
+  }, [activeMarketOrders, section.id]);
+
+  const marketTierLimits = useMemo(() => {
+    const vt = (activeMarketOrder?.package_visual_tier || '').toLowerCase();
+    const hasActiveOrder = Boolean(activeMarketOrder && activeMarketOrder.remaining_posts > 0);
+    const canBasic = hasActiveOrder;
+    const canPro = hasActiveOrder && (vt === 'pro' || vt === 'vip' || vt === 'featured');
+    const canVip = hasActiveOrder && (vt === 'vip' || vt === 'exclusive');
+    return {
+      hasActiveOrder,
+      monthlyFeatured: activeMarketOrder?.post_quota ?? 0,
+      remainingPosts: activeMarketOrder?.remaining_posts ?? 0,
+      adPackageName: activeMarketOrder?.package_name_snapshot || null,
+      canBasic,
+      canPro,
+      canVip,
+    };
+  }, [activeMarketOrder]);
+
+  const maxImagesForTier = selectedTier === 'vip' ? 8 : selectedTier === 'pro' ? 6 : 4;
+
+  useEffect(() => {
+    if (marketTierLimits.canVip) {
+      setSelectedTier((prev) => (prev === 'basic' || prev === 'pro' || prev === 'vip' ? prev : 'vip'));
+    } else if (marketTierLimits.canPro) {
+      setSelectedTier((prev) => (prev === 'vip' ? 'pro' : prev));
+    } else if (marketTierLimits.canBasic) {
+      setSelectedTier('basic');
+    }
+  }, [marketTierLimits.canBasic, marketTierLimits.canPro, marketTierLimits.canVip]);
   const [ctaLabel, setCtaLabel] = useState('واتساب');
   const [sellerPhone, setSellerPhone] = useState('');
   const [sellerPhoneTouched, setSellerPhoneTouched] = useState(false);
   const [priceStr, setPriceStr] = useState('');
-  const [governorate, setGovernorate] = useState('صنعاء');
+  const [selectedCurrency, setSelectedCurrency] = useState<'YER' | 'USD' | 'SAR'>('YER');
+  const [energyBrand, setEnergyBrand] = useState('');
+  const [pumpPower, setPumpPower] = useState('');
+  const [pumpDepth, setPumpDepth] = useState('');
+  const [pumpOutlet, setPumpOutlet] = useState('');
+  const [motoBrand, setMotoBrand] = useState('');
+  const [motoStyle, setMotoStyle] = useState('');
+  const [motoYear, setMotoYear] = useState('');
+  const [motoColor, setMotoColor] = useState('');
+  const [governorate, setGovernorate] = useState('');
   const [shortNote, setShortNote] = useState('');
   const [uploadedPreviews, setUploadedPreviews] = useState<string[]>([]);
   const [uploadedFiles, setUploadedFiles] = useState<File[]>([]);
 
-  // حقول سوق الطاقة
-  const [energyProductType, setEnergyProductType] = useState('بطارية');
-  const [solarTankCap, setSolarTankCap] = useState('150 لتر');
-  const [solarTubeType, setSolarTubeType] = useState('أنابيب مفرغة');
-  const [energyWarranty, setEnergyWarranty] = useState('سنة');
-  const [batteryType, setBatteryType] = useState('ليثيوم LiFePO4');
-  const [batteryCap, setBatteryCap] = useState('200 أمبير');
-  const [batteryVoltage, setBatteryVoltage] = useState('24 فولت');
-  const [systemPower, setSystemPower] = useState('5 كيلو واط');
-  const [systemPanelsCount, setSystemPanelsCount] = useState('6 ألواح');
-  const [panelWatt, setPanelWatt] = useState('550 واط');
-  const [panelType, setPanelType] = useState('مونو كريستال');
-  const [controllerAmp, setControllerAmp] = useState('60 أمبير');
-  const [controllerType, setControllerType] = useState('MPPT');
-  const [energyCondition, setEnergyCondition] = useState('جديد');
+  // حقول سوق الطاقة (تبدأ فارغة افتراضياً)
+  const [energyProductType, setEnergyProductType] = useState('');
+  const [solarTankCap, setSolarTankCap] = useState('');
+  const [solarTubeType, setSolarTubeType] = useState('');
+  const [energyWarranty, setEnergyWarranty] = useState('');
+  const [batteryType, setBatteryType] = useState('');
+  const [batteryCap, setBatteryCap] = useState('');
+  const [batteryVoltage, setBatteryVoltage] = useState('');
+  const [systemPower, setSystemPower] = useState('');
+  const [systemPanelsCount, setSystemPanelsCount] = useState('');
+  const [panelWatt, setPanelWatt] = useState('');
+  const [panelType, setPanelType] = useState('');
+  const [controllerAmp, setControllerAmp] = useState('');
+  const [controllerType, setControllerType] = useState('');
+  const [energyCondition, setEnergyCondition] = useState('');
 
-  // حقول سوق السيارات
-  const [vehicleType, setVehicleType] = useState('سيارة');
-  const [carBrand, setCarBrand] = useState('تويوتا');
-  const [carTrim, setCarTrim] = useState('هايلكس');
-  const [carModelYear, setCarModelYear] = useState('2022');
-  const [carMileage, setCarMileage] = useState('10,000-50,000');
-  const [carFuel, setCarFuel] = useState('بنزين');
-  const [carGear, setCarGear] = useState('أوتوماتيك');
-  const [carBody, setCarBody] = useState('سيدان');
-  const [carColor, setCarColor] = useState('أبيض');
-  const [motoFuel, setMotoFuel] = useState('بنزين');
-  const [motoEngineCc, setMotoEngineCc] = useState('150cc');
-  const [motoBatteryVolt, setMotoBatteryVolt] = useState('60 فولت');
-  const [vehicleCondition, setVehicleCondition] = useState('مستعمل نظيف');
+  // حقول سوق السيارات (تبدأ فارغة افتراضياً)
+  const [vehicleType, setVehicleType] = useState('');
+  const [carBrand, setCarBrand] = useState('');
+  const [carTrim, setCarTrim] = useState('');
+  const [carModelYear, setCarModelYear] = useState('');
+  const [carMileage, setCarMileage] = useState('');
+  const [carFuel, setCarFuel] = useState('');
+  const [carGear, setCarGear] = useState('');
+  const [carBody, setCarBody] = useState('');
+  const [carColor, setCarColor] = useState('');
+  const [motoFuel, setMotoFuel] = useState('');
+  const [motoEngineCc, setMotoEngineCc] = useState('');
+  const [motoBatteryVolt, setMotoBatteryVolt] = useState('');
+  const [vehicleCondition, setVehicleCondition] = useState('');
+  const [vehicleCustoms, setVehicleCustoms] = useState('');
 
   const resetFilters = () => {
     setActiveSubTab('all');
@@ -527,20 +672,47 @@ export const TierMarketSectionView: React.FC<TierMarketSectionViewProps> = ({
   };
 
   useEffect(() => {
+    fetchTabFormSchema(section.id).then(setTabSchema).catch(() => {});
+  }, [section.id]);
+
+  useEffect(() => {
+    const onBmChange = (e: any) => {
+      const itemId = e?.detail?.itemId;
+      const saved = e?.detail?.saved;
+      if (!itemId) return;
+      setBookmarkedIds((prev) => {
+        const next = saved ? (prev.includes(itemId) ? prev : [...prev, itemId]) : prev.filter((x) => x !== itemId);
+        try { localStorage.setItem('yr_tab_bookmarked_ids', JSON.stringify(next)); } catch {}
+        return next;
+      });
+    };
+    window.addEventListener('yr-bookmarks-change', onBmChange);
+    return () => window.removeEventListener('yr-bookmarks-change', onBmChange);
+  }, []);
+
+  useEffect(() => {
     void loadListingsFast();
     supabase.auth.getSession().then(async ({ data: sessionData }) => {
       const u = sessionData?.session?.user;
       if (!u) return;
       setCurrentUserId(u.id);
-      const [{ data: prof }, biz] = await Promise.all([
+      const [{ data: prof }, biz, bmIds, myAdOrders] = await Promise.all([
         supabase.from('profiles').select('id, full_name, username, phone, avatar_url').eq('id', u.id).maybeSingle(),
         getMyBusinessPage(u.id).catch(() => null),
+        getUserBookmarkedPostIds(u.id).catch(() => new Set<string>()),
+        adSubscriptionsService.getMyActivePhoneOrders(u.id).catch(() => [] as AdSubscriptionOrder[]),
       ]);
       if (prof) {
         setProfile(prof);
         setSellerPhone((prev) => prev || normalizeYemenPhone(prof.phone || ''));
       }
       if (biz) setMyBusinessPage(biz);
+      setActiveMarketOrders(myAdOrders || []);
+      if (bmIds.size > 0) {
+        const arr = Array.from(bmIds);
+        setBookmarkedIds(arr);
+        try { localStorage.setItem('yr_tab_bookmarked_ids', JSON.stringify(arr)); } catch {}
+      }
     });
   }, [section.id]);
 
@@ -560,41 +732,46 @@ export const TierMarketSectionView: React.FC<TierMarketSectionViewProps> = ({
     }
   }, [externalOpenFilterSignal]);
 
-  // إخفاء أزرار عارض الصور تلقائياً بعد فتح الصورة، وتظهر/تختفي عند النقر
-  useEffect(() => {
-    if (!isLightboxOpen) return;
-    setShowLightboxControls(true);
-    const t = window.setTimeout(() => setShowLightboxControls(false), 2000);
-    return () => window.clearTimeout(t);
-  }, [isLightboxOpen]);
-
   const handleCarBrandChange = (brand: string) => {
     setCarBrand(brand);
-    const models = CAR_BRAND_MODELS[brand] || ['أخرى'];
-    setCarTrim(models[0]);
+    setCarTrim('');
   };
 
   const handleEnergyProductChange = (prod: string) => {
     setEnergyProductType(prod);
-    if (prod === 'سخان شمسي') setEnergyWarranty('سنة');
-    else if (prod === 'بطارية') setEnergyWarranty('سنتان');
+    setEnergyBrand('');
+    setPumpPower('');
+    setPumpDepth('');
+    setPumpOutlet('');
+    setSolarTankCap('');
+    setSolarTubeType('');
+    setBatteryType('');
+    setBatteryCap('');
+    setBatteryVoltage('');
+    setSystemPower('');
+    setSystemPanelsCount('');
+    setPanelWatt('');
+    setPanelType('');
+    setControllerAmp('');
+    setControllerType('');
+    setEnergyWarranty('');
   };
 
   const handleImagesUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
-    if (!files) return;
-    const remaining = 6 - uploadedPreviews.length;
-    const picked = Array.from(files).slice(0, remaining);
-    setUploadedFiles((prev) => [...prev, ...picked]);
-    picked.forEach((file) => {
-      const reader = new FileReader();
-      reader.onload = () => {
-        if (typeof reader.result === 'string') {
-          setUploadedPreviews((prev) => [...prev, reader.result as string]);
-        }
-      };
-      reader.readAsDataURL(file);
-    });
+    if (files && files.length > 0) {
+      const remaining = Math.max(0, maxImagesForTier - uploadedPreviews.length);
+      const picked = Array.from(files).slice(0, remaining);
+      if (files.length > remaining) {
+        showToast(`الحد الأقصى للصور في هذه الباقة هو ${maxImagesForTier} صور`, 'error');
+      }
+      if (picked.length > 0) {
+        const previewUrls = picked.map((file) => URL.createObjectURL(file));
+        setUploadedFiles((prev) => [...prev, ...picked]);
+        setUploadedPreviews((prev) => [...prev, ...previewUrls]);
+      }
+    }
+    e.target.value = '';
   };
 
   const removeImage = (idx: number) => {
@@ -648,13 +825,14 @@ export const TierMarketSectionView: React.FC<TierMarketSectionViewProps> = ({
           repostsCount: repostedIds.includes(idStr) ? 1 : 0,
           likedBy: likedIds.includes(idStr) && currentUserId ? [currentUserId] : [],
           repostedBy: repostedIds.includes(idStr) && currentUserId ? [currentUserId] : [],
+          isBookmarked: bookmarkedIds.includes(idStr),
           customSpecs: specs,
         };
 
         return { card, specs, fv, subType: String(fv.primaryType || '') };
       })
       .filter((x): x is { card: PhoneCardData; specs: PhoneCardSpec[]; fv: Record<string, any>; subType: string } => Boolean(x));
-  }, [rows, marketKind, section.label, likedIds, repostedIds, currentUserId]);
+  }, [rows, marketKind, section.label, likedIds, repostedIds, bookmarkedIds, currentUserId]);
 
   const openedDeepLinkRef = useRef<string | null>(null);
   useEffect(() => {
@@ -674,7 +852,7 @@ export const TierMarketSectionView: React.FC<TierMarketSectionViewProps> = ({
   const filteredEntries = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     const arr = parsedListings.filter(({ card, specs, fv, subType }) => {
-      if (activeSubTab !== 'all' && subType !== activeSubTab) return false;
+      if (activeSubTab !== 'all' && subType !== activeSubTab && !(activeSubTab === 'منظومة كاملة' && subType === 'نظام كامل')) return false;
       if (filterCity !== 'all' && !card.city.toLowerCase().includes(filterCity.toLowerCase())) return false;
       if (filterCondition !== 'all' && String(fv.condition || '') !== filterCondition) return false;
 
@@ -743,23 +921,66 @@ export const TierMarketSectionView: React.FC<TierMarketSectionViewProps> = ({
 
   const vipEntries = useMemo(() => filteredEntries.filter((e) => e.card.adTier === 'vip'), [filteredEntries]);
   const feedEntries = useMemo(() => filteredEntries.filter((e) => e.card.adTier !== 'vip'), [filteredEntries]);
-  const currentVip = vipEntries.length > 0 ? vipEntries[activeVipIdx % vipEntries.length] : null;
+
+  useEffect(() => {
+    setVisibleCount(12);
+    setIsLoadingMore(false);
+  }, [section.id, searchQuery, activeSubTab, filterCity, localSortBy]);
+
+  useEffect(() => {
+    const el = bottomSentinelRef.current;
+    if (!el) return;
+    const obs = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting && visibleCount < feedEntries.length && !isLoadingMore) {
+          setIsLoadingMore(true);
+          window.setTimeout(() => {
+            setVisibleCount((prev) => prev + 12);
+            setIsLoadingMore(false);
+          }, 350);
+        }
+      },
+      { rootMargin: '140px' }
+    );
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, [visibleCount, feedEntries.length, isLoadingMore]);
 
   const showTierCards = section.showTierCards !== false;
   const isEmptyState = !loading && filteredEntries.length === 0;
 
-  // تسجيل مشاهدة حقيقية عند فتح التفاصيل أو الصورة
+  // تسجيل مشاهدة حقيقية عند ظهور الإعلان أو فتح التفاصيل (مرة واحدة لكل جلسة)
   const recordRealView = async (id: string) => {
-    if (viewedIdsRef.current.has(id)) return;
+    if (!id || viewedIdsRef.current.has(id)) return;
+    const sessKey = `yr_viewed_tab_${id}`;
+    try {
+      if (sessionStorage.getItem(sessKey) === '1') {
+        viewedIdsRef.current.add(id);
+        return;
+      }
+      sessionStorage.setItem(sessKey, '1');
+    } catch {}
     viewedIdsRef.current.add(id);
     setRows((prev) => {
       const next = prev.map((r) => (String(r.id) === id ? { ...r, views_count: Number(r.views_count || 0) + 1 } : r));
       writeCachedRows(section.id, next);
       return next;
     });
+    const matchedRow = rows.find((r) => String(r.id) === id);
+    if (matchedRow?.business_id) {
+      void trackMarketEvent({
+        eventType: 'ad_view',
+        sectionSlug: section.id,
+        entityType: 'business',
+        entityId: matchedRow.business_id,
+        source: 'market_feed_ad',
+        dedupWindow: 'hour',
+        metadata: { listing_id: id },
+      });
+    }
     try {
-      const { data } = await supabase.rpc('increment_tab_listing_view', { p_listing_id: id });
-      if (typeof data === 'number' && data > 0) {
+      const { data, error } = await supabase.rpc('increment_tab_listing_view', { p_listing_id: id });
+      if (!error && typeof data === 'number' && data > 0) {
         setRows((prev) => {
           const next = prev.map((r) => (String(r.id) === id ? { ...r, views_count: data } : r));
           writeCachedRows(section.id, next);
@@ -806,11 +1027,38 @@ export const TierMarketSectionView: React.FC<TierMarketSectionViewProps> = ({
     showToast(already ? 'تم إلغاء إعادة النشر' : 'تمت إعادة النشر');
   };
 
-  const handleToggleBookmark = (item: PhoneCardData) => {
+  const handleToggleBookmark = async (item: PhoneCardData) => {
     const already = bookmarkedIds.includes(item.id);
     const next = already ? bookmarkedIds.filter((x) => x !== item.id) : [...bookmarkedIds, item.id];
     setBookmarkedIds(next);
     try { localStorage.setItem('yr_tab_bookmarked_ids', JSON.stringify(next)); } catch {}
+
+    if (currentUserId) {
+      const res = await toggleBookmarkItem({
+        userId: currentUserId,
+        itemType: 'post',
+        itemId: item.id,
+        businessId: item.businessId || null,
+        snapshot: {
+          id: item.id,
+          authorId: item.authorId,
+          businessId: item.businessId,
+          authorName: item.sellerName,
+          authorUsername: item.sellerUsername,
+          authorAvatar: item.sellerAvatar,
+          text: `${item.name}${item.price > 0 ? ` · ${item.price.toLocaleString()} ر.ي` : ''}`,
+          image: item.images?.[0],
+          createdAt: item.createdAt,
+        },
+      });
+      if (res.error && !res.tableMissing) {
+        showToast(res.error, 'error');
+        return;
+      }
+      showToast(res.saved ? 'تم الحفظ في العلامات المرجعية' : 'تمت الإزالة من المحفوظات');
+      return;
+    }
+
     if (!already) {
       void trackMarketEvent({
         eventType: 'bookmark',
@@ -945,14 +1193,60 @@ export const TierMarketSectionView: React.FC<TierMarketSectionViewProps> = ({
       return;
     }
 
+    if (!activeMarketOrder || activeMarketOrder.remaining_posts <= 0) {
+      showToast(`يلزم اشتراك نشط في باقات ${section.label} للنشر هنا`, 'error');
+      return;
+    }
+    if ((selectedTier === 'pro' && !marketTierLimits.canPro) || (selectedTier === 'vip' && !marketTierLimits.canVip)) {
+      showToast('هذه الباقة مقفلة، يرجى الترقية أو اختيار باقتك المتاحة', 'error');
+      return;
+    }
+
     const numericPrice = parseAmt(priceStr);
     if (numericPrice <= 0) {
       showToast('يرجى إدخال السعر بالريال اليمني', 'error');
       return;
     }
 
+    if (marketKind === 'energy') {
+      if (!energyProductType.trim()) {
+        showToast('يرجى اختيار نوع المنتج أولاً', 'error');
+        return;
+      }
+      if (!energyCondition.trim()) {
+        showToast('يرجى اختيار حالة المنتج', 'error');
+        return;
+      }
+    } else {
+      if (!vehicleType.trim()) {
+        showToast('يرجى اختيار نوع المركبة أولاً', 'error');
+        return;
+      }
+      if (vehicleType === 'سيارة' && (!carBrand.trim() || !carTrim.trim())) {
+        showToast('يرجى اختيار الشركة والطراز / الفئة', 'error');
+        return;
+      }
+      if (!vehicleCondition.trim()) {
+        showToast('يرجى اختيار حالة المركبة', 'error');
+        return;
+      }
+    }
+
+    if (!governorate.trim()) {
+      showToast('يرجى اختيار المحافظة', 'error');
+      return;
+    }
+
     if (uploadedFiles.length === 0) {
       showToast('يرجى إضافة صورة واحدة على الأقل للإعلان', 'error');
+      return;
+    }
+
+    const missingCustom = extraAdminFields.find(
+      (f) => f.is_required && !String(customFieldValues[f.field_key] || '').trim()
+    );
+    if (missingCustom) {
+      showToast(`يرجى تعبئة الحقل الإجباري: ${missingCustom.label}`, 'error');
       return;
     }
 
@@ -974,116 +1268,136 @@ export const TierMarketSectionView: React.FC<TierMarketSectionViewProps> = ({
       let specs: PhoneCardSpec[] = [];
       let fieldValues: Record<string, any> = {};
 
+      const pushSpec = (k: string, v?: string) => {
+        const clean = String(v || '').trim();
+        if (clean) specs.push({ k, v: clean });
+      };
+
       if (marketKind === 'energy') {
         if (energyProductType === 'سخان شمسي') {
-          generatedTitle = `${energyProductType} · ${solarTankCap}`;
-          specs = [
-            { k: 'السعة', v: solarTankCap },
-            { k: 'نوع الأنبوب', v: solarTubeType },
-            { k: 'الضمان', v: energyWarranty },
-            { k: 'الحالة', v: energyCondition },
-            { k: 'المحافظة', v: governorate },
-          ];
-          fieldValues = { primaryType: energyProductType, capacity: solarTankCap, solarTubeType, warranty: energyWarranty, condition: energyCondition, governorate };
+          generatedTitle = 'سخان شمسي';
+          pushSpec('الشركة', energyBrand);
+          pushSpec('الحالة', energyCondition);
+          pushSpec('السعة', solarTankCap && /^\d+$/.test(solarTankCap.trim()) ? `${solarTankCap.trim()} لتر` : solarTankCap);
+          pushSpec('نوع الأنبوب', solarTubeType);
+          pushSpec('الضمان', energyWarranty);
+          pushSpec('المحافظة', governorate);
+          fieldValues = { primaryType: energyProductType, energyBrand, capacity: solarTankCap, solarTubeType, warranty: energyWarranty, condition: energyCondition, governorate };
         } else if (energyProductType === 'بطارية') {
-          generatedTitle = `${energyProductType} ${batteryType} · ${batteryCap}`;
-          specs = [
-            { k: 'النوع', v: batteryType },
-            { k: 'السعة', v: batteryCap },
-            { k: 'الجهد', v: batteryVoltage },
-            { k: 'الضمان', v: energyWarranty },
-            { k: 'الحالة', v: energyCondition },
-            { k: 'المحافظة', v: governorate },
-          ];
-          fieldValues = { primaryType: energyProductType, batteryType, capacity: batteryCap, voltage: batteryVoltage, warranty: energyWarranty, condition: energyCondition, governorate };
-        } else if (energyProductType === 'نظام كامل') {
-          generatedTitle = `نظام طاقة شمسية متكامل · ${systemPower}`;
-          specs = [
-            { k: 'قدرة النظام', v: systemPower },
-            { k: 'نوع البطارية', v: batteryType },
-            { k: 'سعة البطارية', v: batteryCap },
-            { k: 'الجهد', v: batteryVoltage },
-            { k: 'الألواح', v: systemPanelsCount },
-            { k: 'الضمان', v: energyWarranty },
-            { k: 'الحالة', v: energyCondition },
-            { k: 'المحافظة', v: governorate },
-          ];
-          fieldValues = { primaryType: energyProductType, systemPower, batteryType, capacity: batteryCap, voltage: batteryVoltage, systemPanelsCount, warranty: energyWarranty, condition: energyCondition, governorate };
+          generatedTitle = 'بطارية طاقة شمسية';
+          pushSpec('الشركة', energyBrand);
+          pushSpec('نوع البطارية', batteryType);
+          pushSpec('الحالة', energyCondition);
+          pushSpec('السعة', batteryCap);
+          pushSpec('الجهد', batteryVoltage);
+          pushSpec('الضمان', energyWarranty);
+          pushSpec('المحافظة', governorate);
+          fieldValues = { primaryType: energyProductType, energyBrand, batteryType, capacity: batteryCap, voltage: batteryVoltage, warranty: energyWarranty, condition: energyCondition, governorate };
+        } else if (energyProductType === 'منظومة كاملة' || energyProductType === 'نظام كامل') {
+          generatedTitle = 'منظومة طاقة شمسية متكاملة';
+          pushSpec('الشركة', energyBrand);
+          pushSpec('الحالة', energyCondition);
+          pushSpec('قدرة المنظومة', systemPower);
+          pushSpec('الألواح', systemPanelsCount);
+          pushSpec('قدرة اللوح', panelWatt);
+          pushSpec('نوع البطارية', batteryType);
+          pushSpec('سعة البطارية', batteryCap);
+          pushSpec('الجهد', batteryVoltage);
+          pushSpec('الضمان', energyWarranty);
+          pushSpec('المحافظة', governorate);
+          fieldValues = { primaryType: 'منظومة كاملة', energyBrand, systemPower, panelWatt, batteryType, capacity: batteryCap, voltage: batteryVoltage, systemPanelsCount, warranty: energyWarranty, condition: energyCondition, governorate };
         } else if (energyProductType === 'لوح شمسي') {
-          generatedTitle = `لوح شمسي ${panelWatt} · ${panelType}`;
-          specs = [
-            { k: 'القدرة', v: panelWatt },
-            { k: 'النوع', v: panelType },
-            { k: 'الضمان', v: energyWarranty },
-            { k: 'الحالة', v: energyCondition },
-            { k: 'المحافظة', v: governorate },
-          ];
-          fieldValues = { primaryType: energyProductType, capacity: panelWatt, panelType, warranty: energyWarranty, condition: energyCondition, governorate };
+          generatedTitle = 'لوح شمسي';
+          pushSpec('الشركة', energyBrand);
+          pushSpec('الحالة', energyCondition);
+          pushSpec('القدرة', panelWatt);
+          pushSpec('النوع', panelType);
+          pushSpec('الضمان', energyWarranty);
+          pushSpec('المحافظة', governorate);
+          fieldValues = { primaryType: energyProductType, energyBrand, capacity: panelWatt, panelType, warranty: energyWarranty, condition: energyCondition, governorate };
         } else if (energyProductType === 'انفرتر') {
-          generatedTitle = `انفرتر ${systemPower} · ${batteryVoltage}`;
-          specs = [
-            { k: 'القدرة', v: systemPower },
-            { k: 'الجهد', v: batteryVoltage },
-            { k: 'الضمان', v: energyWarranty },
-            { k: 'الحالة', v: energyCondition },
-            { k: 'المحافظة', v: governorate },
-          ];
-          fieldValues = { primaryType: energyProductType, capacity: systemPower, voltage: batteryVoltage, warranty: energyWarranty, condition: energyCondition, governorate };
+          generatedTitle = 'انفرتر طاقة شمسية';
+          pushSpec('الشركة', energyBrand);
+          pushSpec('الحالة', energyCondition);
+          pushSpec('القدرة', systemPower);
+          pushSpec('الجهد', batteryVoltage);
+          pushSpec('الضمان', energyWarranty);
+          pushSpec('المحافظة', governorate);
+          fieldValues = { primaryType: energyProductType, energyBrand, capacity: systemPower, voltage: batteryVoltage, warranty: energyWarranty, condition: energyCondition, governorate };
         } else if (energyProductType === 'منظم شحن') {
-          generatedTitle = `منظم شحن ${controllerType} · ${controllerAmp}`;
-          specs = [
-            { k: 'النوع', v: controllerType },
-            { k: 'السعة', v: controllerAmp },
-            { k: 'الجهد', v: batteryVoltage },
-            { k: 'الضمان', v: energyWarranty },
-            { k: 'الحالة', v: energyCondition },
-            { k: 'المحافظة', v: governorate },
-          ];
-          fieldValues = { primaryType: energyProductType, controllerType, capacity: controllerAmp, voltage: batteryVoltage, warranty: energyWarranty, condition: energyCondition, governorate };
+          generatedTitle = 'منظم شحن شمسي';
+          pushSpec('الشركة', energyBrand);
+          pushSpec('النوع', controllerType);
+          pushSpec('الحالة', energyCondition);
+          pushSpec('السعة', controllerAmp);
+          pushSpec('الجهد', batteryVoltage);
+          pushSpec('الضمان', energyWarranty);
+          pushSpec('المحافظة', governorate);
+          fieldValues = { primaryType: energyProductType, energyBrand, controllerType, capacity: controllerAmp, voltage: batteryVoltage, warranty: energyWarranty, condition: energyCondition, governorate };
+        } else if (energyProductType === 'غطاس شمسي') {
+          generatedTitle = 'غطاس طاقة شمسية';
+          pushSpec('الشركة', energyBrand);
+          pushSpec('الحالة', energyCondition);
+          pushSpec('القدرة', pumpPower);
+          pushSpec('العمق', pumpDepth);
+          pushSpec('الجهد', batteryVoltage);
+          pushSpec('مقاس المخرج', pumpOutlet);
+          pushSpec('الضمان', energyWarranty);
+          pushSpec('المحافظة', governorate);
+          fieldValues = { primaryType: energyProductType, energyBrand, capacity: pumpPower, pumpDepth, voltage: batteryVoltage, pumpOutlet, warranty: energyWarranty, condition: energyCondition, governorate };
         } else {
-          generatedTitle = `${energyProductType} · ${energyCondition}`;
-          specs = [
-            { k: 'المنتج', v: energyProductType },
-            { k: 'الضمان', v: energyWarranty },
-            { k: 'الحالة', v: energyCondition },
-            { k: 'المحافظة', v: governorate },
-          ];
-          fieldValues = { primaryType: energyProductType, warranty: energyWarranty, condition: energyCondition, governorate };
+          generatedTitle = energyProductType || section.label;
+          pushSpec('الشركة', energyBrand);
+          pushSpec('الحالة', energyCondition);
+          pushSpec('الضمان', energyWarranty);
+          pushSpec('المحافظة', governorate);
+          fieldValues = { primaryType: energyProductType, energyBrand, warranty: energyWarranty, condition: energyCondition, governorate };
         }
       } else {
         if (vehicleType === 'سيارة') {
-          generatedTitle = `${carBrand} ${carTrim} ${carModelYear}`;
-          specs = [
-            { k: 'الموديل', v: carModelYear },
-            { k: 'المشي', v: carMileage },
-            { k: 'الوقود', v: carFuel },
-            { k: 'الجير', v: carGear },
-            { k: 'الهيكل', v: carBody },
-            { k: 'اللون', v: carColor },
-            { k: 'الحالة', v: vehicleCondition },
-            { k: 'المحافظة', v: governorate },
-          ];
-          fieldValues = { primaryType: vehicleType, brand: carBrand, model: carTrim, year: carModelYear, mileage: carMileage, fuel: carFuel, gear: carGear, body: carBody, color: carColor, condition: vehicleCondition, governorate };
+          generatedTitle = [carBrand, carTrim].filter(Boolean).join(' ');
+          pushSpec('الحالة', vehicleCondition);
+          pushSpec('الجمارك', vehicleCustoms);
+          pushSpec('الموديل', carModelYear);
+          pushSpec('الممشى', carMileage);
+          pushSpec('الوقود', carFuel);
+          pushSpec('الجير', carGear);
+          pushSpec('الهيكل', carBody);
+          pushSpec('اللون', carColor);
+          pushSpec('المحافظة', governorate);
+          fieldValues = { primaryType: vehicleType, brand: carBrand, model: carTrim, year: carModelYear, mileage: carMileage, fuel: carFuel, gear: carGear, body: carBody, color: carColor, customs: vehicleCustoms, condition: vehicleCondition, governorate };
         } else if (vehicleType === 'دراجة نارية') {
-          const powerLabel = motoFuel === 'بنزين' ? motoEngineCc : motoFuel === 'كهرباء' ? motoBatteryVolt : 'أخرى';
-          generatedTitle = `دراجة نارية · ${motoFuel} (${powerLabel})`;
-          specs = [
-            { k: 'الوقود', v: motoFuel },
-            { k: motoFuel === 'كهرباء' ? 'قدرة البطارية' : 'سعة المحرك', v: powerLabel },
-            { k: 'الحالة', v: vehicleCondition },
-            { k: 'المحافظة', v: governorate },
-          ];
-          fieldValues = { primaryType: vehicleType, fuel: motoFuel, power: powerLabel, condition: vehicleCondition, governorate };
+          const powerLabel = motoFuel === 'بنزين' ? motoEngineCc : motoFuel === 'كهرباء' ? motoBatteryVolt : '';
+          generatedTitle = 'دراجة نارية';
+          pushSpec('الشركة', motoBrand);
+          pushSpec('الفئة', motoStyle);
+          pushSpec('الحالة', vehicleCondition);
+          pushSpec('الجمارك', vehicleCustoms);
+          pushSpec('الوقود', motoFuel);
+          pushSpec(motoFuel === 'كهرباء' ? 'قدرة البطارية' : 'سعة المحرك', powerLabel);
+          pushSpec('الموديل', motoYear);
+          pushSpec('اللون', motoColor);
+          pushSpec('المحافظة', governorate);
+          fieldValues = { primaryType: vehicleType, brand: motoBrand, style: motoStyle, year: motoYear, color: motoColor, fuel: motoFuel, power: powerLabel, customs: vehicleCustoms, condition: vehicleCondition, governorate };
         } else {
-          generatedTitle = `${vehicleType} · ${vehicleCondition}`;
-          specs = [
-            { k: 'النوع', v: vehicleType },
-            { k: 'الحالة', v: vehicleCondition },
-            { k: 'المحافظة', v: governorate },
-          ];
-          fieldValues = { primaryType: vehicleType, condition: vehicleCondition, governorate };
+          generatedTitle = vehicleType || section.label;
+          pushSpec('الحالة', vehicleCondition);
+          pushSpec('الجمارك', vehicleCustoms);
+          pushSpec('المحافظة', governorate);
+          fieldValues = { primaryType: vehicleType, customs: vehicleCustoms, condition: vehicleCondition, governorate };
         }
       }
+
+      if (defectsNote.trim()) {
+        pushSpec('الملاحظات', defectsNote.trim());
+      }
+      extraAdminFields.forEach((ef) => {
+        const val = String(customFieldValues[ef.field_key] || '').trim();
+        if (val) {
+          pushSpec(ef.label, val);
+          fieldValues[ef.field_key] = val;
+        }
+      });
 
       const sellerName = myBusinessPage?.name || profile?.full_name || 'معلن';
       const sellerUsername = myBusinessPage?.username || profile?.username || 'user';
@@ -1092,20 +1406,21 @@ export const TierMarketSectionView: React.FC<TierMarketSectionViewProps> = ({
         ? myBusinessPage.verificationType || (myBusinessPage.isVerified ? 'gold' : 'none')
         : 'none';
 
-      const res = await createTabSpecializedListing({
+      const safeTier = (selectedTier === 'free' ? 'basic' : selectedTier) as 'basic' | 'pro' | 'vip';
+      await adSubscriptionsService.publishTabFeaturedListing({
+        orderId: activeMarketOrder.id,
         sectionId: section.id,
-        userId: user.id,
-        businessId: myBusinessPage?.id || null,
+        adTier: safeTier,
         title: generatedTitle,
         description: shortNote.trim() || undefined,
         price: numericPrice,
-        currency: 'YER',
+        currency: selectedCurrency,
         city: governorate,
         phone: cleanPhone,
-        images: uploadedUrls,
+        images: uploadedUrls.slice(0, maxImagesForTier),
         fieldValues: {
           ...fieldValues,
-          adTier: selectedTier,
+          adTier: safeTier,
           ctaLabel,
           specs,
           sellerName,
@@ -1115,15 +1430,31 @@ export const TierMarketSectionView: React.FC<TierMarketSectionViewProps> = ({
           isVerified: Boolean(myBusinessPage?.isVerified),
         },
         formSnapshot: specs.map((s) => ({ key: s.k, label: s.k, type: 'select' })),
+        businessId: myBusinessPage?.id || null,
       });
 
-      if (!res.ok) {
-        showToast(toArabicMarketError(res.error || 'تعذر نشر الإعلان'), 'error');
-        return;
-      }
+      setActiveMarketOrders((prev) =>
+        prev.map((o) =>
+          o.id === activeMarketOrder.id
+            ? { ...o, remaining_posts: Math.max(0, o.remaining_posts - 1) }
+            : o
+        )
+      );
 
       setShortNote('');
       setPriceStr('');
+      setSelectedCurrency('YER');
+      setEnergyBrand('');
+      setPumpPower('');
+      setPumpDepth('');
+      setPumpOutlet('');
+      setMotoBrand('');
+      setMotoStyle('');
+      setMotoYear('');
+      setMotoColor('');
+      setVehicleCustoms('');
+      setDefectsNote('');
+      setCustomFieldValues({});
       setUploadedFiles([]);
       setUploadedPreviews([]);
       setIsComposerOpen(false);
@@ -1136,7 +1467,103 @@ export const TierMarketSectionView: React.FC<TierMarketSectionViewProps> = ({
     }
   };
 
-  const activeCarTrims = (CAR_BRAND_MODELS[carBrand] || ['أخرى']).map((m) => ({ value: m, label: m }));
+  const TM_BUILTIN_KEYS = useMemo(
+    () =>
+      new Set([
+        'primaryType', 'energyBrand', 'batteryType', 'capacity', 'voltage', 'warranty', 'condition', 'governorate',
+        'brand', 'model', 'year', 'mileage', 'fuel', 'gear', 'body', 'color', 'defects',
+      ]),
+    []
+  );
+  const extraAdminFields = useMemo(
+    () => getAdminExtraFields(tabSchema, TM_BUILTIN_KEYS),
+    [tabSchema, TM_BUILTIN_KEYS]
+  );
+
+  const primaryTypeCfg = useMemo(
+    () => resolveAdminFieldConfig(tabSchema, 'primaryType', marketKind === 'energy' ? 'نوع المنتج' : 'نوع المركبة', marketKind === 'energy' ? ENERGY_PRODUCT_TYPES : VEHICLE_TYPES, true),
+    [tabSchema, marketKind]
+  );
+  const conditionFieldCfg = useMemo(
+    () => resolveAdminFieldConfig(tabSchema, 'condition', 'الحالة', marketKind === 'energy' ? ENERGY_CONDITIONS : VEHICLE_CONDITIONS, true),
+    [tabSchema, marketKind]
+  );
+  const warrantyFieldCfg = useMemo(
+    () => resolveAdminFieldConfig(tabSchema, 'warranty', 'الضمان', BATTERY_WARRANTIES, false),
+    [tabSchema]
+  );
+  const energyBrandFieldCfg = useMemo(
+    () => resolveAdminFieldConfig(tabSchema, 'energyBrand', 'الشركة / الماركة', ENERGY_BRAND_OPTIONS, false, 'اختر الشركة أو اكتبها يدوياً...'),
+    [tabSchema]
+  );
+  const batteryTypeFieldCfg = useMemo(
+    () => resolveAdminFieldConfig(tabSchema, 'batteryType', 'نوع البطارية', BATTERY_TYPES, false),
+    [tabSchema]
+  );
+  const capacityFieldCfg = useMemo(
+    () => resolveAdminFieldConfig(tabSchema, 'capacity', 'السعة', BATTERY_CAPACITIES, false),
+    [tabSchema]
+  );
+  const voltageFieldCfg = useMemo(
+    () => resolveAdminFieldConfig(tabSchema, 'voltage', 'الجهد', BATTERY_VOLTAGES, false),
+    [tabSchema]
+  );
+  const govFieldCfg = useMemo(
+    () => resolveAdminFieldConfig(tabSchema, 'governorate', 'المحافظة', GOV_OPTIONS, true),
+    [tabSchema]
+  );
+  const carBrandFieldCfg = useMemo(
+    () => resolveAdminFieldConfig(tabSchema, 'brand', 'الشركة', CAR_BRAND_OPTIONS, true),
+    [tabSchema]
+  );
+  const activeCarTrims = useMemo(() => {
+    const raw = carBrand ? (CAR_BRAND_MODELS[carBrand] || []) : [];
+    return raw.map((m) => ({ value: m, label: m }));
+  }, [carBrand]);
+  const carTrimFieldCfg = useMemo(
+    () => resolveAdminFieldConfig(tabSchema, 'model', 'الطراز / الفئة', activeCarTrims, true),
+    [tabSchema, activeCarTrims]
+  );
+  const carYearFieldCfg = useMemo(
+    () => resolveAdminFieldConfig(tabSchema, 'year', 'الموديل', CAR_MODEL_YEAR_OPTIONS, false),
+    [tabSchema]
+  );
+  const carMileageFieldCfg = useMemo(
+    () => resolveAdminFieldConfig(tabSchema, 'mileage', 'الممشى', CAR_MILEAGE_OPTIONS, false),
+    [tabSchema]
+  );
+  const carFuelFieldCfg = useMemo(
+    () => resolveAdminFieldConfig(tabSchema, 'fuel', 'نوع الوقود', CAR_FUEL_OPTIONS, false),
+    [tabSchema]
+  );
+  const carGearFieldCfg = useMemo(
+    () => resolveAdminFieldConfig(tabSchema, 'gear', 'نوع الجير', CAR_GEAR_OPTIONS, false),
+    [tabSchema]
+  );
+  const carBodyFieldCfg = useMemo(
+    () => resolveAdminFieldConfig(tabSchema, 'body', 'نوع الهيكل', CAR_BODY_OPTIONS, false),
+    [tabSchema]
+  );
+  const carColorFieldCfg = useMemo(
+    () => resolveAdminFieldConfig(tabSchema, 'color', 'اللون', CAR_COLOR_OPTIONS, false),
+    [tabSchema]
+  );
+  const defectsFieldCfg = useMemo(
+    () =>
+      resolveAdminFieldConfig(
+        tabSchema,
+        'defects',
+        'الملاحظات والعيوب',
+        [
+          { value: 'سليم بدون أي عيوب', label: 'سليم بدون أي عيوب' },
+          { value: 'خدوش خفيفة', label: 'خدوش خفيفة' },
+          { value: 'يحتاج صيانة بسيطة', label: 'يحتاج صيانة بسيطة' },
+        ],
+        false,
+        'اختر أو اكتب أي ملاحظة...'
+      ),
+    [tabSchema]
+  );
   const allowBanners = section.allowSponsorAndBanners !== false;
 
   return (
@@ -1204,12 +1631,14 @@ export const TierMarketSectionView: React.FC<TierMarketSectionViewProps> = ({
         </div>
       ) : (
         <div>
-          {currentVip && (
-            <PhoneVipBanner
-              item={currentVip.card}
+          {vipEntries.length > 0 && (
+            <PhoneVipCarousel
+              slides={vipEntries.map((ve) => ({
+                item: ve.card,
+                specs: ve.specs,
+                timeAgo: formatTimeAgo(ve.card.createdAt),
+              }))}
               categoryLabel={section.label}
-              timeAgo={formatTimeAgo(currentVip.card.createdAt)}
-              specs={currentVip.specs}
               currentUserId={currentUserId || undefined}
               onOpenDetail={openDetail}
               onOpenImage={openLightbox}
@@ -1221,15 +1650,14 @@ export const TierMarketSectionView: React.FC<TierMarketSectionViewProps> = ({
                 navigator.clipboard?.writeText(`${it.name} - ${it.price.toLocaleString()} ر.ي`);
                 showToast('تم نسخ تفاصيل الإعلان');
               }}
-              totalVipCount={vipEntries.length}
-              activeVipIndex={activeVipIdx % vipEntries.length}
-              onSelectVipIndex={setActiveVipIdx}
+              onSlideVisible={recordRealView}
             />
           )}
 
-          <div className="divide-y divide-[#2F3336]/60">
-            {feedEntries.map(({ card, specs }, idx) => (
+          <div>
+            {feedEntries.slice(0, visibleCount).map(({ card, specs }, idx) => (
               <React.Fragment key={card.id}>
+                <RealViewObserver id={card.id} onVisible={recordRealView}>
                 {card.adTier === 'pro' ? (
                   <PhoneProAdCard
                     item={card}
@@ -1267,6 +1695,7 @@ export const TierMarketSectionView: React.FC<TierMarketSectionViewProps> = ({
                     }}
                   />
                 )}
+                </RealViewObserver>
 
                 {allowBanners && section.allowSlot1Banner !== false && idx === (feedEntries.length >= 6 ? 1 : 0) && (
                   <div className="bg-black">
@@ -1287,6 +1716,16 @@ export const TierMarketSectionView: React.FC<TierMarketSectionViewProps> = ({
               </React.Fragment>
             ))}
           </div>
+
+          {feedEntries.length > 0 && (
+            <div ref={bottomSentinelRef} className="py-3.5 flex items-center justify-center">
+              {isLoadingMore || visibleCount < feedEntries.length ? (
+                <XSpinner ariaLabel="جاري تحميل المزيد" />
+              ) : (
+                <span className="text-[11px] text-[#71767B]">تم عرض كل النتائج</span>
+              )}
+            </div>
+          )}
         </div>
       )}
 
@@ -1301,314 +1740,69 @@ export const TierMarketSectionView: React.FC<TierMarketSectionViewProps> = ({
         fields={filterModalFields}
       />
 
-      {/* صفحة تفاصيل الإعلان المستقلة (بدون هيدر وبدون شريط بحث وبدون +) */}
-      {selectedEntry &&
-        !isLightboxOpen &&
-        typeof document !== 'undefined' &&
-        createPortal(
-          <div
-            data-no-tab-swipe="true"
-            dir="rtl"
-            className="fixed inset-0 z-[99990] bg-black text-white overflow-y-auto pb-16"
-          >
-            <div className="sticky top-0 z-20 bg-black/95 backdrop-blur-md border-b border-[#2F3336]/60 px-3 py-2 flex items-center gap-2.5">
-              <button
-                type="button"
-                onClick={() => setSelectedItemId(null)}
-                aria-label="رجوع"
-                className="w-8 h-8 rounded-full hover:bg-white/10 active:scale-95 text-white flex items-center justify-center transition cursor-pointer"
-              >
-                <ArrowRight size={17} />
-              </button>
-              <h2 className="text-[13.5px] font-bold text-white">تفاصيل الإعلان</h2>
-            </div>
+      {/* صفحة تفاصيل الإعلان الموحّدة (مطابقة لسوق الهاتف) */}
+      {selectedEntry && !isLightboxOpen && (
+        <UnifiedMarketAdDetail
+          item={selectedEntry.card}
+          categoryLabel={section.label}
+          timeAgo={formatTimeAgo(selectedEntry.card.createdAt)}
+          specs={selectedEntry.specs}
+          activeImageIndex={activeImageIndex}
+          onChangeImageIndex={setActiveImageIndex}
+          currentUserId={currentUserId || undefined}
+          onClose={() => setSelectedItemId(null)}
+          onOpenLightbox={() => setIsLightboxOpen(true)}
+          onOpenBusiness={openBusinessPage}
+          onLike={() => handleToggleLike(selectedEntry.card)}
+          onRepost={() => handleToggleRepost(selectedEntry.card)}
+          onBookmark={() => { void handleToggleBookmark(selectedEntry.card); }}
+          onReply={() => showToast(selectedEntry.card.sellerPhone ? 'استخدم زر واتساب أو اتصال للتواصل المباشر' : 'تم تسجيل تفاعلك')}
+          onShare={() => {
+            navigator.clipboard?.writeText(`${selectedEntry.card.name} - ${selectedEntry.card.price.toLocaleString()} ر.ي`);
+            showToast('تم نسخ التفاصيل للمشاركة');
+          }}
+          onContactClick={(channel) => {
+            void trackMarketEvent({
+              eventType: 'contact_click',
+              sectionSlug: section.id,
+              categorySlug: selectedEntry.card.category || null,
+              entityType: 'listing',
+              entityId: selectedEntry.card.id,
+              productKey: selectedEntry.card.name,
+              governorate: selectedEntry.card.city || null,
+              source: 'tier_market_detail',
+              dedupWindow: 'hour',
+              metadata: { channel },
+            });
+          }}
+        />
+      )}
 
-            <article className="max-w-2xl mx-auto px-4 pt-3">
-              <div className="pb-2.5 flex items-center justify-between gap-2 bg-black">
-                <div
-                  onClick={() => {
-                    if (selectedEntry.card.businessId) {
-                      setSelectedItemId(null);
-                      openBusinessPage(selectedEntry.card.businessId);
-                    }
-                  }}
-                  className={`flex items-center gap-2.5 min-w-0 flex-1 ${selectedEntry.card.businessId ? 'cursor-pointer' : ''}`}
-                >
-                  <div className="w-10 h-10 rounded-full bg-black border border-[#2F3336] overflow-hidden flex items-center justify-center shrink-0 text-white font-bold text-xs">
-                    {selectedEntry.card.sellerAvatar ? (
-                      <img src={selectedEntry.card.sellerAvatar} alt={selectedEntry.card.sellerName} className="w-full h-full object-cover" />
-                    ) : (
-                      <span>{selectedEntry.card.sellerName?.[0] || 'م'}</span>
-                    )}
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-1 min-w-0">
-                      <span className="font-bold text-[#E7E9EA] text-[14px] hover:underline truncate max-w-[180px] sm:max-w-[260px]">
-                        {selectedEntry.card.sellerName}
-                      </span>
-                      <VerifiedBadge type={selectedEntry.card.badgeType || (selectedEntry.card.isVerified ? 'gold' : 'none')} size={14} className="shrink-0" />
-                    </div>
-                    <div className="flex items-center gap-1.5 text-[11.5px] text-[#71767B] min-w-0">
-                      <span className="truncate max-w-[120px]" dir="ltr">@{selectedEntry.card.sellerUsername || 'user'}</span>
-                      <span>·</span>
-                      <span className="shrink-0">{formatTimeAgo(selectedEntry.card.createdAt)}</span>
-                    </div>
-                  </div>
-                </div>
-                {selectedEntry.card.condition && (
-                  <span className="shrink-0 text-[11px] font-medium text-[#71767B]">
-                    {section.label} · {selectedEntry.card.condition}
-                  </span>
-                )}
-              </div>
-
-              {selectedEntry.card.images.length > 0 && (
-                <div className="bg-black">
-                  <div
-                    className="relative bg-black cursor-pointer select-none overflow-hidden rounded-xl border border-[#2F3336]/80"
-                    onTouchStart={(e) => { touchStartX.current = e.touches[0].clientX; }}
-                    onTouchEnd={(e) => {
-                      if (touchStartX.current === null) return;
-                      const diff = touchStartX.current - e.changedTouches[0].clientX;
-                      if (Math.abs(diff) > 35 && selectedEntry.card.images.length > 1) {
-                        setActiveImageIndex((prev) =>
-                          diff > 0
-                            ? (prev + 1) % selectedEntry.card.images.length
-                            : (prev - 1 + selectedEntry.card.images.length) % selectedEntry.card.images.length
-                        );
-                      }
-                      touchStartX.current = null;
-                    }}
-                    onClick={() => setIsLightboxOpen(true)}
-                  >
-                    <img
-                      src={selectedEntry.card.images[activeImageIndex] || selectedEntry.card.images[0]}
-                      alt={selectedEntry.card.name}
-                      className="w-full h-auto block"
-                    />
-                  </div>
-                  {selectedEntry.card.images.length > 1 && (
-                    <div className="flex justify-center items-center gap-1.5 pt-2">
-                      {selectedEntry.card.images.map((_, idx) => (
-                        <button
-                          key={idx}
-                          type="button"
-                          onClick={() => setActiveImageIndex(idx)}
-                          className={`h-1 rounded-none transition-all cursor-pointer ${activeImageIndex === idx ? 'w-5 bg-[#FFC500]' : 'w-1.5 bg-[#2F3336]'}`}
-                        />
-                      ))}
-                    </div>
-                  )}
-                </div>
-              )}
-
-              <div className="pt-3 flex items-baseline justify-between gap-3 flex-wrap">
-                <h1 className="text-[15.5px] font-bold text-white leading-snug">{selectedEntry.card.name}</h1>
-                {selectedEntry.card.price > 0 && (
-                  <span className="text-[14px] font-bold text-[#FFC500] font-mono whitespace-nowrap">
-                    {selectedEntry.card.price.toLocaleString()} ر.ي
-                  </span>
-                )}
-              </div>
-
-              {selectedEntry.specs.length > 0 && (
-                <div className="pt-3 bg-black grid grid-cols-2 gap-x-4 gap-y-1.5">
-                  {selectedEntry.specs.map((r) => (
-                    <div key={r.k} className="flex items-center gap-1.5 py-0.5 text-[11.5px] min-w-0">
-                      <span className="text-[#71767B] shrink-0">{r.k}:</span>
-                      <span className="text-[#E7E9EA] font-medium truncate">{r.v}</span>
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              {selectedEntry.card.description && (
-                <div dir="auto" className="pt-2.5 bg-black text-[12.5px] leading-[19px] text-[#D6D9DB] whitespace-pre-wrap break-words">
-                  {selectedEntry.card.description}
-                </div>
-              )}
-
-              {selectedEntry.card.sellerPhone && (
-                <div className="pt-3.5 bg-black flex items-center gap-2">
-                  <a
-                    href={toWaLink(selectedEntry.card.sellerPhone, buildPhoneWaText(selectedEntry.card, section.label))}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    onClick={() => { void trackMarketEvent({ eventType: 'contact_click', sectionSlug: section.id, categorySlug: selectedEntry.card.category || null, entityType: 'listing', entityId: selectedEntry.card.id, productKey: selectedEntry.card.name, governorate: selectedEntry.card.city || null, source: 'tier_market_detail', dedupWindow: 'hour', metadata: { channel: 'whatsapp' } }); }}
-                    className="flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-none border border-[#2F3336]/80 bg-transparent text-[#E7E9EA] hover:border-white/50 transition text-[12px] font-medium"
-                  >
-                    <MessageCircle size={13.5} />
-                    <span>واتساب</span>
-                  </a>
-                  <a
-                    href={`tel:${selectedEntry.card.sellerPhone}`}
-                    onClick={() => { void trackMarketEvent({ eventType: 'contact_click', sectionSlug: section.id, categorySlug: selectedEntry.card.category || null, entityType: 'listing', entityId: selectedEntry.card.id, productKey: selectedEntry.card.name, governorate: selectedEntry.card.city || null, source: 'tier_market_detail', dedupWindow: 'hour', metadata: { channel: 'phone' } }); }}
-                    className="flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-none border border-[#2F3336]/80 bg-transparent text-[#E7E9EA] hover:border-white/50 transition text-[12px] font-medium"
-                  >
-                    <Phone size={13.5} />
-                    <span>اتصال</span>
-                  </a>
-                </div>
-              )}
-
-              <div className="mt-3 py-2.5 border-b border-[#2F3336]/60 text-[12px] text-[#71767B] flex items-center justify-between">
-                <span>{formatTimeAgo(selectedEntry.card.createdAt)}{selectedEntry.card.city ? ` · ${selectedEntry.card.city}` : ''}</span>
-                <span>{section.label}</span>
-              </div>
-
-              <div className="py-1 border-b border-[#2F3336]/60">
-                <XActionBar
-                  tweet={{
-                    id: selectedEntry.card.id,
-                    likes: selectedEntry.card.likesCount ?? 0,
-                    likedBy: selectedEntry.card.likedBy ?? [],
-                    reposts: selectedEntry.card.repostsCount ?? 0,
-                    repostedBy: selectedEntry.card.repostedBy ?? [],
-                    replies: 0,
-                    views: selectedEntry.card.viewsCount ?? 0,
-                    isBookmarked: bookmarkedIds.includes(selectedEntry.card.id),
-                  }}
-                  currentUserId={currentUserId || undefined}
-                  onReply={() => showToast(selectedEntry.card.sellerPhone ? 'استخدم زر واتساب أو اتصال للتواصل المباشر' : 'تم تسجيل تفاعلك')}
-                  onRepost={() => handleToggleRepost(selectedEntry.card)}
-                  onLike={() => handleToggleLike(selectedEntry.card)}
-                  onBookmark={() => handleToggleBookmark(selectedEntry.card)}
-                  onShare={() => {
-                    navigator.clipboard?.writeText(`${selectedEntry.card.name} - ${selectedEntry.card.price.toLocaleString()} ر.ي`);
-                    showToast('تم نسخ التفاصيل للمشاركة');
-                  }}
-                />
-              </div>
-            </article>
-          </div>,
-          document.body
-        )}
-
-      {/* عارض الصور الكامل: يختفي زر الرجوع وتظهر الأدوات أو تختفي عند النقر */}
-      {isLightboxOpen &&
-        selectedEntry &&
-        selectedEntry.card.images.length > 0 &&
-        typeof document !== 'undefined' &&
-        createPortal(
-          <div
-            data-no-tab-swipe="true"
-            dir="rtl"
-            className="fixed inset-0 z-[999999] bg-black flex flex-col justify-between select-none overflow-hidden"
-            onClick={() => setShowLightboxControls((v) => !v)}
-            onTouchStart={(e) => { touchStartX.current = e.touches[0].clientX; }}
-            onTouchEnd={(e) => {
-              if (touchStartX.current === null) return;
-              const diff = touchStartX.current - e.changedTouches[0].clientX;
-              if (Math.abs(diff) > 35) {
-                setActiveImageIndex((prev) =>
-                  diff > 0
-                    ? (prev + 1) % selectedEntry.card.images.length
-                    : (prev - 1 + selectedEntry.card.images.length) % selectedEntry.card.images.length
-                );
-              }
-              touchStartX.current = null;
-            }}
-          >
-            <div
-              className={`w-full pt-4 pb-2 px-4 flex items-center justify-between z-50 transition-opacity duration-200 ${
-                showLightboxControls ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
-              }`}
-              onClick={(e) => e.stopPropagation()}
-            >
-              <button
-                type="button"
-                onClick={() => setIsLightboxOpen(false)}
-                aria-label="رجوع"
-                className="w-11 h-11 rounded-full bg-[#192227]/90 hover:bg-[#202b32] active:scale-95 transition flex items-center justify-center text-white border border-white/10 shadow-md cursor-pointer"
-              >
-                <ArrowRight size={20} />
-              </button>
-              {selectedEntry.card.images.length > 1 && (
-                <span className="px-3 py-1.5 rounded-full bg-[#192227]/90 text-white text-xs font-mono border border-white/10">
-                  {activeImageIndex + 1} / {selectedEntry.card.images.length}
-                </span>
-              )}
-            </div>
-
-            <div className="flex-1 flex items-center justify-center px-0 py-0">
-              <img
-                src={selectedEntry.card.images[activeImageIndex]}
-                alt={selectedEntry.card.name}
-                className="w-full max-h-[92vh] object-contain"
-              />
-            </div>
-
-            <div
-              className={`w-full px-4 pt-6 pb-5 flex flex-col gap-3 z-50 transition-opacity duration-200 ${
-                showLightboxControls ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
-              }`}
-              style={{ background: 'linear-gradient(to top, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0.8) 70%, rgba(0,0,0,0) 100%)' }}
-              onClick={(e) => e.stopPropagation()}
-            >
-              {selectedEntry.card.images.length > 1 && (
-                <div className="flex justify-center items-center gap-1.5">
-                  {selectedEntry.card.images.map((_, idx) => (
-                    <button
-                      key={idx}
-                      type="button"
-                      onClick={() => setActiveImageIndex(idx)}
-                      className={`h-1.5 rounded-full transition-all cursor-pointer ${activeImageIndex === idx ? 'w-5 bg-white' : 'w-1.5 bg-white/30'}`}
-                    />
-                  ))}
-                </div>
-              )}
-              <div className="flex items-center justify-between gap-2">
-                <div
-                  className={`flex items-center gap-2.5 min-w-0 ${selectedEntry.card.businessId ? 'cursor-pointer' : ''}`}
-                  onClick={() => {
-                    if (selectedEntry.card.businessId) {
-                      setIsLightboxOpen(false);
-                      setSelectedItemId(null);
-                      openBusinessPage(selectedEntry.card.businessId);
-                    }
-                  }}
-                >
-                  <div className="w-10 h-10 rounded-full bg-zinc-900 border border-white/10 overflow-hidden flex items-center justify-center shrink-0 text-white font-bold text-sm">
-                    {selectedEntry.card.sellerAvatar ? (
-                      <img src={selectedEntry.card.sellerAvatar} alt={selectedEntry.card.sellerName} className="w-full h-full object-cover" />
-                    ) : (
-                      <span>{selectedEntry.card.sellerName?.[0] || 'م'}</span>
-                    )}
-                  </div>
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-1">
-                      <span className="text-white font-bold text-[14px] truncate">{selectedEntry.card.sellerName}</span>
-                      <VerifiedBadge type={selectedEntry.card.badgeType || (selectedEntry.card.isVerified ? 'gold' : 'none')} size={13.5} className="shrink-0" />
-                    </div>
-                    <div className="text-[#71767B] text-[12px] truncate">
-                      {selectedEntry.card.name}{selectedEntry.card.price > 0 ? ` · ${selectedEntry.card.price.toLocaleString()} ر.ي` : ''}
-                    </div>
-                  </div>
-                </div>
-                {selectedEntry.card.sellerPhone && (
-                  <div className="flex items-center gap-2 shrink-0">
-                    <a
-                      href={toWaLink(selectedEntry.card.sellerPhone, buildPhoneWaText(selectedEntry.card, section.label))}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="px-3.5 py-2 rounded-full bg-[#192227] hover:bg-[#202b32] text-white border border-white/10 text-xs font-bold flex items-center gap-1.5"
-                    >
-                      <MessageCircle size={14} /><span>واتساب</span>
-                    </a>
-                    <a
-                      href={`tel:${selectedEntry.card.sellerPhone}`}
-                    onClick={() => { void trackMarketEvent({ eventType: 'contact_click', sectionSlug: section.id, categorySlug: selectedEntry.card.category || null, entityType: 'listing', entityId: selectedEntry.card.id, productKey: selectedEntry.card.name, governorate: selectedEntry.card.city || null, source: 'tier_market_detail', dedupWindow: 'hour', metadata: { channel: 'phone' } }); }}
-                      className="px-3.5 py-2 rounded-full bg-[#192227] hover:bg-[#202b32] text-white border border-white/10 text-xs font-bold flex items-center gap-1.5"
-                    >
-                      <Phone size={14} /><span>اتصال</span>
-                    </a>
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>,
-          document.body
-        )}
+      {/* عارض الصور الكامل الموحّد */}
+      {isLightboxOpen && selectedEntry && (
+        <UnifiedMarketLightbox
+          item={selectedEntry.card}
+          categoryLabel={section.label}
+          activeImageIndex={activeImageIndex}
+          onChangeImageIndex={setActiveImageIndex}
+          onClose={() => setIsLightboxOpen(false)}
+          onOpenBusiness={openBusinessPage}
+          onContactClick={(channel) => {
+            void trackMarketEvent({
+              eventType: 'contact_click',
+              sectionSlug: section.id,
+              categorySlug: selectedEntry.card.category || null,
+              entityType: 'listing',
+              entityId: selectedEntry.card.id,
+              productKey: selectedEntry.card.name,
+              governorate: selectedEntry.card.city || null,
+              source: 'tier_market_detail',
+              dedupWindow: 'hour',
+              metadata: { channel },
+            });
+          }}
+        />
+      )}
 
       {/* نافذة إضافة إعلان: قوائم منسدلة + صورة + سعر + ملاحظة سطر واحد (ممنوع التغريد الحر) */}
       {isComposerOpen &&
@@ -1637,32 +1831,67 @@ export const TierMarketSectionView: React.FC<TierMarketSectionViewProps> = ({
                 <span className="text-[13px] font-bold text-white">نشر إعلان في {section.label}</span>
                 <button
                   type="submit"
-                  disabled={submitting}
-                  className="px-5 py-1.5 rounded-full bg-[#FFC500] hover:bg-[#e6b100] disabled:opacity-50 text-black font-bold text-[13px] transition cursor-pointer"
+                  disabled={submitting || !marketTierLimits.canBasic}
+                  className="px-5 py-1.5 rounded-full bg-white hover:bg-zinc-200 disabled:opacity-40 text-black font-black text-[13px] transition cursor-pointer"
                 >
-                  {submitting ? 'جاري النشر...' : 'نشر'}
+                  {!marketTierLimits.canBasic ? 'يتطلب اشتراك' : submitting ? 'جاري النشر...' : 'نشر'}
                 </button>
               </div>
 
-              <div className="px-4 py-2.5 border-b border-[#2F3336]/40 bg-black shrink-0">
+              <div className="px-4 py-2.5 border-b border-[#2F3336]/40 bg-black shrink-0 space-y-2">
+                {marketTierLimits.canBasic ? (
+                  <div className="flex items-center justify-between gap-2 text-[11px]">
+                    <span className="text-emerald-400 font-bold truncate">
+                      الباقة: {marketTierLimits.adPackageName}
+                    </span>
+                    <span className="text-[#71767B] tabular-nums shrink-0">
+                      المتبقي: <strong className="text-white">{marketTierLimits.remainingPosts}</strong> من {marketTierLimits.monthlyFeatured}
+                    </span>
+                  </div>
+                ) : (
+                  <div className="flex items-center justify-between gap-2 py-1.5 px-2.5 rounded-xl border border-[#2F3336] bg-[#0B0B0B]">
+                    <span className="text-[11px] text-zinc-300">
+                      النشر في {section.label} يتطلب باقة إعلانات نشطة
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setIsSubWizardOpen(true)}
+                      className="px-3 py-1 rounded-full bg-white hover:bg-zinc-200 text-black text-[10.5px] font-black shrink-0 cursor-pointer transition"
+                    >
+                      اشترك الآن
+                    </button>
+                  </div>
+                )}
+
                 <div className="grid grid-cols-3 gap-1.5">
                   {[
-                    { id: 'basic' as PhonePostTier, label: 'الأساسية', sub: 'إعلان ممول' },
-                    { id: 'pro' as PhonePostTier, label: 'الاحترافية', sub: 'إعلان مميز' },
-                    { id: 'vip' as PhonePostTier, label: 'VIP مثبت', sub: 'للراعي' },
+                    { id: 'basic' as PhonePostTier, label: 'إعلان مميز', sub: 'فضي · 4 صور', allowed: marketTierLimits.canBasic },
+                    { id: 'pro' as PhonePostTier, label: 'إعلان ممول', sub: 'أزرق · 6 صور', allowed: marketTierLimits.canPro },
+                    { id: 'vip' as PhonePostTier, label: 'VIP مثبت', sub: 'بنفسجي · 8 صور', allowed: marketTierLimits.canVip },
                   ].map((pkg) => (
                     <button
                       key={pkg.id}
                       type="button"
-                      onClick={() => setSelectedTier(pkg.id)}
+                      onClick={() => {
+                        if (!pkg.allowed) {
+                          setIsSubWizardOpen(true);
+                          return;
+                        }
+                        setSelectedTier(pkg.id);
+                      }}
                       className={`p-2 rounded-xl border text-center transition cursor-pointer ${
-                        selectedTier === pkg.id
-                          ? 'border-[#FFC500] bg-[#FFC500]/15 text-white'
-                          : 'border-[#2F3336] bg-zinc-950 text-zinc-400 hover:border-white/30'
+                        !pkg.allowed
+                          ? 'border-[#2F3336]/60 bg-black text-zinc-500 opacity-70 hover:border-white/30'
+                          : selectedTier === pkg.id
+                            ? 'border-white bg-white/10 text-white'
+                            : 'border-[#2F3336] bg-[#0B0B0B] text-zinc-300 hover:border-white/40'
                       }`}
                     >
-                      <div className="text-[11.5px] font-black text-white">{pkg.label}</div>
-                      <div className="text-[9.5px] text-[#FFC500]">{pkg.sub}</div>
+                      <div className="text-[11px] font-black text-white flex items-center justify-center gap-1">
+                        {!pkg.allowed && <Lock size={10} className="text-zinc-400 shrink-0" />}
+                        <span>{pkg.label}</span>
+                      </div>
+                      <div className="text-[9.5px] text-[#71767B]">{pkg.allowed ? pkg.sub : 'اضغط للاشتراك'}</div>
                     </button>
                   ))}
                 </div>
@@ -1671,211 +1900,387 @@ export const TierMarketSectionView: React.FC<TierMarketSectionViewProps> = ({
               <div className="flex-1 overflow-y-auto p-4 space-y-3 text-xs">
                 {marketKind === 'energy' ? (
                   <>
-                    <div>
-                      <YRSelect label="نوع المنتج *" value={energyProductType} onChange={handleEnergyProductChange} options={ENERGY_PRODUCT_TYPES} />
-                    </div>
+                    {primaryTypeCfg.visible && (
+                      <div>
+                        <YRSelect
+                          label={`${primaryTypeCfg.label} *`}
+                          placeholder={primaryTypeCfg.placeholder}
+                          allowCustom
+                          value={energyProductType}
+                          onChange={handleEnergyProductChange}
+                          options={primaryTypeCfg.options}
+                        />
+                      </div>
+                    )}
+
+                    {energyProductType && energyBrandFieldCfg.visible && (
+                      <div>
+                        <YRSelect
+                          label={energyBrandFieldCfg.label}
+                          compact
+                          allowCustom
+                          placeholder={energyBrandFieldCfg.placeholder}
+                          value={energyBrand}
+                          onChange={setEnergyBrand}
+                          options={energyBrandFieldCfg.options}
+                        />
+                      </div>
+                    )}
 
                     {energyProductType === 'سخان شمسي' && (
                       <div className="grid grid-cols-2 gap-2.5">
                         <div>
-                          <YRSelect label="سعة الخزان *" compact value={solarTankCap} onChange={setSolarTankCap} options={SOLAR_TANK_CAPACITIES} />
+                          <YRSelect label="سعة الخزان" compact allowCustom placeholder="اختر السعة..." value={solarTankCap} onChange={setSolarTankCap} options={SOLAR_TANK_CAPACITIES} />
                         </div>
                         <div>
-                          <YRSelect label="نوع الأنبوب *" compact value={solarTubeType} onChange={setSolarTubeType} options={SOLAR_TUBE_TYPES} />
+                          <YRSelect label="نوع الأنبوب" compact allowCustom placeholder="اختر نوع الأنبوب..." value={solarTubeType} onChange={setSolarTubeType} options={SOLAR_TUBE_TYPES} />
                         </div>
-                        <div className="col-span-2">
-                          <YRSelect label="الضمان *" compact value={energyWarranty} onChange={setEnergyWarranty} options={SOLAR_WARRANTY_OPTIONS} />
-                        </div>
+                        {warrantyFieldCfg.visible && (
+                          <div className="col-span-2">
+                            <YRSelect label={warrantyFieldCfg.label} compact allowCustom placeholder={warrantyFieldCfg.placeholder} value={energyWarranty} onChange={setEnergyWarranty} options={SOLAR_WARRANTY_OPTIONS} />
+                          </div>
+                        )}
                       </div>
                     )}
 
                     {energyProductType === 'بطارية' && (
                       <div className="grid grid-cols-2 gap-2.5">
-                        <div>
-                          <YRSelect label="نوع البطارية *" compact value={batteryType} onChange={setBatteryType} options={BATTERY_TYPES} />
-                        </div>
-                        <div>
-                          <YRSelect label="السعة *" compact value={batteryCap} onChange={setBatteryCap} options={BATTERY_CAPACITIES} />
-                        </div>
-                        <div>
-                          <YRSelect label="الجهد *" compact value={batteryVoltage} onChange={setBatteryVoltage} options={BATTERY_VOLTAGES} />
-                        </div>
-                        <div>
-                          <YRSelect label="الضمان *" compact value={energyWarranty} onChange={setEnergyWarranty} options={BATTERY_WARRANTIES} />
-                        </div>
+                        {batteryTypeFieldCfg.visible && (
+                          <div>
+                            <YRSelect label={batteryTypeFieldCfg.label} compact allowCustom placeholder={batteryTypeFieldCfg.placeholder} value={batteryType} onChange={setBatteryType} options={batteryTypeFieldCfg.options} />
+                          </div>
+                        )}
+                        {capacityFieldCfg.visible && (
+                          <div>
+                            <YRSelect label={capacityFieldCfg.label} compact allowCustom placeholder={capacityFieldCfg.placeholder} value={batteryCap} onChange={setBatteryCap} options={capacityFieldCfg.options} />
+                          </div>
+                        )}
+                        {voltageFieldCfg.visible && (
+                          <div>
+                            <YRSelect label={voltageFieldCfg.label} compact allowCustom placeholder={voltageFieldCfg.placeholder} value={batteryVoltage} onChange={setBatteryVoltage} options={voltageFieldCfg.options} />
+                          </div>
+                        )}
+                        {warrantyFieldCfg.visible && (
+                          <div>
+                            <YRSelect label={warrantyFieldCfg.label} compact allowCustom placeholder={warrantyFieldCfg.placeholder} value={energyWarranty} onChange={setEnergyWarranty} options={warrantyFieldCfg.options} />
+                          </div>
+                        )}
                       </div>
                     )}
 
-                    {energyProductType === 'نظام كامل' && (
+                    {(energyProductType === 'منظومة كاملة' || energyProductType === 'نظام كامل') && (
                       <div className="grid grid-cols-2 gap-2.5">
                         <div>
-                          <YRSelect label="قدرة النظام *" compact value={systemPower} onChange={setSystemPower} options={SYSTEM_POWER_OPTIONS} />
+                          <YRSelect label="قدرة المنظومة" compact allowCustom placeholder="اختر القدرة..." value={systemPower} onChange={setSystemPower} options={SYSTEM_POWER_OPTIONS} />
                         </div>
                         <div>
-                          <YRSelect label="عدد الألواح *" compact value={systemPanelsCount} onChange={setSystemPanelsCount} options={SYSTEM_PANELS_COUNT_OPTIONS} />
+                          <YRSelect label="عدد الألواح" compact allowCustom placeholder="اختر عدد الألواح..." value={systemPanelsCount} onChange={setSystemPanelsCount} options={SYSTEM_PANELS_COUNT_OPTIONS} />
                         </div>
-                        <div>
-                          <YRSelect label="نوع البطارية *" compact value={batteryType} onChange={setBatteryType} options={[{ value: 'بدون بطارية', label: 'بدون بطارية' }, ...BATTERY_TYPES]} />
+                        <div className="col-span-2">
+                          <YRSelect label="قدرة اللوح" compact allowCustom placeholder="اختر قدرة اللوح (واط)..." value={panelWatt} onChange={setPanelWatt} options={PANEL_WATT_OPTIONS} />
                         </div>
-                        <div>
-                          <YRSelect label="سعة البطارية *" compact value={batteryCap} onChange={setBatteryCap} options={BATTERY_CAPACITIES} />
-                        </div>
-                        <div>
-                          <YRSelect label="الجهد *" compact value={batteryVoltage} onChange={setBatteryVoltage} options={BATTERY_VOLTAGES} />
-                        </div>
-                        <div>
-                          <YRSelect label="الضمان *" compact value={energyWarranty} onChange={setEnergyWarranty} options={BATTERY_WARRANTIES} />
-                        </div>
+                        {batteryTypeFieldCfg.visible && (
+                          <div>
+                            <YRSelect label={batteryTypeFieldCfg.label} compact allowCustom placeholder={batteryTypeFieldCfg.placeholder} value={batteryType} onChange={setBatteryType} options={[{ value: 'بدون بطارية', label: 'بدون بطارية' }, ...batteryTypeFieldCfg.options]} />
+                          </div>
+                        )}
+                        {capacityFieldCfg.visible && (
+                          <div>
+                            <YRSelect label="سعة البطارية" compact allowCustom placeholder={capacityFieldCfg.placeholder} value={batteryCap} onChange={setBatteryCap} options={capacityFieldCfg.options} />
+                          </div>
+                        )}
+                        {voltageFieldCfg.visible && (
+                          <div>
+                            <YRSelect label={voltageFieldCfg.label} compact allowCustom placeholder={voltageFieldCfg.placeholder} value={batteryVoltage} onChange={setBatteryVoltage} options={voltageFieldCfg.options} />
+                          </div>
+                        )}
+                        {warrantyFieldCfg.visible && (
+                          <div>
+                            <YRSelect label={warrantyFieldCfg.label} compact allowCustom placeholder={warrantyFieldCfg.placeholder} value={energyWarranty} onChange={setEnergyWarranty} options={warrantyFieldCfg.options} />
+                          </div>
+                        )}
                       </div>
                     )}
 
                     {energyProductType === 'لوح شمسي' && (
                       <div className="grid grid-cols-2 gap-2.5">
                         <div>
-                          <YRSelect label="القدرة *" compact value={panelWatt} onChange={setPanelWatt} options={PANEL_WATT_OPTIONS} />
+                          <YRSelect label="القدرة" compact allowCustom placeholder="اختر القدرة..." value={panelWatt} onChange={setPanelWatt} options={PANEL_WATT_OPTIONS} />
                         </div>
                         <div>
-                          <YRSelect label="نوع اللوح *" compact value={panelType} onChange={setPanelType} options={PANEL_TYPE_OPTIONS} />
+                          <YRSelect label="نوع اللوح" compact allowCustom placeholder="اختر نوع اللوح..." value={panelType} onChange={setPanelType} options={PANEL_TYPE_OPTIONS} />
                         </div>
-                        <div className="col-span-2">
-                          <YRSelect label="الضمان *" compact value={energyWarranty} onChange={setEnergyWarranty} options={BATTERY_WARRANTIES} />
-                        </div>
+                        {warrantyFieldCfg.visible && (
+                          <div className="col-span-2">
+                            <YRSelect label={warrantyFieldCfg.label} compact allowCustom placeholder={warrantyFieldCfg.placeholder} value={energyWarranty} onChange={setEnergyWarranty} options={warrantyFieldCfg.options} />
+                          </div>
+                        )}
                       </div>
                     )}
 
                     {energyProductType === 'انفرتر' && (
                       <div className="grid grid-cols-2 gap-2.5">
                         <div>
-                          <YRSelect label="القدرة *" compact value={systemPower} onChange={setSystemPower} options={SYSTEM_POWER_OPTIONS} />
+                          <YRSelect label="القدرة" compact allowCustom placeholder="اختر القدرة..." value={systemPower} onChange={setSystemPower} options={SYSTEM_POWER_OPTIONS} />
                         </div>
-                        <div>
-                          <YRSelect label="الجهد *" compact value={batteryVoltage} onChange={setBatteryVoltage} options={BATTERY_VOLTAGES} />
-                        </div>
-                        <div className="col-span-2">
-                          <YRSelect label="الضمان *" compact value={energyWarranty} onChange={setEnergyWarranty} options={BATTERY_WARRANTIES} />
-                        </div>
+                        {voltageFieldCfg.visible && (
+                          <div>
+                            <YRSelect label={voltageFieldCfg.label} compact allowCustom placeholder={voltageFieldCfg.placeholder} value={batteryVoltage} onChange={setBatteryVoltage} options={voltageFieldCfg.options} />
+                          </div>
+                        )}
+                        {warrantyFieldCfg.visible && (
+                          <div className="col-span-2">
+                            <YRSelect label={warrantyFieldCfg.label} compact allowCustom placeholder={warrantyFieldCfg.placeholder} value={energyWarranty} onChange={setEnergyWarranty} options={warrantyFieldCfg.options} />
+                          </div>
+                        )}
                       </div>
                     )}
 
                     {energyProductType === 'منظم شحن' && (
                       <div className="grid grid-cols-2 gap-2.5">
                         <div>
-                          <YRSelect label="السعة (أمبير) *" compact value={controllerAmp} onChange={setControllerAmp} options={CONTROLLER_AMP_OPTIONS} />
+                          <YRSelect label="السعة (أمبير)" compact allowCustom placeholder="اختر السعة..." value={controllerAmp} onChange={setControllerAmp} options={CONTROLLER_AMP_OPTIONS} />
                         </div>
                         <div>
-                          <YRSelect label="النوع *" compact value={controllerType} onChange={setControllerType} options={CONTROLLER_TYPE_OPTIONS} />
+                          <YRSelect label="النوع" compact allowCustom placeholder="اختر النوع..." value={controllerType} onChange={setControllerType} options={CONTROLLER_TYPE_OPTIONS} />
                         </div>
-                        <div>
-                          <YRSelect label="الجهد *" compact value={batteryVoltage} onChange={setBatteryVoltage} options={BATTERY_VOLTAGES} />
-                        </div>
-                        <div>
-                          <YRSelect label="الضمان *" compact value={energyWarranty} onChange={setEnergyWarranty} options={BATTERY_WARRANTIES} />
-                        </div>
+                        {voltageFieldCfg.visible && (
+                          <div>
+                            <YRSelect label={voltageFieldCfg.label} compact allowCustom placeholder={voltageFieldCfg.placeholder} value={batteryVoltage} onChange={setBatteryVoltage} options={voltageFieldCfg.options} />
+                          </div>
+                        )}
+                        {warrantyFieldCfg.visible && (
+                          <div>
+                            <YRSelect label={warrantyFieldCfg.label} compact allowCustom placeholder={warrantyFieldCfg.placeholder} value={energyWarranty} onChange={setEnergyWarranty} options={warrantyFieldCfg.options} />
+                          </div>
+                        )}
                       </div>
                     )}
 
-                    {energyProductType === 'أخرى' && (
+                    {energyProductType === 'غطاس شمسي' && (
+                      <div className="grid grid-cols-2 gap-2.5">
+                        <div>
+                          <YRSelect label="قدرة الغطاس" compact allowCustom placeholder="اختر القدرة (حصان / واط)..." value={pumpPower} onChange={setPumpPower} options={PUMP_POWER_OPTIONS} />
+                        </div>
+                        <div>
+                          <YRSelect label="العمق (المتر)" compact allowCustom placeholder="اختر العمق..." value={pumpDepth} onChange={setPumpDepth} options={PUMP_DEPTH_OPTIONS} />
+                        </div>
+                        <div>
+                          <YRSelect label="الجهد" compact allowCustom placeholder="اختر الجهد..." value={batteryVoltage} onChange={setBatteryVoltage} options={PUMP_VOLTAGE_OPTIONS} />
+                        </div>
+                        <div>
+                          <YRSelect label="مقاس المخرج" compact allowCustom placeholder="اختر البوصة..." value={pumpOutlet} onChange={setPumpOutlet} options={PUMP_OUTLET_OPTIONS} />
+                        </div>
+                        {warrantyFieldCfg.visible && (
+                          <div className="col-span-2">
+                            <YRSelect label={warrantyFieldCfg.label} compact allowCustom placeholder={warrantyFieldCfg.placeholder} value={energyWarranty} onChange={setEnergyWarranty} options={warrantyFieldCfg.options} />
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    {energyProductType && !['سخان شمسي', 'بطارية', 'منظومة كاملة', 'نظام كامل', 'لوح شمسي', 'انفرتر', 'منظم شحن', 'غطاس شمسي'].includes(energyProductType) && warrantyFieldCfg.visible && (
                       <div>
-                        <YRSelect label="الضمان *" compact value={energyWarranty} onChange={setEnergyWarranty} options={BATTERY_WARRANTIES} />
+                        <YRSelect label={warrantyFieldCfg.label} compact allowCustom placeholder={warrantyFieldCfg.placeholder} value={energyWarranty} onChange={setEnergyWarranty} options={warrantyFieldCfg.options} />
                       </div>
                     )}
 
                     <div className="grid grid-cols-2 gap-2.5">
-                      <div>
-                        <YRSelect label="الحالة *" compact value={energyCondition} onChange={setEnergyCondition} options={ENERGY_CONDITIONS} />
-                      </div>
-                      <div>
-                        <YRSelect label="المحافظة *" compact value={governorate} onChange={setGovernorate} options={GOV_OPTIONS} />
-                      </div>
+                      {conditionFieldCfg.visible && (
+                        <div>
+                          <YRSelect label={`${conditionFieldCfg.label} *`} compact allowCustom placeholder={conditionFieldCfg.placeholder} value={energyCondition} onChange={setEnergyCondition} options={conditionFieldCfg.options} />
+                        </div>
+                      )}
+                      {govFieldCfg.visible && (
+                        <div>
+                          <YRSelect label={`${govFieldCfg.label} *`} compact allowCustom placeholder={govFieldCfg.placeholder} value={governorate} onChange={setGovernorate} options={govFieldCfg.options} />
+                        </div>
+                      )}
                     </div>
                   </>
                 ) : (
                   <>
-                    <div>
-                      <YRSelect label="نوع المركبة *" value={vehicleType} onChange={setVehicleType} options={VEHICLE_TYPES} />
-                    </div>
+                    {primaryTypeCfg.visible && (
+                      <div>
+                        <YRSelect label={`${primaryTypeCfg.label} *`} allowCustom placeholder={primaryTypeCfg.placeholder} value={vehicleType} onChange={setVehicleType} options={primaryTypeCfg.options} />
+                      </div>
+                    )}
 
                     {vehicleType === 'سيارة' && (
                       <>
                         <div className="grid grid-cols-2 gap-2.5">
-                          <div>
-                            <YRSelect label="الشركة *" value={carBrand} onChange={handleCarBrandChange} options={CAR_BRAND_OPTIONS} />
-                          </div>
-                          <div>
-                            <YRSelect label="الطراز / الفئة *" value={carTrim} onChange={setCarTrim} options={activeCarTrims} />
-                          </div>
+                          {carBrandFieldCfg.visible && (
+                            <div>
+                              <YRSelect label={`${carBrandFieldCfg.label} *`} allowCustom placeholder={carBrandFieldCfg.placeholder} value={carBrand} onChange={handleCarBrandChange} options={carBrandFieldCfg.options} />
+                            </div>
+                          )}
+                          {carTrimFieldCfg.visible && (
+                            <div>
+                              <YRSelect label={`${carTrimFieldCfg.label} *`} allowCustom placeholder={carBrand ? carTrimFieldCfg.placeholder : 'اختر الشركة أولاً أو اكتب يدوياً...'} value={carTrim} onChange={setCarTrim} options={carTrimFieldCfg.options} />
+                            </div>
+                          )}
                         </div>
 
                         <div className="grid grid-cols-2 gap-2.5">
-                          <div>
-                            <YRSelect label="الموديل *" compact value={carModelYear} onChange={setCarModelYear} options={CAR_MODEL_YEAR_OPTIONS} />
-                          </div>
-                          <div>
-                            <YRSelect label="المشي *" compact value={carMileage} onChange={setCarMileage} options={CAR_MILEAGE_OPTIONS} />
-                          </div>
+                          {carYearFieldCfg.visible && (
+                            <div>
+                              <YRSelect label={carYearFieldCfg.label} compact allowCustom placeholder={carYearFieldCfg.placeholder} value={carModelYear} onChange={setCarModelYear} options={carYearFieldCfg.options} />
+                            </div>
+                          )}
+                          {carMileageFieldCfg.visible && (
+                            <div>
+                              <YRSelect label={carMileageFieldCfg.label} compact allowCustom placeholder={carMileageFieldCfg.placeholder} value={carMileage} onChange={setCarMileage} options={carMileageFieldCfg.options} />
+                            </div>
+                          )}
                         </div>
 
                         <div className="grid grid-cols-2 gap-2.5">
-                          <div>
-                            <YRSelect label="نوع الوقود *" compact value={carFuel} onChange={setCarFuel} options={CAR_FUEL_OPTIONS} />
-                          </div>
-                          <div>
-                            <YRSelect label="نوع الجير *" compact value={carGear} onChange={setCarGear} options={CAR_GEAR_OPTIONS} />
-                          </div>
+                          {carFuelFieldCfg.visible && (
+                            <div>
+                              <YRSelect label={carFuelFieldCfg.label} compact allowCustom placeholder={carFuelFieldCfg.placeholder} value={carFuel} onChange={setCarFuel} options={carFuelFieldCfg.options} />
+                            </div>
+                          )}
+                          {carGearFieldCfg.visible && (
+                            <div>
+                              <YRSelect label={carGearFieldCfg.label} compact allowCustom placeholder={carGearFieldCfg.placeholder} value={carGear} onChange={setCarGear} options={carGearFieldCfg.options} />
+                            </div>
+                          )}
                         </div>
 
                         <div className="grid grid-cols-2 gap-2.5">
-                          <div>
-                            <YRSelect label="نوع الهيكل *" compact value={carBody} onChange={setCarBody} options={CAR_BODY_OPTIONS} />
-                          </div>
-                          <div>
-                            <YRSelect label="اللون *" compact value={carColor} onChange={setCarColor} options={CAR_COLOR_OPTIONS} />
-                          </div>
+                          {carBodyFieldCfg.visible && (
+                            <div>
+                              <YRSelect label={carBodyFieldCfg.label} compact allowCustom placeholder={carBodyFieldCfg.placeholder} value={carBody} onChange={setCarBody} options={carBodyFieldCfg.options} />
+                            </div>
+                          )}
+                          {carColorFieldCfg.visible && (
+                            <div>
+                              <YRSelect label={carColorFieldCfg.label} compact allowCustom placeholder={carColorFieldCfg.placeholder} value={carColor} onChange={setCarColor} options={carColorFieldCfg.options} />
+                            </div>
+                          )}
                         </div>
                       </>
                     )}
 
                     {vehicleType === 'دراجة نارية' && (
-                      <div className="grid grid-cols-2 gap-2.5">
-                        <div>
-                          <YRSelect label="نوع الوقود *" compact value={motoFuel} onChange={setMotoFuel} options={MOTO_FUEL_OPTIONS} />
+                      <div className="space-y-2.5">
+                        <div className="grid grid-cols-2 gap-2.5">
+                          <div>
+                            <YRSelect label="الشركة / الماركة" compact allowCustom placeholder="اختر الشركة..." value={motoBrand} onChange={setMotoBrand} options={MOTO_BRAND_OPTIONS} />
+                          </div>
+                          <div>
+                            <YRSelect label="النوع / الفئة" compact allowCustom placeholder="اختر الفئة..." value={motoStyle} onChange={setMotoStyle} options={MOTO_STYLE_OPTIONS} />
+                          </div>
                         </div>
-                        {motoFuel === 'بنزين' ? (
+                        <div className="grid grid-cols-2 gap-2.5">
                           <div>
-                            <YRSelect label="سعة المحرك *" compact value={motoEngineCc} onChange={setMotoEngineCc} options={MOTO_ENGINE_CC_OPTIONS} />
+                            <YRSelect label="نوع الوقود" compact allowCustom placeholder="اختر الوقود..." value={motoFuel} onChange={setMotoFuel} options={MOTO_FUEL_OPTIONS} />
                           </div>
-                        ) : motoFuel === 'كهرباء' ? (
+                          {motoFuel === 'بنزين' ? (
+                            <div>
+                              <YRSelect label="سعة المحرك" compact allowCustom placeholder="اختر السعة..." value={motoEngineCc} onChange={setMotoEngineCc} options={MOTO_ENGINE_CC_OPTIONS} />
+                            </div>
+                          ) : motoFuel === 'كهرباء' ? (
+                            <div>
+                              <YRSelect label="قدرة البطارية" compact allowCustom placeholder="اختر القدرة..." value={motoBatteryVolt} onChange={setMotoBatteryVolt} options={MOTO_BATTERY_OPTIONS} />
+                            </div>
+                          ) : (
+                            <div>
+                              <YRSelect label="الموديل (السنة)" compact allowCustom placeholder="اختر السنة..." value={motoYear} onChange={setMotoYear} options={CAR_MODEL_YEAR_OPTIONS} />
+                            </div>
+                          )}
+                        </div>
+                        <div className="grid grid-cols-2 gap-2.5">
+                          {(motoFuel === 'بنزين' || motoFuel === 'كهرباء') && (
+                            <div>
+                              <YRSelect label="الموديل (السنة)" compact allowCustom placeholder="اختر السنة..." value={motoYear} onChange={setMotoYear} options={CAR_MODEL_YEAR_OPTIONS} />
+                            </div>
+                          )}
                           <div>
-                            <YRSelect label="قدرة البطارية *" compact value={motoBatteryVolt} onChange={setMotoBatteryVolt} options={MOTO_BATTERY_OPTIONS} />
+                            <YRSelect label="اللون" compact allowCustom placeholder="اختر اللون..." value={motoColor} onChange={setMotoColor} options={CAR_COLOR_OPTIONS} />
                           </div>
-                        ) : (
-                          <div />
-                        )}
+                        </div>
                       </div>
                     )}
 
+                    <div>
+                      <YRSelect label="الجمارك / الترقيم" compact allowCustom placeholder="مجمرك / مرقم / مغفر..." value={vehicleCustoms} onChange={setVehicleCustoms} options={VEHICLE_CUSTOMS_OPTIONS} />
+                    </div>
+
                     <div className="grid grid-cols-2 gap-2.5">
-                      <div>
-                        <YRSelect label="الحالة *" compact value={vehicleCondition} onChange={setVehicleCondition} options={VEHICLE_CONDITIONS} />
-                      </div>
-                      <div>
-                        <YRSelect label="المحافظة *" compact value={governorate} onChange={setGovernorate} options={GOV_OPTIONS} />
-                      </div>
+                      {conditionFieldCfg.visible && (
+                        <div>
+                          <YRSelect label={`${conditionFieldCfg.label} *`} compact allowCustom placeholder={conditionFieldCfg.placeholder} value={vehicleCondition} onChange={setVehicleCondition} options={conditionFieldCfg.options} />
+                        </div>
+                      )}
+                      {govFieldCfg.visible && (
+                        <div>
+                          <YRSelect label={`${govFieldCfg.label} *`} compact allowCustom placeholder={govFieldCfg.placeholder} value={governorate} onChange={setGovernorate} options={govFieldCfg.options} />
+                        </div>
+                      )}
                     </div>
                   </>
                 )}
 
+                {defectsFieldCfg.visible && (
+                  <div>
+                    <YRSelect
+                      label={`${defectsFieldCfg.label} (اختياري)`}
+                      compact
+                      allowCustom
+                      placeholder={defectsFieldCfg.placeholder}
+                      customPlaceholder="اكتب أي ملاحظة أو عيب يدوياً..."
+                      value={defectsNote}
+                      onChange={setDefectsNote}
+                      options={defectsFieldCfg.options}
+                    />
+                  </div>
+                )}
+
+                {extraAdminFields.length > 0 && (
+                  <div className="grid grid-cols-2 gap-2.5 pt-1 border-t border-[#2F3336]/40">
+                    {extraAdminFields.map((ef) => (
+                      <div key={ef.id} className={ef.field_type === 'textarea' ? 'col-span-2' : ''}>
+                        <label className="text-[11px] text-[#71767B] block mb-1">
+                          {ef.label}{ef.is_required ? ' *' : ''}
+                        </label>
+                        {ef.field_type === 'select' ? (
+                          <YRSelect
+                            compact
+                            allowCustom
+                            placeholder={ef.placeholder || `اختر ${ef.label}...`}
+                            value={customFieldValues[ef.field_key] || ''}
+                            onChange={(val) => setCustomFieldValues((prev) => ({ ...prev, [ef.field_key]: val }))}
+                            options={ef.options.filter((o) => o.is_active).map((o) => ({ value: o.option_value, label: o.option_label }))}
+                          />
+                        ) : (
+                          <input
+                            type={ef.field_type === 'number' ? 'number' : 'text'}
+                            value={customFieldValues[ef.field_key] || ''}
+                            onChange={(e) => setCustomFieldValues((prev) => ({ ...prev, [ef.field_key]: e.target.value }))}
+                            placeholder={ef.placeholder || ef.label}
+                            className="w-full bg-black border border-[#2F3336] focus:border-white rounded-xl p-2 text-xs text-white outline-none caret-white"
+                          />
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+
                 <div>
-                  <label className="text-[11px] text-[#71767B] block mb-1">الصور (1 إلى 6 صور) *</label>
-                  <input ref={fileInputRef} type="file" accept="image/*" multiple onChange={handleImagesUpload} className="hidden" />
-                  <button
-                    type="button"
-                    onClick={() => fileInputRef.current?.click()}
-                    className="w-full py-2.5 rounded-xl border border-dashed border-[#2F3336] hover:border-white text-white/80 flex items-center justify-center gap-2 text-xs font-bold transition cursor-pointer"
-                  >
+                  <label className="text-[11px] text-[#71767B] block mb-1">الصور (1 إلى 8 صور — يمكنك تحديد عدة صور معاً) *</label>
+                  <label className="relative overflow-hidden w-full py-2.5 rounded-xl border border-dashed border-[#2F3336] hover:border-white text-white/80 flex items-center justify-center gap-2 text-xs font-bold transition cursor-pointer">
                     <Upload size={14} className="text-[#FFC500]" />
-                    <span>اختر الصور ({uploadedPreviews.length}/6)</span>
-                  </button>
+                    <span>اختر الصور ({uploadedPreviews.length}/8)</span>
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept="image/*"
+                      multiple
+                      onChange={handleImagesUpload}
+                      className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                    />
+                  </label>
                   {uploadedPreviews.length > 0 && (
                     <div className="grid grid-cols-3 gap-2 mt-2">
                       {uploadedPreviews.map((img, i) => (
@@ -1894,17 +2299,26 @@ export const TierMarketSectionView: React.FC<TierMarketSectionViewProps> = ({
                   )}
                 </div>
 
-                <div className="grid grid-cols-2 gap-2.5">
+                <div className="grid grid-cols-3 gap-2">
                   <div>
-                    <label className="text-[11px] text-[#FFC500] font-bold block mb-1">السعر (ر.ي) *</label>
+                    <label className="text-[11px] text-[#FFC500] font-bold block mb-1">السعر *</label>
                     <input
                       type="text"
                       inputMode="numeric"
                       required
-                      placeholder="250,000"
+                      placeholder="مثال: 600"
                       value={priceStr}
                       onChange={(e) => setPriceStr(fmtAmt(e.target.value))}
                       className="w-full bg-black border border-[#2F3336] focus:border-white rounded-xl p-2 text-xs text-white font-mono outline-none caret-white"
+                    />
+                  </div>
+                  <div>
+                    <YRSelect
+                      label="العملة *"
+                      compact
+                      value={selectedCurrency}
+                      onChange={(v) => setSelectedCurrency((v as 'YER' | 'USD' | 'SAR') || 'YER')}
+                      options={CURRENCY_OPTIONS}
                     />
                   </div>
                   <div>
@@ -1935,7 +2349,7 @@ export const TierMarketSectionView: React.FC<TierMarketSectionViewProps> = ({
                     <YRSelect label="نص زر التواصل" compact value={ctaLabel} onChange={setCtaLabel} options={CTA_LABEL_OPTIONS} />
                   </div>
                   <div>
-                    <label className="text-[11px] text-[#71767B] block mb-1">ملاحظة قصيرة (سطر واحد)</label>
+                    <label className="text-[11px] text-[#71767B] block mb-1">ملاحظة قصيرة (اختياري)</label>
                     <input
                       type="text"
                       maxLength={90}
@@ -1951,6 +2365,14 @@ export const TierMarketSectionView: React.FC<TierMarketSectionViewProps> = ({
           </div>,
           document.body
         )}
+
+      <AdSubscriptionWizardModal
+        isOpen={isSubWizardOpen}
+        onClose={() => setIsSubWizardOpen(false)}
+        initialAdType="phone_feed"
+        initialSectionId={section.id}
+        businessId={myBusinessPage?.id || null}
+      />
     </div>
   );
 };

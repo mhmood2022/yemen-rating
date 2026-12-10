@@ -37,13 +37,23 @@ import {
   getCachedCommunitySections,
   type CommunitySection,
 } from '../../../../services/sectionsService';
+import { supabase } from '../../../../lib/supabase';
 import { AdminSelect } from '../../../../components/admin/accounts-pages/AndroidAdminKit';
 
 const TYPE_LABELS: Record<AdProductType, string> = {
-  phone_feed: 'إعلان منشور',
+  phone_feed: 'باقة إعلانات سوق',
   sponsor: 'إعلان راعي',
   banner: 'إعلان بانر',
 };
+
+const SLOT_AR_LABELS: Record<string, string> = {
+  header_sponsor: 'رأس القسم (إعلان الراعي)',
+  slot_1: 'الوحدة الأولى (أعلى القسم)',
+  slot_2: 'الوحدة الثانية (وسط أو أسفل)',
+  all: 'إعلانات السوق',
+};
+
+const currencyAr = (c?: string) => (c === 'USD' ? '$' : c === 'SAR' ? 'ر.س' : 'ر.ي');
 
 const STATUS_BADGE: Record<AdOrderStatus, { label: string; cls: string }> = {
   draft: { label: 'مسودة', cls: 'bg-zinc-900 text-zinc-300 border border-[#2F3336]' },
@@ -201,12 +211,55 @@ export const AdsManagerTab: React.FC<AdsManagerTabProps> = ({ initialOrderId }) 
     }
     setBusyId(order.id);
     try {
-      await adSubscriptionsService.adminReviewOrder(
+      const updatedOrd = await adSubscriptionsService.adminReviewOrder(
         order.id,
         action,
         adminNotes || undefined,
         action === 'extend' ? new Date(customEndDate).toISOString() : undefined
       );
+      if (action === 'approve_activate' && (order.ad_type === 'sponsor' || order.ad_type === 'banner')) {
+        const pubId = updatedOrd?.published_ad_id || order.published_ad_id || `ad_sub_${order.id.replace(/-/g, '')}`;
+        const p = order.ad_payload || {};
+        const { data: existingPub } = await supabase.from('published_ads').select('data').eq('id', pubId).maybeSingle();
+        if (existingPub?.data) {
+          const mergedData = {
+            ...existingPub.data,
+            headline: p.headline || p.title || existingPub.data.headline || '',
+            title: p.title || p.headline || existingPub.data.title || '',
+            description: p.description || existingPub.data.description || '',
+            logoUrl: p.logoUrl || existingPub.data.logoUrl || '',
+            actionType: p.actionType || (String(p.linkUrl || '').includes('wa.me') ? 'whatsapp' : 'link'),
+            whatsappPhone: p.whatsappPhone || '',
+            callPhone: p.callPhone || '',
+            targetUrl: p.targetUrl || p.linkUrl || existingPub.data.linkUrl || '',
+            linkUrl: p.linkUrl || p.targetUrl || existingPub.data.linkUrl || '',
+            ctaText: p.ctaText || existingPub.data.ctaText || 'تواصل',
+            showButton: p.showButton !== false && Boolean(p.ctaText || p.linkUrl || p.targetUrl),
+            showHeadline: p.showHeadline !== undefined ? Boolean(p.showHeadline) : Boolean(p.headline || p.title),
+            showDescription: p.showDescription !== undefined ? Boolean(p.showDescription) : Boolean(p.description),
+            showTag: order.ad_type === 'sponsor' ? p.showTag !== false : false,
+            showName: order.ad_type === 'sponsor' ? p.showName !== false : false,
+            showPromoText: order.ad_type === 'sponsor' ? p.showPromoText !== false && Boolean(p.headline || p.title) : false,
+            showLogo: order.ad_type === 'sponsor' ? p.showLogo !== false && Boolean(p.logoUrl) : false,
+            showAdInfo: true,
+            btnBgColor: p.btnBgColor || (order.ad_type === 'sponsor' ? '#16A34A' : '#FFFFFF'),
+            btnTextColor: p.btnTextColor || (order.ad_type === 'sponsor' ? '#FFFFFF' : '#000000'),
+            styles: {
+              ...(existingPub.data.styles || {}),
+              ...(p.styles || {}),
+              showTag: order.ad_type === 'sponsor' ? p.showTag !== false : false,
+              showButton: p.showButton !== false && Boolean(p.ctaText || p.linkUrl || p.targetUrl),
+              showLogo: order.ad_type === 'sponsor' ? p.showLogo !== false && Boolean(p.logoUrl) : false,
+              showName: order.ad_type === 'sponsor' ? p.showName !== false : false,
+              showPromoText: order.ad_type === 'sponsor' ? p.showPromoText !== false && Boolean(p.headline || p.title) : false,
+              showAdInfo: true,
+              btnBgColor: p.btnBgColor || (order.ad_type === 'sponsor' ? '#16A34A' : '#FFFFFF'),
+              btnTextColor: p.btnTextColor || (order.ad_type === 'sponsor' ? '#FFFFFF' : '#000000'),
+            },
+          };
+          await supabase.from('published_ads').update({ data: mergedData, updated_at: new Date().toISOString() }).eq('id', pubId);
+        }
+      }
       if (action === 'approve_activate' || action === 'approve_only') {
         await sendSubscriptionNotification({
           userId: order.user_id,
@@ -448,14 +501,14 @@ export const AdsManagerTab: React.FC<AdsManagerTabProps> = ({ initialOrderId }) 
           لا توجد اشتراكات إعلانية مطابقة للتصفية الحالية.
         </div>
       ) : (
-        <div className="space-y-3">
+        <div className="bg-black border-t border-b border-[#2F3336]/60 divide-y divide-[#2F3336]/60">
           {filteredOrders.map((order) => {
             const st = STATUS_BADGE[order.status] || STATUS_BADGE.pending_review;
             const hasConflict = conflictOrderIds.has(order.id);
             return (
               <div
                 key={order.id}
-                className="p-4 rounded-2xl border border-[#2F3336] bg-[#0B0B0B] space-y-3"
+                className="py-4 px-2 space-y-3 hover:bg-white/[0.015] transition"
               >
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <div className="flex items-center gap-2 flex-wrap">
@@ -484,13 +537,22 @@ export const AdsManagerTab: React.FC<AdsManagerTabProps> = ({ initialOrderId }) 
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
                   <div>
-                    <p className="text-[#71767B]">المعلن</p>
-                    <p className="font-bold text-white mt-0.5">
-                      {order.user_name}
-                      {order.business_name ? ` · (${order.business_name})` : ''}
-                    </p>
+                    <p className="text-[#71767B]">صاحب الطلب والمنشأة</p>
+                    <div className="flex items-center gap-2 mt-1">
+                      {order.user_avatar ? (
+                        <img src={order.user_avatar} alt="" className="w-7 h-7 rounded-full object-cover border border-[#2F3336] shrink-0" />
+                      ) : (
+                        <div className="w-7 h-7 rounded-full bg-[#16181C] border border-[#2F3336] flex items-center justify-center text-[10px] font-black text-white shrink-0">
+                          {(order.user_name || 'م').charAt(0)}
+                        </div>
+                      )}
+                      <p className="font-bold text-white truncate">
+                        {order.user_name}
+                        {order.business_name ? ` · ${order.business_name}` : ''}
+                      </p>
+                    </div>
                     <p className="text-[11px] text-[#71767B]">
-                      القسم: {getDynamicSectionLabel(order.section_id, sections)} · المساحة: {order.slot_key}
+                      السوق/القسم: {getDynamicSectionLabel(order.section_id, sections)} · الموضع: {SLOT_AR_LABELS[order.slot_key] || order.slot_key}
                     </p>
                   </div>
 
@@ -502,7 +564,7 @@ export const AdsManagerTab: React.FC<AdsManagerTabProps> = ({ initialOrderId }) 
                     <p className="text-[11px] text-white font-bold">
                       {order.is_free_order
                         ? 'مجاني (0)'
-                        : `${order.final_price.toLocaleString()} ${order.currency}`}
+                        : `${order.final_price.toLocaleString('en-US')} ${currencyAr(order.currency)}`}
                       {order.discount_amount > 0 ? ` (خصم ${order.discount_amount})` : ''}
                     </p>
                     {order.ad_type === 'phone_feed' && (

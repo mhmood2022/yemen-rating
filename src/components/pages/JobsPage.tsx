@@ -610,7 +610,7 @@ export const JobsPage: React.FC<{ onBack?: () => void; embedded?: boolean }> = (
               trackingCategory={sectorFilter}
               trackingGovernorate={cityFilter}
               trackingResultsCount={filteredJobs.length}
-              sectionIcon={<Briefcase size={18} className="text-[#FFC500]" />}
+              sectionIcon={<Briefcase size={18} className="text-white" />}
             />
             </div>
 

@@ -2,7 +2,7 @@ import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { XSpinner } from '../components/ui/LoadingSpinner';
 import {
   Smartphone, Phone, MessageCircle, ArrowRight, Plus, X,
-  Upload, Trash2, User, Camera, MoreHorizontal, Globe, Megaphone
+  Upload, Trash2, User, Camera, MoreHorizontal, Globe, Megaphone, Lock
 } from 'lucide-react';
 import { XActionBar } from '../components/feed/XActionBar';
 import { AdBanner } from '../components/common/AdBanner';
@@ -25,11 +25,19 @@ import { VerifiedBadge, BadgeType } from '../components/common/VerifiedBadge';
 import { supabase } from '../lib/supabase';
 import {
   PhonePostTier,
-  PhoneVipBanner,
+  PhoneVipCarousel,
   PhoneProAdCard,
   PhoneBasicAdCard,
+  UnifiedMarketAdDetail,
+  UnifiedMarketLightbox,
   buildPhoneWaText,
+  formatXTimeAgo,
 } from '../components/phones/PhoneTierCards';
+import { trackMarketEvent } from '../services/marketIntelligenceTracker';
+import { getUserBookmarkedPostIds, toggleBookmarkItem } from '../services/bookmarksService';
+import { fetchTabFormSchema, fetchTabListings, createTabSpecializedListing, type TabFormField } from '../services/communityTabsAdminService';
+import { resolveAdminFieldConfig, getAdminExtraFields } from '../utils/marketDynamicSchema';
+import { RealViewObserver } from '../components/common/RealViewObserver';
 
 export type PhoneCategory = 'phones' | 'tablets' | 'laptops' | 'accessories' | 'maintenance' | 'sim_services';
 
@@ -74,6 +82,11 @@ export interface PhoneDeviceItem {
   repliesCount?: number;
   likedBy?: string[];
   repostedBy?: string[];
+  defects?: string;
+  screenSize?: string;
+  gpu?: string;
+  isBookmarked?: boolean;
+  customSpecs?: { k: string; v: string }[];
 }
 
 const PHONES_STORAGE_KEY = 'yr_phone_market_items_v2';
@@ -187,58 +200,107 @@ const MODELS_BY_CATEGORY_BRAND: Record<string, Record<string, string[]>> = {
 };
 
 const STORAGE_OPTIONS: YRSelectOption[] = [
-  { value: '16 GB', label: '16 GB' },
-  { value: '32 GB', label: '32 GB' },
-  { value: '64 GB', label: '64 GB' },
-  { value: '128 GB', label: '128 GB' },
-  { value: '256 GB', label: '256 GB' },
-  { value: '512 GB', label: '512 GB' },
-  { value: '1 TB', label: '1 TB' },
-  { value: 'لا ينطبق', label: 'لا ينطبق (إكسسوار / خدمة)' },
+  { value: '16 جيجا', label: '16 جيجا' },
+  { value: '32 جيجا', label: '32 جيجا' },
+  { value: '64 جيجا', label: '64 جيجا' },
+  { value: '128 جيجا', label: '128 جيجا' },
+  { value: '256 جيجا', label: '256 جيجا' },
+  { value: '512 جيجا', label: '512 جيجا' },
+  { value: '1 تيرا', label: '1 تيرا' },
+  { value: '2 تيرا', label: '2 تيرا' },
 ];
 
 const RAM_OPTIONS: YRSelectOption[] = [
-  { value: '2 GB', label: '2 GB' },
-  { value: '3 GB', label: '3 GB' },
-  { value: '4 GB', label: '4 GB' },
-  { value: '6 GB', label: '6 GB' },
-  { value: '8 GB', label: '8 GB' },
-  { value: '12 GB', label: '12 GB' },
-  { value: '16 GB', label: '16 GB' },
-  { value: '24 GB', label: '24 GB' },
-  { value: '32 GB', label: '32 GB' },
-  { value: 'لا ينطبق', label: 'لا ينطبق' },
+  { value: '4 جيجا', label: '4 جيجا' },
+  { value: '6 جيجا', label: '6 جيجا' },
+  { value: '8 جيجا', label: '8 جيجا' },
+  { value: '12 جيجا', label: '12 جيجا' },
+  { value: '16 جيجا', label: '16 جيجا' },
+  { value: '24 جيجا', label: '24 جيجا' },
+  { value: '32 جيجا', label: '32 جيجا' },
 ];
 
-const PROCESSOR_OPTIONS: YRSelectOption[] = [
-  { value: 'Apple A18 Pro', label: 'Apple A18 Pro' },
-  { value: 'Apple A17 Pro', label: 'Apple A17 Pro' },
-  { value: 'Apple A16 Bionic', label: 'Apple A16 Bionic' },
-  { value: 'Apple A15 Bionic', label: 'Apple A15 Bionic' },
-  { value: 'Apple M4 / M3 / M2', label: 'Apple M4 / M3 / M2' },
-  { value: 'Snapdragon 8 Elite', label: 'Snapdragon 8 Elite' },
-  { value: 'Snapdragon 8 Gen 3', label: 'Snapdragon 8 Gen 3' },
-  { value: 'Snapdragon 8 Gen 2', label: 'Snapdragon 8 Gen 2' },
-  { value: 'Snapdragon 7 / 6 Series', label: 'Snapdragon 7 / 6 Series' },
-  { value: 'MediaTek Dimensity', label: 'MediaTek Dimensity' },
-  { value: 'MediaTek Helio', label: 'MediaTek Helio' },
-  { value: 'Samsung Exynos', label: 'Samsung Exynos' },
-  { value: 'Google Tensor', label: 'Google Tensor' },
-  { value: 'Huawei Kirin', label: 'Huawei Kirin' },
-  { value: 'Intel Core i7 / i5', label: 'Intel Core i7 / i5' },
-  { value: 'AMD Ryzen', label: 'AMD Ryzen' },
-  { value: 'غير محدد', label: 'غير محدد / لا ينطبق' },
+const APPLE_PROCESSORS: YRSelectOption[] = [
+  { value: 'معالج آبل A18 برو', label: 'معالج آبل A18 برو' },
+  { value: 'معالج آبل A17 برو', label: 'معالج آبل A17 برو' },
+  { value: 'معالج آبل A16', label: 'معالج آبل A16' },
+  { value: 'معالج آبل A15', label: 'معالج آبل A15' },
+  { value: 'معالج آبل سلسلة M', label: 'معالج آبل سلسلة M' },
 ];
+
+const LAPTOP_PROCESSORS: YRSelectOption[] = [
+  { value: 'إنتل كور i9', label: 'إنتل كور i9' },
+  { value: 'إنتل كور i7', label: 'إنتل كور i7' },
+  { value: 'إنتل كور i5', label: 'إنتل كور i5' },
+  { value: 'إنتل كور i3', label: 'إنتل كور i3' },
+  { value: 'أيه إم دي رايزن 9', label: 'أيه إم دي رايزن 9' },
+  { value: 'أيه إم دي رايزن 7', label: 'أيه إم دي رايزن 7' },
+  { value: 'أيه إم دي رايزن 5', label: 'أيه إم دي رايزن 5' },
+  { value: 'معالج آبل M4', label: 'معالج آبل M4' },
+  { value: 'معالج آبل M3', label: 'معالج آبل M3' },
+  { value: 'معالج آبل M2', label: 'معالج آبل M2' },
+  { value: 'معالج آبل M1', label: 'معالج آبل M1' },
+];
+
+const SCREEN_SIZE_OPTIONS: YRSelectOption[] = [
+  { value: '11 بوصة', label: '11 بوصة' },
+  { value: '13 بوصة', label: '13 بوصة' },
+  { value: '14 بوصة', label: '14 بوصة' },
+  { value: '15.6 بوصة', label: '15.6 بوصة' },
+  { value: '16 بوصة', label: '16 بوصة' },
+  { value: '17 بوصة', label: '17 بوصة' },
+];
+
+const GPU_OPTIONS: YRSelectOption[] = [
+  { value: 'مدمج', label: 'كرت شاشة مدمج' },
+  { value: 'نفيديا RTX', label: 'نفيديا RTX' },
+  { value: 'نفيديا GTX', label: 'نفيديا GTX' },
+  { value: 'أيه إم دي راديون', label: 'أيه إم دي راديون' },
+];
+
+const ANDROID_PC_PROCESSORS: YRSelectOption[] = [
+  { value: 'سناب دراجون 8 إيليت', label: 'سناب دراجون 8 إيليت' },
+  { value: 'سناب دراجون 8 الجيل 3', label: 'سناب دراجون 8 الجيل 3' },
+  { value: 'سناب دراجون 8 الجيل 2', label: 'سناب دراجون 8 الجيل 2' },
+  { value: 'سناب دراجون الفئة المتوسطة', label: 'سناب دراجون الفئة المتوسطة' },
+  { value: 'ميدياتيك دايمنستي', label: 'ميدياتيك دايمنستي' },
+  { value: 'ميدياتيك هيليو', label: 'ميدياتيك هيليو' },
+  { value: 'سامسونج إكسينوس', label: 'سامسونج إكسينوس' },
+  { value: 'جوجل تنسور', label: 'جوجل تنسور' },
+  { value: 'هواوي كيرين', label: 'هواوي كيرين' },
+  { value: 'إنتل كور', label: 'إنتل كور' },
+  { value: 'أيه إم دي رايزن', label: 'أيه إم دي رايزن' },
+];
+
+const PROCESSOR_OPTIONS: YRSelectOption[] = [...APPLE_PROCESSORS, ...ANDROID_PC_PROCESSORS];
+
+function getProcessorsForBrand(brand: string): YRSelectOption[] {
+  if (brand === 'Apple' || brand === 'MacBook' || brand === 'آبل') return APPLE_PROCESSORS;
+  if (brand && brand !== 'Other') return ANDROID_PC_PROCESSORS;
+  return PROCESSOR_OPTIONS;
+}
 
 const SIM_OPTIONS: YRSelectOption[] = [
-  { value: 'شريحة واحدة', label: 'شريحة واحدة (GSM)' },
-  { value: 'شريحتان', label: 'شريحتان (Dual SIM)' },
-  { value: 'eSIM', label: 'eSIM (شريحة إلكترونية)' },
-  { value: 'شريحة + eSIM', label: 'شريحة + eSIM' },
-  { value: 'CDMA (يمن موبايل)', label: 'CDMA (يمن موبايل)' },
-  { value: 'شريحتان + CDMA (يمن موبايل)', label: 'شريحتان + CDMA (يمن موبايل)' },
-  { value: 'جميع الشبكات (CDMA + GSM)', label: 'جميع الشبكات (CDMA + GSM)' },
-  { value: 'Wi-Fi فقط', label: 'Wi-Fi فقط / لا يدعم شريحة' },
+  { value: 'شريحة واحدة', label: 'شريحة واحدة' },
+  { value: 'شريحتان', label: 'شريحتان' },
+  { value: 'شريحة إلكترونية', label: 'شريحة إلكترونية' },
+  { value: 'شريحة + شريحة إلكترونية', label: 'شريحة + شريحة إلكترونية' },
+  { value: 'يمن موبايل', label: 'يمن موبايل' },
+  { value: 'شريحتان + يمن موبايل', label: 'شريحتان + يمن موبايل' },
+  { value: 'جميع الشبكات', label: 'جميع الشبكات' },
+  { value: 'واي فاي فقط', label: 'واي فاي فقط' },
+];
+
+const DEFECTS_OPTIONS: YRSelectOption[] = [
+  { value: 'سليم بدون أي عيوب', label: 'سليم بدون أي عيوب' },
+  { value: 'كسر بسيط بالشاشة', label: 'كسر بسيط بالشاشة' },
+  { value: 'خدوش خفيفة بالهيكل', label: 'خدوش خفيفة بالهيكل' },
+  { value: 'البطارية تخلص بسرعة', label: 'البطارية تخلص بسرعة' },
+  { value: 'القلم غير موجود', label: 'القلم غير موجود' },
+  { value: 'تم تغيير الشاشة', label: 'تم تغيير الشاشة' },
+  { value: 'تم تغيير البطارية', label: 'تم تغيير البطارية' },
+  { value: 'البصمة لا تعمل', label: 'البصمة لا تعمل' },
+  { value: 'الشبكة / الواي فاي فيه ملاحظة', label: 'الشبكة / الواي فاي فيه ملاحظة' },
 ];
 
 const CONDITION_OPTIONS: YRSelectOption[] = [
@@ -272,19 +334,7 @@ const NEGOTIABLE_OPTIONS: YRSelectOption[] = [
 ];
 
 function formatPhoneTimeAgo(dateStr: string): string {
-  if (!dateStr) return 'الآن';
-  const parsed = new Date(dateStr);
-  if (isNaN(parsed.getTime())) return dateStr;
-  const diffSec = Math.max(0, Math.floor((Date.now() - parsed.getTime()) / 1000));
-  const diffMin = Math.floor(diffSec / 60);
-  const diffHour = Math.floor(diffMin / 60);
-  const diffDay = Math.floor(diffHour / 24);
-  const toAr = (n: number | string) => String(n).replace(/[0-9]/g, (d) => '٠١٢٣٤٥٦٧٨٩'[+d]);
-  if (diffSec < 60) return 'الآن';
-  if (diffMin < 60) return `${toAr(diffMin)} د`;
-  if (diffHour < 24) return `${toAr(diffHour)} س`;
-  if (diffDay < 7) return `${toAr(diffDay)} ي`;
-  return `${toAr(parsed.getDate())} ${parsed.toLocaleDateString('ar-YE', { month: 'short' })}`;
+  return formatXTimeAgo(dateStr) || 'الآن';
 }
 
 function getDefaultHandle(phone: PhoneDeviceItem): string {
@@ -382,6 +432,7 @@ export const PhoneMarketPage: React.FC<{ onNavigate: (path: string) => void; emb
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [myBusinessPage, setMyBusinessPage] = useState<BusinessPageRecord | null>(null);
   const [isSubmittingPhone, setIsSubmittingPhone] = useState(false);
+  const [loadingCloudPhones, setLoadingCloudPhones] = useState(true);
 
   const [phonesList, setPhonesList] = useState<PhoneDeviceItem[]>(() => {
     try {
@@ -389,7 +440,7 @@ export const PhoneMarketPage: React.FC<{ onNavigate: (path: string) => void; emb
       if (saved) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed)) {
-          const cleaned = parsed.filter((item: any) => item && !DUMMY_PHONE_IDS.has(item.id));
+          const cleaned = parsed.filter((item: any) => item && !DUMMY_PHONE_IDS.has(item.id) && Boolean(item.isCloudPhoneAd));
           if (cleaned.length !== parsed.length) {
             localStorage.setItem(PHONES_STORAGE_KEY, JSON.stringify(cleaned));
           }
@@ -432,7 +483,6 @@ export const PhoneMarketPage: React.FC<{ onNavigate: (path: string) => void; emb
   const [adWizardInitialType, setAdWizardInitialType] = useState<AdProductType | null>('phone_feed');
   const [activePhoneAdOrders, setActivePhoneAdOrders] = useState<AdSubscriptionOrder[]>([]);
   const [highlightPost, setHighlightPost] = useState(false);
-  const [activeVipIdx, setActiveVipIdx] = useState(0);
   const [isSubscriptionExpired, setIsSubscriptionExpired] = useState(false);
   const [subscriptionEndDate, setSubscriptionEndDate] = useState<string | null>(null);
   const [activeTweetMenuId, setActiveTweetMenuId] = useState<string | null>(null);
@@ -443,47 +493,103 @@ export const PhoneMarketPage: React.FC<{ onNavigate: (path: string) => void; emb
     val.replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/\D/g, '').slice(0, 9);
   const [adLocationOrSite, setAdLocationOrSite] = useState('');
   const isValidYemenPhone = (val: string) => /^(73|71|77|78)\d{7}$/.test(val);
-  const [phoneCategory, setPhoneCategory] = useState<PhoneCategory>('phones');
-  const [phoneBrand, setPhoneBrand] = useState<string>('Apple');
-  const [phoneModel, setPhoneModel] = useState<string>('iPhone 15 Pro Max');
-  const [phoneStorage, setPhoneStorage] = useState<string>('256 GB');
-  const [phoneRam, setPhoneRam] = useState<string>('8 GB');
-  const [phoneProcessor, setPhoneProcessor] = useState<string>('Apple A17 Pro');
-  const [phoneSim, setPhoneSim] = useState<string>('شريحتان + CDMA (يمن موبايل)');
-  const [phoneCondition, setPhoneCondition] = useState<string>('جديد');
-  const [phoneColor, setPhoneColor] = useState<string>('تيتانيوم طبيعي');
-  const [phoneDelivery, setPhoneDelivery] = useState<string>('متوفر');
-  const [phonePrice, setPhonePrice] = useState<string>('250,000');
-  const [phoneNegotiable, setPhoneNegotiable] = useState<string>('نعم');
-  const [phoneCity, setPhoneCity] = useState<string>('صنعاء');
+  const [phoneTabSchema, setPhoneTabSchema] = useState<TabFormField[]>([]);
+  const [customFieldValues, setCustomFieldValues] = useState<Record<string, string>>({});
+  const [bookmarkedIds, setBookmarkedIds] = useState<string[]>(() => {
+    try {
+      const raw = localStorage.getItem('yr_phone_bookmarked_ids');
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  });
+  const [phoneCategory, setPhoneCategory] = useState<PhoneCategory | ''>('');
+  const [phoneBrand, setPhoneBrand] = useState<string>('');
+  const [phoneModel, setPhoneModel] = useState<string>('');
+  const [phoneStorage, setPhoneStorage] = useState<string>('');
+  const [phoneRam, setPhoneRam] = useState<string>('');
+  const [phoneProcessor, setPhoneProcessor] = useState<string>('');
+  const [phoneSim, setPhoneSim] = useState<string>('');
+  const [phoneCondition, setPhoneCondition] = useState<string>('');
+  const [phoneDefects, setPhoneDefects] = useState<string>('');
+  const [phoneColor, setPhoneColor] = useState<string>('');
+  const [phoneDelivery, setPhoneDelivery] = useState<string>('');
+  const [phonePrice, setPhonePrice] = useState<string>('');
+  const [phoneCurrency, setPhoneCurrency] = useState<'YER' | 'USD' | 'SAR'>('YER');
+  const [phoneScreenSize, setPhoneScreenSize] = useState<string>('');
+  const [phoneGpu, setPhoneGpu] = useState<string>('');
+  const [phoneNegotiable, setPhoneNegotiable] = useState<string>('');
+  const [phoneCity, setPhoneCity] = useState<string>('');
   const [uploadedImages, setUploadedImages] = useState<string[]>([]);
   const [uploadedFiles, setUploadedFiles] = useState<File[]>([]);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const touchStartX = useRef<number | null>(null);
 
   useEffect(() => {
-    adSubscriptionsService
-      .getActivePhoneAdPosts()
-      .then((cloudPosts) => {
-        const mapped = (cloudPosts || [])
+    Promise.allSettled([
+      adSubscriptionsService.getActivePhoneAdPosts(),
+      fetchTabListings('phones'),
+    ])
+      .then(([paidRes, tabRes]) => {
+        const cloudPosts = paidRes.status === 'fulfilled' ? paidRes.value || [] : [];
+        const tabRows = tabRes.status === 'fulfilled' ? tabRes.value || [] : [];
+
+        const mappedPaid = cloudPosts
           .map((cp) => ({
             ...(cp.item_payload || {}),
             id: cp.id,
             adTier: cp.ad_tier || cp.item_payload?.adTier || 'basic',
             createdAt: cp.created_at || cp.item_payload?.createdAt || new Date().toISOString(),
             expiresAt: cp.ends_at,
+            viewsCount: Number(cp.views_count || 0),
             isCloudPhoneAd: true,
           }))
           .filter((x: any) => Boolean(x && x.name)) as unknown as PhoneDeviceItem[];
 
-        setPhonesList((prev) => {
-          const nonCloud = prev.filter((item: any) => !DUMMY_PHONE_IDS.has(item.id) && !item.isCloudPhoneAd && !item.expiresAt);
-          const next = [...mapped, ...nonCloud];
+        const mappedTabs = tabRows
+          .map((r: any) => {
+            const fv = r.field_values && typeof r.field_values === 'object' ? r.field_values : {};
+            const basePayload = fv.phonePayload && typeof fv.phonePayload === 'object' ? fv.phonePayload : {};
+            return {
+              ...basePayload,
+              id: r.id,
+              name: r.title || basePayload.name || 'منشور',
+              price: Number(r.price ?? basePayload.price ?? 0),
+              currency: r.currency || basePayload.currency || 'YER',
+              city: r.city || basePayload.city || '',
+              images: Array.isArray(r.images) ? r.images : basePayload.images || [],
+              description: r.description ?? basePayload.description ?? '',
+              sellerName: fv.sellerName || basePayload.sellerName || 'معلن',
+              sellerUsername: fv.sellerUsername || basePayload.sellerUsername || 'seller',
+              sellerAvatar: fv.sellerAvatar || basePayload.sellerAvatar || '',
+              sellerPhone: r.phone || basePayload.sellerPhone || '',
+              badgeType: fv.badgeType || basePayload.badgeType || 'none',
+              isVerified: Boolean(fv.isVerified ?? basePayload.isVerified),
+              businessId: r.business_id || basePayload.businessId,
+              authorId: r.user_id || basePayload.authorId || 'cloud',
+              adTier: fv.adTier || r.ad_tier || 'free',
+              viewsCount: Number(r.views_count || 0),
+              likesCount: Number(r.likes_count || 0),
+              createdAt: r.created_at || new Date().toISOString(),
+              isCloudPhoneAd: true,
+              isCloudTabListing: true,
+            };
+          })
+          .filter((x: any) => Boolean(x && x.name)) as unknown as PhoneDeviceItem[];
+
+        const mergedCloud = [...mappedPaid, ...mappedTabs].sort(
+          (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+        );
+
+        setPhonesList(() => {
+          const next = [...mergedCloud];
           try { localStorage.setItem(PHONES_STORAGE_KEY, JSON.stringify(next)); } catch {}
           return next;
         });
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => setLoadingCloudPhones(false));
   }, []);
 
   useEffect(() => {
@@ -526,10 +632,16 @@ export const PhoneMarketPage: React.FC<{ onNavigate: (path: string) => void; emb
           if (p.phone) setSellerPhone((prev) => prev || normalizeYemenPhone(p.phone!.replace(/^(\+?967)/, '')));
         }
         if (biz) {
-          setMyBusinessPage(biz);
+          getUserBookmarkedPostIds(uid).then((setIds) => {
+          if (!active) return;
+          const arr = Array.from(setIds);
+          setBookmarkedIds(arr);
+          try { localStorage.setItem('yr_phone_bookmarked_ids', JSON.stringify(arr)); } catch {}
+        }).catch(() => {});
+        setMyBusinessPage(biz);
           setSellerName(biz.name || '');
           if (biz.phone) setSellerPhone((prev) => prev || normalizeYemenPhone(biz.phone!.replace(/^(\+?967)/, '')));
-          if (biz.city) setPhoneCity(biz.city);
+          // يختار المعلن المحافظة بنفسه دون حقن مدينة تلقائية
         }
 
         adSubscriptionsService
@@ -573,31 +685,106 @@ export const PhoneMarketPage: React.FC<{ onNavigate: (path: string) => void; emb
     return () => { active = false; subscription.unsubscribe(); };
   }, []);
 
-  const handleCategoryChange = (cat: PhoneCategory) => {
+  useEffect(() => {
+    fetchTabFormSchema('phones').then(setPhoneTabSchema).catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    const onBmChange = (e: any) => {
+      const itemId = e?.detail?.itemId;
+      const saved = e?.detail?.saved;
+      if (!itemId) return;
+      setBookmarkedIds((prev) => {
+        const next = saved ? (prev.includes(itemId) ? prev : [...prev, itemId]) : prev.filter((x) => x !== itemId);
+        try { localStorage.setItem('yr_phone_bookmarked_ids', JSON.stringify(next)); } catch {}
+        return next;
+      });
+    };
+    window.addEventListener('yr-bookmarks-change', onBmChange);
+    return () => window.removeEventListener('yr-bookmarks-change', onBmChange);
+  }, []);
+
+  const handleCategoryChange = (cat: PhoneCategory | '') => {
     setPhoneCategory(cat);
-    const brands = getBrandsForCategory(cat);
-    const nextBrand = brands[0]?.value || 'Other';
-    setPhoneBrand(nextBrand);
-    const models = getModelsFor(cat, nextBrand);
-    setPhoneModel(models[0]?.value || '');
-    if (cat === 'accessories' || cat === 'maintenance' || cat === 'sim_services') {
-      setPhoneStorage('لا ينطبق');
-      setPhoneRam('لا ينطبق');
-      setPhoneProcessor('غير محدد');
-    } else {
-      setPhoneStorage('256 GB');
-      setPhoneRam('8 GB');
-      setPhoneProcessor(nextBrand === 'Apple' ? 'Apple A17 Pro' : 'Snapdragon 8 Gen 3');
-    }
+    setPhoneBrand('');
+    setPhoneModel('');
+    setPhoneStorage('');
+    setPhoneRam('');
+    setPhoneProcessor('');
+    setPhoneSim('');
+    setPhoneScreenSize('');
+    setPhoneGpu('');
   };
 
   const handleBrandChange = (brand: string) => {
     setPhoneBrand(brand);
-    const models = getModelsFor(phoneCategory, brand);
-    setPhoneModel(models[0]?.value || '');
+    setPhoneModel('');
+    setPhoneProcessor('');
+  };
+
+  const viewedPhoneIdsRef = useRef<Set<string>>(new Set());
+  const recordRealPhoneView = async (id: string) => {
+    if (!id || viewedPhoneIdsRef.current.has(id)) return;
+    const sessKey = `yr_viewed_phone_${id}`;
+    try {
+      if (sessionStorage.getItem(sessKey) === '1') {
+        viewedPhoneIdsRef.current.add(id);
+        return;
+      }
+      sessionStorage.setItem(sessKey, '1');
+    } catch {}
+    viewedPhoneIdsRef.current.add(id);
+
+    setPhonesList((prev) => {
+      const next = prev.map((p) => (p.id === id ? { ...p, viewsCount: Number(p.viewsCount || 0) + 1 } : p));
+      try { localStorage.setItem(PHONES_STORAGE_KEY, JSON.stringify(next)); } catch {}
+      return next;
+    });
+
+    const viewedItem = phonesList.find((p) => p.id === id);
+    if (viewedItem?.businessId && viewedItem?.adTier && viewedItem.adTier !== 'free') {
+      void trackMarketEvent({
+        eventType: 'ad_view',
+        sectionSlug: 'phones',
+        entityType: 'business',
+        entityId: viewedItem.businessId,
+        source: 'phone_market_ad',
+        dedupWindow: 'hour',
+        metadata: { listing_id: id, ad_tier: viewedItem.adTier },
+      });
+    }
+    void trackMarketEvent({
+      eventType: 'listing_view',
+      sectionSlug: 'phones',
+      categorySlug: viewedItem?.category || null,
+      entityType: 'listing',
+      entityId: id,
+      productKey: viewedItem?.name || null,
+      governorate: viewedItem?.city && !/^yemen$/i.test(viewedItem.city) ? viewedItem.city : null,
+      priceAmount: viewedItem?.price && viewedItem.price > 0 ? viewedItem.price : null,
+      currency: (viewedItem?.currency as 'YER' | 'USD' | 'SAR') || 'YER',
+      source: 'phone_market',
+      dedupWindow: 'hour',
+    });
+
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+    if (!isUuid) return;
+    try {
+      const rpcName = (viewedItem as any)?.isCloudTabListing ? 'increment_tab_listing_view' : 'increment_phone_ad_view';
+      const rpcArgs = (viewedItem as any)?.isCloudTabListing ? { p_listing_id: id } : { p_post_id: id };
+      const { data } = await supabase.rpc(rpcName, rpcArgs);
+      if (typeof data === 'number' && data > 0) {
+        setPhonesList((prev) => {
+          const next = prev.map((p) => (p.id === id ? { ...p, viewsCount: data } : p));
+          try { localStorage.setItem(PHONES_STORAGE_KEY, JSON.stringify(next)); } catch {}
+          return next;
+        });
+      }
+    } catch {}
   };
 
   const handleOpenPhone = (phone: PhoneDeviceItem) => {
+    void recordRealPhoneView(phone.id);
     setSelectedPhone(phone);
     setActiveImageIndex(0);
     window.scrollTo({ top: 0, behavior: 'instant' });
@@ -605,20 +792,19 @@ export const PhoneMarketPage: React.FC<{ onNavigate: (path: string) => void; emb
 
   const handleImagesUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
-    if (files) {
-      const remainingSlots = 6 - uploadedImages.length;
+    if (files && files.length > 0) {
+      const remainingSlots = Math.max(0, maxImagesForPhoneModal - uploadedImages.length);
       const filesToTake = Array.from(files).slice(0, remainingSlots);
-      setUploadedFiles(prev => [...prev, ...filesToTake]);
-      filesToTake.forEach((file) => {
-        const reader = new FileReader();
-        reader.onload = () => {
-          if (typeof reader.result === 'string') {
-            setUploadedImages(prev => [...prev, reader.result as string]);
-          }
-        };
-        reader.readAsDataURL(file);
-      });
+      if (files.length > remainingSlots) {
+        showToast(`الحد الأقصى للصور في هذه الباقة هو ${maxImagesForPhoneModal} صور`, 'error', 2500);
+      }
+      if (filesToTake.length > 0) {
+        const previewUrls = filesToTake.map((file) => URL.createObjectURL(file));
+        setUploadedFiles((prev) => [...prev, ...filesToTake]);
+        setUploadedImages((prev) => [...prev, ...previewUrls]);
+      }
     }
+    e.target.value = '';
   };
 
   const removeUploadedImage = (index: number) => {
@@ -639,11 +825,10 @@ export const PhoneMarketPage: React.FC<{ onNavigate: (path: string) => void; emb
   };
 
   const activePhoneAdOrder = useMemo(() => {
-    return (
-      activePhoneAdOrders.find((o) => o.remaining_posts > 0) ||
-      activePhoneAdOrders[0] ||
-      null
+    const matching = activePhoneAdOrders.filter(
+      (o) => !o.section_id || o.section_id === 'phones' || o.section_id === 'all'
     );
+    return matching.find((o) => o.remaining_posts > 0) || matching[0] || null;
   }, [activePhoneAdOrders]);
 
   const tierLimits = useMemo(() => {
@@ -673,6 +858,9 @@ export const PhoneMarketPage: React.FC<{ onNavigate: (path: string) => void; emb
       canVip,
     };
   }, [accountPlanKey, activePhoneAdOrder]);
+
+  const maxImagesForPhoneModal =
+    composeKind === 'free' ? 4 : selectedAdTier === 'vip' ? 8 : selectedAdTier === 'pro' ? 6 : 4;
 
   const activeAuthorKey = currentUserId || 'guest_local';
 
@@ -752,6 +940,40 @@ export const PhoneMarketPage: React.FC<{ onNavigate: (path: string) => void; emb
     });
   };
 
+  const handleTogglePhoneBookmark = async (item: PhoneDeviceItem) => {
+    const already = bookmarkedIds.includes(item.id);
+    const nextLocal = already ? bookmarkedIds.filter((x) => x !== item.id) : [...bookmarkedIds, item.id];
+    setBookmarkedIds(nextLocal);
+    try { localStorage.setItem('yr_phone_bookmarked_ids', JSON.stringify(nextLocal)); } catch {}
+
+    if (currentUserId) {
+      const res = await toggleBookmarkItem({
+        userId: currentUserId,
+        itemType: 'post',
+        itemId: item.id,
+        businessId: item.businessId || null,
+        snapshot: {
+          id: item.id,
+          authorId: item.authorId,
+          businessId: item.businessId,
+          authorName: item.sellerName,
+          authorUsername: item.sellerUsername,
+          authorAvatar: item.sellerAvatar,
+          text: `${item.name}${item.price > 0 ? ` · ${item.price.toLocaleString()} ر.ي` : ''}`,
+          image: item.images?.[0],
+          createdAt: item.createdAt,
+        },
+      });
+      if (res.error && !res.tableMissing) {
+        showToast(res.error, 'error', 2500);
+        return;
+      }
+      showToast(res.saved ? 'تم الحفظ في العلامات المرجعية' : 'تمت الإزالة من المحفوظات', 'success', 2000);
+    } else {
+      showToast(!already ? 'تم الحفظ في العلامات المرجعية' : 'تمت الإزالة من المحفوظات', 'success', 2000);
+    }
+  };
+
   const deleteOwnPhonePost = (phoneId: string) => {
     setPhonesList((prev) => {
       const updated = prev.filter((item) => item.id !== phoneId);
@@ -765,6 +987,10 @@ export const PhoneMarketPage: React.FC<{ onNavigate: (path: string) => void; emb
   const handleSubmitPhone = async (e: React.FormEvent) => {
     e.preventDefault();
     if (isSubmittingPhone) return;
+    if (!currentUserId) {
+      showToast('يرجى تسجيل الدخول أولاً للنشر في سوق الهاتف', 'error', 3500);
+      return;
+    }
     if (limitBlockReason) {
       showToast(limitBlockReason, 'error', 4500);
       return;
@@ -784,13 +1010,42 @@ export const PhoneMarketPage: React.FC<{ onNavigate: (path: string) => void; emb
         return;
       }
     } else {
+      if (!phoneCategory) {
+        showToast('يرجى اختيار القسم أولاً', 'error', 3500);
+        return;
+      }
+      if (!phoneBrand.trim()) {
+        showToast('يرجى اختيار الشركة المصنعة', 'error', 3500);
+        return;
+      }
+      if (!phoneModel.trim()) {
+        showToast('يرجى اختيار الموديل أو النوع', 'error', 3500);
+        return;
+      }
+      if (!phoneCondition.trim()) {
+        showToast('يرجى اختيار الحالة', 'error', 3500);
+        return;
+      }
+      if (!phoneCity.trim()) {
+        showToast('يرجى اختيار المحافظة', 'error', 3500);
+        return;
+      }
+      if (uploadedImages.length === 0) {
+        showToast('يرجى إضافة صورة واحدة على الأقل للإعلان', 'error', 3500);
+        return;
+      }
       if (!numericPrice || numericPrice <= 0) {
         showToast('يرجى كتابة السعر بالريال اليمني', 'error', 3500);
         return;
       }
       setSellerPhoneTouched(true);
       if (!isValidYemenPhone(effectivePhone)) {
-        showToast('الرقم خاطئ', 'error', 3500);
+        showToast('أدخل رقم هاتف يمني صحيح مكون من 9 أرقام', 'error', 3500);
+        return;
+      }
+      const missingCustom = extraAdminFields.find((f) => f.is_required && !String(customFieldValues[f.field_key] || '').trim());
+      if (missingCustom) {
+        showToast(`يرجى تعبئة الحقل الإجباري: ${missingCustom.label}`, 'error', 3500);
         return;
       }
     }
@@ -798,18 +1053,22 @@ export const PhoneMarketPage: React.FC<{ onNavigate: (path: string) => void; emb
     setIsSubmittingPhone(true);
     try {
       let finalImages: string[] = [];
-      if (uploadedFiles.length > 0 && currentUserId) {
-        for (let i = 0; i < uploadedFiles.length; i++) {
-          try {
-            const url = await uploadSocialImage(uploadedFiles[i], 'phones');
-            if (url) finalImages.push(url);
-          } catch {
-            if (uploadedImages[i]) finalImages.push(uploadedImages[i]);
-          }
+      if (uploadedFiles.length > 0) {
+        if (!currentUserId) {
+          showToast('يرجى تسجيل الدخول أولاً للنشر ورفع الصور', 'error', 3500);
+          setIsSubmittingPhone(false);
+          return;
         }
-      }
-      if (finalImages.length === 0 && uploadedImages.length > 0) {
-        finalImages = uploadedImages.filter((u) => Boolean(u && u.trim()));
+        for (let i = 0; i < uploadedFiles.length; i++) {
+          if (i > 0) await new Promise((r) => setTimeout(r, 8));
+          const url = await uploadSocialImage(uploadedFiles[i], 'phones');
+          if (url) finalImages.push(url);
+        }
+        if (finalImages.length === 0) {
+          showToast('تعذر رفع الصور إلى السحابة، حاول مرة أخرى', 'error', 3500);
+          setIsSubmittingPhone(false);
+          return;
+        }
       }
 
       const activeName = myBusinessPage?.name || sellerName.trim() || profile?.full_name || 'بائع معتمد';
@@ -820,10 +1079,17 @@ export const PhoneMarketPage: React.FC<{ onNavigate: (path: string) => void; emb
         : ((profile as any)?.badge_type || ((profile as any)?.is_verified ? 'blue' : 'none'));
 
       const parsedHighlights = adHighlightsText
-        .split('\n')
+        .split(/[\n،,]+/)
         .map((s) => s.trim())
         .filter(Boolean)
         .slice(0, 4);
+
+      const resolvedCategory: PhoneCategory = (phoneCategory || 'phones') as PhoneCategory;
+      const customSpecsList: { k: string; v: string }[] = [];
+      extraAdminFields.forEach((f) => {
+        const val = String(customFieldValues[f.field_key] || '').trim();
+        if (val) customSpecsList.push({ k: f.label, v: val });
+      });
 
       const resolvedTier: PhonePostTier = composeKind === 'free' ? 'free' : selectedAdTier;
       const resolvedImages =
@@ -841,7 +1107,7 @@ export const PhoneMarketPage: React.FC<{ onNavigate: (path: string) => void; emb
         name: isPureFreeTweet ? (freeTweetText.trim().slice(0, 42) || 'تغريدة') : (phoneModel || `${phoneBrand}`),
         brand: isPureFreeTweet ? '' : phoneBrand,
         price: numericPrice,
-        currency: 'YER',
+        currency: phoneCurrency,
         condition: isPureFreeTweet ? '' : phoneCondition,
         storage: isPureFreeTweet ? '' : phoneStorage,
         ram: isPureFreeTweet ? '' : phoneRam,
@@ -863,13 +1129,17 @@ export const PhoneMarketPage: React.FC<{ onNavigate: (path: string) => void; emb
         authorId: activeAuthorKey,
         expiresAt: composeKind === 'paid' ? new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString() : undefined,
         images: resolvedImages,
-        category: phoneCategory,
-        description: composeKind === 'free' ? freeTweetText.trim() : adHeadline.trim() || undefined,
+        category: resolvedCategory,
+        description: composeKind === 'free' ? freeTweetText.trim() : undefined,
         adTier: resolvedTier,
-        headline: composeKind === 'paid' ? (adHeadline.trim() || `${CATEGORY_LABEL_MAP[phoneCategory]} ${phoneModel}`) : undefined,
+        headline: undefined,
+        defects: isPureFreeTweet ? undefined : (phoneDefects.trim() || undefined),
+        screenSize: isPureFreeTweet ? undefined : (phoneScreenSize.trim() || undefined),
+        gpu: isPureFreeTweet ? undefined : (phoneGpu.trim() || undefined),
         highlights: composeKind === 'paid' && parsedHighlights.length > 0 ? parsedHighlights : undefined,
+        customSpecs: customSpecsList.length > 0 ? customSpecsList : undefined,
         ctaLabel: composeKind === 'paid' ? adCtaLabel : undefined,
-        viewsCount: composeKind === 'paid' ? 1 : undefined,
+        viewsCount: 0,
         createdAt: new Date().toISOString(),
       };
 
@@ -882,10 +1152,53 @@ export const PhoneMarketPage: React.FC<{ onNavigate: (path: string) => void; emb
         });
         newEntry.id = cloudPost.id;
         newEntry.expiresAt = cloudPost.ends_at;
+        newEntry.viewsCount = Number((cloudPost as any).views_count || 0);
+        (newEntry as any).isCloudPhoneAd = true;
         if (currentUserId) {
           adSubscriptionsService.getMyActivePhoneOrders(currentUserId).then(setActivePhoneAdOrders).catch(() => {});
         }
         setHighlightPost(false);
+      } else if (composeKind === 'free' && currentUserId) {
+        const tabRes = await createTabSpecializedListing({
+          sectionId: 'phones',
+          userId: currentUserId,
+          businessId: myBusinessPage?.id || null,
+          title: newEntry.name,
+          description: newEntry.description || undefined,
+          price: newEntry.price > 0 ? newEntry.price : null,
+          currency: newEntry.currency,
+          city: newEntry.city || undefined,
+          phone: newEntry.sellerPhone || undefined,
+          images: newEntry.images,
+          fieldValues: {
+            adTier: 'free',
+            sellerName: activeName,
+            sellerUsername: activeUsername,
+            sellerAvatar: activeAvatar,
+            badgeType: activeBadge,
+            isVerified: Boolean(newEntry.isVerified),
+            phonePayload: newEntry,
+          },
+          formSnapshot: [],
+        });
+        if (!tabRes.ok || !tabRes.data) {
+          showToast(toArabicMarketError(tabRes.error || 'تعذر نشر المنشور في السحابة'), 'error', 3500);
+          setIsSubmittingPhone(false);
+          return;
+        }
+        newEntry.id = tabRes.data.id;
+        (newEntry as any).isCloudPhoneAd = true;
+        (newEntry as any).isCloudTabListing = true;
+      } else {
+        showToast(
+          composeKind === 'paid'
+            ? 'يتطلب النشر المدفوع اشتراكاً نشطاً وموافقاً عليه من الإدارة'
+            : 'يرجى تسجيل الدخول أولاً للنشر في السحابة',
+          'error',
+          4000
+        );
+        setIsSubmittingPhone(false);
+        return;
       }
 
       setPhonesList(prev => {
@@ -902,7 +1215,6 @@ export const PhoneMarketPage: React.FC<{ onNavigate: (path: string) => void; emb
         setSelectedStorage('all');
         setSelectedNegotiable('all');
         setSelectedCity('all');
-        if (resolvedTier === 'vip') setActiveVipIdx(0);
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }
       setUploadedImages([]);
@@ -913,8 +1225,13 @@ export const PhoneMarketPage: React.FC<{ onNavigate: (path: string) => void; emb
       setAdHeadline('');
       setAdHighlightsText('');
       setAdLocationOrSite('');
+      setPhoneDefects('');
+      setPhoneScreenSize('');
+      setPhoneGpu('');
+      setPhoneCurrency('YER');
+      setCustomFieldValues({});
       setSellerPhoneTouched(false);
-      showToast(composeKind === 'free' ? 'تم نشر التغريدة المجانية بنجاح' : 'تم نشر الإعلان المدفوع بنجاح', 'success', 3500);
+      showToast(composeKind === 'free' ? 'تم نشر المنشور المجاني بنجاح' : 'تم نشر الإعلان المدفوع بنجاح', 'success', 3500);
     } catch (err: any) {
       showToast(toArabicMarketError(err, 'تعذر نشر الإعلان حالياً، يرجى المحاولة لاحقاً'), 'error', 4000);
     } finally {
@@ -981,36 +1298,104 @@ export const PhoneMarketPage: React.FC<{ onNavigate: (path: string) => void; emb
     return merged;
   }, [filteredPhones]);
 
-  useEffect(() => {
-    if (vipPhones.length <= 1) {
-      setActiveVipIdx(0);
-      return;
-    }
-    const timer = setInterval(() => {
-      setActiveVipIdx((prev) => (prev + 1) % vipPhones.length);
-    }, 7000);
-    return () => clearInterval(timer);
-  }, [vipPhones.length]);
 
-  const currentVipPhone = vipPhones.length > 0 ? vipPhones[activeVipIdx % vipPhones.length] : null;
 
-  const activeBrandOptions = useMemo(() => getBrandsForCategory(phoneCategory), [phoneCategory]);
-  const activeModelOptions = useMemo(() => getModelsFor(phoneCategory, phoneBrand), [phoneCategory, phoneBrand]);
+  const PHONE_BUILTIN_KEYS = useMemo(
+    () => new Set(['category', 'brand', 'model', 'storage', 'ram', 'processor', 'simSupport', 'condition', 'defects', 'color', 'delivery', 'negotiable', 'city']),
+    []
+  );
+  const extraAdminFields = useMemo(
+    () => getAdminExtraFields(phoneTabSchema, PHONE_BUILTIN_KEYS),
+    [phoneTabSchema, PHONE_BUILTIN_KEYS]
+  );
+
+  const activeBrandOptions = useMemo(
+    () => (phoneCategory ? getBrandsForCategory(phoneCategory) : getBrandsForCategory('phones')),
+    [phoneCategory]
+  );
+  const activeModelOptions = useMemo(
+    () => (phoneCategory && phoneBrand ? getModelsFor(phoneCategory, phoneBrand) : []),
+    [phoneCategory, phoneBrand]
+  );
+  const activeProcessorOptions = useMemo(
+    () => (phoneCategory === 'laptops' ? LAPTOP_PROCESSORS : getProcessorsForBrand(phoneBrand)),
+    [phoneCategory, phoneBrand]
+  );
   const isDeviceCat = phoneCategory === 'phones' || phoneCategory === 'tablets' || phoneCategory === 'laptops';
+
+  const brandFieldCfg = useMemo(
+    () => resolveAdminFieldConfig(phoneTabSchema, 'brand', 'الشركة', activeBrandOptions, true, 'اختر الشركة...'),
+    [phoneTabSchema, activeBrandOptions]
+  );
+  const modelFieldCfg = useMemo(
+    () => resolveAdminFieldConfig(phoneTabSchema, 'model', 'الموديل / النوع', activeModelOptions, true, 'اختر الموديل...'),
+    [phoneTabSchema, activeModelOptions]
+  );
+  const storageFieldCfg = useMemo(
+    () => resolveAdminFieldConfig(phoneTabSchema, 'storage', 'مساحة التخزين', STORAGE_OPTIONS, false, 'اختر التخزين...'),
+    [phoneTabSchema]
+  );
+  const ramFieldCfg = useMemo(
+    () => resolveAdminFieldConfig(phoneTabSchema, 'ram', 'الرام', RAM_OPTIONS, false, 'اختر الرام...'),
+    [phoneTabSchema]
+  );
+  const processorFieldCfg = useMemo(
+    () => resolveAdminFieldConfig(phoneTabSchema, 'processor', 'المعالج', activeProcessorOptions, false, 'اختر المعالج...'),
+    [phoneTabSchema, activeProcessorOptions]
+  );
+  const simFieldCfg = useMemo(
+    () => resolveAdminFieldConfig(phoneTabSchema, 'simSupport', 'دعم الشريحة', SIM_OPTIONS, false, 'اختر الشريحة...'),
+    [phoneTabSchema]
+  );
+  const conditionFieldCfg = useMemo(
+    () => resolveAdminFieldConfig(phoneTabSchema, 'condition', 'الحالة', CONDITION_OPTIONS, true, 'اختر الحالة...'),
+    [phoneTabSchema]
+  );
+  const defectsFieldCfg = useMemo(
+    () => resolveAdminFieldConfig(phoneTabSchema, 'defects', 'الملاحظات والعيوب', DEFECTS_OPTIONS, false, 'اختر إن وُجدت عيوب...'),
+    [phoneTabSchema]
+  );
+  const colorFieldCfg = useMemo(
+    () => resolveAdminFieldConfig(phoneTabSchema, 'color', 'اللون', COLOR_OPTIONS, false, 'اختر اللون...'),
+    [phoneTabSchema]
+  );
+  const deliveryFieldCfg = useMemo(
+    () => resolveAdminFieldConfig(phoneTabSchema, 'delivery', 'التوصيل', DELIVERY_OPTIONS, false, 'اختر التوصيل...'),
+    [phoneTabSchema]
+  );
+  const negotiableFieldCfg = useMemo(
+    () => resolveAdminFieldConfig(phoneTabSchema, 'negotiable', 'قابل للتفاوض', NEGOTIABLE_OPTIONS, false, 'هل يقبل التفاوض؟'),
+    [phoneTabSchema]
+  );
+  const cityFieldCfg = useMemo(
+    () => resolveAdminFieldConfig(phoneTabSchema, 'city', 'المحافظة', YEMEN_GOVERNORATES.map((g) => ({ value: g, label: g })), true, 'اختر المحافظة...'),
+    [phoneTabSchema]
+  );
 
   const renderSpecBadges = (item: PhoneDeviceItem) => {
     const rows: { k: string; v: string }[] = [];
+    if (item.brand) rows.push({ k: 'الشركة', v: item.brand });
+    if (item.condition) rows.push({ k: 'الحالة', v: item.condition });
     if (item.category === 'phones' || item.category === 'tablets' || item.category === 'laptops') {
       if (item.storage && item.storage !== 'لا ينطبق') rows.push({ k: 'التخزين', v: item.storage });
       if (item.ram && item.ram !== 'لا ينطبق') rows.push({ k: 'الرام', v: item.ram });
+      if (item.screenSize) rows.push({ k: 'مقاس الشاشة', v: item.screenSize });
+      if (item.gpu) rows.push({ k: 'كرت الشاشة', v: item.gpu });
+    }
+    if (item.defects) rows.push({ k: 'الملاحظات', v: item.defects });
+    if (item.city && !/^yemen$/i.test(item.city.trim())) rows.push({ k: 'المحافظة', v: item.city });
+    if (item.color) rows.push({ k: 'اللون', v: item.color });
+    if (item.delivery) rows.push({ k: 'التوصيل', v: item.delivery });
+    if (item.category === 'phones' || item.category === 'tablets' || item.category === 'laptops') {
       if (item.processor && item.processor !== 'غير محدد') rows.push({ k: 'المعالج', v: item.processor });
       if (item.simSupport) rows.push({ k: 'الشريحة', v: item.simSupport });
     }
-    if (item.condition) rows.push({ k: 'الحالة', v: item.condition });
-    if (item.color) rows.push({ k: 'اللون', v: item.color });
-    if (item.delivery) rows.push({ k: 'التوصيل', v: item.delivery });
     if (item.negotiable) rows.push({ k: 'التفاوض', v: item.negotiable });
-    if (item.city) rows.push({ k: 'المحافظة', v: item.city });
+    if (Array.isArray(item.customSpecs)) {
+      item.customSpecs.forEach((cs) => {
+        if (cs?.k && cs?.v) rows.push({ k: cs.k, v: cs.v });
+      });
+    }
     return rows.filter((r) => r.v && !['غير موجود', 'غير محدد', 'لا ينطبق'].includes(r.v.trim()));
   };
 
@@ -1083,411 +1468,251 @@ export const PhoneMarketPage: React.FC<{ onNavigate: (path: string) => void; emb
         {selectedPhone ? ((() => {
           const livePhone = phonesList.find((p) => p.id === selectedPhone.id) || selectedPhone;
           const isFreeTweet = !livePhone.adTier || livePhone.adTier === 'free';
+          const cleanSpecs = isFreeTweet ? [] : renderSpecBadges(livePhone);
+          const catLabel = CATEGORY_LABEL_MAP[livePhone.category] || 'هاتف';
+
+          if (!isFreeTweet) {
+            return (
+              <UnifiedMarketAdDetail
+                item={{
+                  ...livePhone,
+                  city: livePhone.city && /^yemen$/i.test(livePhone.city.trim()) ? '' : livePhone.city,
+                  isBookmarked: bookmarkedIds.includes(livePhone.id),
+                }}
+                categoryLabel={catLabel}
+                timeAgo={formatPhoneTimeAgo(livePhone.createdAt)}
+                specs={cleanSpecs}
+                activeImageIndex={activeImageIndex}
+                onChangeImageIndex={setActiveImageIndex}
+                currentUserId={activeAuthorKey}
+                onClose={() => setSelectedPhone(null)}
+                onOpenLightbox={() => setIsLightboxOpen(true)}
+                onOpenBusiness={(bizId) => onNavigate(`/business-page/${bizId}`)}
+                onLike={() => togglePhoneLike(livePhone.id)}
+                onRepost={() => togglePhoneRepost(livePhone.id)}
+                onBookmark={() => { void handleTogglePhoneBookmark(livePhone); }}
+                onReply={() => showToast(livePhone.sellerPhone ? 'استخدم زر واتساب أو اتصال للتواصل المباشر' : 'تم تسجيل تفاعلك', 'success', 2000)}
+                onShare={() => {
+                  navigator.clipboard?.writeText(`${livePhone.name}${livePhone.price > 0 ? ` - ${livePhone.price.toLocaleString()} ر.ي` : ''}`);
+                  showToast('تم نسخ التفاصيل للمشاركة', 'success', 2500);
+                }}
+                onContactClick={(channel) => {
+                  void trackMarketEvent({
+                    eventType: 'contact_click',
+                    sectionSlug: 'phones',
+                    categorySlug: livePhone.category,
+                    entityType: 'listing',
+                    entityId: livePhone.id,
+                    productKey: livePhone.name,
+                    governorate: livePhone.city && !/^yemen$/i.test(livePhone.city) ? livePhone.city : null,
+                    source: 'phone_market_detail',
+                    dedupWindow: 'hour',
+                    metadata: { channel, business_id: livePhone.businessId || null },
+                  });
+                  if (livePhone.businessId) {
+                    void trackMarketEvent({
+                      eventType: 'contact_click',
+                      sectionSlug: 'phones',
+                      categorySlug: livePhone.category,
+                      entityType: 'business',
+                      entityId: livePhone.businessId,
+                      productKey: livePhone.name,
+                      governorate: livePhone.city && !/^yemen$/i.test(livePhone.city) ? livePhone.city : null,
+                      source: 'phone_market_detail',
+                      dedupWindow: 'hour',
+                      metadata: { channel, ad_id: livePhone.id },
+                    });
+                    if (channel === 'whatsapp' || channel === 'phone' || channel === 'website') {
+                      void supabase.rpc('increment_business_contact_click', {
+                        p_business_id: livePhone.businessId,
+                        p_channel: channel,
+                      });
+                    }
+                  }
+                }}
+              />
+            );
+          }
+
           const cleanImages = (Array.isArray(livePhone.images) ? livePhone.images : [])
             .map((u) => (u || '').trim())
             .filter((u) => Boolean(u && !u.includes('yr-logo')));
-          const cleanSpecs = isFreeTweet
-            ? []
-            : renderSpecBadges(livePhone).filter(
-                (r) => r.v && !['لا ينطبق', 'غير محدد', 'غير موجود', '-'].includes(String(r.v).trim())
-              );
-          const hasContactPhone = !isFreeTweet && Boolean(livePhone.sellerPhone && livePhone.sellerPhone.trim());
-          const waHref = hasContactPhone
-            ? toWaLink(
-                livePhone.sellerPhone,
-                buildPhoneWaText(livePhone, CATEGORY_LABEL_MAP[livePhone.category])
-              )
-            : '';
-          const shareSummary = isFreeTweet
-            ? `${livePhone.description || livePhone.name}${livePhone.price > 0 ? ` - ${livePhone.price.toLocaleString()} ر.ي` : ''}`
-            : `${CATEGORY_LABEL_MAP[livePhone.category]} ${livePhone.name}${livePhone.price > 0 ? ` - ${livePhone.price.toLocaleString()} ر.ي` : ''}`;
-          const isLiked = Boolean(livePhone.likedBy && activeAuthorKey && livePhone.likedBy.includes(activeAuthorKey));
-          const isReposted = Boolean(livePhone.repostedBy && activeAuthorKey && livePhone.repostedBy.includes(activeAuthorKey));
-          const locationDisplay = [livePhone.city, livePhone.location].filter(Boolean).join(' - ');
+
           return (
-            <div data-no-tab-swipe="true" className="bg-black min-h-screen pb-24">
-              <div className="sticky top-0 z-30 bg-black/95 backdrop-blur-md border-b border-[#2F3336]/60 px-3 py-1.5 flex items-center gap-2">
+            <div data-no-tab-swipe="true" dir="rtl" className="fixed inset-0 z-[99990] bg-black text-white overflow-y-auto pb-20">
+              <div className="sticky top-0 z-30 bg-black/95 backdrop-blur-md border-b border-[#2F3336]/60 px-3 py-2 flex items-center gap-2.5">
                 <button
                   type="button"
                   onClick={() => setSelectedPhone(null)}
                   aria-label="رجوع"
-                  className="w-8 h-8 rounded-full hover:bg-white/10 active:scale-95 text-white flex items-center justify-center transition cursor-pointer"
+                  className="w-10 h-10 rounded-full bg-[#192227]/90 hover:bg-[#202b32] active:scale-95 transition flex items-center justify-center text-white border border-white/10 shadow-md cursor-pointer shrink-0"
                 >
-                  <ArrowRight size={17} />
+                  <ArrowRight size={19} />
                 </button>
-                <h2 className="text-[13.5px] font-bold text-white">
-                  {isFreeTweet ? 'المنشور' : 'تفاصيل الإعلان'}
-                </h2>
+                <h2 className="text-[13.5px] font-bold text-white">المنشور</h2>
               </div>
 
-              <article className="px-4 pt-2">
-                <div className="bg-black">
-                  <div className="pb-2 flex items-center justify-between gap-2 bg-black">
-                    <div
-                      onClick={() => { if (livePhone.businessId) onNavigate(`/businesses/${livePhone.businessId}`); }}
-                      className={`flex items-center gap-2.5 min-w-0 flex-1 ${livePhone.businessId ? 'cursor-pointer' : ''}`}
-                    >
-                      <div className="w-10 h-10 rounded-full bg-black border border-[#2F3336] overflow-hidden flex items-center justify-center shrink-0 text-white font-bold text-xs">
-                        {livePhone.sellerAvatar ? (
-                          <img src={livePhone.sellerAvatar} alt={livePhone.sellerName} className="w-full h-full object-cover" />
-                        ) : (
-                          <span>{livePhone.sellerName?.[0] || 'م'}</span>
-                        )}
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-1 min-w-0">
-                          <span className="font-bold text-[#E7E9EA] text-[14px] hover:underline truncate max-w-[180px] sm:max-w-[260px]">
-                            {livePhone.sellerName}
-                          </span>
-                          <VerifiedBadge type={livePhone.badgeType || (livePhone.isVerified ? 'gold' : 'none')} size={14} className="shrink-0" />
-                        </div>
-                        <div className="flex items-center gap-1.5 text-[11.5px] text-[#71767B] min-w-0">
-                          <span className="truncate max-w-[120px]" dir="ltr">@{getDefaultHandle(livePhone)}</span>
-                          <span>·</span>
-                          <span className="shrink-0">{formatPhoneTimeAgo(livePhone.createdAt)}</span>
-                        </div>
-                      </div>
-                    </div>
-                    {!isFreeTweet && livePhone.condition && (
-                      <span className="shrink-0 text-[11px] font-medium text-[#71767B]">
-                        {CATEGORY_LABEL_MAP[livePhone.category]} · {livePhone.condition}
-                      </span>
+              <article className="max-w-2xl mx-auto px-4 pt-3">
+                <div
+                  onClick={() => { if (livePhone.businessId) onNavigate(`/business-page/${livePhone.businessId}`); }}
+                  className={`pb-2.5 flex items-center gap-2.5 min-w-0 ${livePhone.businessId ? 'cursor-pointer' : ''}`}
+                >
+                  <div className="w-10 h-10 rounded-full bg-zinc-900 border border-[#2F3336] overflow-hidden flex items-center justify-center shrink-0 text-white font-bold text-xs">
+                    {livePhone.sellerAvatar ? (
+                      <img src={livePhone.sellerAvatar} alt={livePhone.sellerName} className="w-full h-full object-cover" />
+                    ) : (
+                      <span>{livePhone.sellerName?.[0] || 'م'}</span>
                     )}
                   </div>
-
-                  {isFreeTweet ? (
-                    <div className="bg-black pt-1 space-y-2.5">
-                      <p dir="auto" className="text-[15px] leading-[23px] text-[#E7E9EA] whitespace-pre-wrap break-words select-text">
-                        {livePhone.description || livePhone.name}
-                      </p>
-                      {livePhone.price > 0 && (
-                        <div className="text-[12.5px] font-bold text-[#FFC500] font-mono">
-                          السعر: {livePhone.price.toLocaleString()} ر.ي
-                        </div>
-                      )}
-                      {cleanImages.length > 0 && (
-                        <div>
-                          <div
-                            className="relative bg-black cursor-pointer select-none overflow-hidden rounded-none border border-[#2F3336]/80"
-                            onTouchStart={handleTouchStart}
-                            onTouchEnd={handleTouchEnd}
-                            onClick={() => setIsLightboxOpen(true)}
-                          >
-                            <img
-                              src={cleanImages[activeImageIndex] || cleanImages[0]}
-                              alt={livePhone.name}
-                              className="w-full max-h-[380px] object-cover rounded-none block"
-                            />
-                          </div>
-                          {cleanImages.length > 1 && (
-                            <div className="flex justify-center items-center gap-1.5 pt-2">
-                              {cleanImages.map((_, idx) => (
-                                <button
-                                  key={idx}
-                                  type="button"
-                                  onClick={() => setActiveImageIndex(idx)}
-                                  className={`h-1 rounded-none transition-all cursor-pointer ${activeImageIndex === idx ? 'w-5 bg-[#FFC500]' : 'w-1.5 bg-[#2F3336]'}`}
-                                />
-                              ))}
-                            </div>
-                          )}
-                        </div>
-                      )}
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-1 min-w-0">
+                      <span className="font-bold text-[#E7E9EA] text-[14px] hover:underline truncate max-w-[180px] sm:max-w-[260px]">
+                        {livePhone.sellerName}
+                      </span>
+                      <VerifiedBadge type={livePhone.badgeType || (livePhone.isVerified ? 'gold' : 'none')} size={14} className="shrink-0" />
                     </div>
-                  ) : (
-                    <>
-                      {cleanImages.length > 0 ? (
-                        <div className="bg-black">
-                          <div
-                            className="relative bg-black cursor-pointer select-none overflow-hidden rounded-none border border-[#2F3336]/80"
-                            onTouchStart={handleTouchStart}
-                            onTouchEnd={handleTouchEnd}
-                            onClick={() => setIsLightboxOpen(true)}
-                          >
-                            <img
-                              src={cleanImages[activeImageIndex] || cleanImages[0]}
-                              alt={livePhone.name}
-                              className="w-full h-[290px] sm:h-[340px] object-cover rounded-none block"
-                            />
-                            <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/25 to-transparent pointer-events-none" />
-
-                            <div className="absolute inset-x-0 bottom-0 px-3 py-2.5 flex items-end justify-between gap-3">
-                              <div className="min-w-0 flex-1">
-                                <div className="text-[10.5px] text-[#A1A1AA]">
-                                  {CATEGORY_LABEL_MAP[livePhone.category]}{locationDisplay ? ` · ${locationDisplay}` : ''}
-                                </div>
-                                <h1 className="text-[15.5px] font-bold text-white leading-snug truncate">
-                                  {livePhone.name}
-                                </h1>
-                              </div>
-                              {livePhone.price > 0 && (
-                                <div className="shrink-0 text-left">
-                                  <span className="text-[13px] font-bold text-[#FFC500] font-mono whitespace-nowrap">
-                                    {livePhone.price.toLocaleString()} ر.ي
-                                  </span>
-                                </div>
-                              )}
-                            </div>
-                          </div>
-                          {cleanImages.length > 1 && (
-                            <div className="flex justify-center items-center gap-1.5 pt-2">
-                              {cleanImages.map((_, idx) => (
-                                <button
-                                  key={idx}
-                                  type="button"
-                                  onClick={() => setActiveImageIndex(idx)}
-                                  className={`h-1 rounded-none transition-all cursor-pointer ${activeImageIndex === idx ? 'w-5 bg-[#FFC500]' : 'w-1.5 bg-[#2F3336]'}`}
-                                />
-                              ))}
-                            </div>
-                          )}
-                        </div>
-                      ) : (
-                        <div className="py-2 bg-black flex items-center justify-between gap-3">
-                          <div className="min-w-0">
-                            <div className="text-[10.5px] text-[#71767B]">
-                              {CATEGORY_LABEL_MAP[livePhone.category]}{locationDisplay ? ` · ${locationDisplay}` : ''}
-                            </div>
-                            <h1 className="text-[15.5px] font-bold text-white leading-snug truncate">{livePhone.name}</h1>
-                          </div>
-                          {livePhone.price > 0 && (
-                            <span className="shrink-0 text-[13px] font-bold text-[#FFC500] font-mono whitespace-nowrap">
-                              {livePhone.price.toLocaleString()} ر.ي
-                            </span>
-                          )}
-                        </div>
-                      )}
-
-                      {cleanSpecs.length > 0 && (
-                        <div className="pt-2.5 bg-black grid grid-cols-2 gap-x-3 gap-y-1">
-                          {cleanSpecs.map((r) => (
-                            <div
-                              key={r.k}
-                              className="flex items-center gap-1 py-0.5 text-[11px] min-w-0"
-                            >
-                              <span className="text-[#71767B] shrink-0">{r.k}:</span>
-                              <span className="text-[#E7E9EA] font-medium truncate">{r.v}</span>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-
-                      {livePhone.description && (
-                        <div dir="auto" className="pt-2 bg-black text-[12.5px] leading-[19px] text-[#D6D9DB] whitespace-pre-wrap break-words">
-                          {livePhone.description}
-                        </div>
-                      )}
-
-                      {(hasContactPhone || livePhone.contactUrl || livePhone.businessId) && (
-                        <div className="pt-3 bg-black flex items-center gap-2">
-                          {hasContactPhone && (
-                            <>
-                              <a
-                                href={waHref}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="flex-1 flex items-center justify-center gap-1 py-1.5 px-2 rounded-none border border-[#2F3336]/80 bg-transparent text-[#E7E9EA] hover:border-white/50 transition text-[11.5px] font-medium"
-                              >
-                                <MessageCircle size={13} />
-                                <span>واتساب</span>
-                              </a>
-                              <a
-                                href={`tel:${livePhone.sellerPhone}`}
-                                className="flex-1 flex items-center justify-center gap-1 py-1.5 px-2 rounded-none border border-[#2F3336]/80 bg-transparent text-[#E7E9EA] hover:border-white/50 transition text-[11.5px] font-medium"
-                              >
-                                <Phone size={13} />
-                                <span>اتصال</span>
-                              </a>
-                            </>
-                          )}
-                          {livePhone.contactUrl && (
-                            <a
-                              href={livePhone.contactUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="flex-1 flex items-center justify-center gap-1 py-1.5 px-2 rounded-none border border-[#2F3336]/80 bg-transparent text-[#E7E9EA] hover:border-white/50 transition text-[11.5px] font-medium"
-                            >
-                              <Globe size={13} />
-                              <span>الموقع</span>
-                            </a>
-                          )}
-                          {livePhone.businessId && (
-                            <button
-                              type="button"
-                              onClick={() => onNavigate(`/businesses/${livePhone.businessId}`)}
-                              className="flex items-center justify-center gap-1 py-1.5 px-2.5 rounded-none border border-[#2F3336]/80 bg-transparent text-[#E7E9EA] hover:border-white/50 transition text-[11.5px] font-medium cursor-pointer"
-                            >
-                              <User size={13} />
-                              <span>المنشأة</span>
-                            </button>
-                          )}
-                        </div>
-                      )}
-                    </>
-                  )}
+                    <div className="flex items-center gap-1.5 text-[11.5px] text-[#71767B] min-w-0">
+                      <span className="truncate max-w-[140px]" dir="ltr">@{getDefaultHandle(livePhone)}</span>
+                      <span>·</span>
+                      <span className="shrink-0">{formatPhoneTimeAgo(livePhone.createdAt)}</span>
+                    </div>
+                  </div>
                 </div>
 
-                <div className="mt-3 py-2.5 border-b border-[#2F3336]/60 text-[12px] text-[#71767B] flex items-center justify-between">
-                  <span>{formatPhoneTimeAgo(livePhone.createdAt)}{!isFreeTweet && locationDisplay ? ` · ${locationDisplay}` : ''}</span>
-                  {!isFreeTweet && <span>{CATEGORY_LABEL_MAP[livePhone.category]}</span>}
-                </div>
+                <p dir="auto" className="text-[15px] leading-[23px] text-[#E7E9EA] whitespace-pre-wrap break-words select-text">
+                  {livePhone.description || livePhone.name}
+                </p>
+                {livePhone.price > 0 && (
+                  <div className="mt-1.5 text-[12.5px] font-bold text-[#FFC500] font-mono">
+                    السعر: {livePhone.price.toLocaleString()} ر.ي
+                  </div>
+                )}
 
-                <div className="py-2.5 px-2 border-b border-[#2F3336]/60 flex items-center justify-between text-[#71767B] select-none" dir="rtl">
-                  <button
-                    type="button"
-                    onClick={() => showToast(hasContactPhone ? 'استخدم زر واتساب أو اتصال للتواصل المباشر' : 'تم تسجيل تفاعلك', 'success', 2000)}
-                    className="flex items-center gap-1 hover:text-[#1D9BF0] transition cursor-pointer p-1"
-                    title="رد"
-                  >
-                    <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M1.751 10c0-4.42 3.584-8 8.001-8h4.496c4.417 0 8.001 3.58 8.001 8 0 3.297-1.988 6.16-4.887 7.382l.534 2.85c.08.43-.16.85-.56 1-.16.06-.33.09-.5.09-.27 0-.54-.11-.74-.31l-3.498-3.504c-.768.164-1.566.252-2.386.252-4.417 0-8.001-3.58-8.001-8zm8.001-6c-3.314 0-6 2.69-6 6 0 3.31 2.686 6 6 6 .802 0 1.58-.158 2.295-.457.406-.17.872-.07 1.176.244l2.039 2.043-.32-1.708c-.066-.352.062-.713.334-.949C17.279 13.568 18.25 11.87 18.25 10c0-3.31-2.69-6-6-6H9.752z" /></svg>
-                    {(livePhone.repliesCount ?? 0) > 0 && <span className="text-[11px]">{livePhone.repliesCount}</span>}
-                  </button>
+                {cleanImages.length > 0 && (
+                  <div className="mt-3">
+                    <div
+                      className="relative bg-black cursor-pointer select-none overflow-hidden rounded-2xl border border-[#2F3336]/80"
+                      onTouchStart={handleTouchStart}
+                      onTouchEnd={handleTouchEnd}
+                      onClick={() => setIsLightboxOpen(true)}
+                    >
+                      <img
+                        src={cleanImages[activeImageIndex] || cleanImages[0]}
+                        alt={livePhone.name}
+                        className="w-full max-h-[380px] object-cover block"
+                      />
+                    </div>
+                  </div>
+                )}
 
-                  <button
-                    type="button"
-                    onClick={() => togglePhoneRepost(livePhone.id)}
-                    className={`flex items-center gap-1 transition cursor-pointer p-1 ${isReposted ? 'text-[#00BA7C]' : 'hover:text-[#00BA7C]'}`}
-                    title="إعادة نشر"
-                  >
-                    <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M4.5 3.88l4.432 4.14-1.364 1.46L5.5 7.55V16c0 1.1.896 2 2 2H13v2H7.5c-2.209 0-4-1.79-4-4V7.55L1.432 9.48.068 8.02 4.5 3.88zM16.5 6H11V4h5.5c2.209 0 4 1.79 4 4v8.45l2.068-1.93 1.364 1.46-4.432 4.14-4.432-4.14 1.364-1.46 2.068 1.93V8c0-1.1-.896-2-2-2z" /></svg>
-                    {(livePhone.repostsCount ?? 0) > 0 && <span className="text-[11px]">{livePhone.repostsCount}</span>}
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => togglePhoneLike(livePhone.id)}
-                    className={`flex items-center gap-1 transition cursor-pointer p-1 ${isLiked ? 'text-[#F91880]' : 'hover:text-[#F91880]'}`}
-                    title="إعجاب"
-                  >
-                    <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
-                      {isLiked ? (
-                        <path d="M20.884 13.19c-1.351 2.48-4.001 5.12-8.379 7.67l-.505.3-.505-.3c-4.379-2.55-7.029-5.19-8.382-7.67-1.36-2.5-1.41-4.86-.514-6.67.887-1.79 2.647-2.91 4.601-3.01 1.651-.09 3.368.56 4.798 2.01 1.429-1.45 3.146-2.1 4.796-2.01 1.954.1 3.714 1.22 4.601 3.01.896 1.81.846 4.17-.514 6.67z" />
-                      ) : (
-                        <path d="M16.697 5.5c-1.222-.06-2.679.51-3.89 2.16l-.805 1.09-.806-1.09C9.984 6.01 8.526 5.44 7.304 5.5c-2.415.11-4.3 2.11-4.3 4.6 0 2.23 1.25 4.3 3.393 6.08C8.38 17.84 10.74 19.38 12 20c1.26-.62 3.62-2.16 5.603-3.82 2.143-1.78 3.397-3.85 3.397-6.08 0-2.49-1.885-4.49-4.303-4.6zM2 10.1c0-3.53 2.76-6.4 6.27-6.57 1.84-.09 3.69.75 4.73 2.14 1.04-1.39 2.89-2.23 4.73-2.14 3.51.17 6.27 3.04 6.27 6.57 0 3.36-1.89 6.22-4.82 8.65-2.4 1.99-5.18 3.67-6.18 4.25-.33.19-.74.19-1.07 0-.99-.58-3.77-2.26-6.17-4.25C3.89 16.32 2 13.46 2 10.1z" />
-                      )}
-                    </svg>
-                    {(livePhone.likesCount ?? 0) > 0 && <span className="text-[11px]">{livePhone.likesCount}</span>}
-                  </button>
-
-                  <span className="flex items-center gap-1 p-1" title="المشاهدات">
-                    <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M8.75 21V3h2v18h-2zM18 21V8.5h2V21h-2zM4 21l.004-10H6V21H4zm9.248 0v-7H15.25v7h-2.002z" /></svg>
-                    {(livePhone.viewsCount ?? 0) > 0 && <span className="text-[11px]">{livePhone.viewsCount}</span>}
-                  </span>
-
-                  <button
-                    type="button"
-                    onClick={() => showToast('تم الحفظ في العلامات المرجعية', 'success', 2000)}
-                    className="hover:text-[#1D9BF0] transition cursor-pointer p-1"
-                    title="حفظ"
-                  >
-                    <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M4 4.5C4 3.12 5.119 2 6.5 2h11C18.881 2 20 3.12 20 4.5v18.44l-8-5.71-8 5.71V4.5zM6.5 4c-.276 0-.5.22-.5.5v14.56l6-4.29 6 4.29V4.5c0-.28-.224-.5-.5-.5h-11z" /></svg>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      navigator.clipboard?.writeText(shareSummary);
-                      showToast('تم نسخ التفاصيل للمشاركة', 'success', 2500);
+                <div className="mt-3 py-1 border-y border-[#2F3336]/60">
+                  <XActionBar
+                    tweet={{
+                      id: livePhone.id,
+                      likes: livePhone.likesCount ?? 0,
+                      likedBy: livePhone.likedBy ?? [],
+                      reposts: livePhone.repostsCount ?? 0,
+                      repostedBy: livePhone.repostedBy ?? [],
+                      replies: livePhone.repliesCount ?? 0,
+                      views: livePhone.viewsCount ?? 0,
+                      isBookmarked: bookmarkedIds.includes(livePhone.id),
                     }}
-                    className="hover:text-[#1D9BF0] transition cursor-pointer p-1"
-                    title="مشاركة"
-                  >
-                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><circle cx="18" cy="5" r="2.5" /><circle cx="6" cy="12" r="2.5" /><circle cx="18" cy="19" r="2.5" /><line x1="8.5" y1="13.5" x2="15.5" y2="17.5" /><line x1="15.5" y1="6.5" x2="8.5" y2="10.5" /></svg>
-                  </button>
+                    currentUserId={activeAuthorKey}
+                    onReply={() => showToast('تم تسجيل تفاعلك', 'success', 2000)}
+                    onRepost={() => togglePhoneRepost(livePhone.id)}
+                    onLike={() => togglePhoneLike(livePhone.id)}
+                    onBookmark={() => { void handleTogglePhoneBookmark(livePhone); }}
+                    onShare={() => {
+                      navigator.clipboard?.writeText(`${livePhone.description || livePhone.name}${livePhone.price > 0 ? ` - ${livePhone.price.toLocaleString()} ر.ي` : ''}`);
+                      showToast('تم نسخ التغريدة للمشاركة', 'success', 2500);
+                    }}
+                  />
                 </div>
               </article>
             </div>
           );
-        })()
-      ) : (
-        <div className={embedded ? "divide-y divide-[#2F3336]/40" : "space-y-3"}>
+        })()) : (
+        <div className={embedded ? "" : "space-y-3"}>
           {embedded && <MarketSponsorSlot section="phones" />}
           <div className={embedded ? "px-3 pt-2.5 pb-2.5 space-y-2 bg-black border-b border-[#2F3336]/40" : "space-y-2 bg-[#0F0F12] p-2.5 rounded-2xl border border-[#222226]"}>
-            <XSearchFilterBar searchQuery={searchQuery} onSearchChange={setSearchQuery} placeholder="ابحث في سوق الهواتف والأجهزة..." activeFiltersCount={activeFiltersCount} onOpenFilter={() => setIsFilterModalOpen(true)} sectionIcon={<Smartphone size={18} className="text-[#FFC500]" />} trackingSection="phones" trackingCategory={activeTab} trackingGovernorate={selectedCity} trackingResultsCount={filteredPhones.length} />
-            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-0.5">
-              <button
-                type="button"
-                onClick={() => { setAdWizardInitialType('phone_feed'); setIsAdWizardOpen(true); }}
-                className="px-2.5 py-1 rounded-full bg-[#FFC500]/15 border border-[#FFC500]/40 text-[#FFC500] text-[10.5px] font-black whitespace-nowrap hover:bg-[#FFC500]/25 transition cursor-pointer"
-              >
-                + اشتراك إعلانات سوق الهاتف
-              </button>
-              <button
-                type="button"
-                onClick={() => { setAdWizardInitialType('sponsor'); setIsAdWizardOpen(true); }}
-                className="px-2.5 py-1 rounded-full bg-[#16181C] border border-[#2F3336] text-zinc-200 text-[10.5px] font-bold whitespace-nowrap hover:border-[#FFC500]/50 transition cursor-pointer"
-              >
-                رعاية القسم (راعي)
-              </button>
-              <button
-                type="button"
-                onClick={() => { setAdWizardInitialType('banner'); setIsAdWizardOpen(true); }}
-                className="px-2.5 py-1 rounded-full bg-[#16181C] border border-[#2F3336] text-zinc-200 text-[10.5px] font-bold whitespace-nowrap hover:border-[#FFC500]/50 transition cursor-pointer"
-              >
-                حجز بانر إعلاني
-              </button>
-            </div>
+            <XSearchFilterBar searchQuery={searchQuery} onSearchChange={setSearchQuery} placeholder="ابحث في سوق الهواتف والأجهزة..." activeFiltersCount={activeFiltersCount} onOpenFilter={() => setIsFilterModalOpen(true)} sectionIcon={<Smartphone size={18} className="text-white" />} trackingSection="phones" trackingCategory={activeTab} trackingGovernorate={selectedCity} trackingResultsCount={filteredPhones.length} />
           </div>
 
-          {currentVipPhone && (
-            <PhoneVipBanner
-              item={currentVipPhone}
-              categoryLabel={CATEGORY_LABEL_MAP[currentVipPhone.category]}
-              timeAgo={formatPhoneTimeAgo(currentVipPhone.createdAt)}
-              specs={renderSpecBadges(currentVipPhone)}
+          {vipPhones.length > 0 && (
+            <PhoneVipCarousel
+              slides={vipPhones.map((vp) => ({
+                item: { ...vp, city: vp.city && /^yemen$/i.test(vp.city.trim()) ? '' : vp.city, isBookmarked: bookmarkedIds.includes(vp.id) },
+                specs: renderSpecBadges(vp),
+                timeAgo: formatPhoneTimeAgo(vp.createdAt),
+              }))}
+              categoryLabel={CATEGORY_LABEL_MAP[vipPhones[0]?.category] || 'هاتف'}
+              currentUserId={activeAuthorKey}
               onOpenDetail={(it) => handleOpenPhone(it as PhoneDeviceItem)}
               onOpenImage={(it) => {
+                void recordRealPhoneView(it.id);
                 setSelectedPhone(it as PhoneDeviceItem);
                 setActiveImageIndex(0);
                 setIsLightboxOpen(true);
               }}
-              onOpenBusiness={(bizId) => onNavigate(`/businesses/${bizId}`)}
+              onOpenBusiness={(bizId) => onNavigate(`/business-page/${bizId}`)}
+              onLike={(it) => togglePhoneLike(it.id)}
+              onRepost={(it) => togglePhoneRepost(it.id)}
+              onBookmark={(it) => { void handleTogglePhoneBookmark(it as PhoneDeviceItem); }}
               onShare={(it) => {
-                navigator.clipboard?.writeText(`${CATEGORY_LABEL_MAP[(it as PhoneDeviceItem).category]} ${it.name} - ${it.price.toLocaleString()} ر.ي`);
+                navigator.clipboard?.writeText(`${it.name}${it.price > 0 ? ` - ${it.price.toLocaleString()} ر.ي` : ''}`);
                 showToast('تم نسخ تفاصيل الإعلان', 'success', 2500);
               }}
-              totalVipCount={vipPhones.length}
-              activeVipIndex={activeVipIdx % vipPhones.length}
-              onSelectVipIndex={(idx) => setActiveVipIdx(idx)}
+              onSlideVisible={recordRealPhoneView}
             />
           )}
 
-          <div className="divide-y divide-[#2F3336]/60">
+          <div>
             {feedPhones.slice(0, visibleCount).map((phone, idx) => (
               <React.Fragment key={phone.id}>
+              <RealViewObserver id={phone.id} onVisible={recordRealPhoneView}>
               {phone.adTier === 'pro' ? (
                 <PhoneProAdCard
-                  item={phone}
-                  categoryLabel={CATEGORY_LABEL_MAP[phone.category]}
+                  item={{ ...phone, city: phone.city && /^yemen$/i.test(phone.city.trim()) ? '' : phone.city, isBookmarked: bookmarkedIds.includes(phone.id) }}
+                  categoryLabel={CATEGORY_LABEL_MAP[phone.category] || 'هاتف'}
                   timeAgo={formatPhoneTimeAgo(phone.createdAt)}
                   specs={renderSpecBadges(phone)}
+                  currentUserId={activeAuthorKey}
                   onOpenDetail={(it) => handleOpenPhone(it as PhoneDeviceItem)}
                   onOpenImage={(it) => {
+                    void recordRealPhoneView(it.id);
                     setSelectedPhone(it as PhoneDeviceItem);
                     setActiveImageIndex(0);
                     setIsLightboxOpen(true);
                   }}
-                  onOpenBusiness={(bizId) => onNavigate(`/businesses/${bizId}`)}
+                  onOpenBusiness={(bizId) => onNavigate(`/business-page/${bizId}`)}
+                  onLike={(it) => togglePhoneLike(it.id)}
+                  onRepost={(it) => togglePhoneRepost(it.id)}
+                  onBookmark={(it) => { void handleTogglePhoneBookmark(it as PhoneDeviceItem); }}
                   onShare={(it) => {
-                    navigator.clipboard?.writeText(`${CATEGORY_LABEL_MAP[(it as PhoneDeviceItem).category]} ${it.name} - ${it.price.toLocaleString()} ر.ي`);
+                    navigator.clipboard?.writeText(`${it.name}${it.price > 0 ? ` - ${it.price.toLocaleString()} ر.ي` : ''}`);
                     showToast('تم نسخ تفاصيل الإعلان', 'success', 2500);
                   }}
                 />
               ) : phone.adTier === 'basic' ? (
                 <PhoneBasicAdCard
-                  item={phone}
-                  categoryLabel={CATEGORY_LABEL_MAP[phone.category]}
+                  item={{ ...phone, city: phone.city && /^yemen$/i.test(phone.city.trim()) ? '' : phone.city, isBookmarked: bookmarkedIds.includes(phone.id) }}
+                  categoryLabel={CATEGORY_LABEL_MAP[phone.category] || 'هاتف'}
                   timeAgo={formatPhoneTimeAgo(phone.createdAt)}
                   specs={renderSpecBadges(phone)}
+                  currentUserId={activeAuthorKey}
                   onOpenDetail={(it) => handleOpenPhone(it as PhoneDeviceItem)}
                   onOpenImage={(it) => {
+                    void recordRealPhoneView(it.id);
                     setSelectedPhone(it as PhoneDeviceItem);
                     setActiveImageIndex(0);
                     setIsLightboxOpen(true);
                   }}
-                  onOpenBusiness={(bizId) => onNavigate(`/businesses/${bizId}`)}
+                  onOpenBusiness={(bizId) => onNavigate(`/business-page/${bizId}`)}
+                  onLike={(it) => togglePhoneLike(it.id)}
+                  onRepost={(it) => togglePhoneRepost(it.id)}
+                  onBookmark={(it) => { void handleTogglePhoneBookmark(it as PhoneDeviceItem); }}
                   onShare={(it) => {
-                    navigator.clipboard?.writeText(`${CATEGORY_LABEL_MAP[(it as PhoneDeviceItem).category]} ${it.name} - ${it.price.toLocaleString()} ر.ي`);
+                    navigator.clipboard?.writeText(`${it.name}${it.price > 0 ? ` - ${it.price.toLocaleString()} ر.ي` : ''}`);
                     showToast('تم نسخ تفاصيل الإعلان', 'success', 2500);
                   }}
                 />
@@ -1504,7 +1729,7 @@ export const PhoneMarketPage: React.FC<{ onNavigate: (path: string) => void; emb
                     <div
                       onClick={(e) => {
                         e.stopPropagation();
-                        if (phone.businessId) onNavigate(`/businesses/${phone.businessId}`);
+                        if (phone.businessId) onNavigate(`/business-page/${phone.businessId}`);
                         else handleOpenPhone(phone);
                       }}
                       className="w-full h-full cursor-pointer hover:opacity-80 transition flex items-center justify-center"
@@ -1522,7 +1747,7 @@ export const PhoneMarketPage: React.FC<{ onNavigate: (path: string) => void; emb
                       <div className="flex items-center flex-nowrap min-w-0 w-full gap-1">
                         <span
                           onClick={(e) => {
-                            if (phone.businessId) { e.stopPropagation(); onNavigate(`/businesses/${phone.businessId}`); }
+                            if (phone.businessId) { e.stopPropagation(); onNavigate(`/business-page/${phone.businessId}`); }
                           }}
                           className="font-bold text-[#E7E9EA] text-[12.5px] hover:underline cursor-pointer truncate shrink max-w-[130px] sm:max-w-[180px]"
                         >
@@ -1575,7 +1800,7 @@ export const PhoneMarketPage: React.FC<{ onNavigate: (path: string) => void; emb
                       )}
                     </div>
 
-                    {/* التغريدة المجانية: نص اجتماعي طبيعي */}
+                    {/* المنشور المجاني: نص اجتماعي طبيعي */}
                     <p className="-mt-1 text-[13.5px] leading-[20px] text-[#D6D9DB] whitespace-pre-wrap pr-0 -ml-8 pl-3 break-words font-normal select-text">
                       {phone.description
                         ? `${phone.description}${phone.price > 0 ? `
@@ -1587,6 +1812,7 @@ export const PhoneMarketPage: React.FC<{ onNavigate: (path: string) => void; emb
                       <div
                         onClick={(e) => {
                           e.stopPropagation();
+                          void recordRealPhoneView(phone.id);
                           setSelectedPhone(phone);
                           setActiveImageIndex(0);
                           setIsLightboxOpen(true);
@@ -1608,13 +1834,14 @@ export const PhoneMarketPage: React.FC<{ onNavigate: (path: string) => void; emb
                         reposts: phone.repostsCount ?? 0,
                         repostedBy: phone.repostedBy ?? [],
                         replies: phone.repliesCount ?? 0,
-                        views: phone.viewsCount ?? 1,
+                        views: phone.viewsCount ?? 0,
+                        isBookmarked: bookmarkedIds.includes(phone.id),
                       }}
                       currentUserId={activeAuthorKey}
                       onReply={() => handleOpenPhone(phone)}
                       onRepost={() => togglePhoneRepost(phone.id)}
                       onLike={() => togglePhoneLike(phone.id)}
-                      onBookmark={() => showToast('تم الحفظ في العلامات المرجعية', 'success', 2000)}
+                      onBookmark={() => { void handleTogglePhoneBookmark(phone); }}
                       onShare={() => {
                         navigator.clipboard?.writeText(`${phone.description || phone.name}${phone.price > 0 ? ` - ${phone.price.toLocaleString()} ر.ي` : ''}`);
                         showToast('تم نسخ التغريدة للمشاركة', 'success', 2000);
@@ -1624,6 +1851,7 @@ export const PhoneMarketPage: React.FC<{ onNavigate: (path: string) => void; emb
                 </div>
               </article>
               )}
+              </RealViewObserver>
               {idx === (feedPhones.length >= 8 ? 2 : feedPhones.length >= 4 ? 1 : 0) && (
                 <div className="bg-black">
                   <AdBanner section="phones" slot="slot_1" onAdResolved={setSlot1AdId} className="!my-0 border-x-0" />
@@ -1640,6 +1868,54 @@ export const PhoneMarketPage: React.FC<{ onNavigate: (path: string) => void; emb
           </div>
 
 
+          {vipPhones.length === 0 && feedPhones.length === 0 && (
+            <div className="space-y-0">
+              <div className="bg-black">
+                <AdBanner section="phones" slot="slot_1" onAdResolved={setSlot1AdId} className="!my-0 border-x-0" />
+              </div>
+              {loadingCloudPhones ? (
+                <div className="py-16 flex flex-col items-center justify-center gap-2">
+                  <XSpinner ariaLabel="جاري تحميل سوق الهاتف" />
+                </div>
+              ) : (
+                <div className="py-14 px-4 text-center space-y-3 border-b border-[#2F3336]/50">
+                  <div className="w-11 h-11 rounded-full bg-[#16181C] text-white flex items-center justify-center mx-auto">
+                    <Smartphone size={20} />
+                  </div>
+                  <div className="space-y-1">
+                    <p className="text-sm font-black text-white">لا توجد عروض منشورة في سوق الهاتف حالياً</p>
+                    <p className="text-xs text-[#71767B]">
+                      {searchQuery.trim() || activeFiltersCount > 0
+                        ? 'جرّب تعديل كلمات البحث أو إزالة الفلاتر لعرض النتائج'
+                        : 'كن أول من ينشر جهازاً أو عرضاً في سوق الهاتف'}
+                    </p>
+                  </div>
+                  <div className="flex items-center justify-center gap-2 pt-1">
+                    {(searchQuery.trim() || activeFiltersCount > 0) && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSearchQuery('');
+                          resetFilters();
+                        }}
+                        className="px-4 py-2 rounded-full border border-[#2F3336] hover:bg-white/[0.06] text-white text-xs font-bold cursor-pointer transition"
+                      >
+                        مسح الفلاتر
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setIsAddModalOpen(true)}
+                      className="px-5 py-2 rounded-full bg-white hover:bg-zinc-200 text-black text-xs font-black cursor-pointer transition"
+                    >
+                      + نشر إعلان الآن
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
           {feedPhones.length > 0 && (
             <div ref={bottomSentinelRef} className="py-3 flex items-center justify-center">
               {isLoadingMore || visibleCount < feedPhones.length ? (
@@ -1652,7 +1928,7 @@ export const PhoneMarketPage: React.FC<{ onNavigate: (path: string) => void; emb
           {embedded && !selectedPhone && !isAddModalOpen && (
             <button
               onClick={() => setIsAddModalOpen(true)}
-              className="fixed bottom-20 left-4 z-40 w-14 h-14 rounded-full bg-[#FFC500] hover:bg-[#E5B200] active:scale-95 text-black flex items-center justify-center shadow-lg shadow-black/60 transition"
+              className="fixed bottom-20 left-4 z-40 w-14 h-14 rounded-full bg-white hover:bg-zinc-200 active:scale-95 text-black flex items-center justify-center shadow-lg shadow-black/60 transition cursor-pointer"
               title="إعلان جديد"
             >
               <Plus size={24} className="stroke-[2.2]" />
@@ -1662,55 +1938,14 @@ export const PhoneMarketPage: React.FC<{ onNavigate: (path: string) => void; emb
       )}
 
       {isLightboxOpen && selectedPhone && (
-        <div
-          data-no-tab-swipe="true"
-          dir="rtl"
-          className="fixed inset-0 z-[99999] bg-black flex flex-col justify-between select-none overflow-hidden"
-          onClick={() => setIsLightboxOpen(false)}
-          onTouchStart={handleTouchStart}
-          onTouchEnd={handleTouchEnd}
-        >
-          <div className="w-full pt-4 pb-2 px-4 flex items-center justify-between z-50" onClick={(e) => e.stopPropagation()}>
-            <button type="button" onClick={() => setIsLightboxOpen(false)} aria-label="رجوع" className="w-11 h-11 rounded-full bg-[#192227] hover:bg-[#202b32] active:scale-95 transition flex items-center justify-center text-white border border-white/5 shadow-md cursor-pointer">
-              <ArrowRight size={20} />
-            </button>
-            {selectedPhone.images.length > 1 && <span className="px-3 py-1.5 rounded-full bg-[#192227] text-white text-xs font-mono border border-white/5">{activeImageIndex + 1} / {selectedPhone.images.length}</span>}
-          </div>
-          <div className="flex-1 flex items-center justify-center px-2 py-2" onClick={(e) => e.stopPropagation()}>
-            <img src={selectedPhone.images[activeImageIndex]} alt={selectedPhone.name} className="w-full max-h-[78vh] object-contain" />
-          </div>
-          <div className="w-full px-4 pt-6 pb-5 flex flex-col gap-3 z-50" style={{ background: 'linear-gradient(to top, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0.8) 70%, rgba(0,0,0,0) 100%)' }} onClick={(e) => e.stopPropagation()}>
-            {selectedPhone.images.length > 1 && (
-              <div className="flex justify-center items-center gap-1.5">
-                {selectedPhone.images.map((_, idx) => <button key={idx} type="button" onClick={() => setActiveImageIndex(idx)} className={`h-1.5 rounded-full transition-all cursor-pointer ${activeImageIndex === idx ? 'w-5 bg-white' : 'w-1.5 bg-white/30'}`} />)}
-              </div>
-            )}
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-10 h-10 rounded-full bg-zinc-900 border border-white/10 overflow-hidden flex items-center justify-center shrink-0 text-white font-bold text-sm">
-                  {selectedPhone.sellerAvatar ? <img src={selectedPhone.sellerAvatar} alt={selectedPhone.sellerName} className="w-full h-full object-cover" /> : <span>{selectedPhone.sellerName?.[0] || 'م'}</span>}
-                </div>
-                <div className="min-w-0">
-                  <div className="flex items-center gap-1">
-                    <span className="text-white font-bold text-[14px] truncate">{selectedPhone.sellerName}</span>
-                    <VerifiedBadge type={selectedPhone.badgeType || (selectedPhone.isVerified ? 'gold' : 'none')} size={13.5} className="shrink-0" />
-                  </div>
-                    <div className="text-[#71767B] text-[12px] truncate">{selectedPhone.name}{selectedPhone.price > 0 ? ` · ${selectedPhone.price.toLocaleString()} ر.ي` : ''}</div>
-                </div>
-              </div>
-                {selectedPhone.adTier && selectedPhone.adTier !== 'free' && selectedPhone.sellerPhone && (
-                  <div className="flex items-center gap-2 shrink-0">
-                    <a href={toWaLink(selectedPhone.sellerPhone, buildPhoneWaText(selectedPhone, CATEGORY_LABEL_MAP[selectedPhone.category]))} target="_blank" rel="noopener noreferrer" className="px-3.5 py-2 rounded-full bg-[#192227] hover:bg-[#202b32] text-white border border-white/10 text-xs font-bold flex items-center gap-1.5">
-                      <MessageCircle size={14} /><span>واتساب</span>
-                    </a>
-                    <a href={`tel:${selectedPhone.sellerPhone}`} className="px-3.5 py-2 rounded-full bg-[#192227] hover:bg-[#202b32] text-white border border-white/10 text-xs font-bold flex items-center gap-1.5">
-                      <Phone size={14} /><span>اتصال</span>
-                    </a>
-                  </div>
-                )}
-            </div>
-          </div>
-        </div>
+        <UnifiedMarketLightbox
+          item={selectedPhone}
+          categoryLabel={CATEGORY_LABEL_MAP[selectedPhone.category] || 'هاتف'}
+          activeImageIndex={activeImageIndex}
+          onChangeImageIndex={setActiveImageIndex}
+          onClose={() => setIsLightboxOpen(false)}
+          onOpenBusiness={(bizId) => onNavigate(`/business-page/${bizId}`)}
+        />
       )}
 
       {/* نافذة إضافة إعلان: جميع الحقول قوائم منسدلة باستثناء السعر بالريال اليمني */}
@@ -1723,90 +1958,96 @@ export const PhoneMarketPage: React.FC<{ onNavigate: (path: string) => void; emb
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between px-4 py-3 border-b border-[#2F3336]/60 shrink-0">
-                <button type="button" onClick={() => setIsAddModalOpen(false)} className="p-1.5 rounded-full hover:bg-white/10 text-white transition cursor-pointer" aria-label="إغلاق">
+                <button type="button" onClick={() => setIsAddModalOpen(false)} className="w-9 h-9 rounded-full bg-[#1F2429] hover:bg-[#2A3036] text-white flex items-center justify-center transition cursor-pointer" aria-label="إغلاق">
                   <X size={18} />
                 </button>
-                <span className="text-[13px] font-bold text-white">نشر في سوق الهواتف</span>
-                <button type="submit" disabled={isSubmittingPhone} className="px-5 py-1.5 rounded-full bg-[#FFC500] hover:bg-[#e6b100] disabled:opacity-50 text-black font-bold text-[13px] transition cursor-pointer">
+                <span className="text-[13px] font-black text-white">نشر في سوق الهاتف</span>
+                <button type="submit" disabled={isSubmittingPhone} className="px-5 py-1.5 rounded-full bg-white hover:bg-zinc-200 disabled:opacity-50 text-black font-black text-[13px] transition cursor-pointer">
                   {isSubmittingPhone ? 'جاري النشر...' : 'نشر'}
                 </button>
               </div>
 
-              <div className="px-4 pt-3 pb-2 border-b border-[#2F3336]/40 space-y-2 shrink-0 bg-black">
+              <div className="px-4 pt-3 pb-2.5 border-b border-[#2F3336]/40 space-y-2.5 shrink-0 bg-black">
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
                     onClick={() => setComposeKind('free')}
-                    className={`py-2 px-3 rounded-xl border text-xs font-bold transition cursor-pointer ${
+                    className={`py-2 px-3 rounded-full border text-xs font-bold transition cursor-pointer ${
                       composeKind === 'free'
-                        ? 'bg-white text-black border-white'
-                        : 'bg-zinc-950 text-zinc-300 border-[#2F3336] hover:border-white/40'
+                        ? 'bg-white text-black border-white font-black'
+                        : 'bg-black text-zinc-300 border-[#2F3336] hover:border-white/40'
                     }`}
                   >
-                    تغريدة عادية (مجانية)
+                    منشور عادي (مجاني)
                   </button>
                   <button
                     type="button"
                     onClick={() => setComposeKind('paid')}
-                    className={`py-2 px-3 rounded-xl border text-xs font-bold transition cursor-pointer ${
+                    className={`py-2 px-3 rounded-full border text-xs font-bold transition cursor-pointer ${
                       composeKind === 'paid'
-                        ? 'bg-[#FFC500] text-black border-[#FFC500]'
-                        : 'bg-zinc-950 text-[#FFC500] border-[#FFC500]/40 hover:border-[#FFC500]'
+                        ? 'bg-white text-black border-white font-black'
+                        : 'bg-black text-zinc-300 border-[#2F3336] hover:border-white/40'
                     }`}
                   >
-                    إعلان تجاري مدفوع
+                    إعلان سوق مدفوع
                   </button>
                 </div>
 
                 <div className="flex items-center justify-between text-[11px] text-[#71767B] px-0.5 gap-2 flex-wrap">
                   <span>
                     {composeKind === 'free' ? (
-                      <>باقتك: <strong className="text-white">{tierLimits.label}</strong></>
+                      <>حسابك: <strong className="text-white">{tierLimits.label}</strong></>
                     ) : (
-                      <>الاشتراك الإعلاني: <strong className="text-[#FFC500]">{tierLimits.adPackageName || 'غير مشترك'}</strong></>
+                      <>الباقة: <strong className="text-emerald-400">{tierLimits.adPackageName || 'غير مشترك'}</strong></>
                     )}
                   </span>
-                  <span>
+                  <span className="tabular-nums">
                     {composeKind === 'free'
                       ? `المجاني اليوم: ${usageStats.todayFreeCount} / ${tierLimits.dailyFree}`
-                      : `المتبقي: ${tierLimits.remainingPosts} / ${tierLimits.monthlyFeatured} منشور · إبراز: ${tierLimits.remainingHighlights}`}
+                      : `المتبقي: ${tierLimits.remainingPosts} من ${tierLimits.monthlyFeatured} منشور`}
                   </span>
                 </div>
 
                 {composeKind === 'paid' && (
-                  <div className="space-y-2 pt-1">
+                  <div className="space-y-2 pt-0.5">
                     <div className="grid grid-cols-3 gap-1.5">
                       {[
-                        { id: 'basic' as PhonePostTier, label: 'الأساسية', sub: 'إعلان ممول', locked: !tierLimits.canBasic },
-                        { id: 'pro' as PhonePostTier, label: 'الاحترافية', sub: 'إطار ذهبي', locked: !tierLimits.canPro },
-                        { id: 'vip' as PhonePostTier, label: 'VIP مثبت', sub: 'رأس السوق', locked: !tierLimits.canVip },
+                        { id: 'basic' as PhonePostTier, label: 'إعلان مميز', sub: 'فضي · 4 صور', locked: !tierLimits.canBasic },
+                        { id: 'pro' as PhonePostTier, label: 'إعلان ممول', sub: 'أزرق · 6 صور', locked: !tierLimits.canPro },
+                        { id: 'vip' as PhonePostTier, label: 'VIP مثبت', sub: 'بنفسجي · 8 صور', locked: !tierLimits.canVip },
                       ].map((pkg) => (
                         <button
                           key={pkg.id}
                           type="button"
                           onClick={() => {
                             if (pkg.locked) {
-                              showToast('افتح نافذة اشتراك إعلانات سوق الهاتف لاختيار الباقة المناسبة', 'error', 3000);
+                              setIsAddModalOpen(false);
+                              setAdWizardInitialType('phone_feed');
+                              setIsAdWizardOpen(true);
+                              return;
                             }
                             setSelectedAdTier(pkg.id);
                           }}
                           className={`p-2 rounded-xl border text-center transition cursor-pointer ${
-                            selectedAdTier === pkg.id
-                              ? 'border-[#FFC500] bg-[#FFC500]/15 text-white'
-                              : 'border-[#2F3336] bg-zinc-950 text-zinc-400 hover:border-white/30'
+                            pkg.locked
+                              ? 'border-[#2F3336]/60 bg-black text-zinc-500 opacity-75 hover:border-white/30'
+                              : selectedAdTier === pkg.id
+                                ? 'border-white bg-white/10 text-white'
+                                : 'border-[#2F3336] bg-[#0B0B0B] text-zinc-300 hover:border-white/40'
                           }`}
                         >
-                          <div className="text-[11.5px] font-black text-white">
-                            {pkg.label} {pkg.locked ? '🔒' : ''}
+                          <div className="text-[11px] font-black text-white flex items-center justify-center gap-1">
+                            {pkg.locked && <Lock size={10} className="text-zinc-400 shrink-0" />}
+                            <span>{pkg.label}</span>
                           </div>
-                          <div className="text-[9.5px] text-[#FFC500]">{pkg.sub}</div>
+                          <div className="text-[9.5px] text-[#71767B]">{pkg.locked ? 'اضغط للاشتراك' : pkg.sub}</div>
                         </button>
                       ))}
                     </div>
                     {activePhoneAdOrder && activePhoneAdOrder.remaining_highlights > 0 && (
-                      <label className="flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-zinc-950 border border-[#FFC500]/30 text-[11px] cursor-pointer">
+                      <label className="flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-[#0B0B0B] border border-[#2F3336] text-[11px] cursor-pointer">
                         <span className="text-zinc-200 font-bold">
-                          إبراز المنشور (المتبقي من رصيد الإبراز: {activePhoneAdOrder.remaining_highlights})
+                          إبراز المنشور (المتبقي: {activePhoneAdOrder.remaining_highlights})
                         </span>
                         <input
                           type="checkbox"
@@ -1819,8 +2060,8 @@ export const PhoneMarketPage: React.FC<{ onNavigate: (path: string) => void; emb
                 )}
 
                 {limitBlockReason && (
-                  <div className="p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/40 flex items-center justify-between gap-2 text-[11px]">
-                    <span className="text-rose-200 leading-relaxed">{limitBlockReason}</span>
+                  <div className="py-2 px-2.5 rounded-xl bg-[#0B0B0B] border border-[#2F3336] flex items-center justify-between gap-2 text-[11px]">
+                    <span className="text-zinc-300 leading-relaxed">{limitBlockReason}</span>
                     <button
                       type="button"
                       onClick={() => {
@@ -1828,9 +2069,9 @@ export const PhoneMarketPage: React.FC<{ onNavigate: (path: string) => void; emb
                         setAdWizardInitialType('phone_feed');
                         setIsAdWizardOpen(true);
                       }}
-                      className="px-3 py-1 rounded-full bg-[#FFC500] text-black font-black shrink-0 cursor-pointer"
+                      className="px-3.5 py-1 rounded-full bg-white hover:bg-zinc-200 text-black font-black shrink-0 cursor-pointer transition"
                     >
-                      اشترك بإعلانات الهاتف
+                      اشترك الآن
                     </button>
                   </div>
                 )}
@@ -1838,7 +2079,7 @@ export const PhoneMarketPage: React.FC<{ onNavigate: (path: string) => void; emb
 
             <div className="flex-1 overflow-y-auto p-4 space-y-3 text-xs">
               {(myBusinessPage || profile) && (
-                <div className="p-2.5 rounded-xl bg-zinc-950 border border-[#2F3336] flex items-center gap-2.5">
+                <div className="pb-2.5 border-b border-[#2F3336]/50 flex items-center gap-2.5">
                   <div className="w-10 h-10 rounded-full bg-zinc-900 border border-[#2F3336] overflow-hidden flex items-center justify-center shrink-0 text-white font-bold">
                     {(myBusinessPage?.avatarUrl || profile?.avatar_url) ? <img src={myBusinessPage?.avatarUrl || profile?.avatar_url} alt="" className="w-full h-full object-cover" /> : <span>{(myBusinessPage?.name || profile?.full_name)?.[0] || 'م'}</span>}
                   </div>
@@ -1886,26 +2127,7 @@ export const PhoneMarketPage: React.FC<{ onNavigate: (path: string) => void; emb
                   </div>
                 ) : (
                   <div className="space-y-2.5 p-2.5 rounded-xl border border-[#FFC500]/30 bg-[#FFC500]/[0.03]">
-                    <div>
-                      <label className="text-[11px] text-[#FFC500] font-bold block mb-1">العنوان التسويقي للإعلان</label>
-                      <input
-                        type="text"
-                        value={adHeadline}
-                        onChange={(e) => setAdHeadline(e.target.value)}
-                        placeholder="مثال: أحدث هواتف آيفون بأسعار مميزة وضمان معتمد"
-                        className="w-full bg-black border border-[#2F3336] focus:border-white rounded-xl p-2 text-xs text-white outline-none caret-white"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-[11px] text-[#71767B] block mb-1">أبرز المميزات (كل ميزة في سطر)</label>
-                      <textarea
-                        rows={3}
-                        value={adHighlightsText}
-                        onChange={(e) => setAdHighlightsText(e.target.value)}
-                        placeholder="اكتب كل ميزة في سطر (مثال: ضمان حقيقي سنة)"
-                        className="w-full bg-black border border-[#2F3336] focus:border-white rounded-xl p-2 text-xs text-white outline-none caret-white resize-none"
-                      />
-                    </div>
+                    
                     <div>
                       <label className="text-[11px] text-[#71767B] block mb-1">نص زر الإجراء</label>
                       <YRSelect
@@ -1955,42 +2177,67 @@ export const PhoneMarketPage: React.FC<{ onNavigate: (path: string) => void; emb
 
                 {(composeKind === 'paid' || freeShowOptionalSpecs) && (
                 <>
-                <div>
-                  <label className="text-[11px] text-[#71767B] block mb-1">القسم *</label>
-                <YRSelect
-                  value={phoneCategory}
-                  onChange={(val) => handleCategoryChange(val as PhoneCategory)}
-                  options={[
-                    { value: 'phones', label: 'الهواتف' },
-                    { value: 'tablets', label: 'الآيبادات والأجهزة اللوحية' },
-                    { value: 'laptops', label: 'الحواسيب واللابتوبات' },
-                    { value: 'accessories', label: 'الإكسسوارات' },
-                    { value: 'maintenance', label: 'الصيانة والبرمجة' },
-                    { value: 'sim_services', label: 'الشرائح وخدمات الاتصال' },
-                  ]}
-                />
-              </div>
+                  <div>
+                    <label className="text-[11px] text-[#71767B] block mb-1">القسم *</label>
+                    <YRSelect
+                      value={phoneCategory}
+                      placeholder="اختر القسم..."
+                      onChange={(val) => handleCategoryChange(val as PhoneCategory)}
+                      options={[
+                        { value: 'phones', label: 'الهواتف' },
+                        { value: 'tablets', label: 'الآيبادات والأجهزة اللوحية' },
+                        { value: 'laptops', label: 'الحواسيب واللابتوبات' },
+                        { value: 'accessories', label: 'الإكسسوارات' },
+                        { value: 'maintenance', label: 'الصيانة والبرمجة' },
+                        { value: 'sim_services', label: 'الشرائح وخدمات الاتصال' },
+                      ]}
+                    />
+                  </div>
 
-              <div className="grid grid-cols-2 gap-2.5">
-                <div>
-                  <label className="text-[11px] text-[#71767B] block mb-1">الشركة *</label>
-                  <YRSelect value={phoneBrand} onChange={handleBrandChange} options={activeBrandOptions} />
-                </div>
-                <div>
-                  <label className="text-[11px] text-[#71767B] block mb-1">الموديل / النوع *</label>
-                  <YRSelect value={phoneModel} onChange={setPhoneModel} options={activeModelOptions} />
-                </div>
-              </div>
+                  {phoneCategory && (
+                    <div className="grid grid-cols-2 gap-2.5">
+                      {brandFieldCfg.visible && (
+                        <div>
+                          <label className="text-[11px] text-[#71767B] block mb-1">{brandFieldCfg.label} {brandFieldCfg.required ? '*' : ''}</label>
+                          <YRSelect
+                            value={phoneBrand}
+                            placeholder={brandFieldCfg.placeholder}
+                            allowCustom
+                            onChange={handleBrandChange}
+                            options={brandFieldCfg.options}
+                          />
+                        </div>
+                      )}
+                      {modelFieldCfg.visible && (
+                        <div>
+                          <label className="text-[11px] text-[#71767B] block mb-1">{modelFieldCfg.label} {modelFieldCfg.required ? '*' : ''}</label>
+                          <YRSelect
+                            value={phoneModel}
+                            placeholder={phoneBrand ? modelFieldCfg.placeholder : 'اختر الشركة أولاً أو اكتب يدوياً...'}
+                            allowCustom
+                            onChange={setPhoneModel}
+                            options={modelFieldCfg.options}
+                          />
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </>
+              )}
 
-              </>
-                )}
-
-                <div>
-                  <label className="text-[11px] text-[#71767B] block mb-1">الصور ({composeKind === 'free' ? 'اختياري حتى 4 صور' : '1 إلى 6 صور'})</label>
-                <input ref={fileInputRef} type="file" accept="image/*" multiple onChange={handleImagesUpload} className="hidden" />
-                <button type="button" onClick={() => fileInputRef.current?.click()} className="w-full py-2.5 rounded-xl border border-dashed border-[#2F3336] hover:border-white text-white/80 flex items-center justify-center gap-2 text-xs font-bold transition cursor-pointer">
-                  <Upload size={14} className="text-[#FFC500]" /><span>اختر الصور ({uploadedImages.length}/6)</span>
-                </button>
+              <div>
+                  <label className="text-[11px] text-[#71767B] block mb-1">الصور ({composeKind === 'free' ? 'اختياري حتى 4 صور' : `1 إلى ${maxImagesForPhoneModal} صور حسب باقتك`})</label>
+                <label className="relative overflow-hidden w-full py-2.5 rounded-xl border border-dashed border-[#2F3336] hover:border-white text-white/80 flex items-center justify-center gap-2 text-xs font-bold transition cursor-pointer">
+                  <Upload size={14} className="text-white" /><span>اختر الصور ({uploadedImages.length}/{maxImagesForPhoneModal})</span>
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    onChange={handleImagesUpload}
+                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                  />
+                </label>
                 {uploadedImages.length > 0 && (
                   <div className="grid grid-cols-3 gap-2 mt-2">
                     {uploadedImages.map((img, i) => (
@@ -2005,69 +2252,161 @@ export const PhoneMarketPage: React.FC<{ onNavigate: (path: string) => void; emb
 
               {(composeKind === 'paid' || freeShowOptionalSpecs) && (
                 <>
-                {isDeviceCat && (
-                <>
+                  {isDeviceCat && (
+                    <>
+                      <div className="grid grid-cols-2 gap-2.5">
+                        {storageFieldCfg.visible && (
+                          <div>
+                            <label className="text-[11px] text-[#71767B] block mb-1">{storageFieldCfg.label}{storageFieldCfg.required ? ' *' : ''}</label>
+                            <YRSelect compact allowCustom placeholder={storageFieldCfg.placeholder} value={phoneStorage} onChange={setPhoneStorage} options={storageFieldCfg.options} />
+                          </div>
+                        )}
+                        {ramFieldCfg.visible && (
+                          <div>
+                            <label className="text-[11px] text-[#71767B] block mb-1">{ramFieldCfg.label}{ramFieldCfg.required ? ' *' : ''}</label>
+                            <YRSelect compact allowCustom placeholder={ramFieldCfg.placeholder} value={phoneRam} onChange={setPhoneRam} options={ramFieldCfg.options} />
+                          </div>
+                        )}
+                      </div>
+                      <div className="grid grid-cols-2 gap-2.5">
+                        {processorFieldCfg.visible && (
+                          <div>
+                            <label className="text-[11px] text-[#71767B] block mb-1">{processorFieldCfg.label}{processorFieldCfg.required ? ' *' : ''}</label>
+                            <YRSelect compact allowCustom placeholder={processorFieldCfg.placeholder} value={phoneProcessor} onChange={setPhoneProcessor} options={processorFieldCfg.options} />
+                          </div>
+                        )}
+                        {simFieldCfg.visible && (
+                          <div>
+                            <label className="text-[11px] text-[#71767B] block mb-1">{simFieldCfg.label}{simFieldCfg.required ? ' *' : ''}</label>
+                            <YRSelect compact allowCustom placeholder={simFieldCfg.placeholder} value={phoneSim} onChange={setPhoneSim} options={simFieldCfg.options} />
+                          </div>
+                        )}
+                      </div>
+                      {(phoneCategory === 'laptops' || phoneCategory === 'tablets') && (
+                        <div className="grid grid-cols-2 gap-2.5">
+                          <div>
+                            <label className="text-[11px] text-[#71767B] block mb-1">مقاس الشاشة</label>
+                            <YRSelect compact allowCustom placeholder="اختر المقاس..." value={phoneScreenSize} onChange={setPhoneScreenSize} options={SCREEN_SIZE_OPTIONS} />
+                          </div>
+                          {phoneCategory === 'laptops' ? (
+                            <div>
+                              <label className="text-[11px] text-[#71767B] block mb-1">كرت الشاشة</label>
+                              <YRSelect compact allowCustom placeholder="اختر كرت الشاشة..." value={phoneGpu} onChange={setPhoneGpu} options={GPU_OPTIONS} />
+                            </div>
+                          ) : (
+                            <div />
+                          )}
+                        </div>
+                      )}
+                    </>
+                  )}
+
+                  <div className="grid grid-cols-3 gap-2">
+                    {conditionFieldCfg.visible && (
+                      <div>
+                        <label className="text-[11px] text-[#71767B] block mb-1">{conditionFieldCfg.label} *</label>
+                        <YRSelect compact allowCustom placeholder={conditionFieldCfg.placeholder} value={phoneCondition} onChange={setPhoneCondition} options={conditionFieldCfg.options} />
+                      </div>
+                    )}
+                    {colorFieldCfg.visible && (
+                      <div>
+                        <label className="text-[11px] text-[#71767B] block mb-1">{colorFieldCfg.label}{colorFieldCfg.required ? ' *' : ''}</label>
+                        <YRSelect compact allowCustom placeholder={colorFieldCfg.placeholder} value={phoneColor} onChange={setPhoneColor} options={colorFieldCfg.options} />
+                      </div>
+                    )}
+                    {deliveryFieldCfg.visible && (
+                      <div>
+                        <label className="text-[11px] text-[#71767B] block mb-1">{deliveryFieldCfg.label}{deliveryFieldCfg.required ? ' *' : ''}</label>
+                        <YRSelect compact allowCustom placeholder={deliveryFieldCfg.placeholder} value={phoneDelivery} onChange={setPhoneDelivery} options={deliveryFieldCfg.options} />
+                      </div>
+                    )}
+                  </div>
+
+                  {defectsFieldCfg.visible && (
+                    <div>
+                      <label className="text-[11px] text-[#71767B] block mb-1">{defectsFieldCfg.label} (اختياري)</label>
+                      <YRSelect
+                        compact
+                        allowCustom
+                        placeholder={defectsFieldCfg.placeholder}
+                        customPlaceholder="اكتب الملاحظة أو العيب يدوياً (مثال: كسر بسيط بالزاوية)..."
+                        value={phoneDefects}
+                        onChange={setPhoneDefects}
+                        options={defectsFieldCfg.options}
+                      />
+                    </div>
+                  )}
+
                   <div className="grid grid-cols-2 gap-2.5">
                     <div>
-                      <label className="text-[11px] text-[#71767B] block mb-1">مساحة التخزين *</label>
-                      <YRSelect compact value={phoneStorage} onChange={setPhoneStorage} options={STORAGE_OPTIONS} />
+                      <label className="text-[11px] text-[#FFC500] font-bold block mb-1">السعر *</label>
+                      <input
+                        type="text" inputMode="numeric"
+                        required={composeKind === "paid"}
+                        placeholder="مثال: 600"
+                        value={phonePrice}
+                        onChange={(e) => setPhonePrice(fmtAmt(e.target.value))}
+                        className="w-full bg-black border border-[#2F3336] focus:border-white rounded-xl p-2 text-xs text-white font-mono outline-none caret-white"
+                      />
                     </div>
                     <div>
-                      <label className="text-[11px] text-[#71767B] block mb-1">الرام (GB) *</label>
-                      <YRSelect compact value={phoneRam} onChange={setPhoneRam} options={RAM_OPTIONS} />
+                      <label className="text-[11px] text-[#71767B] block mb-1">العملة *</label>
+                      <YRSelect
+                        compact
+                        value={phoneCurrency}
+                        onChange={(v) => setPhoneCurrency((v as 'YER' | 'USD' | 'SAR') || 'YER')}
+                        options={[
+                          { value: 'YER', label: 'ريال يمني' },
+                          { value: 'USD', label: 'دولار' },
+                          { value: 'SAR', label: 'ريال سعودي' },
+                        ]}
+                      />
                     </div>
+                    {negotiableFieldCfg.visible && (
+                      <div>
+                        <label className="text-[11px] text-[#71767B] block mb-1">{negotiableFieldCfg.label}{negotiableFieldCfg.required ? ' *' : ''}</label>
+                        <YRSelect compact allowCustom placeholder={negotiableFieldCfg.placeholder} value={phoneNegotiable} onChange={setPhoneNegotiable} options={negotiableFieldCfg.options} />
+                      </div>
+                    )}
+                    {cityFieldCfg.visible && (
+                      <div>
+                        <label className="text-[11px] text-[#71767B] block mb-1">{cityFieldCfg.label} *</label>
+                        <YRSelect compact allowCustom placeholder={cityFieldCfg.placeholder} value={phoneCity} onChange={setPhoneCity} options={cityFieldCfg.options} />
+                      </div>
+                    )}
                   </div>
-                  <div className="grid grid-cols-2 gap-2.5">
-                    <div>
-                      <label className="text-[11px] text-[#71767B] block mb-1">المعالج</label>
-                      <YRSelect compact value={phoneProcessor} onChange={setPhoneProcessor} options={PROCESSOR_OPTIONS} />
+
+                  {extraAdminFields.length > 0 && (
+                    <div className="grid grid-cols-2 gap-2.5 pt-1 border-t border-[#2F3336]/40">
+                      {extraAdminFields.map((ef) => (
+                        <div key={ef.id} className={ef.field_type === 'textarea' ? 'col-span-2' : ''}>
+                          <label className="text-[11px] text-[#71767B] block mb-1">
+                            {ef.label}{ef.is_required ? ' *' : ''}
+                          </label>
+                          {ef.field_type === 'select' ? (
+                            <YRSelect
+                              compact
+                              allowCustom
+                              placeholder={ef.placeholder || `اختر ${ef.label}...`}
+                              value={customFieldValues[ef.field_key] || ''}
+                              onChange={(val) => setCustomFieldValues((prev) => ({ ...prev, [ef.field_key]: val }))}
+                              options={ef.options.filter((o) => o.is_active).map((o) => ({ value: o.option_value, label: o.option_label }))}
+                            />
+                          ) : (
+                            <input
+                              type={ef.field_type === 'number' ? 'number' : 'text'}
+                              value={customFieldValues[ef.field_key] || ''}
+                              onChange={(e) => setCustomFieldValues((prev) => ({ ...prev, [ef.field_key]: e.target.value }))}
+                              placeholder={ef.placeholder || ef.label}
+                              className="w-full bg-black border border-[#2F3336] focus:border-white rounded-xl p-2 text-xs text-white outline-none caret-white"
+                            />
+                          )}
+                        </div>
+                      ))}
                     </div>
-                    <div>
-                      <label className="text-[11px] text-[#71767B] block mb-1">دعم الشريحة *</label>
-                      <YRSelect compact value={phoneSim} onChange={setPhoneSim} options={SIM_OPTIONS} />
-                    </div>
-                  </div>
+                  )}
                 </>
               )}
-
-              <div className="grid grid-cols-3 gap-2">
-                <div>
-                  <label className="text-[11px] text-[#71767B] block mb-1">الحالة *</label>
-                  <YRSelect compact value={phoneCondition} onChange={setPhoneCondition} options={CONDITION_OPTIONS} />
-                </div>
-                <div>
-                  <label className="text-[11px] text-[#71767B] block mb-1">اللون *</label>
-                  <YRSelect compact value={phoneColor} onChange={setPhoneColor} options={COLOR_OPTIONS} />
-                </div>
-                <div>
-                  <label className="text-[11px] text-[#71767B] block mb-1">التوصيل *</label>
-                  <YRSelect compact value={phoneDelivery} onChange={setPhoneDelivery} options={DELIVERY_OPTIONS} />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-3 gap-2">
-                <div>
-                  <label className="text-[11px] text-[#FFC500] font-bold block mb-1">السعر (ر.ي) *</label>
-                  <input
-                    type="text" inputMode="numeric"
-                    required={composeKind === "paid"}
-                                        placeholder="250,000"
-                    value={phonePrice}
-                    onChange={(e) => setPhonePrice(fmtAmt(e.target.value))}
-                    className="w-full bg-black border border-[#2F3336] focus:border-white rounded-xl p-2 text-xs text-white font-mono outline-none caret-white"
-                  />
-                </div>
-                <div>
-                  <label className="text-[11px] text-[#71767B] block mb-1">قابل للتفاوض *</label>
-                  <YRSelect compact value={phoneNegotiable} onChange={setPhoneNegotiable} options={NEGOTIABLE_OPTIONS} />
-                </div>
-                <div>
-                  <label className="text-[11px] text-[#71767B] block mb-1">المحافظة *</label>
-                  <YRSelect compact value={phoneCity} onChange={setPhoneCity} options={YEMEN_GOVERNORATES.map((g) => ({ value: g, label: g }))} />
-                </div>
-              </div>
-                </>
-                )}
             </div>
           </form>
         </div>

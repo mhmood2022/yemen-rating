@@ -114,7 +114,7 @@ const GlobalSideDrawerHost: React.FC = () => {
       if (document.body.dataset.yrDetailOpen === '1') {
         return true;
       }
-      const els = Array.from(document.querySelectorAll('[role="dialog"][aria-modal="true"], [role="dialog"], .fixed.inset-0, [data-no-drawer-swipe="true"], [data-no-tab-swipe="true"]'));
+      const els = Array.from(document.querySelectorAll('[role="dialog"][aria-modal="true"], [role="dialog"], .fixed.inset-0, [data-no-drawer-swipe="true"]'));
       return els.some((el) => {
         if (el.closest('[data-global-drawer="true"]')) return false;
         const st = window.getComputedStyle(el);

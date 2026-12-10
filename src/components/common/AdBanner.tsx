@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { ArrowRight, Sparkles, MessageCircle, Phone, Award, Flame, Clock, ShieldCheck, Star, QrCode, ExternalLink, Info } from 'lucide-react';
 import { PublishedAd } from '../../pages/admin/ads/AdGeneratorStudio';
 import { adsDatabaseService } from '../../services/adsDatabaseService';
+import { trackMarketEvent } from '../../services/marketIntelligenceTracker';
 import {
   AdSlotKey,
   LEGACY_PLACEMENT_TO_SECTION,
@@ -380,7 +381,25 @@ export const AdBanner: React.FC<AdBannerProps> = ({
                 href={resolvedHref}
                 target={resolvedTarget}
                 rel="noopener noreferrer"
-                onClick={() => adsDatabaseService.recordClick(adData.id)}
+                onClick={() => {
+                  adsDatabaseService.recordClick(adData.id);
+                  const dAny: any = adData;
+                  const rawLink = String(dAny.linkUrl || dAny.targetUrl || '');
+                  const bizMatch = rawLink.match(/\/business-page\/([a-zA-Z0-9-]+)/);
+                  const linkedBizId = dAny.businessId || dAny.business_id || (bizMatch ? bizMatch[1] : null);
+                  if (linkedBizId) {
+                    const ch = adData.actionType === 'whatsapp' ? 'whatsapp' : adData.actionType === 'call' ? 'phone' : 'website';
+                    void trackMarketEvent({
+                      eventType: 'contact_click',
+                      sectionSlug: resolvedSection || 'ads',
+                      entityType: 'business',
+                      entityId: linkedBizId,
+                      source: 'ad_banner',
+                      dedupWindow: 'hour',
+                      metadata: { channel: ch, ad_id: adData.id },
+                    });
+                  }
+                }}
                 style={{
                   backgroundColor: adData.btnBgColor || '#FFC500',
                   color: adData.btnTextColor || '#000000',

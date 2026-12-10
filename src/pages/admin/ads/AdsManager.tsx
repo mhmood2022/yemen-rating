@@ -74,10 +74,17 @@ type AdStateBucket = 'active' | 'closed' | 'expired';
 interface UnifiedAdItem {
   uid: string;
   id: string;
-  source: 'published_ads' | 'ad_subscription_orders' | 'ads' | 'phone_ad_posts';
+  source: 'published_ads' | 'ad_subscription_orders' | 'ads' | 'phone_ad_posts' | 'community_tab_listings';
   category: AdCategory;
   title: string;
   advertiserName: string;
+  ownerName?: string;
+  ownerAvatar?: string;
+  ownerHandle?: string;
+  businessId?: string | null;
+  businessName?: string;
+  businessLogo?: string;
+  adTierLabel?: string;
   sections: string[];
   slotKey: string;
   stateBucket: AdStateBucket;
@@ -91,6 +98,7 @@ interface UnifiedAdItem {
   rawOrder?: AdSubscriptionOrder;
   rawLegacyAd?: any;
   rawPhonePost?: PhoneAdPostRecord;
+  rawTabListing?: any;
 }
 
 const CATEGORY_META: Record<AdCategory, { label: string; badgeCls: string }> = {
@@ -223,7 +231,11 @@ export const AdsManager: React.FC = () => {
   const [sectionFilter, setSectionFilter] = useState<string>('all_filter');
   const [stateFilter, setStateFilter] = useState<'all' | AdStateBucket>('all');
   const [slotFilter, setSlotFilter] = useState<string>('all_slots');
+  const [businessFilter, setBusinessFilter] = useState<string>('all_businesses');
   const [searchQuery, setSearchQuery] = useState('');
+  const [tabListings, setTabListings] = useState<any[]>([]);
+  const [bizMap, setBizMap] = useState<Record<string, any>>({});
+  const [profMap, setProfMap] = useState<Record<string, any>>({});
 
   const [dynamicSections, setDynamicSections] = useState<CommunitySection[]>(() => getCachedCommunitySections());
   const marketSectionOptions = useMemo(() => getDynamicMarketSections(dynamicSections), [dynamicSections]);
@@ -246,12 +258,13 @@ export const AdsManager: React.FC = () => {
   const loadAllAds = async () => {
     try {
       setLoading(true);
-      const [secsRes, pubRes, ordRes, legRes, phonePostsRes] = await Promise.allSettled([
+      const [secsRes, pubRes, ordRes, legRes, phonePostsRes, tabListingsRes] = await Promise.allSettled([
         fetchCommunitySections(),
         adsDatabaseService.getAllAds(),
         adSubscriptionsService.adminGetAllOrders(),
         supabase.from('ads').select('*').order('created_at', { ascending: false }),
         adSubscriptionsService.adminGetAllPhoneAdPosts(),
+        supabase.from('community_tab_listings').select('*').order('created_at', { ascending: false }).limit(400),
       ]);
 
       if (secsRes.status === 'fulfilled' && Array.isArray(secsRes.value)) {
@@ -278,9 +291,58 @@ export const AdsManager: React.FC = () => {
       if (legRes.status === 'fulfilled' && Array.isArray((legRes.value as any)?.data)) {
         setLegacyAds((legRes.value as any).data);
       }
-      if (phonePostsRes.status === 'fulfilled' && Array.isArray(phonePostsRes.value)) {
-        setPhonePosts(phonePostsRes.value);
-      }
+      const loadedPhonePosts = phonePostsRes.status === 'fulfilled' && Array.isArray(phonePostsRes.value) ? phonePostsRes.value : [];
+      setPhonePosts(loadedPhonePosts);
+
+      const loadedTabListings =
+        tabListingsRes.status === 'fulfilled' && !(tabListingsRes.value as any)?.error && Array.isArray((tabListingsRes.value as any)?.data)
+          ? (tabListingsRes.value as any).data
+          : [];
+      setTabListings(loadedTabListings);
+
+      const loadedOrders = ordRes.status === 'fulfilled' && Array.isArray(ordRes.value) ? ordRes.value : [];
+      const loadedPubAds = pubRes.status === 'fulfilled' && Array.isArray(pubRes.value) ? pubRes.value : [];
+
+      const bizIds = Array.from(
+        new Set(
+          [
+            ...loadedOrders.map((o: any) => o.business_id),
+            ...loadedPhonePosts.map((p: any) => p.business_id),
+            ...loadedTabListings.map((t: any) => t.business_id),
+            ...loadedPubAds.map((a: any) => a.businessId || a.business_id),
+          ].filter(Boolean)
+        )
+      );
+      const userIds = Array.from(
+        new Set(
+          [
+            ...loadedOrders.map((o: any) => o.user_id),
+            ...loadedPhonePosts.map((p: any) => p.user_id),
+            ...loadedTabListings.map((t: any) => t.user_id),
+          ].filter(Boolean)
+        )
+      );
+
+      const [bRes, pRes] = await Promise.all([
+        bizIds.length > 0
+          ? supabase.from('businesses').select('id, name, logo_url, username, owner_id').in('id', bizIds)
+          : Promise.resolve({ data: [] as any[] }),
+        userIds.length > 0
+          ? supabase.from('profiles').select('id, full_name, avatar_url, username').in('id', userIds)
+          : Promise.resolve({ data: [] as any[] }),
+      ]);
+
+      const nextBizMap: Record<string, any> = {};
+      (bRes.data || []).forEach((b: any) => {
+        nextBizMap[b.id] = b;
+      });
+      setBizMap(nextBizMap);
+
+      const nextProfMap: Record<string, any> = {};
+      (pRes.data || []).forEach((p: any) => {
+        nextProfMap[p.id] = p;
+      });
+      setProfMap(nextProfMap);
     } catch (err) {
       console.error('Error loading ads:', err);
     } finally {
@@ -412,13 +474,23 @@ export const AdsManager: React.FC = () => {
           : st === 'active'
             ? 'active'
             : 'closed';
+      const biz = pp.business_id ? bizMap[pp.business_id] : null;
+      const prof = pp.user_id ? profMap[pp.user_id] : null;
+      const tierLbl = pp.ad_tier === 'vip' ? 'VIP مثبت' : pp.ad_tier === 'pro' ? 'إعلان ممول' : 'إعلان مميز';
       list.push({
         uid: `pp_${pp.id}`,
         id: pp.id,
         source: 'phone_ad_posts',
         category: 'post_ad',
         title: payload.name || payload.headline || 'إعلان منشور',
-        advertiserName: payload.sellerName || '',
+        advertiserName: biz?.name || payload.sellerName || prof?.full_name || 'معلن',
+        ownerName: prof?.full_name || payload.sellerName || biz?.name || 'معلن',
+        ownerAvatar: prof?.avatar_url || biz?.logo_url || payload.sellerAvatar || payload.logoUrl || '',
+        ownerHandle: prof?.username || biz?.username || '',
+        businessId: pp.business_id || null,
+        businessName: biz?.name || '',
+        businessLogo: biz?.logo_url || '',
+        adTierLabel: tierLbl,
         sections: ['phones'],
         slotKey: 'all',
         stateBucket: bucket,
@@ -432,8 +504,60 @@ export const AdsManager: React.FC = () => {
       });
     }
 
+    for (const tl of tabListings) {
+      const fv = tl.field_values || {};
+      const st = String(tl.status || '').toLowerCase();
+      const bucket: AdStateBucket =
+        st === 'expired'
+          ? 'expired'
+          : st === 'active' && !tl.is_hidden
+            ? 'active'
+            : 'closed';
+      const biz = tl.business_id ? bizMap[tl.business_id] : null;
+      const prof = tl.user_id ? profMap[tl.user_id] : null;
+      const tier = fv.adTier || (tl.is_pinned ? 'vip' : tl.is_featured ? 'pro' : 'basic');
+      const tierLbl = tier === 'vip' ? 'VIP مثبت' : tier === 'pro' ? 'إعلان ممول' : tier === 'free' ? 'منشور مجاني' : 'إعلان مميز';
+      list.push({
+        uid: `tl_${tl.id}`,
+        id: tl.id,
+        source: 'community_tab_listings',
+        category: 'post_ad',
+        title: tl.title || 'إعلان سوق',
+        advertiserName: biz?.name || fv.sellerName || prof?.full_name || 'معلن',
+        ownerName: prof?.full_name || fv.sellerName || biz?.name || 'معلن',
+        ownerAvatar: prof?.avatar_url || fv.sellerAvatar || biz?.logo_url || '',
+        ownerHandle: fv.sellerUsername || prof?.username || biz?.username || '',
+        businessId: tl.business_id || null,
+        businessName: biz?.name || '',
+        businessLogo: biz?.logo_url || '',
+        adTierLabel: tierLbl,
+        sections: [tl.section_id || 'all'],
+        slotKey: 'all',
+        stateBucket: bucket,
+        isExpiringSoon: false,
+        views: Number(tl.views_count || 0),
+        clicks: Number(tl.likes_count || 0),
+        startDate: tl.created_at ? String(tl.created_at).slice(0, 10) : '',
+        endDate: '',
+        priority: tier === 'vip' ? 3 : tier === 'pro' ? 2 : 1,
+        rawTabListing: tl,
+      });
+    }
+
     return list;
-  }, [pubAds, orders, legacyAds, phonePosts]);
+  }, [pubAds, orders, legacyAds, phonePosts, tabListings, bizMap, profMap]);
+
+  const businessAdCounts = useMemo(() => {
+    const counts: Record<string, { id: string; name: string; count: number }> = {};
+    unifiedAds.forEach((item) => {
+      const bId = item.businessId || item.rawOrder?.business_id || (item.rawPubAd as any)?.businessId || null;
+      if (!bId) return;
+      const bName = item.businessName || bizMap[bId]?.name || item.advertiserName || 'منشأة';
+      if (!counts[bId]) counts[bId] = { id: bId, name: bName, count: 0 };
+      counts[bId].count += 1;
+    });
+    return counts;
+  }, [unifiedAds, bizMap]);
 
   const adStats = useMemo(() => {
     const total = unifiedAds.length;
@@ -456,17 +580,21 @@ export const AdsManager: React.FC = () => {
       if (categoryFilter !== 'all' && item.category !== categoryFilter) return false;
       if (stateFilter !== 'all' && item.stateBucket !== stateFilter) return false;
       if (slotFilter !== 'all_slots' && item.slotKey !== slotFilter) return false;
+      if (businessFilter !== 'all_businesses') {
+        const bId = item.businessId || item.rawOrder?.business_id || (item.rawPubAd as any)?.businessId || '';
+        if (bId !== businessFilter) return false;
+      }
       if (sectionFilter !== 'all_filter') {
         const normFilter = normalizeAdTargetSection(sectionFilter);
-        if (!item.sections.includes(normFilter) && !item.sections.includes('all')) return false;
+        if (!item.sections.includes(sectionFilter) && !item.sections.includes(normFilter) && !item.sections.includes('all')) return false;
       }
       if (q) {
-        const hay = `${item.title} ${item.advertiserName} ${item.id}`.toLowerCase();
+        const hay = `${item.title} ${item.advertiserName} ${item.ownerName || ''} ${item.businessName || ''} ${item.id}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
     });
-  }, [unifiedAds, categoryFilter, stateFilter, slotFilter, sectionFilter, searchQuery]);
+  }, [unifiedAds, categoryFilter, stateFilter, slotFilter, sectionFilter, businessFilter, searchQuery]);
 
   const togglePubAdStatus = async (ad: ExtendedAdRecord) => {
     const newStatus = ad.status === 'active' ? 'paused' : 'active';
@@ -526,6 +654,18 @@ export const AdsManager: React.FC = () => {
         await loadAllAds();
         return;
       }
+      if (item.source === 'community_tab_listings' && item.rawTabListing) {
+        const isActive = item.rawTabListing.status === 'active' && !item.rawTabListing.is_hidden;
+        const nextStatus = isActive ? 'hidden' : 'active';
+        const { error } = await supabase
+          .from('community_tab_listings')
+          .update({ status: nextStatus, is_hidden: isActive, updated_at: new Date().toISOString() })
+          .eq('id', item.id);
+        if (error) throw error;
+        showNotice(nextStatus === 'active' ? 'تم تفعيل إعلان السوق بنجاح' : 'تم إخفاء إعلان السوق مؤقتاً');
+        await loadAllAds();
+        return;
+      }
       if (item.source === 'ads' && item.rawLegacyAd) {
         const cur = String(item.rawLegacyAd.status || '').toLowerCase();
         const nextSt = cur === 'published' || cur === 'active' ? 'paused' : 'published';
@@ -566,6 +706,13 @@ export const AdsManager: React.FC = () => {
         showNotice('تم حذف إعلان المنشور نهائياً.');
         return;
       }
+      if (item.source === 'community_tab_listings') {
+        const { error } = await supabase.from('community_tab_listings').delete().eq('id', item.id);
+        if (error) throw error;
+        setTabListings((prev) => prev.filter((t) => t.id !== item.id));
+        showNotice('تم حذف إعلان السوق نهائياً.');
+        return;
+      }
       if (item.source === 'ads') {
         const { error } = await supabase.from('ads').delete().eq('id', item.id);
         if (error) throw error;
@@ -603,6 +750,8 @@ export const AdsManager: React.FC = () => {
           await adSubscriptionsService.adminDeleteOrder(item.id);
         } else if (item.source === 'phone_ad_posts') {
           await adSubscriptionsService.adminDeletePhoneAdPost(item.id);
+        } else if (item.source === 'community_tab_listings') {
+          await supabase.from('community_tab_listings').delete().eq('id', item.id);
         } else if (item.source === 'ads') {
           await supabase.from('ads').delete().eq('id', item.id);
         }
@@ -624,7 +773,38 @@ export const AdsManager: React.FC = () => {
       }
       return;
     }
-    const payload = item.rawPhonePost?.item_payload || item.rawOrder?.ad_payload || item.rawLegacyAd || {};
+    if (item.source === 'community_tab_listings' && item.rawTabListing) {
+      const tl = item.rawTabListing;
+      const fv = tl.field_values || {};
+      setEditingItem(item);
+      setEditAdvName(item.businessName || fv.sellerName || item.ownerName || '');
+      setEditTitle(tl.title || '');
+      setEditDesc(tl.description || '');
+      setEditLink(tl.phone || '');
+      setEditCta(fv.ctaLabel || 'واتساب');
+      setEditMedia(Array.isArray(tl.images) && tl.images[0] ? tl.images[0] : '');
+      setEditPrice(tl.price ? String(tl.price) : '');
+      setEditEndDate('');
+      setEditStatus(tl.status === 'active' && !tl.is_hidden ? 'active' : 'hidden');
+      return;
+    }
+    const tl = item.rawTabListing;
+    const tlFv = tl?.field_values || {};
+    const payload = tl
+      ? {
+          ...tlFv,
+          name: tl.title,
+          description: tl.description,
+          price: tl.price,
+          currency: tl.currency,
+          city: tl.city,
+          sellerPhone: tl.phone,
+          images: tl.images,
+          sellerName: item.ownerName || tlFv.sellerName,
+          logoUrl: item.ownerAvatar || item.businessLogo,
+          specs: Array.isArray(tlFv.specs) ? tlFv.specs : [],
+        }
+      : item.rawPhonePost?.item_payload || item.rawOrder?.ad_payload || item.rawLegacyAd || {};
     setEditingItem(item);
     setEditAdvName(payload.sellerName || payload.advertiserName || item.advertiserName || '');
     setEditTitle(payload.name || payload.title || item.title || '');
@@ -684,6 +864,35 @@ export const AdsManager: React.FC = () => {
           ends_at: editEndDate ? `${editEndDate}T23:59:59Z` : editingItem.rawPhonePost.ends_at,
         });
         showNotice('تم تحديث إعلان المنشور بنجاح.');
+      } else if (editingItem.source === 'community_tab_listings' && editingItem.rawTabListing) {
+        const tl = editingItem.rawTabListing;
+        const oldImgs = Array.isArray(tl.images) ? tl.images : [];
+        const nextImgs = editMedia.trim()
+          ? [editMedia.trim(), ...oldImgs.filter((x: string) => x !== editMedia.trim())]
+          : oldImgs;
+        const safeStatus = ['active', 'hidden', 'pending', 'expired', 'rejected'].includes(editStatus)
+          ? editStatus
+          : 'hidden';
+        const { error } = await supabase
+          .from('community_tab_listings')
+          .update({
+            title: editTitle.trim() || tl.title,
+            description: editDesc.trim() || null,
+            phone: editLink.trim() || null,
+            price: editPrice ? Number(editPrice) : tl.price,
+            images: nextImgs,
+            status: safeStatus,
+            is_hidden: safeStatus !== 'active',
+            field_values: {
+              ...(tl.field_values || {}),
+              sellerName: editAdvName.trim() || tl.field_values?.sellerName,
+              ctaLabel: editCta.trim() || tl.field_values?.ctaLabel || 'واتساب',
+            },
+            updated_at: new Date().toISOString(),
+          })
+          .eq('id', editingItem.id);
+        if (error) throw error;
+        showNotice('تم تحديث إعلان السوق بنجاح.');
       } else if (editingItem.source === 'ads') {
         const { error } = await supabase
           .from('ads')
@@ -874,7 +1083,7 @@ export const AdsManager: React.FC = () => {
             {ad.showDescription && ad.description && <p style={{ color: ad.descColor || '#D1D5DB' }} className="text-[11px] line-clamp-2">{ad.description}</p>}
             {ad.showPricing && ad.currentPrice && (
               <div className="flex items-center gap-2 text-xs font-mono pt-0.5">
-                <span className="font-black text-white">{ad.currentPrice} {ad.currency || 'YER'}</span>
+                <span className="font-black text-white">{ad.currentPrice} {ad.currency === 'USD' ? '$' : ad.currency === 'SAR' ? 'ر.س' : 'ر.ي'}</span>
                 {ad.oldPrice && <span className="text-zinc-400 line-through text-[11px]">{ad.oldPrice}</span>}
               </div>
             )}
@@ -895,17 +1104,19 @@ export const AdsManager: React.FC = () => {
     const isVideo = payload.mediaType === 'video' || String(mediaSrc).toLowerCase().endsWith('.mp4');
     const postHeadline = payload.headline && payload.description && payload.headline !== payload.description ? payload.headline : '';
     const desc = payload.description || payload.headline || item.rawLegacyAd?.description || item.rawLegacyAd?.content || '';
-    const specs = [
-      payload.brand,
-      payload.condition,
-      payload.storage,
-      payload.ram,
-      payload.processor,
-      payload.color,
-      payload.simSupport,
-      payload.delivery ? `التوصيل: ${payload.delivery}` : '',
-      payload.negotiable ? `قابل للتفاوض: ${payload.negotiable}` : '',
-    ].filter((v) => v && String(v).trim() && v !== 'لا ينطبق');
+    const specs = Array.isArray(payload.specs) && payload.specs.length > 0
+      ? payload.specs.map((s: any) => `${s.k}: ${s.v}`).filter(Boolean).slice(0, 6)
+      : [
+          payload.brand,
+          payload.condition,
+          payload.storage,
+          payload.ram,
+          payload.processor,
+          payload.color,
+          payload.simSupport,
+          payload.delivery ? `التوصيل: ${payload.delivery}` : '',
+          payload.negotiable ? `قابل للتفاوض: ${payload.negotiable}` : '',
+        ].filter((v) => v && String(v).trim() && v !== 'لا ينطبق');
     const ctaText = payload.ctaLabel || payload.ctaText || item.rawLegacyAd?.cta_text || (payload.sellerPhone ? 'واتساب' : '');
     const linkUrl = payload.sellerPhone || payload.linkUrl || payload.targetUrl || item.rawLegacyAd?.target_url || '';
     const price = payload.price || item.rawLegacyAd?.price;
@@ -920,7 +1131,7 @@ export const AdsManager: React.FC = () => {
           <img src={mediaSrc} alt="" className="absolute inset-0 w-full h-full object-cover z-0" />
           <div className="relative z-10 flex items-center justify-end">
             <span className="text-[7px] text-white/80 font-mono bg-black/35 px-1.5 py-[1px] rounded inline-flex items-center gap-0.5">
-              <Info size={7} /> إعلان YR
+              <Info size={7} /> إعلان
             </span>
           </div>
           <div className="relative z-10 mt-auto flex items-center justify-between gap-2 pt-2">
@@ -937,7 +1148,7 @@ export const AdsManager: React.FC = () => {
 
     // Post-style Ad Preview matching real feed post appearance (PhoneTierCards)
     return (
-      <div className="p-3 bg-black border border-[#2F3336] rounded-xl space-y-2">
+      <div className="py-1 space-y-2">
         <div className="flex items-start justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
             <div className="w-9 h-9 rounded-full bg-zinc-900 border border-[#2F3336] flex items-center justify-center font-black text-white text-xs shrink-0 overflow-hidden">
@@ -957,7 +1168,7 @@ export const AdsManager: React.FC = () => {
           </div>
           <span className="h-5 inline-flex items-center gap-1 px-2 rounded-full bg-[#0077E6] text-white text-[9.5px] font-black shrink-0">
             <Megaphone size={10} />
-            <span>إعلان ممول</span>
+            <span>{item.adTierLabel || 'إعلان ممول'}</span>
           </span>
         </div>
 
@@ -982,7 +1193,7 @@ export const AdsManager: React.FC = () => {
           {highlights.length > 0 && (
             <div className="flex flex-wrap gap-1.5 pt-0.5">
               {highlights.slice(0, 4).map((h, i) => (
-                <span key={i} className="text-[10px] px-2 py-0.5 rounded-full bg-white/5 text-zinc-300 border border-[#2F3336]">✓ {h}</span>
+                <span key={i} className="text-[10px] px-2 py-0.5 rounded-full bg-white/5 text-zinc-300 border border-[#2F3336]">{h}</span>
               ))}
             </div>
           )}
@@ -1066,9 +1277,8 @@ export const AdsManager: React.FC = () => {
           <div className="bg-black p-3.5 sm:p-4 rounded-2xl border border-[#2F3336] space-y-3">
             <div className="flex items-center justify-between flex-wrap gap-2.5">
               <div className="flex items-center gap-2">
-                <NavLink to="/admin" className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#0B0B0B] text-white hover:border-white border border-[#2F3336] transition font-bold text-xs shrink-0">
-                  <ArrowRight className="w-3.5 h-3.5" />
-                  <span>رجوع</span>
+                <NavLink to="/admin" className="w-9 h-9 rounded-full bg-[#1F2429] hover:bg-[#2A3036] text-white flex items-center justify-center shrink-0 transition cursor-pointer" title="رجوع">
+                  <ArrowRight className="w-[18px] h-[18px]" strokeWidth={2.2} />
                 </NavLink>
                 <h2 className="text-base sm:text-lg font-black text-white flex items-center gap-1.5">
                   <Megaphone className="w-4 h-4 text-white" />
@@ -1109,7 +1319,7 @@ export const AdsManager: React.FC = () => {
                 { label: 'النشطة', value: adStats.active, icon: CheckCircle2, cls: 'text-emerald-400', active: stateFilter === 'active', onClick: () => setStateFilter(stateFilter === 'active' ? 'all' : 'active') },
                 { label: 'المغلقة / المتوقفة', value: adStats.closed, icon: Pause, cls: 'text-amber-300', active: stateFilter === 'closed', onClick: () => setStateFilter(stateFilter === 'closed' ? 'all' : 'closed') },
                 { label: 'المنتهية', value: adStats.expired, icon: XCircle, cls: 'text-rose-400', active: stateFilter === 'expired', onClick: () => setStateFilter(stateFilter === 'expired' ? 'all' : 'expired') },
-                { label: `التفاعل (${adStats.ctr}% CTR)`, value: `${adStats.totalClicks}/${adStats.totalViews}`, icon: MousePointer, cls: 'text-sky-400', active: false, onClick: () => { setCategoryFilter('all'); setStateFilter('all'); } },
+                { label: `نسبة التفاعل (${adStats.ctr}%)`, value: `${adStats.totalClicks}/${adStats.totalViews}`, icon: MousePointer, cls: 'text-sky-400', active: false, onClick: () => { setCategoryFilter('all'); setStateFilter('all'); } },
               ].map((card: any) => {
                 const Icon = card.icon;
                 return (
@@ -1131,7 +1341,7 @@ export const AdsManager: React.FC = () => {
               </div>
             )}
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2 pt-2 border-t border-[#2F3336]">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2 pt-2 border-t border-[#2F3336]">
               <div className="relative">
                 <Search size={14} className="absolute right-3 top-3 text-[#71767B]" />
                 <input value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} placeholder="بحث بعنوان الإعلان أو المعلن..." className="w-full h-10 bg-[#0B0B0B] border border-[#2F3336] focus:border-white rounded pr-9 pl-3 text-xs text-white outline-none caret-white" />
@@ -1140,6 +1350,18 @@ export const AdsManager: React.FC = () => {
               <AdminSelect compact title="القسم" value={sectionFilter} onChange={setSectionFilter} options={[{ value: 'all_filter', label: 'كل الأقسام' }, ...marketSectionOptions.map((sec) => ({ value: sec.id, label: sec.label }))]} />
               <AdminSelect compact title="الموضع" value={slotFilter} onChange={setSlotFilter} options={[{ value: 'all_slots', label: 'كل المواضع' }, { value: 'header_sponsor', label: 'رأس القسم (الراعي)' }, { value: 'slot_1', label: 'الوحدة 1 (أعلى)' }, { value: 'slot_2', label: 'الوحدة 2 (وسط/أسفل)' }, { value: 'all', label: 'تدوير تلقائي' }]} />
               <AdminSelect compact title="الحالة" value={stateFilter} onChange={(v) => setStateFilter(v as any)} options={[{ value: 'all', label: 'كل الحالات' }, { value: 'active', label: 'نشط' }, { value: 'closed', label: 'مغلق / متوقف' }, { value: 'expired', label: 'منتهي' }]} />
+              <AdminSelect
+                compact
+                title="المنشأة"
+                value={businessFilter}
+                onChange={setBusinessFilter}
+                options={[
+                  { value: 'all_businesses', label: 'كل المنشآت' },
+                  ...Object.values(businessAdCounts)
+                    .sort((a, b) => b.count - a.count)
+                    .map((b) => ({ value: b.id, label: `${b.name} (${b.count})` })),
+                ]}
+              />
             </div>
           </div>
 
@@ -1154,33 +1376,71 @@ export const AdsManager: React.FC = () => {
               </div>
             </div>
           ) : viewFormat === 'grid' ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+            <div className="bg-black border-t border-b border-[#2F3336]/60 divide-y divide-[#2F3336]/60">
               {filteredAds.map((item) => {
                 const catMeta = CATEGORY_META[item.category];
                 const stMeta = STATE_META[item.stateBucket];
                 const sectionsLabel = item.sections.map((s) => getDynamicSectionLabel(s, dynamicSections)).join('، ');
                 const ctr = item.views > 0 ? ((item.clicks / item.views) * 100).toFixed(1) : '0.0';
+                const bId = item.businessId || item.rawOrder?.business_id || (item.rawPubAd as any)?.businessId || null;
+                const bizInfo = bId ? businessAdCounts[bId] : null;
+                const avatarSrc = item.ownerAvatar || item.businessLogo || '';
+                const ownerLabel = item.ownerName || item.rawOrder?.user_name || item.advertiserName || 'معلن';
+                const bizLabel = item.businessName || item.rawOrder?.business_name || (bId && bizMap[bId]?.name) || '';
                 return (
-                  <div key={item.uid} className="bg-black rounded-2xl border border-[#2F3336] p-3.5 space-y-3">
-                    <div className="flex items-start justify-between border-b border-[#2F3336] pb-2.5 gap-2">
-                      <div className="min-w-0 space-y-1">
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className={`px-2.5 py-0.5 rounded-full text-[10px] ${catMeta.badgeCls}`}>{catMeta.label}</span>
-                          <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${stMeta.cls}`}>{stMeta.label}</span>
-                          {item.isExpiringSoon && (
-                            <span className="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 text-[10px] font-bold inline-flex items-center gap-1">
-                              <Clock size={10} /> ينتهي قريباً
-                            </span>
-                          )}
+                  <div key={item.uid} className="py-4 px-2 sm:px-3 space-y-3 hover:bg-white/[0.015] transition">
+                    <div className="flex items-start justify-between gap-2.5">
+                      <div className="flex items-start gap-2.5 min-w-0">
+                        {avatarSrc ? (
+                          <img src={avatarSrc} alt="" className="w-10 h-10 rounded-full object-cover border border-[#2F3336] shrink-0" />
+                        ) : (
+                          <div className="w-10 h-10 rounded-full bg-[#16181C] border border-[#2F3336] flex items-center justify-center font-black text-white text-xs shrink-0">
+                            {ownerLabel.charAt(0)}
+                          </div>
+                        )}
+                        <div className="min-w-0 space-y-1">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="text-xs font-black text-white truncate">{ownerLabel}</span>
+                            {bizLabel && (
+                              <button
+                                type="button"
+                                onClick={() => bId && setBusinessFilter(businessFilter === bId ? 'all_businesses' : bId)}
+                                className={`px-2 py-0.5 rounded-full text-[10px] font-bold transition cursor-pointer ${
+                                  businessFilter === bId
+                                    ? 'bg-white text-black'
+                                    : 'bg-[#16181C] text-[#E7E9EA] hover:bg-white/15'
+                                }`}
+                                title="اضغط لعرض كل إعلانات هذه المنشأة"
+                              >
+                                {bizLabel}{bizInfo ? ` (${bizInfo.count} منشور)` : ''}
+                              </button>
+                            )}
+                            <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${stMeta.cls}`}>{stMeta.label}</span>
+                          </div>
+                          <div className="flex items-center gap-1.5 flex-wrap text-[11px] text-[#71767B]">
+                            <span className="text-[#E7E9EA] font-bold">{item.adTierLabel || catMeta.label}</span>
+                            <span>·</span>
+                            <span>مكان النشر: <strong className="text-white">{sectionsLabel}</strong></span>
+                            {item.slotKey !== 'all' && (
+                              <>
+                                <span>·</span>
+                                <span>{SLOT_LABEL[item.slotKey] || item.slotKey}</span>
+                              </>
+                            )}
+                            {item.isExpiringSoon && (
+                              <span className="text-amber-300 font-bold inline-flex items-center gap-1">
+                                · <Clock size={10} /> ينتهي قريباً
+                              </span>
+                            )}
+                          </div>
                         </div>
-                        <div className="text-xs font-bold text-white truncate">{sectionsLabel} • {SLOT_LABEL[item.slotKey] || 'تدوير تلقائي'}</div>
                       </div>
                       <div className="flex items-center gap-1 shrink-0">
-                        <button type="button" onClick={() => toggleAnyAdStatus(item)} className="p-2 rounded-full bg-[#0B0B0B] text-white hover:border-white border border-[#2F3336] cursor-pointer" title={item.stateBucket === 'active' ? 'إيقاف مؤقت' : 'تفعيل'}>
+                        <button type="button" onClick={() => toggleAnyAdStatus(item)} className="p-2 rounded-full hover:bg-white/[0.08] text-white border border-[#2F3336] cursor-pointer" title={item.stateBucket === 'active' ? 'إيقاف مؤقت' : 'تفعيل'}>
                           {item.stateBucket === 'active' ? <Pause size={12} /> : <Play size={12} />}
                         </button>
                         {item.rawPubAd && (
-                          <button type="button" onClick={() => duplicatePubAd(item.rawPubAd!)} className="p-2 rounded-full bg-[#0B0B0B] text-white hover:border-white border border-[#2F3336] cursor-pointer" title="تكرار الإعلان">
+                          <button type="button" onClick={() => duplicatePubAd(item.rawPubAd!)} className="p-2 rounded-full hover:bg-white/[0.08] text-white border border-[#2F3336] cursor-pointer" title="تكرار الإعلان">
                             <Copy size={12} />
                           </button>
                         )}
@@ -1192,15 +1452,19 @@ export const AdsManager: React.FC = () => {
                         </button>
                       </div>
                     </div>
-                    {renderPublishedPreview(item)}
-                    <div className="flex items-center justify-between flex-wrap gap-2 px-3 py-2 rounded-xl bg-[#0B0B0B] border border-[#2F3336] text-[11px]">
-                      <div className="flex items-center gap-3">
-                        <span className="flex items-center gap-1 text-zinc-300"><Eye size={12} className="text-[#71767B]" /><span className="font-mono font-bold text-white">{item.views.toLocaleString()}</span></span>
-                        <span className="flex items-center gap-1 text-zinc-300"><MousePointer size={12} className="text-[#71767B]" /><span className="font-mono font-bold text-white">{item.clicks.toLocaleString()}</span></span>
-                        <span className="text-[10px] text-[#71767B] font-mono">CTR {ctr}%</span>
+                    <div className="pr-0 sm:pr-12">
+                      {renderPublishedPreview(item)}
+                    </div>
+                    <div className="pr-0 sm:pr-12 flex items-center justify-between flex-wrap gap-2 text-[11px] text-[#71767B] pt-1">
+                      <div className="flex items-center gap-4">
+                        <span className="flex items-center gap-1"><Eye size={12} /><strong className="text-white tabular-nums">{item.views.toLocaleString('en-US')}</strong> مشاهدة</span>
+                        <span className="flex items-center gap-1"><MousePointer size={12} /><strong className="text-white tabular-nums">{item.clicks.toLocaleString('en-US')}</strong> {item.source === 'community_tab_listings' ? 'إعجاب' : 'نقرة'}</span>
+                        {item.source !== 'community_tab_listings' && (
+                          <span>نسبة النقر: {ctr}%</span>
+                        )}
                       </div>
-                      <div className="flex items-center gap-1 text-[10px] text-[#71767B] font-mono">
-                        <Calendar size={11} /><span>{item.startDate || 'فوري'} — {item.endDate || 'مفتوح'}</span>
+                      <div className="flex items-center gap-1 text-[10.5px]">
+                        <Calendar size={11} /><span>{item.startDate || 'فوري'}{item.endDate ? ` — ${item.endDate}` : ''}</span>
                       </div>
                     </div>
                   </div>

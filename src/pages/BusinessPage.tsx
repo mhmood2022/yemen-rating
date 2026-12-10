@@ -18,6 +18,7 @@ import { createPortal } from 'react-dom';
 import { XImagePlayer } from '../components/feed/XImagePlayer';
 import { useNavigate, useSearchParams, useLocation, useParams } from 'react-router-dom';
 import { supabase } from "../lib/supabase";
+import { yrToast } from "../components/ui/Toast";
 import { trackMarketEvent } from "../services/marketIntelligenceTracker";
 import { getAccess } from "../lib/access";
 import { getUserProfile, updateUserProfile, getUserPosts, createPost, deletePost, togglePostLike, toggleFollow, checkIsFollowing, toggleBlockUser, checkIsBlocked, uploadSocialImage, checkUserActionAllowed, Profile, PostItem } from "../services/socialService";
@@ -310,8 +311,8 @@ export const BusinessPage: React.FC = () => {
         createdAt: postObj.createdAt,
       },
     });
-    if (res.error) showToast(res.error);
-    else showToast(res.saved ? 'تمت الإضافة إلى السجل' : 'تمت الإزالة من السجل');
+    if (res.error) yrToast.error(res.error);
+    else yrToast.bookmark(res.saved);
   };
   const [isSupportOpen, setIsSupportOpen] = useState(false);
 
@@ -457,8 +458,9 @@ export const BusinessPage: React.FC = () => {
               acc.isStaff || acc.role === 'super_admin' || acc.role === 'admin' || acc.role === 'staff'
             );
           }
-          setIsAdminPreviewMode(!directOwner && adminAllowed);
-          setIsOwner(directOwner || adminAllowed);
+          const isVisitorPreview = searchParams.get('visitor') === '1';
+          setIsAdminPreviewMode((!directOwner && adminAllowed) || isVisitorPreview);
+          setIsOwner((directOwner || adminAllowed) && !isVisitorPreview);
 
           const [posts, revs, following] = await Promise.all([
             getBusinessPosts(biz.id, uid || undefined),
@@ -755,8 +757,13 @@ const [activeMenuPost, setActiveMenuPost] = useState<Post | null>(null);
   const postImageInputRef = useRef<HTMLInputElement>(null);
 
   const showToast = (msg: string) => {
-    setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 3000);
+    const m = String(msg || '').trim();
+    if (!m) return;
+    if (/فشل|تعذر|خطأ|يرجى|تقييد|غير محدد|لم يتم|تحذير|⚠️/.test(m)) {
+      yrToast.error(m);
+    } else {
+      yrToast.success(m);
+    }
   };
 
   // 1. فحص الجلسة الحقيقية وتحميل الحساب الحقيقي
@@ -1289,8 +1296,7 @@ const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>, target: 'avat
         localStorage.removeItem('yr_community_feed');
         window.dispatchEvent(new Event('storage'));
       } catch(_) {}
-      setShowMySentToast(true);
-      setTimeout(() => setShowMySentToast(false), 4500);
+      yrToast.success('تم إرسال منشورك');
     } catch (err: any) {
       setIsPostingModal(false);
       console.error("Post error:", err);
@@ -1423,7 +1429,22 @@ const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>, target: 'avat
         )
       );
 
-      showToast('تم إضافة الرد');
+      const rawAuthor = (targetPost as any)?.user_id || (targetPost as any)?.authorId;
+      const targetOwnerId = (rawAuthor && rawAuthor !== businessPage?.id ? rawAuthor : null) || businessPage?.ownerId;
+      if (targetOwnerId && targetOwnerId !== sessionUser.id) {
+        const msgTxt = `علّق على منشور صفحة المنشأة: "${replyText.slice(0, 60)}"`;
+        const cleanUuid = /^[0-9a-f-]{36}$/i.test(postIdToUse) ? postIdToUse : null;
+        void supabase.rpc('create_interaction_notification', {
+          p_target_user_id: targetOwnerId,
+          p_type: 'comment',
+          p_title: activeBizId ? `[BIZ:${activeBizId}] رد جديد لصفحة المنشأة` : 'رد جديد',
+          p_message: msgTxt,
+          p_post_id: cleanUuid,
+          p_actor_name: (sessionUser?.user_metadata?.full_name || sessionUser?.email?.split('@')[0] || 'مستخدم'),
+          p_actor_avatar: (sessionUser?.user_metadata?.avatar_url || ''),
+        });
+      }
+      yrToast.success('تمّ إرسال الردّ');
     } catch (e: any) {
       console.error('add comment error:', e);
       showToast('فشل: ' + (e?.message || 'خطأ'));
@@ -1458,7 +1479,12 @@ const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>, target: 'avat
       return;
     }
     const activeBizId = businessPage?.id || (routeBusinessId && !routeBusinessId.startsWith('biz-') ? routeBusinessId : null);
-    const cleanId = postId.replace(/^repost-/, '');
+    const rpTarget = userPosts.find((p) => p.id === postId);
+    const cleanId =
+      rpTarget && rpTarget.id.startsWith('repost-') && rpTarget.original?.id
+        ? String(rpTarget.original.id)
+        : postId.replace(/^repost-/, '');
+    const repostBizId = isOwner && activeBizId ? activeBizId : null;
 
     try {
       let checkQ = supabase
@@ -1466,30 +1492,43 @@ const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>, target: 'avat
         .select('id')
         .eq('post_id', cleanId)
         .eq('user_id', sessionUser.id);
-      checkQ = activeBizId ? checkQ.eq('business_id', activeBizId) : checkQ.is('business_id', null);
+      checkQ = repostBizId ? checkQ.eq('business_id', repostBizId) : checkQ.is('business_id', null);
       const { data: existing } = await checkQ.maybeSingle();
 
       if (existing) {
-        await supabase.from('post_reposts').delete().eq('id', existing.id);
+        const { error: delErr } = await supabase.from('post_reposts').delete().eq('id', existing.id);
+        if (delErr) throw delErr;
         setUserPosts((prev) =>
           prev
             .filter((p) => p.id !== `repost-${existing.id}`)
             .map((p) => p.id === cleanId ? { ...p, reposts: Math.max(0, (p.reposts || 0) - 1), isReposted: false } : p)
         );
-        showToast('تم إلغاء إعادة النشر');
+        yrToast.info('تم إلغاء إعادة النشر');
       } else {
-        const { data: ins, error: insErr } = await supabase
+        const { error: insErr } = await supabase
           .from('post_reposts')
-          .insert({ post_id: cleanId, user_id: sessionUser.id, business_id: activeBizId })
-          .select()
-          .single();
+          .insert({ post_id: cleanId, user_id: sessionUser.id, business_id: repostBizId });
         if (insErr) throw insErr;
 
         if (activeBizId) {
           const fresh = await getBusinessPosts(activeBizId, sessionUser.id);
           setUserPosts(fresh);
         }
-        showToast('تمت إعادة النشر');
+        const rawRpAuthor = (rpTarget as any)?.user_id || (rpTarget as any)?.authorId;
+        const rpOwnerId = (rawRpAuthor && rawRpAuthor !== businessPage?.id ? rawRpAuthor : null) || businessPage?.ownerId;
+        if (rpOwnerId && rpOwnerId !== sessionUser.id) {
+          const cleanUuid = /^[0-9a-f-]{36}$/i.test(cleanId) ? cleanId : null;
+          void supabase.rpc('create_interaction_notification', {
+            p_target_user_id: rpOwnerId,
+            p_type: 'repost',
+            p_title: activeBizId ? `[BIZ:${activeBizId}] إعادة نشر لصفحة المنشأة` : 'إعادة نشر',
+            p_message: 'أعاد نشر منشور لصفحة المنشأة',
+            p_post_id: cleanUuid,
+            p_actor_name: (sessionUser?.user_metadata?.full_name || sessionUser?.email?.split('@')[0] || 'مستخدم'),
+            p_actor_avatar: (sessionUser?.user_metadata?.avatar_url || ''),
+          });
+        }
+        yrToast.success('تمّت إعادة النشر');
       }
     } catch (e: any) {
       console.error('repost error:', e);
@@ -1504,6 +1543,34 @@ const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>, target: 'avat
       if (!perm.allowed) {
         showToast(perm.reason || 'تم تقييد صلاحية التفاعل لهذا الحساب');
         return;
+      }
+    }
+    const likedTargetPost = userPosts.find((p) => p.id === postId);
+    const wasLikedBefore = Boolean((likedTargetPost?.likedBy || []).includes(myId));
+    if (sessionUser?.id) {
+      const realLikePostId =
+        likedTargetPost && likedTargetPost.id.startsWith('repost-') && likedTargetPost.original?.id
+          ? String(likedTargetPost.original.id)
+          : postId.replace(/^repost-/, '');
+      if (/^[0-9a-f-]{36}$/i.test(realLikePostId)) {
+        void togglePostLike(realLikePostId, sessionUser.id);
+      }
+      if (!wasLikedBefore) {
+        const likeBizId = businessPage?.id || (routeBusinessId && !routeBusinessId.startsWith('biz-') ? routeBusinessId : null);
+        const rawLikeAuthor = (likedTargetPost as any)?.user_id || (likedTargetPost as any)?.authorId;
+        const likeOwnerId = (rawLikeAuthor && rawLikeAuthor !== businessPage?.id ? rawLikeAuthor : null) || businessPage?.ownerId;
+        if (likeOwnerId && likeOwnerId !== sessionUser.id) {
+          const cleanUuid = /^[0-9a-f-]{36}$/i.test(realLikePostId) ? realLikePostId : null;
+          void supabase.rpc('create_interaction_notification', {
+            p_target_user_id: likeOwnerId,
+            p_type: 'like',
+            p_title: likeBizId ? `[BIZ:${likeBizId}] إعجاب جديد لصفحة المنشأة` : 'إعجاب جديد',
+            p_message: 'أُعجب بمنشور لصفحة المنشأة',
+            p_post_id: cleanUuid,
+            p_actor_name: (sessionUser?.user_metadata?.full_name || sessionUser?.email?.split('@')[0] || 'مستخدم'),
+            p_actor_avatar: (sessionUser?.user_metadata?.avatar_url || ''),
+          });
+        }
       }
     }
     const updated = userPosts.map(p => {
@@ -1904,13 +1971,20 @@ if (loading) {
                 <div className="flex items-center gap-1.5">
                   <button
                     type="button"
-                    onClick={() => {
+                    onClick={async () => {
                       const rawSite = ((businessPage as any)?.website || '').trim();
                       if (!rawSite) {
                         showToast('لم يتم إضافة موقع إلكتروني لهذه المنشأة بعد');
                         return;
                       }
                       const href = rawSite.startsWith('http') ? rawSite : `https://${rawSite}`;
+                      await Promise.race([
+                        Promise.allSettled([
+                          trackMarketEvent({ eventType: 'contact_click', sectionSlug: 'businesses', entityType: 'business', entityId: businessPage?.id || null, productKey: businessPage?.name || null, governorate: (businessPage as any)?.city || null, source: 'business_page', dedupWindow: 'hour', metadata: { channel: 'website' } }),
+                          businessPage?.id ? supabase.rpc('increment_business_contact_click', { p_business_id: businessPage.id, p_channel: 'website' }) : Promise.resolve(),
+                        ]),
+                        new Promise((r) => setTimeout(r, 300)),
+                      ]);
                       window.open(href, '_blank', 'noopener,noreferrer');
                     }}
                     className="p-1 text-white/90 hover:text-[#FFC500] active:scale-95 transition"
@@ -1920,13 +1994,19 @@ if (loading) {
                   </button>
                   <button
                     type="button"
-                    onClick={() => {
+                    onClick={async () => {
                       const rawPhone = (phone || businessPage?.phone || '').trim();
                       if (!rawPhone) {
                         showToast('لم يتم إضافة رقم اتصال لهذه المنشأة بعد');
                         return;
                       }
-                      void trackMarketEvent({ eventType: "contact_click", sectionSlug: "businesses", entityType: "business", entityId: businessPage?.id || null, productKey: businessPage?.name || null, governorate: (businessPage as any)?.city || null, source: "business_page", dedupWindow: "hour", metadata: { channel: "phone" } });
+                      await Promise.race([
+                        Promise.allSettled([
+                          trackMarketEvent({ eventType: "contact_click", sectionSlug: "businesses", entityType: "business", entityId: businessPage?.id || null, productKey: businessPage?.name || null, governorate: (businessPage as any)?.city || null, source: "business_page", dedupWindow: "hour", metadata: { channel: "phone" } }),
+                          businessPage?.id ? supabase.rpc('increment_business_contact_click', { p_business_id: businessPage.id, p_channel: 'phone' }) : Promise.resolve(),
+                        ]),
+                        new Promise((r) => setTimeout(r, 300)),
+                      ]);
                       window.location.href = `tel:${rawPhone}`;
                     }}
                     className="p-1 text-white/90 hover:text-[#FFC500] active:scale-95 transition"
@@ -1936,7 +2016,7 @@ if (loading) {
                   </button>
                   <button
                     type="button"
-                    onClick={() => {
+                    onClick={async () => {
                       const rawWa = ((businessPage as any)?.whatsapp || phone || businessPage?.phone || '').trim();
                       const digits = rawWa.replace(/[^\d]/g, '');
                       if (!digits) {
@@ -1944,7 +2024,13 @@ if (loading) {
                         return;
                       }
                       const waNum = digits.length === 9 && digits.startsWith('7') ? `967${digits}` : digits;
-                      void trackMarketEvent({ eventType: 'contact_click', sectionSlug: 'businesses', entityType: 'business', entityId: businessPage?.id || null, productKey: businessPage?.name || null, governorate: (businessPage as any)?.city || null, source: 'business_page', dedupWindow: 'hour', metadata: { channel: 'whatsapp' } });
+                      await Promise.race([
+                        Promise.allSettled([
+                          trackMarketEvent({ eventType: 'contact_click', sectionSlug: 'businesses', entityType: 'business', entityId: businessPage?.id || null, productKey: businessPage?.name || null, governorate: (businessPage as any)?.city || null, source: 'business_page', dedupWindow: 'hour', metadata: { channel: 'whatsapp' } }),
+                          businessPage?.id ? supabase.rpc('increment_business_contact_click', { p_business_id: businessPage.id, p_channel: 'whatsapp' }) : Promise.resolve(),
+                        ]),
+                        new Promise((r) => setTimeout(r, 300)),
+                      ]);
                       window.open(`https://wa.me/${waNum}`, '_blank', 'noopener,noreferrer');
                     }}
                     className="p-1 text-white/90 hover:text-[#FFC500] active:scale-95 transition"

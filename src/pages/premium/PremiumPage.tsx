@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowRight, Check, Crown, Zap, Star } from 'lucide-react';
+import { ArrowRight, Check, Zap } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { VerifiedBadge } from '../../components/common/VerifiedBadge';
 
@@ -14,6 +14,14 @@ interface Plan {
   features: string[];
   badge_type: string;
 }
+
+const formatCurrencyAr = (curr?: string) => {
+  const c = String(curr || 'YER').trim().toUpperCase();
+  if (c === 'YER' || c === 'RY' || c === '') return 'ريال يمني';
+  if (c === 'SAR') return 'ريال سعودي';
+  if (c === 'USD') return 'دولار';
+  return curr || 'ريال يمني';
+};
 
 export const PremiumPage: React.FC = () => {
   const navigate = useNavigate();
@@ -31,11 +39,10 @@ export const PremiumPage: React.FC = () => {
         .select('*')
         .eq('is_active', true)
         .order('price', { ascending: true });
-      
+
       if (!error && data) {
-        // تحويل المزايا من JSONB إلى مصفوفة
-        const formattedPlans = data.map(p => {
-          let parsedFeatures = [];
+        const formattedPlans = data.map((p) => {
+          let parsedFeatures: string[] = [];
           try {
             if (Array.isArray(p.features)) {
               parsedFeatures = p.features;
@@ -48,7 +55,6 @@ export const PremiumPage: React.FC = () => {
           }
           return { ...p, features: parsedFeatures };
         });
-        console.log('🎫 Plans loaded:', formattedPlans);
         setPlans(formattedPlans);
       }
       setLoading(false);
@@ -59,85 +65,122 @@ export const PremiumPage: React.FC = () => {
   if (loading) {
     return (
       <div className="min-h-screen bg-black flex items-center justify-center">
-        <div className="text-[#FFC500] text-lg font-bold">جاري تحميل الباقات...</div>
+        <div className="text-white text-sm font-bold">جاري تحميل الباقات...</div>
       </div>
     );
   }
 
   return (
     <div className="min-h-screen bg-black text-white" dir="rtl">
-      {/* Header */}
-      <div className="sticky top-0 z-10 bg-black/90 backdrop-blur border-b border-[#2F3336] px-4 py-3 flex items-center gap-4">
-        <button onClick={() => navigate(-1)} className="p-2 hover:bg-[#181818] rounded-full transition">
-          <ArrowRight className="w-5 h-5" />
+      {/* رأس الصفحة بدون خط فاصل + زر رجوع دائري بلون #1F2429 بدون حدود */}
+      <div className="sticky top-0 z-10 bg-black/95 backdrop-blur-md px-4 py-3 flex items-center gap-3">
+        <button
+          onClick={() => navigate(-1)}
+          className="w-9 h-9 rounded-full bg-[#1F2429] hover:bg-[#2A3036] text-white flex items-center justify-center shrink-0 transition cursor-pointer"
+          aria-label="رجوع"
+        >
+          <ArrowRight className="w-[18px] h-[18px]" strokeWidth={2.2} />
         </button>
-        <h1 className="font-bold text-lg">{isBiz ? 'توثيق صفحة المنشأة' : 'توثيق الحساب الشخصي'}</h1>
+        <h1 className="font-black text-base text-white truncate">
+          {isBiz ? 'توثيق صفحة المنشأة' : 'توثيق الحساب الشخصي'}
+        </h1>
       </div>
 
-      {/* Hero Section */}
-      <div className="text-center py-10 px-4">
-        <div className="w-16 h-16 rounded-full bg-[#FFC500]/10 border border-[#FFC500]/30 flex items-center justify-center mx-auto mb-4">
-          <Crown className="w-8 h-8 text-[#FFC500]" />
-        </div>
-        <h1 className="text-3xl font-black mb-2">{isBiz ? 'ارتقِ بصفحة منشأتك' : 'ارتقِ بحسابك'}</h1>
-        {isBiz && bizName && <div className="inline-block px-3 py-1 mb-2 rounded-full bg-[#16181C] border border-[#2F3336] text-xs font-bold text-[#FFC500]">المنشأة: {bizName}</div>}
-        <p className="text-zinc-400 text-sm max-w-md mx-auto">
+      {/* شارة صفراء مجوّفة كبيرة بدون دائرة */}
+      <div className="text-center pt-3 pb-5 px-4">
+        <svg viewBox="0 0 24 24" className="w-[60px] h-[60px] mx-auto mb-3" aria-hidden="true">
+          <path
+            fill="none"
+            stroke="#FFC500"
+            strokeWidth="1.5"
+            strokeLinejoin="round"
+            d="M22.2 12.5c0-1.52-.84-2.83-2.06-3.45.15-.42.23-.87.23-1.34 0-2.12-1.72-3.84-3.84-3.84-.47 0-.93.08-1.34.23C14.57 2.88 13.26 2.04 11.74 2.04c-1.52 0-2.83.84-3.45 2.06-.42-.15-.87-.23-1.34-.23-2.12 0-3.84 1.72-3.84 3.84 0 .47.08.93.23 1.34C2.12 9.67 1.28 10.98 1.28 12.5c0 1.52.84 2.83 2.06 3.45-.15.42-.23.87-.23 1.34 0 2.12 1.72 3.84 3.84 3.84.47 0 .93-.08 1.34-.23.62 1.22 1.93 2.06 3.45 2.06 1.52 0 2.83-.84 3.45-2.06.42.15.87.23 1.34.23 2.12 0 3.84-1.72 3.84-3.84 0-.47-.08-.93-.23-1.34 1.22-.62 2.06-1.93 2.06-3.45z"
+          />
+          <path
+            fill="none"
+            stroke="#FFC500"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            d="M8.6 12.7l2.3 2.3 4.7-5.1"
+          />
+        </svg>
+        <h2 className="text-xl sm:text-2xl font-black mb-1">
+          {isBiz ? 'ارتقِ بصفحة منشأتك' : 'ارتقِ بحسابك'}
+        </h2>
+        {isBiz && bizName && (
+          <div className="inline-block px-3 py-0.5 mb-1.5 rounded-full bg-[#1F2429] text-[11px] font-bold text-white">
+            المنشأة: {bizName}
+          </div>
+        )}
+        <p className="text-zinc-400 text-xs max-w-sm mx-auto leading-relaxed">
           احصل على شارة التوثيق، وزد مصداقية حسابك على منصة يمن ريتنج.
         </p>
       </div>
 
-      {/* Plans Grid */}
-      <div className="px-4 pb-20 space-y-4 max-w-lg mx-auto">
+      {/* بطاقات الباقات بخلفية #1F2429 مثل زر الرجوع */}
+      <div className="px-3.5 pb-16 space-y-3 max-w-md mx-auto">
         {plans.length === 0 ? (
-          <div className="text-center py-10 text-zinc-500">
+          <div className="text-center py-10 text-zinc-400 text-xs">
             لا توجد باقات متاحة حالياً.
           </div>
         ) : (
-          plans.map(plan => (
-            <div 
-              key={plan.id} 
-              className="rounded-2xl p-5 relative overflow-hidden"
-              style={{ background: '#000000', border: '1px solid #2A2B30' }}
+          plans.map((plan) => (
+            <div
+              key={plan.id}
+              className="rounded-2xl p-3.5 sm:p-4 relative overflow-hidden bg-[#1F2429] border border-white/[0.06]"
             >
-              {/* شارة الباقة */}
-              <div className="flex items-center justify-between mb-3">
-                <div className="flex items-center gap-2">
-                  <h2 className="text-lg font-bold text-white">{plan.name}</h2>
-                  {plan.badge_type && <VerifiedBadge type={plan.badge_type as any} size={18} />}
+              <div className="flex items-center justify-between gap-2 mb-1.5">
+                <div className="flex items-center gap-2 min-w-0">
+                  <h3 className="text-sm sm:text-[15px] font-black text-white truncate">
+                    {plan.name}
+                  </h3>
+                  {plan.badge_type && (
+                    <VerifiedBadge type={plan.badge_type as any} size={20} className="shrink-0" />
+                  )}
                 </div>
-                <div className="text-left" dir="ltr">
-                  <span className="text-2xl font-black text-[#FFC500]">{plan.price}</span>
-                  <span className="text-xs text-zinc-400 ml-1">{plan.currency}</span>
+                <div className="flex items-baseline gap-1 shrink-0">
+                  <span className="text-sm font-extrabold text-[#1D9BF0] tabular-nums">
+                    {Number(plan.price || 0).toLocaleString('en-US')}
+                  </span>
+                  <span className="text-[10.5px] text-zinc-400 font-bold">
+                    {formatCurrencyAr(plan.currency)}
+                  </span>
                 </div>
               </div>
 
-              <p className="text-sm text-zinc-400 mb-4">{plan.description}</p>
+              {plan.description && (
+                <p className="text-xs text-zinc-400 mb-2.5 leading-snug">{plan.description}</p>
+              )}
 
-              {/* المزايا */}
               {plan.features.length > 0 && (
-                <ul className="space-y-2 mb-5">
+                <ul className="space-y-1.5 mb-3">
                   {plan.features.map((feature, idx) => (
-                    <li key={idx} className="flex items-start gap-2 text-sm text-zinc-300">
-                      <Check className="w-4 h-4 text-green-500 shrink-0 mt-0.5" />
+                    <li key={idx} className="flex items-start gap-2 text-xs text-zinc-200">
+                      <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
                       <span>{feature}</span>
                     </li>
                   ))}
                 </ul>
               )}
 
-              {/* المدة */}
-              <div className="flex items-center gap-1 text-xs text-zinc-500 mb-4">
-                <Zap className="w-3.5 h-3.5" />
+              <div className="flex items-center gap-1 text-[11px] text-zinc-400 mb-3">
+                <Zap className="w-3 h-3" />
                 <span>صالح لمدة {plan.duration_days} يوم</span>
               </div>
 
-              {/* زر الاشتراك */}
-              <button 
-                onClick={() => navigate(`/premium/checkout/${plan.id}${isBiz ? `?scope=business&businessId=${encodeURIComponent(bizId)}&businessName=${encodeURIComponent(bizName)}` : '?scope=account'}`)}
-                className="w-full h-11 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition active:opacity-80"
-                style={{ background: '#FFC500', color: '#000' }}
+              <button
+                onClick={() =>
+                  navigate(
+                    `/premium/checkout/${plan.id}${
+                      isBiz
+                        ? `?scope=business&businessId=${encodeURIComponent(bizId)}&businessName=${encodeURIComponent(bizName)}`
+                        : '?scope=account'
+                    }`
+                  )
+                }
+                className="w-full h-9 rounded-full bg-white hover:bg-zinc-200 text-black font-black text-xs flex items-center justify-center transition active:scale-[0.98] cursor-pointer"
               >
-                <Star className="w-4 h-4" />
                 اشترك الآن
               </button>
             </div>

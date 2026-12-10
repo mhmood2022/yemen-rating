@@ -66,9 +66,13 @@ export const MobileBottomNav: React.FC<{ onNavigate?: (path: string) => void }> 
         const { data: { user } } = await supabase.auth.getUser();
         if (!user) { setUnreadCount(0); return; }
 
-        const { data: unreadRows } = await supabase.from('notifications').select('id, title, message').eq('user_id', user.id).eq('read', false).limit(100);
+        const [{ data: unreadRows }, { data: unreadSupport }] = await Promise.all([
+          supabase.from('notifications').select('id, title, message').eq('user_id', user.id).eq('read', false).limit(100),
+          supabase.from('user_support_messages').select('id, scope, metadata, message').eq('user_id', user.id).eq('unread_for_user', true).limit(50),
+        ]);
         const accUnread = (unreadRows || []).filter((n: any) => !String(n.title || '').startsWith('[BIZ') && !String(n.message || '').includes('لصفحة المنشأة')).length;
-        setUnreadCount(accUnread);
+        const supUnread = (unreadSupport || []).filter((m: any) => m?.scope !== 'business' && m?.metadata?.scope !== 'business' && !String(m?.message || '').includes('لوحة المالك')).length;
+        setUnreadCount(accUnread + supUnread);
       } catch (e) {
         console.warn('Nav notif count error:', e);
       }

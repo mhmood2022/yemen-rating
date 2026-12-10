@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ExternalLink, Info, MessageCircle, Sparkles } from 'lucide-react';
+import { trackMarketEvent } from '../../services/marketIntelligenceTracker';
 import {
   adsDatabaseService,
   ExtendedAdRecord,
@@ -127,6 +128,21 @@ export const MarketSponsorSlot: React.FC<MarketSponsorSlotProps> = ({
 
   const onSponsorClick = () => {
     adsDatabaseService.recordClick(current.id);
+    const rawLink = String(d.linkUrl || d.targetUrl || d.target_url || '');
+    const bizMatch = rawLink.match(/\/business-page\/([a-zA-Z0-9-]+)/);
+    const linkedBizId = d.businessId || d.business_id || (bizMatch ? bizMatch[1] : null);
+    if (linkedBizId) {
+      const ch = d.actionType === 'whatsapp' ? 'whatsapp' : d.actionType === 'call' ? 'phone' : 'website';
+      void trackMarketEvent({
+        eventType: 'contact_click',
+        sectionSlug: section || 'sponsor',
+        entityType: 'business',
+        entityId: linkedBizId,
+        source: 'sponsor_slot',
+        dedupWindow: 'hour',
+        metadata: { channel: ch, ad_id: current.id },
+      });
+    }
   };
 
   const innerContent = (

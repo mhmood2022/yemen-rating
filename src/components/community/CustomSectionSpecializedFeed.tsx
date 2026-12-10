@@ -126,7 +126,7 @@ export const CustomSectionSpecializedFeed: React.FC<CustomSectionSpecializedFeed
       if (isShowcaseMode) {
         const [bizRes, revRes, tax] = await Promise.all([
           supabase.from('businesses').select('*').order('created_at', { ascending: false }),
-          supabase.from('reviews').select('entity_id, stars').neq('is_hidden', true),
+          supabase.from('reviews').select('entity_id, stars, is_hidden').range(0, 9999),
           fetchUnifiedBusinessTaxonomy(),
         ]);
         const allBizRows = bizRes.data || [];
@@ -135,7 +135,7 @@ export const CustomSectionSpecializedFeed: React.FC<CustomSectionSpecializedFeed
         setTaxAllSubs(tax.allSubs || []);
         const grouped = new Map<string, number[]>();
         (revRes.data || []).forEach((r: any) => {
-          if (!r.entity_id) return;
+          if (!r.entity_id || r.is_hidden === true) return;
           const s = Number(r.stars);
           if (s >= 1 && s <= 5) {
             const arr = grouped.get(r.entity_id) || [];
@@ -200,8 +200,17 @@ export const CustomSectionSpecializedFeed: React.FC<CustomSectionSpecializedFeed
       const hay = `${b.name || ''} ${b.description || ''} ${b.bio || ''} ${b.username || ''} ${b.slug || ''} ${cat} ${locHay}`.toLowerCase();
       return hay.includes(q);
     });
-    const getRating = (b: any) => (Number(b.rating || 0) > 0 ? Number(b.rating) : (reviewsMap.get(b.id)?.avg || 0));
-    const getRevCount = (b: any) => (Number(b.review_count || b.reviews_count || 0) > 0 ? Number(b.review_count || b.reviews_count) : (reviewsMap.get(b.id)?.count || 0));
+    const getRating = (b: any) => {
+      const live = reviewsMap.get(b.id);
+      if (live && live.count > 0) return live.avg;
+      const cnt = Number(b.review_count || b.reviews_count || 0);
+      return cnt > 0 ? Number(b.rating || 0) : 0;
+    };
+    const getRevCount = (b: any) => {
+      const live = reviewsMap.get(b.id);
+      if (live && live.count > 0) return live.count;
+      return Number(b.review_count || b.reviews_count || 0);
+    };
     arr.sort((a, b) => {
       const pa = Boolean(a.is_featured || a.is_promoted || a.is_pinned);
       const pb = Boolean(b.is_featured || b.is_promoted || b.is_pinned);
@@ -337,8 +346,9 @@ export const CustomSectionSpecializedFeed: React.FC<CustomSectionSpecializedFeed
               const handle = b.username || b.slug || '';
               const vType = b.badge_type || b.verification_type || (b.is_verified ? 'gold' : 'none');
               const liveRev = reviewsMap.get(b.id);
-              const avgRating = Number(b.rating || 0) > 0 ? Number(b.rating) : (liveRev?.avg || 0);
-              const reviewCount = Number(b.review_count || b.reviews_count || 0) > 0 ? Number(b.review_count || b.reviews_count) : (liveRev?.count || 0);
+              const fallbackCount = Number(b.review_count || b.reviews_count || 0);
+              const avgRating = liveRev && liveRev.count > 0 ? liveRev.avg : (fallbackCount > 0 ? Number(b.rating || 0) : 0);
+              const reviewCount = liveRev && liveRev.count > 0 ? liveRev.count : fallbackCount;
               const bioText = b.description || b.bio || '';
               const locText = b.city || b.address || b.country || '';
               const catText = getBizCat(b);
@@ -363,9 +373,9 @@ export const CustomSectionSpecializedFeed: React.FC<CustomSectionSpecializedFeed
 
               return (
                 <React.Fragment key={b.id}>
-                  <article onClick={() => navigate(`/business-page/${b.id}`)} className="p-3 hover:bg-white/[0.03] transition cursor-pointer">
-                    <div className="flex gap-3">
-                      <div className="w-12 h-12 rounded-full bg-black border border-white flex items-center justify-center shrink-0 overflow-hidden">
+                  <article onClick={() => navigate(`/business-page/${b.id}`)} className="px-3 py-2.5 hover:bg-white/[0.03] transition cursor-pointer text-right">
+                    <div className="flex gap-2.5">
+                      <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-full bg-black border border-white/80 flex items-center justify-center shrink-0 overflow-hidden mt-0.5">
                         <svg viewBox="0 0 48 48" className="w-full h-full" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
                           <path d="M24 3L41.5 9.8V22.5C41.5 33.2 33.7 41.8 24 45C14.3 41.8 6.5 33.2 6.5 22.5V9.8L24 3Z" fill="#FFFFFF"/>
                           <path d="M24 7.5L37 12.6V22.5C37 30.8 31.2 37.6 24 40.3C16.8 37.6 11 30.8 11 22.5V12.6L24 7.5Z" stroke="#000000" strokeWidth="2.4"/>
@@ -374,61 +384,69 @@ export const CustomSectionSpecializedFeed: React.FC<CustomSectionSpecializedFeed
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center justify-between gap-2">
                           <div className="flex items-center flex-nowrap min-w-0 gap-1">
-                            <span className="font-bold text-[#E7E9EA] text-[12.5px] truncate">{section.label}</span>
-                            <VerifiedBadge type="gold" size={14.5} className="shrink-0" />
-                            <span className="text-[11.5px] text-[#71767B] truncate" dir="ltr">@directory</span>
+                            <span className="font-bold text-[#E7E9EA] text-[12px] truncate">{section.label}</span>
+                            <VerifiedBadge type="gold" size={13.5} className="shrink-0" />
+                            <span className="text-[11px] text-[#71767B] truncate" dir="ltr">@directory</span>
                             {isPromoted && <span className="px-1.5 py-0.5 rounded-full bg-[#FFC500]/15 text-[#FFC500] text-[9.5px] font-black inline-flex items-center gap-0.5 shrink-0"><Zap size={9} /> أولوية إعلانية</span>}
                           </div>
                           <button type="button" onClick={(e) => { e.stopPropagation(); navigate(`/business-page/${b.id}`); }} className="text-[#71767B] hover:text-[#FFC500] p-1 rounded-full shrink-0"><MoreHorizontal size={14} className="rotate-90" /></button>
                         </div>
-                        {(catText || locText) && <p className="-mt-0.5 text-[13px] leading-[19px] text-[#D6D9DB]">{catText}{catText && locText ? ' · ' : ''}{locText}</p>}
-                        <div className="mt-2 rounded-2xl border border-[#2F3336]/60 overflow-hidden bg-black">
-                          <div className="w-full h-24 sm:h-32 bg-zinc-900 overflow-hidden">
+                        <div className="mt-1.5 rounded-2xl border border-[#2F3336]/75 overflow-hidden bg-[#050507] text-right">
+                          <div className="w-full h-24 sm:h-28 bg-zinc-900 overflow-hidden">
                             {coverUrl ? <img src={coverUrl} alt={bName} className="w-full h-full object-cover" /> : <div className="w-full h-full bg-gradient-to-br from-zinc-900 to-black" />}
                           </div>
-                          <div className="px-3 pb-3">
+                          <div className="px-3 pb-2.5">
                             <div className="flex justify-between items-start mb-1.5 gap-2">
-                              <div className="-mt-6 sm:-mt-7 w-12 h-12 sm:w-14 sm:h-14 rounded-full border-[3px] border-black bg-zinc-950 overflow-hidden flex items-center justify-center shrink-0">
-                                {avatarUrl ? <img src={avatarUrl} alt={bName} className="w-full h-full object-cover" /> : <span className="text-base font-black text-white">{bName[0] || '؟'}</span>}
+                              <div className="-mt-5 sm:-mt-6 w-11 h-11 sm:w-12 sm:h-12 rounded-full border-[3px] border-black bg-zinc-950 overflow-hidden flex items-center justify-center shrink-0">
+                                {avatarUrl ? <img src={avatarUrl} alt={bName} className="w-full h-full object-cover" /> : <span className="text-sm font-black text-white">{bName[0] || '؟'}</span>}
                               </div>
-                              <div className="pt-1.5 flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
+                              <div className="pt-1.5 flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
                                 <div className="flex items-center gap-0.5">
-                                  <button type="button" onClick={() => { const s = String(b.website || '').trim(); if (!s) return showToast('لم يتم إضافة موقع إلكتروني بعد'); window.open(s.startsWith('http') ? s : `https://${s}`, '_blank', 'noopener,noreferrer'); }} className="w-6 h-6 rounded-full flex items-center justify-center text-[#8B98A5] hover:text-[#FFC500] hover:bg-white/10 transition cursor-pointer"><Globe size={13.5} /></button>
-                                  <button type="button" onClick={() => { const p = String(b.phone || '').trim(); if (!p) return showToast('لم يتم إضافة رقم اتصال بعد'); void trackMarketEvent({ eventType: 'contact_click', sectionSlug: section.id, entityType: 'business', entityId: b.id, productKey: b.name, governorate: b.city || null, source: 'specialized_feed', dedupWindow: 'hour', metadata: { channel: 'phone' } }); window.location.href = `tel:${p}`; }} className="w-6 h-6 rounded-full flex items-center justify-center text-[#8B98A5] hover:text-[#FFC500] hover:bg-white/10 transition cursor-pointer"><Phone size={13.5} /></button>
-                                  <button type="button" onClick={() => { const d = String(b.whatsapp || b.phone || '').replace(/[^\d]/g, ''); if (!d) return showToast('لم يتم إضافة واتساب بعد'); void trackMarketEvent({ eventType: 'contact_click', sectionSlug: section.id, entityType: 'business', entityId: b.id, productKey: b.name, governorate: b.city || null, source: 'specialized_feed', dedupWindow: 'hour', metadata: { channel: 'whatsapp' } }); window.open(`https://wa.me/${d.length === 9 && d.startsWith('7') ? `967${d}` : d}`, '_blank', 'noopener,noreferrer'); }} className="w-6 h-6 rounded-full flex items-center justify-center text-[#8B98A5] hover:text-[#FFC500] hover:bg-white/10 transition cursor-pointer"><i className="fa-brands fa-whatsapp text-[13.5px] leading-none" aria-hidden="true" /></button>
-                                  <button type="button" onClick={() => navigate(`/business-page/${b.id}`)} className="w-6 h-6 rounded-full flex items-center justify-center text-[#8B98A5] hover:text-[#FFC500] hover:bg-white/10 transition cursor-pointer"><Mail size={13.5} /></button>
+                                  <button type="button" onClick={() => { const s = String(b.website || '').trim(); if (!s) return showToast('لم يتم إضافة موقع إلكتروني بعد'); window.open(s.startsWith('http') ? s : `https://${s}`, '_blank', 'noopener,noreferrer'); }} className="w-6 h-6 rounded-full flex items-center justify-center text-[#8B98A5] hover:text-[#FFC500] hover:bg-white/10 transition cursor-pointer"><Globe size={13} /></button>
+                                  <button type="button" onClick={() => { const p = String(b.phone || '').trim(); if (!p) return showToast('لم يتم إضافة رقم اتصال بعد'); void trackMarketEvent({ eventType: 'contact_click', sectionSlug: section.id, entityType: 'business', entityId: b.id, productKey: b.name, governorate: b.city || null, source: 'specialized_feed', dedupWindow: 'hour', metadata: { channel: 'phone' } }); window.location.href = `tel:${p}`; }} className="w-6 h-6 rounded-full flex items-center justify-center text-[#8B98A5] hover:text-[#FFC500] hover:bg-white/10 transition cursor-pointer"><Phone size={13} /></button>
+                                  <button type="button" onClick={() => { const d = String(b.whatsapp || b.phone || '').replace(/[^\d]/g, ''); if (!d) return showToast('لم يتم إضافة واتساب بعد'); void trackMarketEvent({ eventType: 'contact_click', sectionSlug: section.id, entityType: 'business', entityId: b.id, productKey: b.name, governorate: b.city || null, source: 'specialized_feed', dedupWindow: 'hour', metadata: { channel: 'whatsapp' } }); window.open(`https://wa.me/${d.length === 9 && d.startsWith('7') ? `967${d}` : d}`, '_blank', 'noopener,noreferrer'); }} className="w-6 h-6 rounded-full flex items-center justify-center text-[#8B98A5] hover:text-[#FFC500] hover:bg-white/10 transition cursor-pointer"><i className="fa-brands fa-whatsapp text-[13px] leading-none" aria-hidden="true" /></button>
+                                  <button type="button" onClick={() => navigate(`/business-page/${b.id}`)} className="w-6 h-6 rounded-full flex items-center justify-center text-[#8B98A5] hover:text-[#FFC500] hover:bg-white/10 transition cursor-pointer"><Mail size={13} /></button>
                                 </div>
-                                <button type="button" onClick={() => navigate(`/business-page/${b.id}`)} className="px-3 py-1 rounded-full bg-white hover:bg-zinc-200 text-black text-[11px] font-bold leading-none cursor-pointer">عرض</button>
+                                <button type="button" onClick={() => navigate(`/business-page/${b.id}`)} className="px-2.5 py-1 rounded-full bg-white hover:bg-zinc-200 text-black text-[10.5px] font-bold leading-none cursor-pointer shrink-0">عرض</button>
                               </div>
                             </div>
-                            <div className="flex items-center gap-1 flex-nowrap min-w-0">
-                              <h3 className="text-white text-[14px] font-bold leading-snug truncate">{bName}</h3>
-                              {vType && vType !== 'none' && <VerifiedBadge type={vType as any} size={13.5} className="shrink-0" />}
+                            <div className="flex items-center justify-start gap-1 flex-nowrap min-w-0">
+                              <h3 className="text-white text-[13.5px] sm:text-[14px] font-bold leading-snug truncate">{bName}</h3>
+                              {vType && vType !== 'none' && <VerifiedBadge type={vType as any} size={13} className="shrink-0" />}
                             </div>
                             {handle && (
-                              <p className="text-[11.5px] text-[#71767B] truncate leading-tight mt-0.5">
+                              <p className="text-[11px] text-[#71767B] truncate leading-tight mt-0.5 text-right">
                                 <span dir={/[\u0600-\u06FF]/.test(handle) ? 'rtl' : 'ltr'} className="inline-block">@{handle}</span>
                               </p>
                             )}
-                            <div className="mt-1.5 flex items-center gap-1.5 text-[11px]">
-                              <RatingStars rating={avgRating} size={11} />
-                              <span className="font-bold text-white tabular-nums">{avgRating > 0 ? avgRating.toFixed(1) : '0.0'}</span>
-                              <span className="text-[10.5px] text-[#71767B]">({reviewCount} تقييم)</span>
+                            <div className="mt-1.5 flex items-center justify-start gap-1.5 text-[11px]">
+                              {avgRating > 0 && reviewCount > 0 ? (
+                                <>
+                                  <RatingStars rating={avgRating} size={11.5} />
+                                  <span className="font-bold text-white text-[11.5px] tabular-nums">{avgRating.toFixed(1)}</span>
+                                  <span className="text-[10.5px] text-[#71767B]">({reviewCount.toLocaleString('ar-EG')} تقييم)</span>
+                                </>
+                              ) : (
+                                <span className="text-[10.5px] text-[#71767B] flex items-center gap-1">
+                                  <Star size={11} className="text-[#71767B]" />
+                                  <span>لا توجد تقييمات بعد</span>
+                                </span>
+                              )}
                             </div>
-                            {bioText && <p className="mt-1.5 text-[#D6D9DB] text-[12px] leading-[1.45] whitespace-pre-wrap line-clamp-2">{bioText}</p>}
-                            <div className="flex flex-wrap items-center gap-y-1 gap-x-2.5 mt-2 text-[10.5px] text-[#71767B]">
-                              {locText && <span className="inline-flex items-center gap-1"><MapPin size={11.5} className="text-[#FFC500]" />{locText}</span>}
-                              {catText && <span className="inline-flex items-center gap-1"><Briefcase size={11.5} className="text-[#FFC500]" />{catText}</span>}
-                              {hasBranchesOrMap && <span className="inline-flex items-center gap-1"><MapPin size={11.5} className="text-[#FFC500]" />الموقع والفروع{branchesLen > 0 ? ` (${branchesLen})` : ''}</span>}
-                              {(hoursSt.hasHours || b.working_hours || b.workingHours) && <span className="inline-flex items-center gap-1"><Clock size={11.5} className="text-[#FFC500]" /><span className={hoursSt.hasHours ? (hoursSt.isOpen ? 'text-emerald-400 font-bold' : 'text-rose-500 font-bold') : ''}>{hoursSt.text}</span></span>}
+                            {bioText && <p className="mt-1.5 text-[#C8CCD0] text-[11.5px] leading-[1.5] whitespace-pre-wrap line-clamp-2 text-right">{bioText}</p>}
+                            <div className="flex flex-wrap items-center justify-start gap-y-1 gap-x-2.5 mt-2 text-[10.5px] text-[#8B98A5]">
+                              {locText && <span className="inline-flex items-center gap-1"><MapPin size={11} className="text-[#FFC500] shrink-0" />{locText}</span>}
+                              {catText && <span className="inline-flex items-center gap-1"><Briefcase size={11} className="text-[#FFC500] shrink-0" />{catText}</span>}
+                              {hasBranchesOrMap && <span className="inline-flex items-center gap-1"><MapPin size={11} className="text-[#FFC500] shrink-0" />الموقع والفروع{branchesLen > 0 ? ` (${branchesLen})` : ''}</span>}
+                              {(hoursSt.hasHours || b.working_hours || b.workingHours) && <span className="inline-flex items-center gap-1"><Clock size={11} className="text-[#FFC500] shrink-0" /><span className={hoursSt.hasHours ? (hoursSt.isOpen ? 'text-emerald-400 font-bold' : 'text-rose-500 font-bold') : ''}>{hoursSt.text}</span></span>}
                             </div>
-                            <div className="flex items-center gap-3 mt-1.5 text-[10.5px] text-[#71767B]">
+                            <div className="flex items-center justify-start gap-3 mt-1.5 text-[10.5px] text-[#71767B]">
                               <span><strong className="text-white tabular-nums">{followingCnt}</strong> متابَعاً</span>
                               <span><strong className="text-white tabular-nums">{followersCnt}</strong> متابِعاً</span>
                             </div>
                             <div className="grid grid-cols-2 gap-2 mt-2.5" onClick={(e) => e.stopPropagation()}>
-                              <button type="button" onClick={() => navigate(`/business-page/${b.id}`)} className="w-full py-1.5 px-3 rounded-full border border-[#2F3336] hover:bg-white/10 text-white text-[11.5px] font-bold transition cursor-pointer">عرض الصفحة</button>
-                              <button type="button" onClick={() => navigate(`/business-page/${b.id}`)} className="w-full py-1.5 px-3 rounded-full bg-[#FFC500] hover:bg-[#e6b100] text-black text-[11.5px] font-bold transition flex items-center justify-center gap-1 cursor-pointer"><Star size={11.5} className="text-black fill-black" /><span>قيّم الصفحة</span></button>
+                              <button type="button" onClick={() => navigate(`/business-page/${b.id}`)} className="w-full py-1.5 px-2.5 rounded-full border border-[#2F3336] hover:bg-white/10 text-white text-[11px] font-bold transition cursor-pointer">عرض الصفحة</button>
+                              <button type="button" onClick={() => navigate(`/business-page/${b.id}`)} className="w-full py-1.5 px-2.5 rounded-full bg-[#FFC500] hover:bg-[#e6b100] text-black text-[11px] font-bold transition flex items-center justify-center gap-1 cursor-pointer"><Star size={11} className="text-black fill-black" /><span>قيّم الصفحة</span></button>
                             </div>
                           </div>
                         </div>
@@ -460,7 +478,7 @@ export const CustomSectionSpecializedFeed: React.FC<CustomSectionSpecializedFeed
   return (
     <>
       {showFeedBlock && (
-        <div className="border-b border-[#2F3336]/40 bg-black divide-y divide-[#2F3336]">
+        <div className="border-b border-[#2F3336]/40 bg-black divide-y divide-[#2F3336]/40">
           {filteredListings.map((item) => (
             <div key={item.id} onClick={() => { setDetailItem(item); const cur = ['YER', 'USD', 'SAR'].includes(String(item.currency || '')) ? item.currency : null; void trackMarketEvent({ eventType: 'listing_view', sectionSlug: section.id, entityType: 'listing', entityId: item.id, productKey: item.title, governorate: item.city || null, priceAmount: Number(item.price) > 0 ? Number(item.price) : null, currency: cur, source: 'specialized_feed', dedupWindow: 'hour' }); }} className="p-3 hover:bg-white/[0.03] transition cursor-pointer">
               <div className="flex items-center justify-between gap-2"><h3 className="text-sm font-bold text-white">{item.title}</h3>{item.city && <span className="text-[11px] text-[#71767B]">{item.city}</span>}</div>

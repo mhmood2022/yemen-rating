@@ -113,7 +113,7 @@ export const XActionBar: React.FC<XActionBarProps> = ({
   const repliesCount = tweet.repliesCount ?? tweet.replies ?? 0;
   const repostsCount = tweet.retweetsCount ?? tweet.repostsCount ?? tweet.reposts ?? tweet.retweets ?? 0;
   const likesCount = tweet.likesCount ?? tweet.likes ?? 0;
-  const viewsCount = tweet.viewsCount ?? tweet.views ?? 3;
+  const viewsCount = tweet.viewsCount ?? tweet.views ?? 0;
 
   return (
     <div className="flex items-center justify-between text-[#71767B] w-full mt-2 mb-0 pb-0.5 px-0 select-none leading-none" dir="rtl">
