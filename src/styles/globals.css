@@ -319,3 +319,58 @@ input.bg-transparent {
   background-color: transparent !important;
   border-color: transparent !important;
 }
+
+/* === yr-x-edit-modal gold inputs === */
+html body .yr-x-edit-modal input:not([type="checkbox"]),
+html.dark body .yr-x-edit-modal input:not([type="checkbox"]),
+html body .yr-x-edit-modal textarea,
+html.dark body .yr-x-edit-modal textarea {
+  color: #FFC500 !important;
+  -webkit-text-fill-color: #FFC500 !important;
+  background-color: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  padding: 0 !important;
+  box-shadow: none !important;
+}
+
+html body .yr-x-edit-modal input:not([type="checkbox"]):-webkit-autofill,
+html body .yr-x-edit-modal input:not([type="checkbox"]):-webkit-autofill:hover,
+html body .yr-x-edit-modal input:not([type="checkbox"]):-webkit-autofill:focus,
+html body .yr-x-edit-modal textarea:-webkit-autofill {
+  color: #FFC500 !important;
+  -webkit-text-fill-color: #FFC500 !important;
+  -webkit-box-shadow: 0 0 0px 1000px #000000 inset !important;
+}
+
+html body .yr-x-edit-modal input:not([type="checkbox"])::placeholder,
+html body .yr-x-edit-modal textarea::placeholder {
+  color: #536471 !important;
+  -webkit-text-fill-color: #536471 !important;
+  opacity: 1 !important;
+}
+
+html body .yr-x-edit-modal input.yr-muted-username,
+html.dark body .yr-x-edit-modal input.yr-muted-username {
+  color: #71767B !important;
+  -webkit-text-fill-color: #71767B !important;
+}
+
+html body .yr-x-edit-modal select,
+html.dark body .yr-x-edit-modal select {
+  color: #FFC500 !important;
+  -webkit-text-fill-color: #FFC500 !important;
+  background-color: #000000 !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  border-radius: 9999px !important;
+  padding: 2px 10px 2px 24px !important;
+  font-size: 12px !important;
+  box-shadow: none !important;
+}
+
+html body .yr-x-edit-modal input[type="checkbox"],
+html.dark body .yr-x-edit-modal input[type="checkbox"] {
+  accent-color: #FFFFFF !important;
+  width: 14px !important;
+  height: 14px !important;
+}

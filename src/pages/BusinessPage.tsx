@@ -12,6 +12,8 @@ import { toggleBookmarkItem } from '../services/bookmarksService';
 import PostEngagementsModal from '../components/feed/PostEngagementsModal';
 import { RichTextarea } from '../components/common/RichTextarea';
 import { ImageCropper } from '../components/common/ImageCropper';
+import { ProfileImageViewer } from '../components/common/ProfileImageViewer';
+import { DirectMessageSheet } from '../components/messages/DirectMessageSheet';
 import { HashtagText } from '../components/common/HashtagText';
 import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
@@ -26,6 +28,7 @@ import { Star, ArrowRight, ArrowLeft, BarChart2,
   RotateCw,
   MoreHorizontal,
   MapPin,
+  ExternalLink,
   Calendar,
   Cake,
   CheckCircle2,
@@ -34,6 +37,8 @@ import { Star, ArrowRight, ArrowLeft, BarChart2,
   Repeat2,
   Share, Share2,
   Plus,
+  Check,
+  ChevronDown,
   Camera,
   X,
   Image as ImageIcon,
@@ -339,6 +344,7 @@ export const BusinessPage: React.FC = () => {
   const [avatarUrl, setAvatarUrl] = useState<string>('');
   const [cropImage, setCropImage] = useState<string | null>(null);
   const [cropTarget, setCropTarget] = useState<'avatar' | 'cover' | null>(null);
+  const [viewingProfileImage, setViewingProfileImage] = useState<{ src: string; filename: string } | null>(null);
   useEffect(() => {
     const handleScroll = () => {
       const y = window.scrollY;
@@ -358,6 +364,100 @@ export const BusinessPage: React.FC = () => {
   }, []);
     
   const [coverUrl, setCoverUrl] = useState<string>('');
+  const [pullY, setPullY] = useState(0);
+  const [isPullRefreshing, setIsPullRefreshing] = useState(false);
+  const [coverBaseHeight, setCoverBaseHeight] = useState(130);
+  const coverRef = useRef<HTMLDivElement | null>(null);
+  const [coverNode, setCoverNode] = useState<HTMLDivElement | null>(null);
+  const setCoverRef = React.useCallback((node: HTMLDivElement | null) => {
+    coverRef.current = node;
+    setCoverNode(node);
+  }, []);
+  const pullStartRef = useRef<{ x: number; y: number; active: boolean } | null>(null);
+  const pullYRef = useRef(0);
+
+  useEffect(() => {
+    if (!coverNode) return;
+    const update = () => {
+      if (pullYRef.current === 0 && !isPullRefreshing) {
+        const h = Math.round(coverNode.getBoundingClientRect().height);
+        if (h > 0) setCoverBaseHeight(h);
+      }
+    };
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(coverNode);
+    window.addEventListener('resize', update);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener('resize', update);
+    };
+  }, [coverNode, isPullRefreshing]);
+
+  const onPageTouchStart = (e: React.TouchEvent) => {
+    if (isEditModalOpen || isPostModalOpen || !!cropImage) return;
+    const t = e.targetTouches[0];
+    if (!t) return;
+    pullStartRef.current = {
+      x: t.clientX,
+      y: t.clientY,
+      active: window.scrollY <= 2,
+    };
+  };
+
+  const onPageTouchMove = (e: React.TouchEvent) => {
+    const start = pullStartRef.current;
+    if (!start || !start.active || isPullRefreshing) return;
+    const t = e.targetTouches[0];
+    if (!t) return;
+    const dx = t.clientX - start.x;
+    const dy = t.clientY - start.y;
+
+    if (window.scrollY > 2 || dy <= 0) {
+      if (pullYRef.current > 0) {
+        pullYRef.current = 0;
+        setPullY(0);
+      }
+      return;
+    }
+
+    if (Math.abs(dx) > Math.abs(dy) * 1.15) {
+      start.active = false;
+      if (pullYRef.current > 0) {
+        pullYRef.current = 0;
+        setPullY(0);
+      }
+      return;
+    }
+
+    if (dy > 6) {
+      const nextPull = Math.min(130, (dy - 6) * 0.48);
+      pullYRef.current = nextPull;
+      setPullY(nextPull);
+    }
+  };
+
+  const onPageTouchEnd = async () => {
+    pullStartRef.current = null;
+    const finalPull = pullYRef.current;
+    if (finalPull >= 62 && !isPullRefreshing) {
+      setIsPullRefreshing(true);
+      pullYRef.current = 52;
+      setPullY(52);
+      try {
+        await Promise.all([
+          Promise.resolve().then(async () => { await loadProfile(); }),
+          new Promise((r) => setTimeout(r, 450)),
+        ]);
+      } catch (_) {}
+      pullYRef.current = 0;
+      setPullY(0);
+      setIsPullRefreshing(false);
+    } else if (finalPull > 0) {
+      pullYRef.current = 0;
+      setPullY(0);
+    }
+  };
 
   // أرقام المتابعة الحقيقية
   const [followingCount, setFollowingCount] = useState(0);
@@ -691,6 +791,11 @@ const [activeMenuPost, setActiveMenuPost] = useState<Post | null>(null);
   const [editWebsite, setEditWebsite] = useState('');
   const [editMapUrl, setEditMapUrl] = useState('');
   const [editBranches, setEditBranches] = useState<{ name: string; map_url?: string; phone?: string }[]>([]);
+  const [expandedBranchIdx, setExpandedBranchIdx] = useState<number | null>(null);
+  const [openTimePicker, setOpenTimePicker] = useState<{ dayKey: string; field: 'from' | 'to' } | null>(null);
+  const [isAddingBranch, setIsAddingBranch] = useState(false);
+  const [draftBranchName, setDraftBranchName] = useState('');
+  const [draftBranchMapUrl, setDraftBranchMapUrl] = useState('');
   const [editSchedule, setEditSchedule] = useState<WorkingSchedule>(createDefaultSchedule);
   const [infoModalKind, setInfoModalKind] = useState<'branches' | 'hours' | null>(null);
   const [isHiddenFromPublic, setIsHiddenFromPublic] = useState(false);
@@ -704,6 +809,11 @@ const [activeMenuPost, setActiveMenuPost] = useState<Post | null>(null);
     setEditEmail(businessPage?.email || email || '');
     setEditWebsite(businessPage?.website || ''); setEditMapUrl(businessPage?.mapUrl || '');
     setEditBranches(Array.isArray(businessPage?.branches) ? businessPage!.branches! : []);
+    setExpandedBranchIdx(null);
+    setOpenTimePicker(null);
+    setIsAddingBranch(false);
+    setDraftBranchName('');
+    setDraftBranchMapUrl('');
     if (businessPage?.workingSchedule) setEditSchedule(businessPage.workingSchedule);
     else {
       const def = createDefaultSchedule();
@@ -939,6 +1049,7 @@ const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>, target: 'avat
       };
       reader.readAsDataURL(file);
     }
+    e.target.value = '';
   };
 
   const handleCropSave = async (base64: string) => {
@@ -977,6 +1088,19 @@ const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>, target: 'avat
   };
 
   // حفظ التعديلات
+  const TIME_SLOTS_30 = Array.from({ length: 48 }, (_, i) => {
+    const h = Math.floor(i / 2);
+    const m = i % 2 === 0 ? '00' : '30';
+    return `${String(h).padStart(2, '0')}:${m}`;
+  });
+  const formatSlotLabelAr = (hhmm: string) => {
+    const [hStr, mStr] = (hhmm || '08:00').split(':');
+    const h24 = Number(hStr) || 0;
+    const period = h24 >= 12 ? 'م' : 'ص';
+    const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
+    return `\u2066${h12}:${mStr || '00'}\u2069 ${period}`;
+  };
+
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     setSavingProfile(true);
@@ -1000,11 +1124,17 @@ const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>, target: 'avat
       const nextWeb = rawWeb && rawWeb !== 'http://' && rawWeb !== 'https://' ? rawWeb : '';
       const rawMap = editMapUrl.trim();
       const nextMap = rawMap && rawMap !== 'http://' && rawMap !== 'https://' ? rawMap : '';
-      const nextBranches = editBranches.filter((b) => b.name.trim() || (b.map_url && b.map_url.trim()));
+      const combinedBranches =
+        isAddingBranch && (draftBranchName.trim() || draftBranchMapUrl.trim())
+          ? [...editBranches, { name: draftBranchName.trim() || `فرع ${editBranches.length + 1}`, map_url: draftBranchMapUrl.trim() }]
+          : editBranches;
+      const nextBranches = combinedBranches.filter((b) => b.name.trim() || (b.map_url && b.map_url.trim()));
+      const mainBranchItem = nextBranches.find((b) => /رئيسي/.test((b.name || '').trim()));
+      const syncedMapUrl = mainBranchItem ? (mainBranchItem.map_url || '').trim() : nextMap;
       const nextHours = summarizeSchedule(editSchedule);
       const res = await updateBusinessPage(activeBizId, ownerUid, {
         name: nextName, username: nextUsername, phone: nextPhone, whatsapp: nextWa, email: editEmail.trim(),
-        website: nextWeb, mapUrl: nextMap, branches: nextBranches, workingHours: nextHours, workingSchedule: editSchedule, description: nextBio, city: nextLocation,
+        website: nextWeb, mapUrl: syncedMapUrl, branches: nextBranches, workingHours: nextHours, workingSchedule: editSchedule, description: nextBio, city: nextLocation,
       });
       if (!res.ok) {
         showToast('تعذر الحفظ: ' + (res.error || 'خطأ'));
@@ -1754,15 +1884,119 @@ if (loading) {
     }
   };
 
+  const getMergedBranches = () => {
+    const norm = (v: string) => v.trim().replace(/\s+/g, ' ');
+    const isMain = (v: string) => /رئيسي/.test(norm(v));
+    const raw = (businessPage?.branches || [])
+      .map((b) => ({
+        name: norm(b.name || ''),
+        map_url: (b.map_url || '').trim(),
+      }))
+      .filter((b) => b.name || b.map_url);
+
+    const deduped: { name: string; map_url: string }[] = [];
+    for (const b of raw) {
+      const idx = deduped.findIndex((x) => x.name && b.name && x.name === b.name);
+      if (idx >= 0) {
+        if (!deduped[idx].map_url && b.map_url) deduped[idx].map_url = b.map_url;
+      } else {
+        deduped.push({ ...b });
+      }
+    }
+
+    const legacyMap = (businessPage?.mapUrl || '').trim();
+    if (legacyMap) {
+      const mainIdx = deduped.findIndex((x) => isMain(x.name));
+      const sameUrlIdx = deduped.findIndex((x) => x.map_url === legacyMap);
+      if (mainIdx >= 0) {
+        if (!deduped[mainIdx].map_url) deduped[mainIdx].map_url = legacyMap;
+      } else if (sameUrlIdx < 0) {
+        deduped.unshift({ name: 'الفرع الرئيسي', map_url: legacyMap });
+      }
+    }
+
+    const mainPos = deduped.findIndex((x) => isMain(x.name));
+    if (mainPos > 0) {
+      const [mainItem] = deduped.splice(mainPos, 1);
+      deduped.unshift(mainItem);
+    }
+
+    return deduped;
+  };
+
   return (
-    <div className="min-h-screen bg-black text-[#E7E9EA] font-['Tahoma',sans-serif] selection:bg-[#FFC500] selection:text-white pb-32" dir="rtl">
+    <div onTouchStart={onPageTouchStart} onTouchMove={onPageTouchMove} onTouchEnd={onPageTouchEnd} onTouchCancel={onPageTouchEnd} className="min-h-screen bg-black text-[#E7E9EA] font-['Tahoma',sans-serif] selection:bg-[#FFC500] selection:text-white pb-32" dir="rtl">
       {/* 1. الغلاف بنمط أبو شرواني */}
-      <div className="sticky -top-12 z-40 w-full h-36 sm:h-40 overflow-hidden bg-black bg-gradient-to-r from-zinc-950 via-[#0A1224] to-zinc-950">
+      <div
+        ref={setCoverRef}
+        style={{
+          top: pullY > 0 ? '0px' : `${-(Math.max(0, coverBaseHeight - 72))}px`,
+          height: pullY > 0 ? `${coverBaseHeight + pullY}px` : undefined,
+          maxHeight: pullY > 0 ? 'none' : undefined,
+          transition: pullY === 0 || isPullRefreshing ? 'height 260ms cubic-bezier(0.22, 1, 0.36, 1)' : 'none',
+        }}
+        className="sticky z-40 w-full aspect-[3/1] max-h-[200px] overflow-hidden bg-black bg-gradient-to-r from-zinc-950 via-[#0A1224] to-zinc-950"
+      >
         {coverUrl ? (
-          <img src={coverUrl} alt="الغلاف" className="w-full h-full object-cover transition-all duration-300" />
+          <img
+            src={coverUrl}
+            alt="الغلاف"
+            onClick={() => {
+              if (pullYRef.current <= 4 && !isPullRefreshing && coverUrl) {
+                setViewingProfileImage({ src: coverUrl, filename: 'cover.jpg' });
+              }
+            }}
+            className="w-full h-full object-cover cursor-pointer"
+            style={{
+              transform: pullY > 0 ? `scale(${1.02 + pullY / 170})` : 'scale(1)',
+              transition: pullY === 0 || isPullRefreshing ? 'transform 260ms cubic-bezier(0.22, 1, 0.36, 1)' : 'none',
+            }}
+          />
         ) : (
-          <div className="w-full h-full bg-gradient-to-br from-[#0B1528] via-[#050C18] to-black flex items-center justify-center text-zinc-700 text-xs font-bold">
+          <div
+            className="w-full h-full bg-gradient-to-br from-[#0B1528] via-[#050C18] to-black flex items-center justify-center text-zinc-700 text-xs font-bold"
+            style={{
+              transform: pullY > 0 ? `scale(${1 + pullY / 180})` : 'scale(1)',
+              transition: pullY === 0 || isPullRefreshing ? 'transform 260ms cubic-bezier(0.22, 1, 0.36, 1)' : 'none',
+            }}
+          >
             {isOwner && 'انقر على زر الكاميرا لإضافة غلاف'}
+          </div>
+        )}
+
+        {isScrolled && (
+          <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-black/25 to-black/15 pointer-events-none z-10" />
+        )}
+        {(pullY > 6 || isPullRefreshing) && (
+          <div
+            className="fixed top-3 left-1/2 z-[55] pointer-events-none flex items-center justify-center"
+            style={{
+              opacity: isPullRefreshing ? 1 : Math.min(1, (pullY - 6) / 20),
+              transform: `translate(-50%, ${isPullRefreshing ? 4 : Math.min(10, pullY * 0.12)}px) scale(${isPullRefreshing ? 1 : Math.min(1, 0.8 + pullY / 160)})`,
+              transition: pullY === 0 || isPullRefreshing ? 'opacity 200ms ease, transform 240ms ease' : 'none',
+            }}
+          >
+            <div className="w-9 h-9 rounded-full bg-black/60 backdrop-blur-md border border-white/10 flex items-center justify-center shadow-lg">
+              <svg
+                viewBox="0 0 24 24"
+                className={`w-[18px] h-[18px] transition-colors ${
+                  isPullRefreshing
+                    ? 'animate-spin text-white'
+                    : pullY >= 60
+                    ? 'text-white'
+                    : 'text-white/75'
+                }`}
+                style={!isPullRefreshing ? { transform: `rotate(${Math.min(360, pullY * 4.2)}deg)` } : undefined}
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.4"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M20 12a8 8 0 1 1-2.34-5.66" />
+                <path d="M20 4v5h-5" />
+              </svg>
+            </div>
           </div>
         )}
 
@@ -1942,7 +2176,7 @@ if (loading) {
           <div ref={avatarRef} className={`relative group origin-bottom will-change-transform ${isAvatarBehind ? 'z-10 pointer-events-none' : 'z-[45]'}`}>
             <div className="w-[84px] h-[84px] sm:w-[124px] sm:h-[124px] rounded-full border-4 border-black bg-zinc-950 overflow-hidden shadow-xl flex items-center justify-center">
               {avatarUrl ? (
-                <img src={avatarUrl} alt={name} className="w-full h-full object-cover" />
+                <img src={avatarUrl} alt={name} onClick={() => setViewingProfileImage({ src: avatarUrl, filename: 'avatar.jpg' })} className="w-full h-full object-cover cursor-pointer" />
               ) : (
                 <div className="w-full h-full bg-[#182338] text-white flex items-center justify-center text-2xl font-black">
                   {name ? name[0] : '؟'}
@@ -2040,7 +2274,7 @@ if (loading) {
                   </button>
                   <button
                     type="button"
-                    onClick={() => { void trackMarketEvent({ eventType: "contact_click", sectionSlug: "businesses", entityType: "business", entityId: businessPage?.id || null, productKey: businessPage?.name || null, governorate: (businessPage as any)?.city || null, source: "business_page", dedupWindow: "hour", metadata: { channel: "dm" } }); setIsDmOpen(true); }}
+                    onClick={() => { void trackMarketEvent({ eventType: "contact_click", sectionSlug: "businesses", entityType: "business", entityId: businessPage?.id || null, productKey: businessPage?.name || null, governorate: (businessPage as any)?.city || null, source: "business_page", dedupWindow: "hour", metadata: { channel: "dm" } }); if (!sessionUser) { showToast('يرجى تسجيل الدخول للمراسلة'); setAuthModalOpen(true); return; } setIsDmOpen(true); }}
                     className="p-1 text-white/90 hover:text-[#FFC500] active:scale-95 transition"
                     title="مراسلة خاصة"
                   >
@@ -2126,8 +2360,12 @@ if (loading) {
             }}
             className="flex items-center gap-1 hover:text-white active:scale-95 transition"
           >
-            <MapPin size={15} className="text-[#FFC500] shrink-0" />
-            <span>الموقع والفروع{(businessPage?.branches?.length || 0) > 0 ? ` (${businessPage!.branches!.length})` : ''}</span>
+            <svg viewBox="0 0 24 24" className="w-[15px] h-[15px] text-[#FFC500] shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21" />
+              <line x1="9" y1="3" x2="9" y2="18" />
+              <line x1="15" y1="6" x2="15" y2="21" />
+            </svg>
+            <span>الموقع والفروع</span>
           </button>
           {(() => {
             const st = getLiveOpenStatus(businessPage?.workingSchedule, businessPage?.workingHours);
@@ -2226,7 +2464,7 @@ if (loading) {
       </div>
 
       {/* 8. التبويبات (نمط X) */}
-      <div className="sticky top-24 sm:top-28 z-[35] bg-black border-b border-[#2F3336]/40 flex items-center justify-around text-[14px]" ref={tabsRef}>
+      <div className="sticky z-[35] bg-black border-b border-[#2F3336]/40 flex items-center justify-around text-[14px]" style={{ top: '71px' }} ref={tabsRef}>
         {/* المنشورات */}
         <button onClick={() => setActiveTab('posts')} className={`flex-1 py-3.5 flex items-center justify-center relative transition ${activeTab === 'posts' ? 'text-white font-bold' : 'text-[#71767B]'}`}>
           <div className="flex flex-row items-center gap-1.5 whitespace-nowrap">
@@ -2277,7 +2515,7 @@ if (loading) {
           {activeTab === 'reviews' && <div className="absolute bottom-0 left-0 right-0 h-[3px] bg-white rounded-t-full" />}
         </button>
       </div>
-      <div onTouchStart={handleTouchStart} onTouchMove={handleTouchMove} onTouchEnd={handleTouchEnd} className="divide-y divide-[#2F3336]/40">
+      <div onTouchStart={handleTouchStart} onTouchMove={handleTouchMove} onTouchEnd={handleTouchEnd} className="divide-y divide-[#2F3336]/40 min-h-[calc(100vh-120px)]">
         {activeTab === 'reviews' ? (
           <div className="divide-y divide-[#2F3336]/40">
             {!isOwner && (
@@ -2660,302 +2898,506 @@ if (loading) {
       {/* شريط التنقل السفلي مع جرس التنبيهات */}
       
 
-      {/* مودال تعديل الملف الشخصي (نمط X - شاشة كاملة) */}
+      {/* مودال تعديل صفحة المنشأة (مطابق لتصميم المستخدم بنكهة X) */}
       {isEditModalOpen && (
-        <div className="fixed inset-0 z-[100] bg-black flex flex-col overflow-y-auto" dir="rtl">
-          {/* إدخالات الملفات المخفية لربط الكاميرا */}
-          <input type="file" ref={avatarInputRef} className="hidden" accept="image/*" onChange={(e) => handlePhotoUpload(e, 'avatar')} />
-          <input type="file" ref={coverInputRef} className="hidden" accept="image/*" onChange={(e) => handlePhotoUpload(e, 'cover')} />
-
-          {/* هيدر X العلوي */}
-          <div className="sticky top-0 z-50 bg-black/95 backdrop-blur-md flex items-center justify-between px-4 h-[76px] border-b border-[#2F3336]">
-            <div className="flex items-center gap-6">
-              <button
-                type="button"
-                onClick={() => setIsEditModalOpen(false)}
-                className="text-white hover:bg-white/10 p-1.5 rounded-full transition"
-                title="رجوع"
-              >
-                <ArrowRight size={20} />
-              </button>
-              <h2 className="text-white font-bold text-[15px]">تعديل الملف الشخصي</h2>
-            </div>
+        <div
+          className="yr-x-edit-modal fixed inset-0 z-[100] bg-black flex flex-col overflow-y-auto"
+          dir="rtl"
+          onClick={() => { if (openTimePicker) setOpenTimePicker(null); }}
+        >
+          {/* هيدر X العلوي: إلغاء | تعديل الصفحة | تمّ */}
+          <div className="sticky top-0 z-50 bg-black/95 backdrop-blur-md flex items-center justify-between px-4 h-12 border-b border-white/[0.08] shrink-0">
+            <button
+              type="button"
+              onClick={() => setIsEditModalOpen(false)}
+              className="text-white text-[13.5px] font-normal hover:opacity-75 transition cursor-pointer min-w-[44px] text-right"
+            >
+              إلغاء
+            </button>
+            <h2 className="text-white font-bold text-[14.5px] truncate">تعديل الصفحة</h2>
             <button
               type="button"
               onClick={(e) => { e.preventDefault(); handleSaveProfile(e); }}
               disabled={savingProfile}
-              className="px-4 py-1.5 text-white font-bold text-base rounded-full hover:bg-white/10 transition disabled:opacity-50"
+              className="text-white font-bold text-[13.5px] hover:opacity-75 transition disabled:opacity-50 cursor-pointer min-w-[44px] text-left"
             >
-              حفظ
+              {savingProfile ? '...' : 'تمّ'}
             </button>
           </div>
 
-          <div className="flex-1 pb-24">
-            {/* الغلاف مع زر الكاميرا */}
-            <div className="relative w-full h-40 sm:h-48 bg-gradient-to-br from-[#0B1528] via-[#050C18] to-black">
-              {coverUrl && <img src={coverUrl} alt="غلاف" className="w-full h-full object-cover" />}
-              <button
-                type="button"
-                onClick={() => coverInputRef.current?.click()}
-                className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-black/60 hover:bg-black/80 text-white p-2.5 rounded-full transition backdrop-blur-md border border-white/20"
+          <div className="flex-1 bg-black pb-20">
+            {/* الغلاف مع أيقونة X (كاميرا +) */}
+            <div className="relative w-full aspect-[3/1] max-h-[200px] bg-black border-b border-white/[0.06]">
+              {coverUrl && <img src={coverUrl} alt="غلاف" className="w-full h-full object-cover opacity-85" />}
+              <label
+                className="absolute inset-0 flex items-center justify-center bg-black/25 hover:bg-black/35 cursor-pointer transition overflow-hidden"
                 title="تغيير صورة الغلاف"
               >
-                <Camera size={20} />
-              </button>
+                <div className="w-11 h-11 rounded-full bg-black/45 flex items-center justify-center text-white">
+                  <svg viewBox="0 0 24 24" className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3" />
+                    <circle cx="12" cy="13" r="3.2" />
+                    <path d="M19 2v4M17 4h4" />
+                  </svg>
+                </div>
+                <input
+                  ref={coverInputRef}
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => handlePhotoUpload(e, 'cover')}
+                  className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                />
+              </label>
             </div>
 
-            {/* الصورة الشخصية مع زر الكاميرا */}
+            {/* الشعار مع أيقونة X (كاميرا +) */}
             <div className="px-4">
-              <div className="relative w-24 h-24 sm:w-28 sm:h-28 -mt-12 sm:-mt-14 rounded-full border-4 border-black bg-zinc-950 overflow-hidden shadow-xl">
+              <div className="relative w-20 h-20 sm:w-24 sm:h-24 -mt-10 sm:-mt-12 rounded-full border-[3.5px] border-black bg-black overflow-hidden">
                 {avatarUrl ? (
-                  <img src={avatarUrl} alt="صورة" className="w-full h-full object-cover" />
+                  <img src={avatarUrl} alt="صورة" className="w-full h-full object-cover opacity-80" />
                 ) : (
-                  <div className="w-full h-full flex items-center justify-center text-white text-3xl font-bold bg-[#182338]">
+                  <div className="w-full h-full flex items-center justify-center text-white text-2xl font-bold bg-[#182338]">
                     {name ? name[0] : '؟'}
                   </div>
                 )}
-                <button
-                  type="button"
-                  onClick={() => avatarInputRef.current?.click()}
-                  className="absolute inset-0 bg-black/50 hover:bg-black/30 flex items-center justify-center text-white transition"
+                <label
+                  className="absolute inset-0 bg-black/35 hover:bg-black/45 flex items-center justify-center text-white transition cursor-pointer overflow-hidden"
                   title="تغيير الصورة"
                 >
-                  <Camera size={22} />
-                </button>
+                  <svg viewBox="0 0 24 24" className="w-6 h-6 drop-shadow" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3" />
+                    <circle cx="12" cy="13" r="3.2" />
+                    <path d="M19 2v4M17 4h4" />
+                  </svg>
+                  <input
+                    ref={avatarInputRef}
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) => handlePhotoUpload(e, 'avatar')}
+                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                  />
+                </label>
               </div>
             </div>
 
-            {/* الحقول المسطحة (نمط X) */}
-            <div className="px-4 pt-6 space-y-4">
+            {/* قائمة الحقول على خلفية سوداء صافية بمحاذاة موحدة من اليمين */}
+            <div className="mt-4 border-t border-white/[0.06] bg-black">
               {/* الاسم */}
-              <div className="relative border-b border-[#2F3336] focus-within:border-white transition py-1">
-                <label className="block text-[#71767B] text-xs font-bold mb-1">الاسم</label>
+              <div className="flex items-center gap-3 px-4 py-2.5 border-b border-white/[0.06]">
+                <label className="w-[96px] shrink-0 text-[12.5px] font-bold text-[#E7E9EA]">الاسم</label>
                 <input
                   type="text"
                   value={editName}
                   onChange={(e) => setEditName(e.target.value)}
                   onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault(); }}
                   maxLength={50}
-                  className="w-full bg-transparent text-white text-base pb-2 outline-none placeholder-[#71767B]"
-                  placeholder="اسمك الكامل"
+                  className="flex-1 min-w-0 bg-transparent text-[#FFC500] text-[12px] font-medium outline-none placeholder-[#536471]"
+                  placeholder="أضف اسم المنشأة"
                   required
                 />
-                <span className="absolute left-0 bottom-2 text-[10px] text-[#71767B]">{editName.length}/50</span>
+                <span className="text-[9.5px] text-[#536471] tabular-nums shrink-0">{editName.length}/50</span>
               </div>
 
               {/* النبذة */}
-              <div className="relative border-b border-[#2F3336] focus-within:border-white transition py-1">
-                <label className="block text-[#71767B] text-xs font-bold mb-1">النبذة التعريفية</label>
-                <textarea
-                  value={editBio}
-                  onChange={(e) => setEditBio(e.target.value)}
-                  onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault(); }}
-                  maxLength={160}
-                  rows={2}
-                  className="w-full bg-transparent text-white text-base pb-2 outline-none resize-none placeholder-[#71767B] overflow-hidden"
-                  placeholder="عرّف بنفسك..."
-                />
-                <span className="absolute left-0 bottom-2 text-[10px] text-[#71767B]">{editBio.length}/160</span>
+              <div className="flex items-start gap-3 px-4 py-2.5 border-b border-white/[0.06]">
+                <label className="w-[96px] shrink-0 text-[12.5px] font-bold text-[#E7E9EA] pt-0.5">النبذة</label>
+                <div className="flex-1 min-w-0">
+                  <textarea
+                    value={editBio}
+                    onChange={(e) => setEditBio(e.target.value)}
+                    onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault(); }}
+                    maxLength={160}
+                    rows={2}
+                    className="w-full bg-transparent text-[#FFC500] text-[12px] font-medium leading-snug outline-none resize-none placeholder-[#536471]"
+                    placeholder="أضف نبذة تعريفية عن نشاطك..."
+                  />
+                  <div className="text-left text-[9.5px] text-[#536471] tabular-nums">{editBio.length}/160</div>
+                </div>
               </div>
 
-              {/* الموقع */}
-              <div className="relative border-b border-[#2F3336] focus-within:border-white transition py-1">
-                <label className="block text-[#71767B] text-xs font-bold mb-1">الموقع الجغرافي</label>
+              {/* الموقع الجغرافي */}
+              <div className="flex items-center gap-3 px-4 py-2.5 border-b border-white/[0.06]">
+                <label className="w-[96px] shrink-0 text-[12.5px] font-bold text-[#E7E9EA]">الموقع</label>
                 <input
                   type="text"
                   value={editLocation}
                   onChange={(e) => setEditLocation(e.target.value)}
-                  className="w-full bg-transparent text-white text-base pb-2 outline-none placeholder-[#71767B]"
-                  placeholder="مثال: صنعاء، اليمن"
+                  className="flex-1 min-w-0 bg-transparent text-[#FFC500] text-[12px] font-medium outline-none placeholder-[#536471]"
+                  placeholder="أضف المدينة أو العنوان"
                 />
               </div>
 
-              {/* المعرّف */}
-              <div className="relative border-b border-[#2F3336] focus-within:border-white transition py-1">
-                <label className="block text-[#71767B] text-xs font-bold mb-1">المعرّف (@Username)</label>
+              {/* المعرّف (رمادي باهت وملاصق لخط البداية تماماً) */}
+              <label className="flex items-center gap-3 px-4 py-2.5 border-b border-white/[0.06] cursor-text">
+                <span className="w-[96px] shrink-0 text-[12.5px] font-bold text-[#E7E9EA]">المعرّف</span>
+                <span className="flex-1 min-w-0 flex items-center justify-start">
+                  <span className="inline-flex items-center max-w-full text-[#71767B]" dir="ltr">
+                    <span className="text-[11.5px] text-[#71767B] select-none">@</span>
+                    <input
+                      type="text"
+                      value={editUsername}
+                      onChange={(e) => setEditUsername(e.target.value)}
+                      style={{ width: `${editUsername ? Math.max(editUsername.length, 1) + 0.4 : 8}ch` }}
+                      className="yr-muted-username bg-transparent text-[#71767B] text-[12px] outline-none placeholder-[#536471] max-w-full"
+                      placeholder="username"
+                    />
+                  </span>
+                </span>
+              </label>
+
+              {/* رقم الهاتف (+967 ثابت في اليسار مثل العداد وبدايته على نفس الخط) */}
+              <div className="flex items-center gap-3 px-4 py-2.5 border-b border-white/[0.06]">
+                <label className="w-[96px] shrink-0 text-[12.5px] font-bold text-[#E7E9EA]">رقم الهاتف</label>
                 <input
-                  type="text"
-                  value={editUsername}
-                  onChange={(e) => setEditUsername(e.target.value)}
-                  className="w-full bg-transparent text-white text-base pb-2 outline-none placeholder-[#71767B]"
-                  placeholder="username"
+                  type="tel"
+                  value={editPhone}
+                  onChange={(e) => setEditPhone(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault(); }}
+                  className="flex-1 min-w-0 bg-transparent text-[#FFC500] text-[12px] text-right font-mono outline-none placeholder-[#536471] placeholder:font-sans caret-white"
+                  placeholder="أضف رقم الهاتف"
                   dir="ltr"
                 />
+                <span className="text-[9.5px] text-[#536471] font-mono tabular-nums shrink-0" dir="ltr">+967</span>
               </div>
 
-              {/* الهاتف والواتساب في صف واحد */}
-              <div className="grid grid-cols-2 gap-4">
-                <div className="relative border-b border-[#2F3336] focus-within:border-white transition py-1">
-                  <label className="block text-[#71767B] text-xs font-bold mb-1">رقم الهاتف</label>
-                  <input
-                    type="tel"
-                    value={editPhone}
-                    onChange={(e) => setEditPhone(e.target.value)}
-                    onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault(); }}
-                    className="w-full bg-transparent text-white text-base pb-2 outline-none placeholder-[#71767B] caret-white"
-                    placeholder="77xxxxxxx"
-                    dir="ltr"
-                  />
-                </div>
-                <div className="relative border-b border-[#2F3336] focus-within:border-white transition py-1">
-                  <label className="block text-[#71767B] text-xs font-bold mb-1">رقم الواتساب</label>
-                  <div className="flex items-center gap-1.5 pb-2" dir="ltr">
-                    <span className="text-xs text-[#71767B] font-mono shrink-0">+967</span>
-                    <input
-                      type="tel"
-                      value={editWhatsapp}
-                      onChange={(e) => setEditWhatsapp(e.target.value)}
-                      onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault(); }}
-                      className="w-full bg-transparent text-white text-base outline-none placeholder-[#71767B] caret-white"
-                      placeholder="77xxxxxxx"
-                    />
-                  </div>
-                </div>
+              {/* رقم الواتساب (+967 ثابت في اليسار مثل العداد وبدايته على نفس الخط) */}
+              <div className="flex items-center gap-3 px-4 py-2.5 border-b border-white/[0.06]">
+                <label className="w-[96px] shrink-0 text-[12.5px] font-bold text-[#E7E9EA]">رقم الواتساب</label>
+                <input
+                  type="tel"
+                  value={editWhatsapp}
+                  onChange={(e) => setEditWhatsapp(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault(); }}
+                  className="flex-1 min-w-0 bg-transparent text-[#FFC500] text-[12px] text-right font-mono outline-none placeholder-[#536471] placeholder:font-sans caret-white"
+                  placeholder="أضف رقم الواتساب"
+                  dir="ltr"
+                />
+                <span className="text-[9.5px] text-[#536471] font-mono tabular-nums shrink-0" dir="ltr">+967</span>
               </div>
 
               {/* البريد الإلكتروني */}
-              <div className="relative border-b border-[#2F3336] focus-within:border-white transition py-1">
-                <label className="block text-[#71767B] text-xs font-bold mb-1">البريد الإلكتروني</label>
+              <div className="flex items-center gap-3 px-4 py-2.5 border-b border-white/[0.06]">
+                <label className="w-[96px] shrink-0 text-[12.5px] font-bold text-[#E7E9EA]">البريد الإلكتروني</label>
                 <input
                   type="email"
                   value={editEmail}
                   onChange={(e) => setEditEmail(e.target.value)}
                   onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault(); }}
-                  className="w-full bg-transparent text-white text-base pb-2 outline-none placeholder-[#71767B] caret-white"
-                  placeholder="info@example.com"
+                  className="flex-1 min-w-0 bg-transparent text-[#FFC500] text-[12px] text-right outline-none placeholder-[#536471] caret-white"
+                  placeholder="أضف البريد الإلكتروني"
                   dir="ltr"
                 />
+                <span className="text-[9.5px] text-[#536471] font-mono shrink-0" dir="ltr">@gmail</span>
               </div>
 
               {/* الموقع الإلكتروني */}
-              <div className="relative border-b border-[#2F3336] focus-within:border-white transition py-1">
-                <label className="block text-[#71767B] text-xs font-bold mb-1">الموقع الإلكتروني</label>
+              <div className="flex items-center gap-3 px-4 py-2.5 border-b border-white/[0.06]">
+                <label className="w-[96px] shrink-0 text-[12.5px] font-bold text-[#E7E9EA]">الموقع الإلكتروني</label>
                 <input
                   type="url"
                   value={editWebsite}
                   onChange={(e) => setEditWebsite(e.target.value)}
                   onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault(); }}
-                  className="w-full bg-transparent text-white text-base pb-2 outline-none placeholder-[#71767B] caret-white"
-                  placeholder="https://"
+                  className="flex-1 min-w-0 bg-transparent text-[#FFC500] text-[12px] text-right outline-none placeholder-[#536471] caret-white"
+                  placeholder="أضف موقعك الإلكتروني"
                   dir="ltr"
                 />
+                <span className="text-[9.5px] text-[#536471] font-mono shrink-0" dir="ltr">http://</span>
               </div>
 
-              {/* الخريطة والفروع */}
-              <div className="space-y-2.5 border-b border-[#2F3336] focus-within:border-white transition py-1.5">
-                <div className="flex items-center justify-between gap-2">
-                  <label className="text-[#71767B] text-xs font-bold">الخريطة والفروع</label>
+              {/* الفروع: + أضف فرع على أقصى اليسار */}
+              <div className="bg-black border-b border-white/[0.06]">
+                <div className="flex items-center justify-between px-4 py-2.5 border-b border-white/[0.04]">
+                  <span className="text-[12.5px] font-bold text-[#E7E9EA]">الموقع على الخريطة والفروع</span>
                   <button
                     type="button"
-                    onClick={() => setEditBranches((prev) => [...prev, { name: `فرع ${prev.length + 1}`, map_url: '' }])}
-                    className="text-[11px] font-bold text-white/80 hover:text-white transition"
+                    onClick={() => {
+                      setIsAddingBranch(true);
+                      setExpandedBranchIdx(null);
+                      setDraftBranchName('');
+                      setDraftBranchMapUrl('');
+                    }}
+                    className="inline-flex items-center gap-1 text-[10.5px] font-medium text-[#536471] hover:text-[#71767B] transition cursor-pointer shrink-0"
                   >
-                    + إضافة فرع
+                    <Plus size={12} className="text-[#536471]" />
+                    <span>أضف فرع</span>
                   </button>
                 </div>
-                <div className="flex items-center gap-2 pb-1">
-                  <span className="text-xs text-[#71767B] shrink-0">الرئيسي :</span>
-                  <input
-                    type="url"
-                    value={editMapUrl}
-                    onChange={(e) => setEditMapUrl(e.target.value)}
-                    onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault(); }}
-                    className="w-full bg-transparent text-white text-sm outline-none placeholder-[#71767B] caret-white"
-                    placeholder="https://maps.google.com/..."
-                    dir="ltr"
-                  />
-                </div>
-                {editBranches.map((br, idx) => (
-                  <div key={idx} className="grid grid-cols-12 gap-2 items-center pt-1.5 border-t border-[#2F3336]/50">
+
+                {/* سطر إضافة فرع جديد */}
+                {isAddingBranch && (
+                  <div className="flex items-center gap-2 px-4 py-2.5 border-b border-white/[0.06] bg-black">
                     <input
                       type="text"
-                      value={br.name}
-                      onChange={(e) => setEditBranches((prev) => prev.map((x, i) => i === idx ? { ...x, name: e.target.value } : x))}
-                      placeholder={`اسم الفرع ${idx + 1}`}
-                      className="col-span-4 bg-transparent text-white text-xs py-1 outline-none placeholder-[#71767B] caret-white"
+                      value={draftBranchName}
+                      onChange={(e) => setDraftBranchName(e.target.value)}
+                      placeholder="اسم الفرع"
+                      autoFocus
+                      className="w-[38%] bg-transparent text-[#FFC500] text-[12px] py-1 outline-none placeholder-[#536471] caret-white border-b border-white/15 focus:border-white/50"
                     />
                     <input
                       type="url"
-                      value={br.map_url || ''}
-                      onChange={(e) => setEditBranches((prev) => prev.map((x, i) => i === idx ? { ...x, map_url: e.target.value } : x))}
-                      placeholder="https:// رابط الخريطة"
+                      value={draftBranchMapUrl}
+                      onChange={(e) => setDraftBranchMapUrl(e.target.value)}
+                      placeholder="رابط الفرع على الخريطة"
                       dir="ltr"
-                      className="col-span-7 bg-transparent text-white text-xs py-1 outline-none placeholder-[#71767B] caret-white"
+                      className="flex-1 min-w-0 bg-transparent text-[#FFC500] text-[11.5px] text-right py-1 outline-none placeholder-[#536471] caret-white border-b border-white/15 focus:border-white/50"
                     />
                     <button
                       type="button"
-                      onClick={() => setEditBranches((prev) => prev.filter((_, i) => i !== idx))}
-                      className="col-span-1 text-[#71767B] hover:text-rose-400 flex justify-end"
-                      title="حذف الفرع"
+                      onClick={() => {
+                        const nm = draftBranchName.trim();
+                        const mp = draftBranchMapUrl.trim();
+                        if (!nm && !mp) {
+                          setIsAddingBranch(false);
+                          return;
+                        }
+                        setEditBranches((prev) => [...prev, { name: nm || `فرع ${prev.length + 1}`, map_url: mp }]);
+                        setDraftBranchName('');
+                        setDraftBranchMapUrl('');
+                        setIsAddingBranch(false);
+                      }}
+                      className="w-6 h-6 rounded-full border border-white/25 text-white hover:bg-white hover:text-black flex items-center justify-center transition shrink-0 cursor-pointer"
+                      title="حفظ وتغليف الفرع"
                     >
-                      <X size={14} />
+                      <Check size={12} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsAddingBranch(false);
+                        setDraftBranchName('');
+                        setDraftBranchMapUrl('');
+                      }}
+                      className="w-6 h-6 rounded-full text-[#71767B] hover:text-white flex items-center justify-center transition shrink-0 cursor-pointer"
+                      title="إلغاء"
+                    >
+                      <X size={12} />
                     </button>
                   </div>
-                ))}
+                )}
+
+                {/* الفروع المغلفة: متراصة بدون فراغات والسهم ملاصق للاسم */}
+                {editBranches.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-x-5 gap-y-2 px-4 py-2.5 bg-black">
+                    {editBranches.map((br, idx) => (
+                      <button
+                        key={idx}
+                        type="button"
+                        onClick={() => setExpandedBranchIdx(expandedBranchIdx === idx ? null : idx)}
+                        className="inline-flex items-center gap-1 text-right py-0.5 hover:opacity-80 transition cursor-pointer"
+                      >
+                        <span className="text-[12px] font-medium text-[#FFC500]">
+                          {br.name || `فرع ${idx + 1}`}
+                        </span>
+                        <ChevronDown
+                          size={12}
+                          className={`text-[#71767B] shrink-0 transition-transform ${expandedBranchIdx === idx ? 'rotate-180 text-white' : ''}`}
+                        />
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                {/* نافذة تحرير الفرع المختار عند فتح علامة ⌄ */}
+                {expandedBranchIdx !== null && editBranches[expandedBranchIdx] && (
+                  <div className="flex items-center gap-2 px-4 py-2.5 border-t border-white/[0.06] bg-black">
+                    <input
+                      type="text"
+                      value={editBranches[expandedBranchIdx].name}
+                      onChange={(e) => setEditBranches((prev) => prev.map((x, i) => i === expandedBranchIdx ? { ...x, name: e.target.value } : x))}
+                      placeholder="اسم الفرع"
+                      className="w-[38%] bg-transparent text-[#FFC500] text-[12px] py-1 outline-none placeholder-[#536471] caret-white border-b border-white/15 focus:border-white/50"
+                    />
+                    <input
+                      type="url"
+                      value={editBranches[expandedBranchIdx].map_url || ''}
+                      onChange={(e) => setEditBranches((prev) => prev.map((x, i) => i === expandedBranchIdx ? { ...x, map_url: e.target.value } : x))}
+                      placeholder="رابط الفرع على الخريطة"
+                      dir="ltr"
+                      className="flex-1 min-w-0 bg-transparent text-[#FFC500] text-[11.5px] text-right py-1 outline-none placeholder-[#536471] caret-white border-b border-white/15 focus:border-white/50"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setExpandedBranchIdx(null)}
+                      className="w-6 h-6 rounded-full border border-white/25 text-white hover:bg-white hover:text-black flex items-center justify-center transition shrink-0 cursor-pointer"
+                      title="تغليف الفرع"
+                    >
+                      <Check size={12} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditBranches((prev) => prev.filter((_, i) => i !== expandedBranchIdx));
+                        setExpandedBranchIdx(null);
+                      }}
+                      className="w-6 h-6 rounded-full text-[#71767B] hover:text-rose-400 flex items-center justify-center transition shrink-0 cursor-pointer"
+                      title="حذف الفرع"
+                    >
+                      <Trash2 size={12} />
+                    </button>
+                  </div>
+                )}
               </div>
 
-              {/* ساعات العمل */}
-              <div className="space-y-3 border-b border-[#2F3336] py-2.5">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <label className="text-[#71767B] text-xs font-bold">ساعات العمل</label>
-                  <div className="flex items-center gap-4 text-xs text-white/90">
-                    <label className="flex items-center gap-1.5 cursor-pointer">
-                      <input type="checkbox" checked={editSchedule.mode === 'custom'} onChange={() => setEditSchedule({ ...editSchedule, mode: 'custom' })} className="accent-white w-3.5 h-3.5" />
-                      <span>تحديد الأيام</span>
-                    </label>
-                    <label className="flex items-center gap-1.5 cursor-pointer">
-                      <input type="checkbox" checked={editSchedule.mode === '24h'} onChange={(e) => setEditSchedule({ ...editSchedule, mode: e.target.checked ? '24h' : 'custom' })} className="accent-white w-3.5 h-3.5" />
-                      <span>مفتوح 24 ساعة</span>
-                    </label>
-                    <label className="flex items-center gap-1.5 cursor-pointer">
-                      <input type="checkbox" checked={editSchedule.mode === 'none'} onChange={(e) => setEditSchedule({ ...editSchedule, mode: e.target.checked ? 'none' : 'custom' })} className="accent-white w-3.5 h-3.5" />
-                      <span>بدون ساعات عمل</span>
-                    </label>
+              {/* ساعات العمل: زر تعميم في رأس الساعات + قوائم أوقات سوداء مخصصة بالكامل */}
+              <div className="bg-black border-b border-white/[0.06]">
+                <div className="flex items-center gap-3 px-4 py-2.5 border-b border-white/[0.05]">
+                  <span className="w-[96px] shrink-0 text-[12.5px] font-bold text-[#E7E9EA]">ساعات العمل</span>
+                  <div className="flex items-center gap-3 text-[11.5px] flex-1 min-w-0">
+                    {[
+                      { id: 'custom' as const, label: 'تحديد الأيام' },
+                      { id: '24h' as const, label: '24 ساعة' },
+                      { id: 'none' as const, label: 'بدون' },
+                    ].map((m) => (
+                      <button
+                        key={m.id}
+                        type="button"
+                        onClick={() => setEditSchedule({ ...editSchedule, mode: m.id })}
+                        className={`pb-0.5 transition cursor-pointer whitespace-nowrap ${
+                          editSchedule.mode === m.id
+                            ? 'text-white font-bold border-b border-white'
+                            : 'text-[#71767B] hover:text-white/80'
+                        }`}
+                      >
+                        {m.label}
+                      </button>
+                    ))}
+                    {editSchedule.mode === 'custom' && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const firstKey = DAYS_AR[0].key;
+                          const base = editSchedule.days[firstKey];
+                          const nextDays = { ...editSchedule.days };
+                          DAYS_AR.forEach((x) => {
+                            if (nextDays[x.key].open) {
+                              nextDays[x.key] = { ...nextDays[x.key], from: base.from, to: base.to };
+                            }
+                          });
+                          setEditSchedule({ ...editSchedule, days: nextDays });
+                          yrToast.success('تم تعميم ساعات السبت على كل الأيام المفتوحة');
+                        }}
+                        className="mr-auto text-[10.5px] text-[#71767B] hover:text-[#FFC500] border border-white/15 rounded-full px-2 py-0.5 transition shrink-0 cursor-pointer"
+                        title="تعميم ساعات السبت على بقية الأيام المفتوحة"
+                      >
+                        تعميم
+                      </button>
+                    )}
                   </div>
                 </div>
+
                 {editSchedule.mode === 'custom' && (
-                  <div className="space-y-2 pt-1">
-                    {DAYS_AR.map((d, idx) => {
+                  <div className="bg-black">
+                    {DAYS_AR.map((d) => {
                       const dayVal = editSchedule.days[d.key];
+                      const fromOptions = TIME_SLOTS_30.includes(dayVal.from) ? TIME_SLOTS_30 : [dayVal.from, ...TIME_SLOTS_30];
+                      const toOptions = TIME_SLOTS_30.includes(dayVal.to) ? TIME_SLOTS_30 : [dayVal.to, ...TIME_SLOTS_30];
+                      const isFromOpen = openTimePicker?.dayKey === d.key && openTimePicker?.field === 'from';
+                      const isToOpen = openTimePicker?.dayKey === d.key && openTimePicker?.field === 'to';
+
                       return (
-                        <div key={d.key} className="flex flex-wrap items-center justify-between gap-2 py-1.5 border-b border-[#2F3336]/50 last:border-b-0 text-xs">
-                          <label className="flex items-center gap-2 cursor-pointer min-w-[82px]">
-                            <input type="checkbox" checked={dayVal.open} onChange={(e) => setEditSchedule({ ...editSchedule, days: { ...editSchedule.days, [d.key]: { ...dayVal, open: e.target.checked } } })} className="accent-white w-3.5 h-3.5" />
-                            <span className={dayVal.open ? 'text-white font-bold' : 'text-[#71767B]'}>{d.label}</span>
+                        <div key={d.key} className="flex items-center gap-2 px-4 py-2 border-b border-white/[0.05] last:border-b-0 text-[12px] bg-black">
+                          <label className="w-[82px] shrink-0 flex items-center gap-2 cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={dayVal.open}
+                              onChange={(e) => setEditSchedule({ ...editSchedule, days: { ...editSchedule.days, [d.key]: { ...dayVal, open: e.target.checked } } })}
+                              className="accent-white w-3.5 h-3.5"
+                            />
+                            <span className={dayVal.open ? 'text-white font-bold text-[12px]' : 'text-[#71767B] text-[12px]'}>{d.label}</span>
                           </label>
+
                           {dayVal.open ? (
-                            <div className="flex items-center gap-1.5" dir="ltr">
-                              <input type="time" value={dayVal.from} onChange={(e) => setEditSchedule({ ...editSchedule, days: { ...editSchedule.days, [d.key]: { ...dayVal, from: e.target.value } } })} className="bg-transparent border-b border-[#2F3336] focus:border-white text-white text-xs py-0.5 outline-none" />
-                              <span className="text-[#71767B]">-</span>
-                              <input type="time" value={dayVal.to} onChange={(e) => setEditSchedule({ ...editSchedule, days: { ...editSchedule.days, [d.key]: { ...dayVal, to: e.target.value } } })} className="bg-transparent border-b border-[#2F3336] focus:border-white text-white text-xs py-0.5 outline-none" />
-                              {idx === 0 && (
-                                <button type="button" onClick={() => {
-                                  const nextDays = { ...editSchedule.days };
-                                  DAYS_AR.forEach((x) => { if (nextDays[x.key].open) nextDays[x.key] = { ...nextDays[x.key], from: dayVal.from, to: dayVal.to }; });
-                                  setEditSchedule({ ...editSchedule, days: nextDays });
-                                }} className="text-[10px] text-[#71767B] hover:text-white px-1.5 py-0.5 rounded border border-[#2F3336]">تعميم</button>
-                              )}
+                            <div className="flex items-center justify-between flex-1 min-w-0 pr-6 sm:pr-10">
+                              {/* من */}
+                              <div className="relative inline-flex items-center gap-1">
+                                <span className="text-[10.5px] text-[#71767B]">من</span>
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setOpenTimePicker(isFromOpen ? null : { dayKey: d.key, field: 'from' });
+                                  }}
+                                  className="inline-flex items-center justify-between gap-1 min-w-[68px] bg-black text-[#FFC500] text-[11px] font-medium border border-white/[0.14] hover:border-white/35 rounded-full px-2.5 py-0.5 cursor-pointer transition"
+                                >
+                                  <span>{formatSlotLabelAr(dayVal.from)}</span>
+                                  <ChevronDown size={10} className="text-[#71767B]" />
+                                </button>
+                                {isFromOpen && (
+                                  <div
+                                    onClick={(e) => e.stopPropagation()}
+                                    className="absolute top-full right-0 mt-1 z-[160] w-28 max-h-48 overflow-y-auto bg-black border border-[#2F3336] rounded-xl shadow-2xl py-1"
+                                  >
+                                    {fromOptions.map((t) => (
+                                      <button
+                                        key={t}
+                                        type="button"
+                                        onClick={() => {
+                                          setEditSchedule({ ...editSchedule, days: { ...editSchedule.days, [d.key]: { ...dayVal, from: t } } });
+                                          setOpenTimePicker(null);
+                                        }}
+                                        className={`w-full text-right px-2.5 py-1.5 text-[11px] transition cursor-pointer ${
+                                          dayVal.from === t
+                                            ? 'bg-white/10 text-[#FFC500] font-bold'
+                                            : 'text-white hover:bg-white/5'
+                                        }`}
+                                      >
+                                        {formatSlotLabelAr(t)}
+                                      </button>
+                                    ))}
+                                  </div>
+                                )}
+                              </div>
+
+                              {/* إلى */}
+                              <div className="relative inline-flex items-center gap-1">
+                                <span className="text-[10.5px] text-[#71767B]">إلى</span>
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setOpenTimePicker(isToOpen ? null : { dayKey: d.key, field: 'to' });
+                                  }}
+                                  className="inline-flex items-center justify-between gap-1 min-w-[68px] bg-black text-[#FFC500] text-[11px] font-medium border border-white/[0.14] hover:border-white/35 rounded-full px-2.5 py-0.5 cursor-pointer transition"
+                                >
+                                  <span>{formatSlotLabelAr(dayVal.to)}</span>
+                                  <ChevronDown size={10} className="text-[#71767B]" />
+                                </button>
+                                {isToOpen && (
+                                  <div
+                                    onClick={(e) => e.stopPropagation()}
+                                    className="absolute top-full right-0 mt-1 z-[160] w-28 max-h-48 overflow-y-auto bg-black border border-[#2F3336] rounded-xl shadow-2xl py-1"
+                                  >
+                                    {toOptions.map((t) => (
+                                      <button
+                                        key={t}
+                                        type="button"
+                                        onClick={() => {
+                                          setEditSchedule({ ...editSchedule, days: { ...editSchedule.days, [d.key]: { ...dayVal, to: t } } });
+                                          setOpenTimePicker(null);
+                                        }}
+                                        className={`w-full text-right px-2.5 py-1.5 text-[11px] transition cursor-pointer ${
+                                          dayVal.to === t
+                                            ? 'bg-white/10 text-[#FFC500] font-bold'
+                                            : 'text-white hover:bg-white/5'
+                                        }`}
+                                      >
+                                        {formatSlotLabelAr(t)}
+                                      </button>
+                                    ))}
+                                  </div>
+                                )}
+                              </div>
                             </div>
                           ) : (
-                            <span className="text-rose-500 font-bold text-xs">عطلة</span>
+                            <span className="text-rose-500 font-bold text-[11.5px]">عطلة</span>
                           )}
                         </div>
                       );
                     })}
                   </div>
                 )}
-              </div>
-
-              {/* زر تسجيل الخروج (أسفل الصفحة) */}
-              <div className="pt-6">
-                <button
-                  type="button"
-                  onClick={handleLogout}
-                  className="w-full py-3 rounded-full border border-rose-500/40 text-rose-500 hover:bg-rose-500/10 font-bold text-sm transition flex items-center justify-center gap-2"
-                >
-                  <LogOut size={16} />
-                  <span>تسجيل الخروج من الحساب</span>
-                </button>
               </div>
             </div>
           </div>
@@ -2971,22 +3413,37 @@ if (loading) {
             {infoModalKind === 'branches' ? (
               <>
                 <div className="flex items-center justify-between pb-2.5 border-b border-[#2F3336]">
-                  <h3 className="text-white text-sm font-bold flex items-center gap-2"><MapPin size={16} className="text-[#FFC500]" /><span>الموقع والفروع</span></h3>
+                  <h3 className="text-white text-sm font-bold flex items-center gap-2"><MapPin size={16} className="text-red-500" /><span>الموقع والفروع</span></h3>
                   <button type="button" onClick={() => setInfoModalKind(null)} className="text-[#71767B] hover:text-white"><X size={16} /></button>
                 </div>
-                <div className="space-y-2.5 text-xs">
-                  {businessPage.mapUrl && (
-                    <a href={businessPage.mapUrl.startsWith('http') ? businessPage.mapUrl : `https://${businessPage.mapUrl}`} target="_blank" rel="noopener noreferrer" className="block p-3 rounded-xl border border-[#2F3336] hover:border-white/50 text-white">
-                      <div className="font-bold">الفرع الرئيسي — {businessPage.city}</div>
-                      <div className="text-[11px] text-[#71767B] truncate mt-0.5" dir="ltr">{businessPage.mapUrl}</div>
-                    </a>
-                  )}
-                  {(businessPage.branches || []).map((br, i) => (
-                    <div key={i} className="p-3 rounded-xl border border-[#2F3336] text-white space-y-1">
-                      <div className="font-bold">{br.name}</div>
-                      {br.map_url && <a href={br.map_url.startsWith('http') ? br.map_url : `https://${br.map_url}`} target="_blank" rel="noopener noreferrer" className="text-[11px] text-[#71767B] hover:text-white block truncate" dir="ltr">{br.map_url}</a>}
-                    </div>
-                  ))}
+                <div className="grid grid-cols-2 gap-x-4 gap-y-3 py-1 text-[12px]">
+                  {getMergedBranches().map((br, i) => {
+                    const hasUrl = Boolean(br.map_url && br.map_url.trim());
+                    const href = hasUrl ? (br.map_url.startsWith('http') ? br.map_url : `https://${br.map_url}`) : '';
+                    return hasUrl ? (
+                      <a
+                        key={i}
+                        href={href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center justify-between gap-1.5 py-1 text-white hover:text-[#FFC500] transition min-w-0"
+                      >
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          <MapPin size={14} className="text-red-500 shrink-0" />
+                          <span className="font-bold truncate">{br.name || `فرع ${i + 1}`}</span>
+                        </div>
+                        <span className="text-[10px] font-medium text-[#FFC500] inline-flex items-center gap-0.5 shrink-0">
+                          <span>الخريطة</span>
+                          <ExternalLink size={10} />
+                        </span>
+                      </a>
+                    ) : (
+                      <div key={i} className="flex items-center gap-1.5 py-1 text-white min-w-0">
+                        <MapPin size={14} className="text-red-500 shrink-0" />
+                        <span className="font-bold truncate">{br.name}</span>
+                      </div>
+                    );
+                  })}
                 </div>
               </>
             ) : (
@@ -2994,28 +3451,27 @@ if (loading) {
                 const st = getLiveOpenStatus(businessPage.workingSchedule, businessPage.workingHours);
                 const sched = businessPage.workingSchedule;
                 return (
-                  <div className="space-y-4">
-                    <div className="flex items-center justify-between">
-                      <h3 className="text-white text-base font-bold">الساعات</h3>
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between pb-2.5 border-b border-[#2F3336]">
+                      <div className="flex items-center gap-2">
+                        <Clock size={16} className="text-[#FFC500] shrink-0" />
+                        <h3 className="text-white text-sm font-bold">الساعات</h3>
+                        <span className="text-[#71767B] text-xs">•</span>
+                        <span className={`text-xs font-bold ${st.isOpen ? 'text-emerald-400' : 'text-rose-500'}`}>{st.text}</span>
+                      </div>
                       <button type="button" onClick={() => setInfoModalKind(null)} className="text-[#71767B] hover:text-white"><X size={16} /></button>
                     </div>
-                    <div className="flex items-center gap-2.5 pb-3 border-b border-[#2F3336]">
-                      <div className="w-7 h-7 rounded-full border-2 border-[#FFC500] flex items-center justify-center shrink-0">
-                        <Clock size={14} className="text-[#FFC500]" />
-                      </div>
-                      <span className={`text-sm font-bold ${st.isOpen ? 'text-emerald-400' : 'text-rose-500'}`}>{st.text}</span>
-                    </div>
-                    <div className="rounded-2xl border border-[#2F3336] p-4 space-y-2.5">
+                    <div className="space-y-2.5 py-1">
                       {sched?.mode === '24h' ? (
                         <div className="text-center text-sm font-bold text-emerald-400 py-2">مفتوح 24 ساعة طوال أيام الأسبوع</div>
                       ) : sched ? (
                         DAYS_AR.map((d) => {
                           const dv = sched.days[d.key];
                           return (
-                            <div key={d.key} className="flex items-center justify-between gap-4 text-sm">
+                            <div key={d.key} className="flex items-center justify-between gap-4 text-[13px] py-0.5">
                               <span className="text-white font-bold">{d.label}</span>
                               {dv?.open ? (
-                                <span className="text-white tabular-nums">{formatTimeAr(dv.from)} - {formatTimeAr(dv.to)}</span>
+                                <span className="text-[#E7E9EA] tabular-nums">{formatTimeAr(dv.from)} - {formatTimeAr(dv.to)}</span>
                               ) : (
                                 <span className="text-rose-500 font-bold">عطلة</span>
                               )}
@@ -3240,35 +3696,21 @@ if (loading) {
       )}
 
 
-      {/* مودال التواصل الخاص */}
-      {isDmOpen && (
-        <div className="fixed inset-0 z-50 bg-black  flex items-center justify-center p-4">
-          <div className="w-full max-w-md bg-black border border-[#2F3336] rounded-3xl p-5 shadow-2xl animate-scale-up text-right">
-            <div className="flex items-center justify-between pb-3 border-b border-[#2F3336]/40 mb-4">
-              <button onClick={() => setIsDmOpen(false)} className="text-zinc-400 hover:text-white p-1 rounded-full"><X size={18} /></button>
-              <h3 className="font-black text-white text-sm flex items-center gap-2">
-                <span>مراسلة خاصة مع {name}</span>
-                <Mail size={16} className="text-[#FFC500]" />
-              </h3>
-            </div>
-            <form onSubmit={handleSendDm} className="space-y-4">
-              <RichTextarea
-                value={dmContent}
-                onChange={(e) => setDmContent(e.target.value)}
-                placeholder="اكتب رسالتك الخاصة هنا..."
-                rows={4}
-                className="w-full bg-black border border-[#2F3336] rounded-2xl p-3 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-[#FFC500] resize-none"
-              />
-              <div className="flex justify-end gap-2">
-                <button type="button" onClick={() => setIsDmOpen(false)} className="px-4 py-2 rounded-full text-xs font-bold text-zinc-400 hover:bg-white/5 transition">إلغاء</button>
-                <button type="submit" className="px-6 py-2 rounded-full text-xs font-black bg-[#FFC500] hover:bg-[#E5B200] text-white transition shadow-lg active:scale-95">إرسال ✉️</button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+      {/* مراسلة خاصة بنمط X */}
+      <DirectMessageSheet
+        isOpen={isDmOpen}
+        onClose={() => setIsDmOpen(false)}
+        currentUserId={sessionUser?.id || ''}
+        targetUserId={businessPage?.ownerId || profileId}
+        targetBusinessId={businessPage?.id || null}
+        targetName={name || businessPage?.name || 'منشأة'}
+        targetUsername={username || businessPage?.username || ''}
+        targetAvatar={avatarUrl || businessPage?.avatarUrl || ''}
+        targetVerified={verificationType}
+        targetType="business"
+        onToast={showToast}
+      />
 
-    
       {/* نافذة تأكيد الإجراءات الفاخرة بنمط إكس */}
       {confirmModal?.open && (
         <div className="fixed inset-0 z-[200] bg-black  flex items-center justify-center p-4 animate-fade-in">
@@ -3981,6 +4423,15 @@ ${url}` : url;
           aspect={cropTarget === 'avatar' ? 1 : 3}
           onCrop={handleCropSave}
           onCancel={() => { setCropImage(null); setCropTarget(null); }}
+        />
+      )}
+
+      {viewingProfileImage && (
+        <ProfileImageViewer
+          src={viewingProfileImage.src}
+          filename={viewingProfileImage.filename}
+          onClose={() => setViewingProfileImage(null)}
+          onSaved={(msg) => showToast(msg)}
         />
       )}
 

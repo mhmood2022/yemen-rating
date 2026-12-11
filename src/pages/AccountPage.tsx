@@ -27,6 +27,8 @@ import PostEngagementsModal from '../components/feed/PostEngagementsModal';
 import { RichTextarea } from '../components/common/RichTextarea';
 import { CustomDatePicker } from '../components/common/CustomDatePicker';
 import { ImageCropper } from '../components/common/ImageCropper';
+import { ProfileImageViewer } from '../components/common/ProfileImageViewer';
+import { DirectMessageSheet } from '../components/messages/DirectMessageSheet';
 import { HashtagText } from '../components/common/HashtagText';
 import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
@@ -295,6 +297,7 @@ export const AccountPage: React.FC = () => {
   const [avatarUrl, setAvatarUrl] = useState<string>('');
   const [cropImage, setCropImage] = useState<string | null>(null);
   const [cropTarget, setCropTarget] = useState<'avatar' | 'cover' | null>(null);
+  const [viewingProfileImage, setViewingProfileImage] = useState<{ src: string; filename: string } | null>(null);
   useEffect(() => {
     const handleScroll = () => {
       const y = window.scrollY;
@@ -314,6 +317,100 @@ export const AccountPage: React.FC = () => {
   }, []);
     
   const [coverUrl, setCoverUrl] = useState<string>('');
+  const [pullY, setPullY] = useState(0);
+  const [isPullRefreshing, setIsPullRefreshing] = useState(false);
+  const [coverBaseHeight, setCoverBaseHeight] = useState(130);
+  const coverRef = useRef<HTMLDivElement | null>(null);
+  const [coverNode, setCoverNode] = useState<HTMLDivElement | null>(null);
+  const setCoverRef = React.useCallback((node: HTMLDivElement | null) => {
+    coverRef.current = node;
+    setCoverNode(node);
+  }, []);
+  const pullStartRef = useRef<{ x: number; y: number; active: boolean } | null>(null);
+  const pullYRef = useRef(0);
+
+  useEffect(() => {
+    if (!coverNode) return;
+    const update = () => {
+      if (pullYRef.current === 0 && !isPullRefreshing) {
+        const h = Math.round(coverNode.getBoundingClientRect().height);
+        if (h > 0) setCoverBaseHeight(h);
+      }
+    };
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(coverNode);
+    window.addEventListener('resize', update);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener('resize', update);
+    };
+  }, [coverNode, isPullRefreshing]);
+
+  const onPageTouchStart = (e: React.TouchEvent) => {
+    if (isEditModalOpen || isPostModalOpen || !!cropImage) return;
+    const t = e.targetTouches[0];
+    if (!t) return;
+    pullStartRef.current = {
+      x: t.clientX,
+      y: t.clientY,
+      active: window.scrollY <= 2,
+    };
+  };
+
+  const onPageTouchMove = (e: React.TouchEvent) => {
+    const start = pullStartRef.current;
+    if (!start || !start.active || isPullRefreshing) return;
+    const t = e.targetTouches[0];
+    if (!t) return;
+    const dx = t.clientX - start.x;
+    const dy = t.clientY - start.y;
+
+    if (window.scrollY > 2 || dy <= 0) {
+      if (pullYRef.current > 0) {
+        pullYRef.current = 0;
+        setPullY(0);
+      }
+      return;
+    }
+
+    if (Math.abs(dx) > Math.abs(dy) * 1.15) {
+      start.active = false;
+      if (pullYRef.current > 0) {
+        pullYRef.current = 0;
+        setPullY(0);
+      }
+      return;
+    }
+
+    if (dy > 6) {
+      const nextPull = Math.min(130, (dy - 6) * 0.48);
+      pullYRef.current = nextPull;
+      setPullY(nextPull);
+    }
+  };
+
+  const onPageTouchEnd = async () => {
+    pullStartRef.current = null;
+    const finalPull = pullYRef.current;
+    if (finalPull >= 62 && !isPullRefreshing) {
+      setIsPullRefreshing(true);
+      pullYRef.current = 52;
+      setPullY(52);
+      try {
+        await Promise.all([
+          Promise.resolve().then(async () => { await loadProfile(); }),
+          new Promise((r) => setTimeout(r, 450)),
+        ]);
+      } catch (_) {}
+      pullYRef.current = 0;
+      setPullY(0);
+      setIsPullRefreshing(false);
+    } else if (finalPull > 0) {
+      pullYRef.current = 0;
+      setPullY(0);
+    }
+  };
 
   // أرقام المتابعة الحقيقية
   const [followingCount, setFollowingCount] = useState(0);
@@ -560,6 +657,9 @@ const [activeMenuPost, setActiveMenuPost] = useState<Post | null>(null);
   const [editBio, setEditBio] = useState('');
   const [editLocation, setEditLocation] = useState('');
   const [editBirthDate, setEditBirthDate] = useState('');
+  const [website, setWebsite] = useState('');
+  const [editEmail, setEditEmail] = useState('');
+  const [editWebsite, setEditWebsite] = useState('');
   const [savingProfile, setSavingProfile] = useState(false);
 
   // منشور جديد
@@ -661,7 +761,10 @@ const [activeMenuPost, setActiveMenuPost] = useState<Post | null>(null);
         setUsername(meta.username || user.email?.split("@")[0] || "user");
         if (meta.avatar_url) setAvatarUrl(meta.avatar_url);
         if (meta.bio) setBio(meta.bio);
-        setEmail(user.email || "");
+        setEmail(meta.contact_email || user.email || "");
+          if (meta.website) setWebsite(meta.website);
+          if (meta.location) setLocation(meta.location);
+          if (meta.birth_date) setBirthDate(meta.birth_date);
         setPhone(meta.phone || user.phone || "");
         if (user.created_at) {
           const d = new Date(user.created_at);
@@ -894,6 +997,7 @@ const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>, target: 'avat
       };
       reader.readAsDataURL(file);
     }
+    e.target.value = '';
   };
 
   const handleCropSave = async (base64: string) => {
@@ -938,6 +1042,11 @@ const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>, target: 'avat
       bio: editBio.trim(),
       location: editLocation.trim(),
       birthDate: editBirthDate.trim(),
+      email: editEmail.trim(),
+      website: (() => {
+        const w = editWebsite.trim();
+        return w && w !== 'http://' && w !== 'https://' ? w : '';
+      })(),
       avatarUrl,
       coverUrl,
     };
@@ -948,6 +1057,8 @@ const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>, target: 'avat
     setBio(updated.bio);
     setLocation(updated.location);
     setBirthDate(updated.birthDate);
+    setEmail(updated.email);
+    setWebsite(updated.website);
 
     // حفظ في دليل المستخدمين
     const usersDir = JSON.parse(localStorage.getItem(USERS_DIR_KEY) || '{}');
@@ -969,6 +1080,10 @@ const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>, target: 'avat
             phone: updated.phone,
             username: updated.username,
             bio: updated.bio,
+            location: updated.location,
+            birth_date: updated.birthDate,
+            contact_email: updated.email,
+            website: updated.website,
           }
         }).catch(() => {});
         if (profileId && profileId !== "guest") {
@@ -1626,14 +1741,78 @@ if (loading) {
   };
 
   return (
-    <div className="min-h-screen bg-black text-[#E7E9EA] font-['Tahoma',sans-serif] selection:bg-[#FFC500] selection:text-white pb-32" dir="rtl">
+    <div onTouchStart={onPageTouchStart} onTouchMove={onPageTouchMove} onTouchEnd={onPageTouchEnd} onTouchCancel={onPageTouchEnd} className="min-h-screen bg-black text-[#E7E9EA] font-['Tahoma',sans-serif] selection:bg-[#FFC500] selection:text-white pb-32" dir="rtl">
       {/* 1. الغلاف بنمط أبو شرواني */}
-      <div className="sticky -top-12 z-40 w-full h-36 sm:h-40 overflow-hidden bg-black bg-gradient-to-r from-zinc-950 via-[#0A1224] to-zinc-950">
+      <div
+        ref={setCoverRef}
+        style={{
+          top: pullY > 0 ? '0px' : `${-(Math.max(0, coverBaseHeight - 72))}px`,
+          height: pullY > 0 ? `${coverBaseHeight + pullY}px` : undefined,
+          maxHeight: pullY > 0 ? 'none' : undefined,
+          transition: pullY === 0 || isPullRefreshing ? 'height 260ms cubic-bezier(0.22, 1, 0.36, 1)' : 'none',
+        }}
+        className="sticky z-40 w-full aspect-[3/1] max-h-[200px] overflow-hidden bg-black bg-gradient-to-r from-zinc-950 via-[#0A1224] to-zinc-950"
+      >
         {coverUrl ? (
-          <img src={coverUrl} alt="الغلاف" className="w-full h-full object-cover transition-all duration-300" />
+          <img
+            src={coverUrl}
+            alt="الغلاف"
+            onClick={() => {
+              if (pullYRef.current <= 4 && !isPullRefreshing && coverUrl) {
+                setViewingProfileImage({ src: coverUrl, filename: 'cover.jpg' });
+              }
+            }}
+            className="w-full h-full object-cover cursor-pointer"
+            style={{
+              transform: pullY > 0 ? `scale(${1.02 + pullY / 170})` : 'scale(1)',
+              transition: pullY === 0 || isPullRefreshing ? 'transform 260ms cubic-bezier(0.22, 1, 0.36, 1)' : 'none',
+            }}
+          />
         ) : (
-          <div className="w-full h-full bg-gradient-to-br from-[#0B1528] via-[#050C18] to-black flex items-center justify-center text-zinc-700 text-xs font-bold">
+          <div
+            className="w-full h-full bg-gradient-to-br from-[#0B1528] via-[#050C18] to-black flex items-center justify-center text-zinc-700 text-xs font-bold"
+            style={{
+              transform: pullY > 0 ? `scale(${1 + pullY / 180})` : 'scale(1)',
+              transition: pullY === 0 || isPullRefreshing ? 'transform 260ms cubic-bezier(0.22, 1, 0.36, 1)' : 'none',
+            }}
+          >
             {isOwner && 'انقر على زر الكاميرا لإضافة غلاف'}
+          </div>
+        )}
+
+        {isScrolled && (
+          <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-black/25 to-black/15 pointer-events-none z-10" />
+        )}
+        {(pullY > 6 || isPullRefreshing) && (
+          <div
+            className="fixed top-3 left-1/2 z-[55] pointer-events-none flex items-center justify-center"
+            style={{
+              opacity: isPullRefreshing ? 1 : Math.min(1, (pullY - 6) / 20),
+              transform: `translate(-50%, ${isPullRefreshing ? 4 : Math.min(10, pullY * 0.12)}px) scale(${isPullRefreshing ? 1 : Math.min(1, 0.8 + pullY / 160)})`,
+              transition: pullY === 0 || isPullRefreshing ? 'opacity 200ms ease, transform 240ms ease' : 'none',
+            }}
+          >
+            <div className="w-9 h-9 rounded-full bg-black/60 backdrop-blur-md border border-white/10 flex items-center justify-center shadow-lg">
+              <svg
+                viewBox="0 0 24 24"
+                className={`w-[18px] h-[18px] transition-colors ${
+                  isPullRefreshing
+                    ? 'animate-spin text-white'
+                    : pullY >= 60
+                    ? 'text-white'
+                    : 'text-white/75'
+                }`}
+                style={!isPullRefreshing ? { transform: `rotate(${Math.min(360, pullY * 4.2)}deg)` } : undefined}
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.4"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M20 12a8 8 0 1 1-2.34-5.66" />
+                <path d="M20 4v5h-5" />
+              </svg>
+            </div>
           </div>
         )}
 
@@ -1703,7 +1882,7 @@ if (loading) {
                     <div className="space-y-1">
                       <button
                         onClick={() => {
-                          setEditName(name); setEditPhone(phone); setEditUsername(username); setEditBio(bio); setEditLocation(location); setEditBirthDate(birthDate);
+                          setEditName(name); setEditPhone(phone); setEditUsername(username); setEditBio(bio); setEditLocation(location); setEditBirthDate(birthDate); setEditEmail(email); setEditWebsite(website);
                           setIsEditModalOpen(true); setIsMenuOpen(false);
                         }}
                         className="w-full px-3 py-2.5 text-right hover:bg-white/10 active:bg-white/15 flex items-center gap-3 text-white font-bold transition rounded-xl"
@@ -1815,7 +1994,7 @@ if (loading) {
           <div ref={avatarRef} className={`relative group origin-bottom will-change-transform ${isAvatarBehind ? 'z-10 pointer-events-none' : 'z-[45]'}`}>
             <div className="w-[84px] h-[84px] sm:w-[124px] sm:h-[124px] rounded-full border-4 border-black bg-zinc-950 overflow-hidden shadow-xl flex items-center justify-center">
               {avatarUrl ? (
-                <img src={avatarUrl} alt={name} className="w-full h-full object-cover" />
+                <img src={avatarUrl} alt={name} onClick={() => setViewingProfileImage({ src: avatarUrl, filename: 'avatar.jpg' })} className="w-full h-full object-cover cursor-pointer" />
               ) : (
                 <div className="w-full h-full bg-[#182338] text-white flex items-center justify-center text-2xl font-black">
                   {name ? name[0] : '؟'}
@@ -1842,7 +2021,7 @@ if (loading) {
             ) : (
               <div className="flex items-center gap-2">
                 <button
-                  onClick={() => setIsDmOpen(true)}
+                  onClick={() => { if (!sessionUser) { showToast('يرجى تسجيل الدخول للمراسلة'); setAuthModalOpen(true); return; } setIsDmOpen(true); }}
                   className="w-9 h-9 rounded-full border border-[#536471] hover:bg-white/10 active:scale-95 text-white flex items-center justify-center transition"
                   title="مراسلة خاصة"
                 >
@@ -1888,7 +2067,7 @@ if (loading) {
             {renderBioText(bio)}
           </p>
         ) : isOwner ? (
-          <p className="mt-2 text-xs text-zinc-600 italic cursor-pointer hover:text-zinc-400" onClick={() => setIsEditModalOpen(true)}>
+          <p className="mt-2 text-xs text-zinc-600 italic cursor-pointer hover:text-zinc-400" onClick={() => { setEditName(name); setEditPhone(phone); setEditUsername(username); setEditBio(bio); setEditLocation(location); setEditBirthDate(birthDate); setEditEmail(email); setEditWebsite(website); setIsEditModalOpen(true); }}>
             + أضف نبذة تعريفية عنك (Bio)
           </p>
         ) : null}
@@ -1907,6 +2086,12 @@ if (loading) {
               <span>{joinDate}</span>
             </div>
           )}
+          {isOwner && birthDate && (
+            <div className="flex items-center gap-1">
+              <Cake size={15} />
+              <span>تاريخ الميلاد {birthDate.replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[parseInt(d, 10)])}</span>
+            </div>
+          )}
           {isOwner && email && (
             <div className="flex items-center gap-1">
               <Mail size={15} />
@@ -1918,6 +2103,17 @@ if (loading) {
               <Phone size={15} />
               <span dir="ltr">{phone}</span>
             </div>
+          )}
+          {website && (
+            <a
+              href={website.startsWith('http') ? website : `https://${website}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-1 text-[#FFC500] hover:underline"
+            >
+              <Globe size={15} />
+              <span dir="ltr">{website.replace(/^https?:\/\//, '')}</span>
+            </a>
           )}
         </div>
 
@@ -1944,7 +2140,7 @@ if (loading) {
           {isOwner ? (
             <button
               onClick={() => {
-                setEditName(name); setEditPhone(phone); setEditUsername(username); setEditBio(bio); setEditLocation(location); setEditBirthDate(birthDate);
+                setEditName(name); setEditPhone(phone); setEditUsername(username); setEditBio(bio); setEditLocation(location); setEditBirthDate(birthDate); setEditEmail(email); setEditWebsite(website);
                 setIsEditModalOpen(true);
               }}
               className="w-full py-2 px-4 rounded-full border border-[#536471] hover:bg-white/10 active:scale-[0.98] text-white text-sm font-bold transition flex items-center justify-center gap-1.5"
@@ -2000,7 +2196,7 @@ if (loading) {
 
 
       {/* 8. التبويبات (نمط X) */}
-      <div className="sticky top-24 sm:top-28 z-[35] bg-black border-b border-[#2F3336]/40 flex items-center justify-around text-[14px]" ref={tabsRef}>
+      <div className="sticky z-[35] bg-black border-b border-[#2F3336]/40 flex items-center justify-around text-[14px]" style={{ top: '71px' }} ref={tabsRef}>
         {/* المنشورات */}
         <button onClick={() => setActiveTab('posts')} className={`flex-1 py-3.5 flex items-center justify-center relative transition ${activeTab === 'posts' ? 'text-white font-bold' : 'text-[#71767B]'}`}>
           <div className="flex flex-row items-center gap-1.5 whitespace-nowrap">
@@ -2041,7 +2237,7 @@ if (loading) {
           {activeTab === 'media' && <div className="absolute bottom-0 left-0 right-0 h-[3px] bg-white rounded-t-full" />}
         </button>
       </div>
-      <div onTouchStart={handleTouchStart} onTouchMove={handleTouchMove} onTouchEnd={handleTouchEnd} className="divide-y divide-[#2F3336]/40">
+      <div onTouchStart={handleTouchStart} onTouchMove={handleTouchMove} onTouchEnd={handleTouchEnd} className="divide-y divide-[#2F3336]/40 min-h-[calc(100vh-120px)]">
         {filteredPosts.length === 0 ? (
           <div className="text-center min-h-[50vh] flex flex-col items-center justify-center px-4">
             <h3 className="text-sm font-bold text-white mb-1 truncate shrink max-w-[130px] sm:max-w-[150px]">
@@ -2378,157 +2574,203 @@ if (loading) {
 
       {/* مودال تعديل الملف الشخصي (نمط X - شاشة كاملة) */}
       {isEditModalOpen && (
-        <div className="fixed inset-0 z-[100] bg-black flex flex-col overflow-y-auto" dir="rtl">
-          {/* إدخالات الملفات المخفية لربط الكاميرا */}
-          <input type="file" ref={avatarInputRef} className="hidden" accept="image/*" onChange={(e) => handlePhotoUpload(e, 'avatar')} />
-          <input type="file" ref={coverInputRef} className="hidden" accept="image/*" onChange={(e) => handlePhotoUpload(e, 'cover')} />
-
-          {/* هيدر X العلوي */}
-          <div className="sticky top-0 z-50 bg-black/95 backdrop-blur-md flex items-center justify-between px-4 h-[76px] border-b border-[#2F3336]">
-            <div className="flex items-center gap-6">
-              <button
-                type="button"
-                onClick={() => setIsEditModalOpen(false)}
-                className="text-white hover:bg-white/10 p-1.5 rounded-full transition"
-                title="رجوع"
-              >
-                <ArrowRight size={20} />
-              </button>
-              <h2 className="text-white font-bold text-[15px]">تعديل الملف الشخصي</h2>
-            </div>
+        <div
+          className="yr-x-edit-modal fixed inset-0 z-[100] bg-black flex flex-col overflow-y-auto"
+          dir="rtl"
+        >
+          {/* هيدر X العلوي الموحد: إلغاء | تعديل الملف الشخصي | تمّ */}
+          <div className="sticky top-0 z-50 bg-black/95 backdrop-blur-md flex items-center justify-between px-4 h-12 border-b border-white/[0.08] shrink-0">
+            <button
+              type="button"
+              onClick={() => setIsEditModalOpen(false)}
+              className="text-white text-[13.5px] font-normal hover:opacity-75 transition cursor-pointer min-w-[44px] text-right"
+            >
+              إلغاء
+            </button>
+            <h2 className="text-white font-bold text-[14.5px] truncate">تعديل الملف الشخصي</h2>
             <button
               type="button"
               onClick={(e) => { e.preventDefault(); handleSaveProfile(e); }}
               disabled={savingProfile}
-              className="px-4 py-1.5 text-white font-bold text-base rounded-full hover:bg-white/10 transition disabled:opacity-50"
+              className="text-white font-bold text-[13.5px] hover:opacity-75 transition disabled:opacity-50 cursor-pointer min-w-[44px] text-left"
             >
-              حفظ
+              {savingProfile ? '...' : 'تمّ'}
             </button>
           </div>
 
-          <div className="flex-1 pb-24">
-            {/* الغلاف مع زر الكاميرا */}
-            <div className="relative w-full h-40 sm:h-48 bg-gradient-to-br from-[#0B1528] via-[#050C18] to-black">
-              {coverUrl && <img src={coverUrl} alt="غلاف" className="w-full h-full object-cover" />}
-              <button
-                type="button"
-                onClick={() => coverInputRef.current?.click()}
-                className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-black/60 hover:bg-black/80 text-white p-2.5 rounded-full transition backdrop-blur-md border border-white/20"
+          <div className="flex-1 bg-black pb-20">
+            {/* الغلاف مع أيقونة X (كاميرا +) */}
+            <div className="relative w-full aspect-[3/1] max-h-[200px] bg-black border-b border-white/[0.06]">
+              {coverUrl && <img src={coverUrl} alt="غلاف" className="w-full h-full object-cover opacity-85" />}
+              <label
+                className="absolute inset-0 flex items-center justify-center bg-black/25 hover:bg-black/35 cursor-pointer transition overflow-hidden"
                 title="تغيير صورة الغلاف"
               >
-                <Camera size={20} />
-              </button>
+                <div className="w-11 h-11 rounded-full bg-black/45 flex items-center justify-center text-white">
+                  <svg viewBox="0 0 24 24" className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3" />
+                    <circle cx="12" cy="13" r="3.2" />
+                    <path d="M19 2v4M17 4h4" />
+                  </svg>
+                </div>
+                <input
+                  ref={coverInputRef}
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => handlePhotoUpload(e, 'cover')}
+                  className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                />
+              </label>
             </div>
 
-            {/* الصورة الشخصية مع زر الكاميرا */}
+            {/* الصورة الشخصية مع أيقونة X (كاميرا +) */}
             <div className="px-4">
-              <div className="relative w-24 h-24 sm:w-28 sm:h-28 -mt-12 sm:-mt-14 rounded-full border-4 border-black bg-zinc-950 overflow-hidden shadow-xl">
+              <div className="relative w-20 h-20 sm:w-24 sm:h-24 -mt-10 sm:-mt-12 rounded-full border-[3.5px] border-black bg-black overflow-hidden">
                 {avatarUrl ? (
-                  <img src={avatarUrl} alt="صورة" className="w-full h-full object-cover" />
+                  <img src={avatarUrl} alt="صورة" className="w-full h-full object-cover opacity-80" />
                 ) : (
-                  <div className="w-full h-full flex items-center justify-center text-white text-3xl font-bold bg-[#182338]">
+                  <div className="w-full h-full flex items-center justify-center text-white text-2xl font-bold bg-[#182338]">
                     {name ? name[0] : '؟'}
                   </div>
                 )}
-                <button
-                  type="button"
-                  onClick={() => avatarInputRef.current?.click()}
-                  className="absolute inset-0 bg-black/50 hover:bg-black/30 flex items-center justify-center text-white transition"
+                <label
+                  className="absolute inset-0 bg-black/35 hover:bg-black/45 flex items-center justify-center text-white transition cursor-pointer overflow-hidden"
                   title="تغيير الصورة"
                 >
-                  <Camera size={22} />
-                </button>
+                  <svg viewBox="0 0 24 24" className="w-6 h-6 drop-shadow" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3" />
+                    <circle cx="12" cy="13" r="3.2" />
+                    <path d="M19 2v4M17 4h4" />
+                  </svg>
+                  <input
+                    ref={avatarInputRef}
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) => handlePhotoUpload(e, 'avatar')}
+                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                  />
+                </label>
               </div>
             </div>
 
-            {/* الحقول المسطحة (نمط X) */}
-            <div className="px-4 pt-6 space-y-4">
+            {/* قائمة الحقول على خلفية سوداء صافية بمحاذاة موحدة من اليمين */}
+            <div className="mt-4 border-t border-white/[0.06] bg-black">
               {/* الاسم */}
-              <div className="relative border-b border-[#2F3336] focus-within:border-[#FFC500] transition py-1">
-                <label className="block text-[#71767B] text-xs font-bold mb-1">الاسم</label>
+              <div className="flex items-center gap-3 px-4 py-2.5 border-b border-white/[0.06]">
+                <label className="w-[96px] shrink-0 text-[12.5px] font-bold text-[#E7E9EA]">الاسم</label>
                 <input
                   type="text"
                   value={editName}
                   onChange={(e) => setEditName(e.target.value)}
                   onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault(); }}
                   maxLength={50}
-                  className="w-full bg-transparent text-white text-base pb-2 outline-none placeholder-[#71767B]"
+                  className="flex-1 min-w-0 bg-transparent text-[#FFC500] text-[12px] font-medium outline-none placeholder-[#536471]"
                   placeholder="اسمك الكامل"
                   required
                 />
-                <span className="absolute left-0 bottom-2 text-[10px] text-[#71767B]">{editName.length}/50</span>
+                <span className="text-[9.5px] text-[#536471] tabular-nums shrink-0">{editName.length}/50</span>
               </div>
 
               {/* النبذة */}
-              <div className="relative border-b border-[#2F3336] focus-within:border-[#FFC500] transition py-1">
-                <label className="block text-[#71767B] text-xs font-bold mb-1">النبذة التعريفية</label>
-                <textarea
-                  value={editBio}
-                  onChange={(e) => setEditBio(e.target.value)}
-                  onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault(); }}
-                  maxLength={160}
-                  rows={2}
-                  className="w-full bg-transparent text-white text-base pb-2 outline-none resize-none placeholder-[#71767B] overflow-hidden"
-                  placeholder="عرّف بنفسك..."
-                />
-                <span className="absolute left-0 bottom-2 text-[10px] text-[#71767B]">{editBio.length}/160</span>
+              <div className="flex items-start gap-3 px-4 py-2.5 border-b border-white/[0.06]">
+                <label className="w-[96px] shrink-0 text-[12.5px] font-bold text-[#E7E9EA] pt-0.5">النبذة</label>
+                <div className="flex-1 min-w-0">
+                  <textarea
+                    value={editBio}
+                    onChange={(e) => setEditBio(e.target.value)}
+                    onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault(); }}
+                    maxLength={160}
+                    rows={2}
+                    className="w-full bg-transparent text-[#FFC500] text-[12px] font-medium leading-snug outline-none resize-none placeholder-[#536471]"
+                    placeholder="عرّف بنفسك..."
+                  />
+                  <div className="text-left text-[9.5px] text-[#536471] tabular-nums">{editBio.length}/160</div>
+                </div>
               </div>
 
-              {/* الموقع */}
-              <div className="relative border-b border-[#2F3336] focus-within:border-[#FFC500] transition py-1">
-                <label className="block text-[#71767B] text-xs font-bold mb-1">الموقع الجغرافي</label>
+              {/* الموقع الجغرافي */}
+              <div className="flex items-center gap-3 px-4 py-2.5 border-b border-white/[0.06]">
+                <label className="w-[96px] shrink-0 text-[12.5px] font-bold text-[#E7E9EA]">الموقع</label>
                 <input
                   type="text"
                   value={editLocation}
                   onChange={(e) => setEditLocation(e.target.value)}
-                  className="w-full bg-transparent text-white text-base pb-2 outline-none placeholder-[#71767B]"
+                  onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault(); }}
+                  className="flex-1 min-w-0 bg-transparent text-[#FFC500] text-[12px] font-medium outline-none placeholder-[#536471]"
                   placeholder="مثال: صنعاء، اليمن"
                 />
               </div>
 
-              {/* المعرّف */}
-              <div className="relative border-b border-[#2F3336] focus-within:border-[#FFC500] transition py-1">
-                <label className="block text-[#71767B] text-xs font-bold mb-1">المعرّف (@Username)</label>
-                <input
-                  type="text"
-                  value={editUsername}
-                  onChange={(e) => setEditUsername(e.target.value)}
-                  className="w-full bg-transparent text-white text-base pb-2 outline-none placeholder-[#71767B]"
-                  placeholder="username"
-                  dir="ltr"
-                />
-              </div>
+              {/* المعرّف (رمادي باهت وملاصق لخط البداية تماماً) */}
+              <label className="flex items-center gap-3 px-4 py-2.5 border-b border-white/[0.06] cursor-text">
+                <span className="w-[96px] shrink-0 text-[12.5px] font-bold text-[#E7E9EA]">المعرّف</span>
+                <span className="flex-1 min-w-0 flex items-center justify-start">
+                  <span className="inline-flex items-center max-w-full text-[#71767B]" dir="ltr">
+                    <span className="text-[11.5px] text-[#71767B] select-none">@</span>
+                    <input
+                      type="text"
+                      value={editUsername}
+                      onChange={(e) => setEditUsername(e.target.value)}
+                      onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault(); }}
+                      style={{ width: `${editUsername ? Math.max(editUsername.length, 1) + 0.4 : 8}ch` }}
+                      className="yr-muted-username bg-transparent text-[#71767B] text-[12px] outline-none placeholder-[#536471] max-w-full"
+                      placeholder="username"
+                    />
+                  </span>
+                </span>
+              </label>
 
-              {/* الهاتف */}
-              <div className="relative border-b border-[#2F3336] focus-within:border-[#FFC500] transition py-1">
-                <label className="block text-[#71767B] text-xs font-bold mb-1">رقم الهاتف</label>
+              {/* رقم الهاتف (+967 ثابت في اليسار) */}
+              <div className="flex items-center gap-3 px-4 py-2.5 border-b border-white/[0.06]">
+                <label className="w-[96px] shrink-0 text-[12.5px] font-bold text-[#E7E9EA]">رقم الهاتف</label>
                 <input
                   type="tel"
                   value={editPhone}
                   onChange={(e) => setEditPhone(e.target.value)}
                   onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault(); }}
-                  className="w-full bg-transparent text-white text-base pb-2 outline-none placeholder-[#71767B]"
-                  placeholder="+967 77xxxxxxx"
+                  className="flex-1 min-w-0 bg-transparent text-[#FFC500] text-[12px] text-right font-mono outline-none placeholder-[#536471] placeholder:font-sans caret-white"
+                  placeholder="أضف رقم الهاتف"
                   dir="ltr"
                 />
+                <span className="text-[9.5px] text-[#536471] font-mono tabular-nums shrink-0" dir="ltr">+967</span>
+              </div>
+
+              {/* البريد الإلكتروني */}
+              <div className="flex items-center gap-3 px-4 py-2.5 border-b border-white/[0.06]">
+                <label className="w-[96px] shrink-0 text-[12.5px] font-bold text-[#E7E9EA]">البريد الإلكتروني</label>
+                <input
+                  type="email"
+                  value={editEmail}
+                  onChange={(e) => setEditEmail(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault(); }}
+                  className="flex-1 min-w-0 bg-transparent text-[#FFC500] text-[12px] text-right outline-none placeholder-[#536471] caret-white"
+                  placeholder="أضف البريد الإلكتروني"
+                  dir="ltr"
+                />
+                <span className="text-[9.5px] text-[#536471] font-mono shrink-0" dir="ltr">@gmail</span>
+              </div>
+
+              {/* الموقع الإلكتروني */}
+              <div className="flex items-center gap-3 px-4 py-2.5 border-b border-white/[0.06]">
+                <label className="w-[96px] shrink-0 text-[12.5px] font-bold text-[#E7E9EA]">الموقع الإلكتروني</label>
+                <input
+                  type="url"
+                  value={editWebsite}
+                  onChange={(e) => setEditWebsite(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault(); }}
+                  className="flex-1 min-w-0 bg-transparent text-[#FFC500] text-[12px] text-right outline-none placeholder-[#536471] caret-white"
+                  placeholder="أضف موقعك الإلكتروني"
+                  dir="ltr"
+                />
+                <span className="text-[9.5px] text-[#536471] font-mono shrink-0" dir="ltr">http://</span>
               </div>
 
               {/* تاريخ الميلاد */}
-              <div className="relative border-b border-[#2F3336] focus-within:border-[#FFC500] transition py-1">
-                <label className="block text-[#71767B] text-xs font-bold mb-1">تاريخ الميلاد</label>
-                <CustomDatePicker value={editBirthDate} onChange={setEditBirthDate} />
-              </div>
-
-              {/* زر تسجيل الخروج (أسفل الصفحة) */}
-              <div className="pt-6">
-                <button
-                  type="button"
-                  onClick={handleLogout}
-                  className="w-full py-3 rounded-full border border-rose-500/40 text-rose-500 hover:bg-rose-500/10 font-bold text-sm transition flex items-center justify-center gap-2"
-                >
-                  <LogOut size={16} />
-                  <span>تسجيل الخروج من الحساب</span>
-                </button>
+              <div className="flex items-center gap-3 px-4 py-2.5 border-b border-white/[0.06]">
+                <label className="w-[96px] shrink-0 text-[12.5px] font-bold text-[#E7E9EA]">تاريخ الميلاد</label>
+                <div className="flex-1 min-w-0">
+                  <CustomDatePicker value={editBirthDate} onChange={setEditBirthDate} />
+                </div>
               </div>
             </div>
           </div>
@@ -2743,35 +2985,21 @@ if (loading) {
       )}
 
 
-      {/* مودال التواصل الخاص */}
-      {isDmOpen && (
-        <div className="fixed inset-0 z-50 bg-black  flex items-center justify-center p-4">
-          <div className="w-full max-w-md bg-black border border-[#2F3336] rounded-3xl p-5 shadow-2xl animate-scale-up text-right">
-            <div className="flex items-center justify-between pb-3 border-b border-[#2F3336]/40 mb-4">
-              <button onClick={() => setIsDmOpen(false)} className="text-zinc-400 hover:text-white p-1 rounded-full"><X size={18} /></button>
-              <h3 className="font-black text-white text-sm flex items-center gap-2">
-                <span>مراسلة خاصة مع {name}</span>
-                <Mail size={16} className="text-[#FFC500]" />
-              </h3>
-            </div>
-            <form onSubmit={handleSendDm} className="space-y-4">
-              <RichTextarea
-                value={dmContent}
-                onChange={(e) => setDmContent(e.target.value)}
-                placeholder="اكتب رسالتك الخاصة هنا..."
-                rows={4}
-                className="w-full bg-black border border-[#2F3336] rounded-2xl p-3 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-[#FFC500] resize-none"
-              />
-              <div className="flex justify-end gap-2">
-                <button type="button" onClick={() => setIsDmOpen(false)} className="px-4 py-2 rounded-full text-xs font-bold text-zinc-400 hover:bg-white/5 transition">إلغاء</button>
-                <button type="submit" className="px-6 py-2 rounded-full text-xs font-black bg-[#FFC500] hover:bg-[#E5B200] text-white transition shadow-lg active:scale-95">إرسال ✉️</button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+      {/* مراسلة خاصة بنمط X */}
+      <DirectMessageSheet
+        isOpen={isDmOpen}
+        onClose={() => setIsDmOpen(false)}
+        currentUserId={sessionUser?.id || ''}
+        targetUserId={profileId}
+        targetName={name || 'مستخدم'}
+        targetUsername={username}
+        targetAvatar={avatarUrl}
+        targetVerified={verificationType}
+        targetType="personal"
+        targetBusinessId={null}
+        onToast={showToast}
+      />
 
-    
       {/* نافذة تأكيد الإجراءات الفاخرة بنمط إكس */}
       {confirmModal?.open && (
         <div className="fixed inset-0 z-[200] bg-black  flex items-center justify-center p-4 animate-fade-in">
@@ -3485,6 +3713,15 @@ ${url}` : url;
           aspect={cropTarget === 'avatar' ? 1 : 3}
           onCrop={handleCropSave}
           onCancel={() => { setCropImage(null); setCropTarget(null); }}
+        />
+      )}
+
+      {viewingProfileImage && (
+        <ProfileImageViewer
+          src={viewingProfileImage.src}
+          filename={viewingProfileImage.filename}
+          onClose={() => setViewingProfileImage(null)}
+          onSaved={(msg) => showToast(msg)}
         />
       )}
 

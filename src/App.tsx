@@ -1,4 +1,5 @@
 import { NotificationsPage } from './pages/NotificationsPage';
+import { MessagesPage } from './pages/MessagesPage';
 import { CommunityFeedPage } from './pages/CommunityFeedPage';
 import PostEngagementsPage from './pages/PostEngagementsPage';
 import { SearchPage } from './pages/SearchPage';
@@ -383,6 +384,8 @@ export function App() {
         <Route path="*" element={<CommunityFeedPage />} />
 
         <Route path="/notifications" element={<NotificationsPage />} />
+        <Route path="/messages" element={<MessagesPage />} />
+        <Route path="/messages/:userId" element={<MessagesPage />} />
         <Route path="/search" element={<SearchPage />} />
         <Route path="/feed" element={<CommunityFeedPage />} />
         <Route path="/post/:id/engagements" element={<PostEngagementsPage />} />

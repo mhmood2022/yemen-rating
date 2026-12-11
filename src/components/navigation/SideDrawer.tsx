@@ -2,6 +2,7 @@ import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Bookmark,
+  Mail,
   BadgeCheck,
   Settings,
   HelpCircle,
@@ -16,6 +17,7 @@ import {
   setSavedIdentityScope,
 } from '../../services/identityService';
 import { VerifiedBadge } from '../common/VerifiedBadge';
+import { fetchUnreadDmCount } from '../../services/dmService';
 
 interface SideDrawerProps {
   isOpen: boolean;
@@ -28,6 +30,31 @@ export const SideDrawer: React.FC<SideDrawerProps> = ({ isOpen, onClose, onRequi
   const navigate = useNavigate();
   const [identity, setIdentity] = useState<ActiveIdentityProfile | null>(null);
   const [loading, setLoading] = useState(false);
+  const [unreadDmCount, setUnreadDmCount] = useState(0);
+
+  useEffect(() => {
+    if (!identity?.userId) { setUnreadDmCount(0); return; }
+    let active = true;
+    const refreshDmBadge = async () => {
+      const cnt = await fetchUnreadDmCount({
+        scope: identity.scope,
+        userId: identity.userId,
+        businessId: identity.businessId,
+      });
+      if (active) setUnreadDmCount(cnt);
+    };
+    void refreshDmBadge();
+    const ch = supabase
+      .channel(`drawer-dm-${identity.userId}-${identity.scope}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'direct_messages' }, () => {
+        void refreshDmBadge();
+      })
+      .subscribe();
+    return () => {
+      active = false;
+      void supabase.removeChannel(ch);
+    };
+  }, [identity?.userId, identity?.scope, identity?.businessId, isOpen]);
   const [dragOffsetX, setDragOffsetX] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
@@ -137,6 +164,7 @@ export const SideDrawer: React.FC<SideDrawerProps> = ({ isOpen, onClose, onRequi
 
   const menuItems = [
     { id: 'subscriptions', label: 'العضوية والاشتراكات', icon: BadgeCheck, path: '/subscriptions', requiresUser: true },
+    { id: 'messages', label: 'الرسائل الخاصة', icon: Mail, path: '/messages', requiresUser: true },
     { id: 'bookmarks', label: 'السجل', icon: Bookmark, path: '/bookmarks', requiresUser: true },
     { id: 'settings', label: 'الإعدادات والخصوصية', icon: Settings, path: '/settings', requiresUser: true },
     { id: 'help', label: 'مركز المساعدة', icon: HelpCircle, path: '/help', requiresUser: false },
@@ -274,7 +302,14 @@ export const SideDrawer: React.FC<SideDrawerProps> = ({ isOpen, onClose, onRequi
                 onClick={() => go(item.path, item.requiresUser)}
                 className="w-full px-5 py-3 flex items-center gap-4 text-right hover:bg-white/[0.04] active:bg-white/[0.08] transition"
               >
-                <Icon size={19} strokeWidth={1.8} className="text-[#E7E9EA] shrink-0" />
+                <div className="relative shrink-0">
+                  <Icon size={19} strokeWidth={1.8} className="text-[#E7E9EA]" />
+                  {item.id === 'messages' && unreadDmCount > 0 && (
+                    <span className="absolute -top-1.5 -right-2 min-w-[16px] h-[16px] rounded-full bg-[#DC2626] text-white text-[9px] font-semibold flex items-center justify-center px-1 animate-pulse">
+                      {unreadDmCount > 99 ? '99+' : unreadDmCount}
+                    </span>
+                  )}
+                </div>
                 <span className="text-[14.5px] font-bold text-[#E7E9EA] truncate">{item.label}</span>
               </button>
             );
