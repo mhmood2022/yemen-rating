@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   BadgePercent,
@@ -27,7 +27,7 @@ import {
   Utensils,
   Wrench,
   X,
-  Zap, GraduationCap, School, Hospital, Landmark, Stethoscope, Cog } from 'lucide-react';
+  Zap, GraduationCap, School, Hospital, Landmark, Stethoscope, Cog, Compass, ArrowUpLeft, Check } from 'lucide-react';
 import { MobileBottomNav } from '../components/navigation/MobileBottomNav';
 import { VerifiedBadge } from '../components/common/VerifiedBadge';
 import { MarketSponsorSlot } from '../components/ads/MarketSponsorSlot';
@@ -40,6 +40,9 @@ import {
   type CommercialHomeData,
 } from '../services/commercialHomeService';
 import { fetchMarketDepartments, getEffectivePrice } from '../services/marketplaceService';
+import { runGlobalSearch, type GlobalSearchResult, type GlobalSearchScope } from '../services/globalSearchService';
+import { YEMEN_GOV_FILTER_OPTIONS } from '../components/common/XMarketUI';
+import { YRSelect } from '../components/common/YRSelect';
 import type { MarketDepartment } from '../types/marketplace';
 import {
   fetchCommunitySections,
@@ -53,6 +56,13 @@ import {
 export const CommercialHomePage: React.FC = () => {
   const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState('');
+  const [searchGov, setSearchGov] = useState('all');
+  const [searchScope, setSearchScope] = useState<GlobalSearchScope>('all');
+  const [searchFilterOpen, setSearchFilterOpen] = useState(false);
+  const [liveResults, setLiveResults] = useState<GlobalSearchResult | null>(null);
+  const [liveSearching, setLiveSearching] = useState(false);
+  const [searchFocused, setSearchFocused] = useState(false);
+  const searchBoxRef = useRef<HTMLDivElement | null>(null);
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState<CommercialHomeData | null>(null);
   const [departments, setDepartments] = useState<MarketDepartment[]>([]);
@@ -106,14 +116,61 @@ export const CommercialHomePage: React.FC = () => {
   const offersVisible = useMemo(() => isSectionVisible('offers', sections), [sections]);
   const weddingVisible = useMemo(() => isSectionVisible('wedding_guide', sections), [sections]);
 
+  useEffect(() => {
+    const onDocClick = (ev: MouseEvent) => {
+      if (searchBoxRef.current && !searchBoxRef.current.contains(ev.target as Node)) {
+        setSearchFocused(false);
+      }
+    };
+    document.addEventListener('mousedown', onDocClick);
+    return () => document.removeEventListener('mousedown', onDocClick);
+  }, []);
+
+  useEffect(() => {
+    const q = searchQuery.trim();
+    if (!q) {
+      setLiveResults(null);
+      setLiveSearching(false);
+      return;
+    }
+    let alive = true;
+    setLiveSearching(true);
+    const t = setTimeout(() => {
+      runGlobalSearch({ query: q, governorate: searchGov, scope: searchScope, limitPerGroup: 6 })
+        .then((res) => {
+          if (alive) setLiveResults(res);
+        })
+        .catch(() => {})
+        .finally(() => {
+          if (alive) setLiveSearching(false);
+        });
+    }, 240);
+    return () => {
+      alive = false;
+      clearTimeout(t);
+    };
+  }, [searchQuery, searchGov, searchScope]);
+
+  const activeSearchFilterCount = (searchGov !== 'all' ? 1 : 0) + (searchScope !== 'all' ? 1 : 0);
+
+  const openFullSearch = (customQ?: string) => {
+    const q = (customQ ?? searchQuery).trim();
+    const sp = new URLSearchParams();
+    if (q) sp.set('q', q);
+    if (searchGov !== 'all') sp.set('gov', searchGov);
+    if (searchScope !== 'all') sp.set('filter', searchScope);
+    setSearchFocused(false);
+    navigate(`/search?${sp.toString()}`);
+  };
+
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const q = searchQuery.trim();
     if (!q) {
-      navigate('/market');
+      setSearchFilterOpen(true);
       return;
     }
-    navigate(`/market?q=${encodeURIComponent(q)}`);
+    openFullSearch(q);
   };
 
   const openBizMap = (e: React.MouseEvent, biz: CommercialBusinessCard) => {
@@ -324,13 +381,13 @@ export const CommercialHomePage: React.FC = () => {
       </header>
 
       <main className="max-w-5xl mx-auto space-y-3.5 pt-2.5">
-        {/* صف البحث الدائري الأبيض فوق الخلفية الثلجية مثل التصميم المرسوم */}
-        <section className="px-3">
+        {/* صف البحث الشامل الفوري مع الفلاتر */}
+        <section className="px-3 relative z-30" ref={searchBoxRef}>
           <form onSubmit={handleSearchSubmit} className="flex items-center gap-2">
             <button
               type="button"
               onClick={() => navigate('/market')}
-              aria-label="المتاجر"
+              aria-label="السوق المركزي"
               className="w-9 h-9 rounded-xl bg-[#FFFFFF] shadow-[0_1px_4px_rgba(0,0,0,0.05)] flex items-center justify-center text-[#111827] shrink-0"
             >
               <ShoppingBag size={17} />
@@ -341,14 +398,21 @@ export const CommercialHomePage: React.FC = () => {
               <input
                 type="text"
                 value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="ابحث عن منتج، عرض، أو منشأة..."
+                onFocus={() => setSearchFocused(true)}
+                onChange={(e) => {
+                  setSearchQuery(e.target.value);
+                  setSearchFocused(true);
+                }}
+                placeholder="ابحث عن أي شيء: منشأة، منتج، عرض، بنك، مستشفى، بنشر..."
                 className="flex-1 min-w-0 h-full bg-transparent text-[12px] text-[#111827] placeholder-[#6B7280] caret-[#E01923] outline-none"
               />
               {searchQuery && (
                 <button
                   type="button"
-                  onClick={() => setSearchQuery('')}
+                  onClick={() => {
+                    setSearchQuery('');
+                    setLiveResults(null);
+                  }}
                   aria-label="مسح"
                   className="text-[#6B7280] hover:text-[#111827]"
                 >
@@ -358,13 +422,215 @@ export const CommercialHomePage: React.FC = () => {
             </div>
 
             <button
-              type="submit"
-              aria-label="تصفية وبحث"
-              className="w-9 h-9 rounded-xl bg-[#FFFFFF] shadow-[0_1px_4px_rgba(0,0,0,0.05)] flex items-center justify-center text-[#111827] shrink-0"
+              type="button"
+              onClick={() => setSearchFilterOpen((v) => !v)}
+              aria-label="فلترة البحث"
+              className={`relative w-9 h-9 rounded-xl shadow-[0_1px_4px_rgba(0,0,0,0.05)] flex items-center justify-center shrink-0 transition ${
+                activeSearchFilterCount > 0 || searchFilterOpen
+                  ? 'bg-[#E01923] text-white'
+                  : 'bg-[#FFFFFF] text-[#111827]'
+              }`}
             >
               <SlidersHorizontal size={16} />
+              {activeSearchFilterCount > 0 && (
+                <span className="absolute -top-1 -right-1 min-w-[15px] h-[15px] rounded-full bg-[#111827] text-white text-[9px] font-black flex items-center justify-center">
+                  {activeSearchFilterCount}
+                </span>
+              )}
             </button>
           </form>
+
+          {searchFilterOpen && (
+            <div className="mt-2 p-3 rounded-2xl bg-[#FFFFFF] border border-[#E5E7EB] shadow-lg space-y-2.5">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-black text-[#111827]">تصفية البحث الشامل</span>
+                {activeSearchFilterCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSearchGov('all');
+                      setSearchScope('all');
+                    }}
+                    className="text-[11px] font-bold text-[#E01923]"
+                  >
+                    إعادة ضبط
+                  </button>
+                )}
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div>
+                  <label className="text-[11px] font-bold text-[#6B7280] block mb-1">المحافظة</label>
+                  <YRSelect variant="light" compact searchable value={searchGov} onChange={setSearchGov} options={YEMEN_GOV_FILTER_OPTIONS} />
+                </div>
+                <div>
+                  <label className="text-[11px] font-bold text-[#6B7280] block mb-1">نطاق البحث</label>
+                  <YRSelect
+                    variant="light"
+                    compact
+                    value={searchScope}
+                    onChange={(v) => setSearchScope(v as GlobalSearchScope)}
+                    options={[
+                      { value: 'all', label: 'الكل (شامل)' },
+                      { value: 'businesses', label: 'المنشآت والخدمات' },
+                      { value: 'products', label: 'المنتجات والأسواق' },
+                      { value: 'offers', label: 'العروض والتخفيضات' },
+                      { value: 'routes', label: 'الأدلة والأقسام' },
+                      { value: 'properties', label: 'العقارات' },
+                      { value: 'jobs', label: 'الوظائف' },
+                      { value: 'auctions', label: 'المزادات' },
+                    ]}
+                  />
+                </div>
+              </div>
+              <div className="flex items-center justify-between pt-1">
+                <button
+                  type="button"
+                  onClick={() => setSearchFilterOpen(false)}
+                  className="px-3 py-1.5 rounded-full border border-[#E5E7EB] text-[11px] font-bold text-[#374151]"
+                >
+                  إغلاق
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openFullSearch()}
+                  className="px-4 py-1.5 rounded-full bg-[#E01923] text-white text-[11px] font-black"
+                >
+                  فتح صفحة البحث المتقدم
+                </button>
+              </div>
+            </div>
+          )}
+
+          {searchFocused && searchQuery.trim().length > 0 && (
+            <div className="absolute left-3 right-3 mt-1.5 rounded-2xl bg-[#FFFFFF] border border-[#E5E7EB] shadow-2xl max-h-[70vh] overflow-y-auto divide-y divide-[#F3F4F6] z-50">
+              {liveSearching && !liveResults ? (
+                <div className="py-6 text-center text-xs text-[#6B7280] font-bold">جارٍ البحث في المنصة...</div>
+              ) : !liveResults || liveResults.totalCount === 0 ? (
+                <div className="py-6 px-4 text-center space-y-2">
+                  <p className="text-xs font-bold text-[#4B5563]">لا توجد نتائج مطابقة لـ "{searchQuery}"</p>
+                  <button
+                    type="button"
+                    onClick={() => openFullSearch()}
+                    className="px-4 py-1.5 rounded-full bg-[#E01923] text-white text-[11px] font-black"
+                  >
+                    جرب في البحث المتقدم
+                  </button>
+                </div>
+              ) : (
+                <>
+                  {liveResults.routes.length > 0 && (
+                    <div className="p-2.5 space-y-1">
+                      <p className="px-1.5 text-[10.5px] font-black text-[#E01923]">الأدلة والأسواق المباشرة</p>
+                      {liveResults.routes.map((rt) => (
+                        <button
+                          key={rt.id}
+                          type="button"
+                          onClick={() => {
+                            setSearchFocused(false);
+                            navigate(rt.route);
+                          }}
+                          className="w-full px-2.5 py-2 rounded-xl hover:bg-[#F9FAFB] flex items-center justify-between gap-2 text-right transition"
+                        >
+                          <div className="flex items-center gap-2 min-w-0">
+                            <div className="w-8 h-8 rounded-lg bg-[#FEF2F2] text-[#E01923] flex items-center justify-center shrink-0">
+                              <Compass size={15} />
+                            </div>
+                            <div className="min-w-0">
+                              <p className="text-xs font-black text-[#111827] truncate">{rt.title}</p>
+                              <p className="text-[10.5px] text-[#6B7280] truncate">{rt.subtitle}</p>
+                            </div>
+                          </div>
+                          <span className="px-2 py-0.5 rounded-full bg-[#F3F4F6] text-[10px] font-bold text-[#374151] shrink-0">
+                            {rt.badge}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  {liveResults.businesses.length > 0 && (
+                    <div className="p-2.5 space-y-1">
+                      <p className="px-1.5 text-[10.5px] font-black text-[#E01923]">المنشآت والخدمات</p>
+                      {liveResults.businesses.map((bz) => (
+                        <button
+                          key={bz.id}
+                          type="button"
+                          onClick={() => {
+                            setSearchFocused(false);
+                            navigate(`/business-page/${bz.id}`);
+                          }}
+                          className="w-full px-2.5 py-2 rounded-xl hover:bg-[#F9FAFB] flex items-center justify-between gap-2 text-right transition"
+                        >
+                          <div className="flex items-center gap-2 min-w-0">
+                            <div className="w-9 h-9 rounded-full bg-[#F3F4F6] border border-[#E5E7EB] overflow-hidden flex items-center justify-center shrink-0">
+                              {bz.logoUrl ? <img src={bz.logoUrl} alt="" className="w-full h-full object-contain" /> : <Building2 size={15} className="text-[#6B7280]" />}
+                            </div>
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-1">
+                                <span className="text-xs font-black text-[#111827] truncate">{bz.name}</span>
+                                {bz.isVerified && <Check size={12} className="text-[#E01923] shrink-0" />}
+                              </div>
+                              <p className="text-[10.5px] text-[#6B7280] truncate">
+                                {bz.categoryLabel} · {bz.city}
+                                {bz.matchedService ? ` · ${bz.matchedService}` : ''}
+                              </p>
+                            </div>
+                          </div>
+                          {bz.reviewCount > 0 && (
+                            <span className="text-[10.5px] font-black text-[#E01923] shrink-0">★ {bz.rating.toFixed(1)}</span>
+                          )}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  {liveResults.products.length > 0 && (
+                    <div className="p-2.5 space-y-1">
+                      <p className="px-1.5 text-[10.5px] font-black text-[#E01923]">المنتجات والعروض</p>
+                      {liveResults.products.map((pr) => (
+                        <button
+                          key={pr.id}
+                          type="button"
+                          onClick={() => {
+                            setSearchFocused(false);
+                            navigate(pr.targetPath);
+                          }}
+                          className="w-full px-2.5 py-2 rounded-xl hover:bg-[#F9FAFB] flex items-center justify-between gap-2 text-right transition"
+                        >
+                          <div className="flex items-center gap-2 min-w-0">
+                            <div className="w-9 h-9 rounded-lg bg-[#F3F4F6] border border-[#E5E7EB] overflow-hidden flex items-center justify-center shrink-0">
+                              {pr.imageUrl ? <img src={pr.imageUrl} alt="" className="w-full h-full object-cover" /> : <ShoppingBag size={15} className="text-[#E01923]" />}
+                            </div>
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-1.5">
+                                <span className="text-xs font-black text-[#111827] truncate">{pr.title}</span>
+                                <span className={`px-1.5 py-0.2 rounded-full text-[9px] font-bold shrink-0 ${pr.hasOffer ? 'bg-[#E01923] text-white' : 'bg-[#F3F4F6] text-[#374151]'}`}>
+                                  {pr.kindLabel}
+                                </span>
+                              </div>
+                              <p className="text-[10.5px] text-[#6B7280] truncate">
+                                {pr.subtitle}{pr.city ? ` · ${pr.city}` : ''}
+                              </p>
+                            </div>
+                          </div>
+                          {pr.priceText && <span className="text-[10.5px] font-black text-[#E01923] font-mono shrink-0">{pr.priceText}</span>}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => openFullSearch()}
+                    className="w-full py-2.5 px-3 bg-[#F9FAFB] hover:bg-[#F3F4F6] text-xs font-black text-[#E01923] flex items-center justify-center gap-1.5"
+                  >
+                    <span>عرض كل النتائج في البحث الشامل</span>
+                    <ArrowUpLeft size={14} />
+                  </button>
+                </>
+              )}
+            </div>
+          )}
         </section>
 
         {/* 1. البانر الرئيسي المدمج */}

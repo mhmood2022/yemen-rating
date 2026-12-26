@@ -1,3 +1,4 @@
+import { matchesArabicSearch, matchesGovernorate } from '../../utils/arabicSearch';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
@@ -366,8 +367,7 @@ export const SpecializedDirectoryView: React.FC<Props> = ({ mode, embedded = fal
     }
 
     if (governorate !== 'all') {
-      const gNorm = normText(governorate);
-      list = list.filter((r) => normText(`${r.city} ${r.address}`).includes(gNorm));
+      list = list.filter((r) => matchesGovernorate(`${r.city} ${r.address}`, governorate));
     }
 
     if (cityFilter !== 'all') {
@@ -375,13 +375,10 @@ export const SpecializedDirectoryView: React.FC<Props> = ({ mode, embedded = fal
       list = list.filter((r) => normText(r.city) === cNorm);
     }
 
-    const q = normText(searchQuery);
-    if (q) {
+    if (searchQuery.trim()) {
       list = list.filter((r) => {
-        const hay = normText(
-          `${r.name} ${r.description || ''} ${r.city} ${r.address} ${r.sub_category} ${r.category_name} ${r.sample_products.join(' ')} ${r.sample_services.join(' ')}`
-        );
-        return hay.includes(q);
+        const hay = `${r.name} ${r.description || ''} ${r.city} ${r.address} ${r.sub_category} ${r.category_name} ${r.sample_products.join(' ')} ${r.sample_services.join(' ')}`;
+        return matchesArabicSearch(hay, searchQuery);
       });
     }
 

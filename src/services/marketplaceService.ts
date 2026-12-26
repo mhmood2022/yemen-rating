@@ -1,3 +1,4 @@
+import { matchesGovernorate, normalizeArabicSearch, scoreArabicMatch } from '../utils/arabicSearch';
 import { supabase } from '../lib/supabase';
 import { compressImage } from '../lib/imageUtils';
 import { toArabicMarketError } from '../components/common/XMarketUI';
@@ -195,15 +196,7 @@ export function formatMarketPrice(amount: number | null | undefined, currency: M
 }
 
 export function normalizeArabicText(raw: string): string {
-  return String(raw || '')
-    .toLowerCase()
-    .replace(/[\u064B-\u065F\u0670]/g, '')
-    .replace(/[أإآ]/g, 'ا')
-    .replace(/ة/g, 'ه')
-    .replace(/ى/g, 'ي')
-    .replace(/[^\p{L}\p{N}\s.-]/gu, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
+  return normalizeArabicSearch(raw);
 }
 
 function tokenSimilarity(a: string, b: string): number {
@@ -224,58 +217,35 @@ function tokenSimilarity(a: string, b: string): number {
 }
 
 function computeSearchRelevance(listing: MarketListing, rawQuery: string): number {
-  const qNorm = normalizeArabicText(rawQuery);
+  const qNorm = normalizeArabicSearch(rawQuery);
   if (!qNorm) return 100;
-  const tokens = qNorm.split(' ').filter((t) => t.length >= 1);
-  if (tokens.length === 0) return 100;
-
-  const title = normalizeArabicText(listing.title);
-  const brand = normalizeArabicText(listing.catalog_product?.brand_name || '');
-  const model = normalizeArabicText(listing.catalog_product?.model_number || '');
-  const sku = normalizeArabicText(listing.catalog_product?.sku_internal || listing.seller_sku || '');
-  const gtin = normalizeArabicText(listing.catalog_product?.gtin || listing.seller_barcode || '');
-  const dept = normalizeArabicText(listing.department?.name_ar || '');
-  const biz = normalizeArabicText(listing.business?.name || '');
-  const gov = normalizeArabicText(`${listing.governorate || ''} ${listing.city || ''}`);
-  const specsStr = normalizeArabicText(
-    JSON.stringify(listing.listing_kind === 'product' ? listing.catalog_product?.specs || {} : listing.service_attrs || {})
-  );
-  const desc = normalizeArabicText(listing.description || '');
-
+  const sku = normalizeArabicSearch(listing.catalog_product?.sku_internal || listing.seller_sku || '');
+  const gtin = normalizeArabicSearch(listing.catalog_product?.gtin || listing.seller_barcode || '');
+  const model = normalizeArabicSearch(listing.catalog_product?.model_number || '');
   if (sku && qNorm === sku) return 100;
   if (gtin && qNorm === gtin) return 100;
   if (model && qNorm === model) return 98;
-  if (title === qNorm) return 96;
 
-  let totalScore = 0;
-  let matchedTokens = 0;
+  const titleScore = scoreArabicMatch(listing.title, rawQuery);
+  const catalogTitleScore = scoreArabicMatch(listing.catalog_product?.title || '', rawQuery);
+  const brandScore = scoreArabicMatch(listing.catalog_product?.brand_name || '', rawQuery);
+  const deptScore = scoreArabicMatch(listing.department?.name_ar || '', rawQuery);
+  const bizScore = scoreArabicMatch(listing.business?.name || '', rawQuery);
+  const govScore = scoreArabicMatch(`${listing.governorate || ''} ${listing.city || ''}`, rawQuery);
+  const specsStr = JSON.stringify(listing.listing_kind === 'product' ? listing.catalog_product?.specs || {} : listing.service_attrs || {});
+  const customStr = JSON.stringify(listing.custom_specs || {});
+  const fullHay = `${listing.title} ${listing.catalog_product?.title || ''} ${listing.catalog_product?.brand_name || ''} ${listing.catalog_product?.model_number || ''} ${listing.department?.name_ar || ''} ${listing.business?.name || ''} ${listing.governorate || ''} ${listing.city || ''} ${specsStr} ${customStr} ${listing.description || ''}`;
+  const combinedScore = scoreArabicMatch(fullHay, rawQuery);
 
-  for (const tok of tokens) {
-    let best = 0;
-    if (title.includes(tok)) best = Math.max(best, 1.0);
-    if (model.includes(tok)) best = Math.max(best, 0.95);
-    if (brand.includes(tok)) best = Math.max(best, 0.9);
-    if (sku.includes(tok) || gtin.includes(tok)) best = Math.max(best, 0.95);
-    if (dept.includes(tok)) best = Math.max(best, 0.8);
-    if (biz.includes(tok)) best = Math.max(best, 0.8);
-    if (gov.includes(tok)) best = Math.max(best, 0.75);
-    if (specsStr.includes(tok)) best = Math.max(best, 0.75);
-    if (desc.includes(tok)) best = Math.max(best, 0.55);
-
-    if (best === 0) {
-      const hayWords = `${title} ${brand} ${model} ${biz} ${specsStr}`.split(' ');
-      for (const hw of hayWords) {
-        const sim = tokenSimilarity(tok, hw);
-        if (sim >= 0.68) best = Math.max(best, sim * 0.7);
-      }
-    }
-
-    if (best > 0) matchedTokens++;
-    totalScore += best;
-  }
-
-  if (matchedTokens === 0) return 0;
-  return Math.round((totalScore / tokens.length) * (matchedTokens / tokens.length) * 100);
+  return Math.max(
+    titleScore,
+    catalogTitleScore,
+    Math.round(brandScore * 0.95),
+    Math.round(deptScore * 0.85),
+    Math.round(bizScore * 0.85),
+    Math.round(govScore * 0.8),
+    combinedScore
+  );
 }
 
 export function isListingPromotionActive(listing: MarketListing): boolean {
@@ -943,13 +913,9 @@ export async function fetchMarketplaceListings(params: MarketSearchParams = {}):
   if (params.maxPrice !== null && params.maxPrice !== undefined) q = q.lte('price', params.maxPrice);
 
   const query = (params.query || '').trim();
-  if (query.length >= 2) {
-    const escaped = query.replace(/[%_,]/g, ' ').trim();
-    q = q.or(`title.ilike.%${escaped}%,description.ilike.%${escaped}%,governorate.ilike.%${escaped}%,seller_sku.ilike.%${escaped}%`);
-  }
 
   const orderCol = params.sortBy === 'most_viewed' ? 'views_count' : params.sortBy === 'most_engaged' ? 'inquiries_count' : 'created_at';
-  const fetchLimit = Math.min(200, Math.max(60, (params.page || 1) * (params.pageSize || 20) * 2));
+  const fetchLimit = query.length >= 1 ? 250 : Math.min(200, Math.max(60, (params.page || 1) * (params.pageSize || 20) * 2));
 
   const [listingsRes, offersRes] = await Promise.all([
     q.order(orderCol, { ascending: false }).limit(fetchLimit),
@@ -1022,12 +988,8 @@ export async function fetchMarketplaceListings(params: MarketSearchParams = {}):
     items = items.filter((i) => i.catalog_product?.product_type_key === params.productTypeKey);
   }
   if (params.governorate && params.governorate !== 'all') {
-    const govNorm = normalizeArabicText(params.governorate);
-    items = items.filter(
-      (i) =>
-        normalizeArabicText(i.governorate).includes(govNorm) ||
-        normalizeArabicText(i.city || '').includes(govNorm) ||
-        normalizeArabicText(i.business?.city || '').includes(govNorm)
+    items = items.filter((i) =>
+      matchesGovernorate(`${i.governorate || ''} ${i.city || ''} ${i.business?.city || ''}`, params.governorate!)
     );
   }
   if (params.saleType && params.saleType !== 'all') {

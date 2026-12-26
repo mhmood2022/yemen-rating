@@ -154,7 +154,7 @@ export const XSearchFilterBar: React.FC<{
         type="text"
         value={searchQuery}
         onChange={(e) => { userInteractedRef.current = true; onSearchChange(e.target.value); }}
-        onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); submitTrack(); } }}
+        onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); submitTrack(); (e.target as HTMLInputElement).blur(); } }}
         placeholder={placeholder}
         className={`flex-1 min-w-0 bg-transparent text-[12.5px] outline-none ${theme === 'light' ? 'text-[#171717] placeholder-[#6B7280] caret-[#C8102E]' : 'text-white placeholder-[#71767B] caret-white'}`}
       />

@@ -1,3 +1,4 @@
+import { matchesArabicSearch, matchesGovernorate } from '../../utils/arabicSearch';
 import React, { useEffect, useMemo, useState , useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -190,15 +191,14 @@ export const CustomSectionSpecializedFeed: React.FC<CustomSectionSpecializedFeed
   }, [businesses, taxAllSubs]);
 
   const filteredBusinesses = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
     const arr = businesses.filter((b) => {
       const cat = getBizCat(b);
       if (bizTypeFilter !== 'all' && cat !== bizTypeFilter) return false;
-      const locHay = `${b.city || ''} ${b.governorate || ''} ${b.address || ''} ${b.country || ''}`.toLowerCase();
-      if (cityFilter && cityFilter !== 'all' && !locHay.includes(cityFilter.toLowerCase())) return false;
-      if (!q) return true;
-      const hay = `${b.name || ''} ${b.description || ''} ${b.bio || ''} ${b.username || ''} ${b.slug || ''} ${cat} ${locHay}`.toLowerCase();
-      return hay.includes(q);
+      const locHay = `${b.city || ''} ${b.governorate || ''} ${b.address || ''} ${b.country || ''}`;
+      if (cityFilter && cityFilter !== 'all' && !matchesGovernorate(locHay, cityFilter)) return false;
+      if (!searchQuery.trim()) return true;
+      const hay = `${b.name || ''} ${b.description || ''} ${b.bio || ''} ${b.username || ''} ${b.slug || ''} ${cat} ${locHay}`;
+      return matchesArabicSearch(hay, searchQuery);
     });
     const getRating = (b: any) => {
       const live = reviewsMap.get(b.id);

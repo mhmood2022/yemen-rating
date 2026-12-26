@@ -254,7 +254,7 @@ export const ComprehensiveMarketView: React.FC<Props> = ({ embedded = false, ini
 
   // تحميل الكتالوج والماركات والخصائص عند الحاجة فقط (عند فتح البحث أو الفلاتر أو تبويب الكتالوج)
   useEffect(() => {
-    if (viewMode === 'catalog' || filterModalOpen || query.length >= 2 || selectedMainDeptId !== 'all') {
+    if (viewMode === 'catalog' || filterModalOpen || query.length >= 2 || selectedMainDeptId !== 'all' || Boolean(specializedMarketMode)) {
       if (allSchemas.length === 0) {
         fetchMarketSchemas(undefined, undefined, false).then(setAllSchemas).catch(() => {});
       }
@@ -275,10 +275,12 @@ export const ComprehensiveMarketView: React.FC<Props> = ({ embedded = false, ini
 
   const activeDeptId = selectedSubDeptId !== 'all' ? selectedSubDeptId : selectedMainDeptId;
 
-  const deptSchemas = useMemo(
-    () => (activeDeptId === 'all' ? [] : allSchemas.filter((s) => s.department_id === activeDeptId)),
-    [allSchemas, activeDeptId]
-  );
+  const deptSchemas = useMemo(() => {
+    if (specializedMarketMode === 'cars') return allSchemas.filter((s) => s.product_type_key === 'cars');
+    if (specializedMarketMode === 'phones') return allSchemas.filter((s) => s.product_type_key === 'smartphones');
+    if (specializedMarketMode === 'energy') return allSchemas.filter((s) => ['solar_panels', 'batteries', 'inverters'].includes(s.product_type_key || ''));
+    return activeDeptId === 'all' ? [] : allSchemas.filter((s) => s.department_id === activeDeptId);
+  }, [allSchemas, activeDeptId, specializedMarketMode]);
 
   const catalogTypesSummary = useMemo(() => {
     const map = new Map<string, { key: string; label: string; departmentId: string; deptName: string; fieldsCount: number }>();
@@ -1270,7 +1272,7 @@ export const ComprehensiveMarketView: React.FC<Props> = ({ embedded = false, ini
       {filterModalOpen && (
         <div
           data-no-tab-swipe="true"
-          className="fixed inset-0 z-[9999] bg-[#FFFFFF]/45 backdrop-blur-sm flex items-end sm:items-center justify-center"
+          className="fixed inset-0 z-[9999] bg-black/45 backdrop-blur-sm flex items-end sm:items-center justify-center"
           onClick={() => setFilterModalOpen(false)}
         >
           <div
