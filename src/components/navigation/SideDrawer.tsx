@@ -19,8 +19,7 @@ import {
   Home,
   Globe,
   ShoppingBag,
-  Tag,
-} from 'lucide-react';
+  Tag, GraduationCap, School, Hospital } from 'lucide-react';
 import { fetchCommunitySections, getCachedCommunitySections, isCommunityVisible, isSectionVisible, SECTIONS_UPDATED_EVENT, type CommunitySection } from '../../services/sectionsService';
 import { supabase } from '../../lib/supabase';
 import {
@@ -191,6 +190,9 @@ export const SideDrawer: React.FC<SideDrawerProps> = ({ isOpen, onClose, onRequi
   const workshopsVisible = isSectionVisible('workshops', sectionsList);
   const transportVisible = isSectionVisible('transport', sectionsList);
   const restaurantsVisible = isSectionVisible('restaurants', sectionsList);
+  const universitiesVisible = isSectionVisible('universities', sectionsList);
+  const schoolsVisible = isSectionVisible('schools', sectionsList);
+  const hospitalsVisible = isSectionVisible('hospitals', sectionsList);
   const phonesVisible = isSectionVisible('phones', sectionsList);
   const carsVisible = isSectionVisible('cars', sectionsList);
   const energyVisible = isSectionVisible('energy', sectionsList);
@@ -204,6 +206,9 @@ export const SideDrawer: React.FC<SideDrawerProps> = ({ isOpen, onClose, onRequi
     ...(workshopsVisible ? [{ id: 'workshops', label: 'دليل الورش والخدمات', icon: Wrench, path: '/workshops', requiresUser: false }] : []),
     ...(transportVisible ? [{ id: 'transport', label: 'دليل النقل', icon: Truck, path: '/transport', requiresUser: false }] : []),
     ...(restaurantsVisible ? [{ id: 'restaurants', label: 'دليل المطاعم', icon: Utensils, path: '/restaurants', requiresUser: false }] : []),
+    ...(universitiesVisible ? [{ id: 'universities', label: 'دليل الجامعات', icon: GraduationCap, path: '/universities', requiresUser: false }] : []),
+    ...(schoolsVisible ? [{ id: 'schools', label: 'دليل المدارس', icon: School, path: '/schools', requiresUser: false }] : []),
+    ...(hospitalsVisible ? [{ id: 'hospitals', label: 'دليل المستشفيات', icon: Hospital, path: '/hospitals', requiresUser: false }] : []),
     ...(phonesVisible ? [{ id: 'phones', label: 'سوق الهاتف', icon: Smartphone, path: '/phones', requiresUser: false }] : []),
     ...(carsVisible ? [{ id: 'cars', label: 'سوق السيارات', icon: Car, path: '/cars', requiresUser: false }] : []),
     ...(energyVisible ? [{ id: 'energy', label: 'سوق الطاقة', icon: Zap, path: '/energy', requiresUser: false }] : []),

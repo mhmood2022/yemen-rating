@@ -403,6 +403,9 @@ export function App() {
         <Route path="/workshops" element={<SpecializedDirectoryView mode="workshops" />} />
         <Route path="/transport" element={<SpecializedDirectoryView mode="transport" />} />
         <Route path="/restaurants" element={<SpecializedDirectoryView mode="restaurants" />} />
+        <Route path="/universities" element={<SpecializedDirectoryView mode="universities" />} />
+        <Route path="/schools" element={<SpecializedDirectoryView mode="schools" />} />
+        <Route path="/hospitals" element={<SpecializedDirectoryView mode="hospitals" />} />
         <Route path="/wedding-guide" element={<WeddingGuideView />} />
         <Route path="/market/product/:productId" element={<MarketProductDetailPage />} />
         <Route path="/market/listing/:listingId" element={<MarketListingDetailPage />} />

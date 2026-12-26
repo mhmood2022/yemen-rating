@@ -27,8 +27,7 @@ import {
   Utensils,
   Wrench,
   X,
-  Zap,
-} from 'lucide-react';
+  Zap, GraduationCap, School, Hospital } from 'lucide-react';
 import { MobileBottomNav } from '../components/navigation/MobileBottomNav';
 import { VerifiedBadge } from '../components/common/VerifiedBadge';
 import { MarketSponsorSlot } from '../components/ads/MarketSponsorSlot';
@@ -95,6 +94,9 @@ export const CommercialHomePage: React.FC = () => {
   const workshopsVisible = useMemo(() => isSectionVisible('workshops', sections), [sections]);
   const transportVisible = useMemo(() => isSectionVisible('transport', sections), [sections]);
   const restaurantsVisible = useMemo(() => isSectionVisible('restaurants', sections), [sections]);
+  const universitiesVisible = useMemo(() => isSectionVisible('universities', sections), [sections]);
+  const schoolsVisible = useMemo(() => isSectionVisible('schools', sections), [sections]);
+  const hospitalsVisible = useMemo(() => isSectionVisible('hospitals', sections), [sections]);
   const phonesVisible = useMemo(() => isSectionVisible('phones', sections), [sections]);
   const carsVisible = useMemo(() => isSectionVisible('cars', sections), [sections]);
   const energyVisible = useMemo(() => isSectionVisible('energy', sections), [sections]);
@@ -262,12 +264,15 @@ export const CommercialHomePage: React.FC = () => {
       ...(workshopsVisible ? [{ id: 'workshops', title: 'دليل الورش', route: '/workshops', Icon: Wrench }] : []),
       ...(transportVisible ? [{ id: 'transport', title: 'دليل النقل', route: '/transport', Icon: Truck }] : []),
       ...(restaurantsVisible ? [{ id: 'restaurants', title: 'دليل المطاعم', route: '/restaurants', Icon: Utensils }] : []),
+      ...(universitiesVisible ? [{ id: 'universities', title: 'دليل الجامعات', route: '/universities', Icon: GraduationCap }] : []),
+      ...(schoolsVisible ? [{ id: 'schools', title: 'دليل المدارس', route: '/schools', Icon: School }] : []),
+      ...(hospitalsVisible ? [{ id: 'hospitals', title: 'دليل المستشفيات', route: '/hospitals', Icon: Hospital }] : []),
       ...(weddingVisible ? [{ id: 'wedding', title: 'دليل الأعراس', route: '/wedding-guide', Icon: HeartHandshake }] : []),
       ...(phonesVisible ? [{ id: 'phones', title: 'سوق الهاتف', route: '/phones', Icon: Smartphone }] : []),
       ...(carsVisible ? [{ id: 'cars', title: 'سوق السيارات', route: '/cars', Icon: Car }] : []),
       ...(energyVisible ? [{ id: 'energy', title: 'سوق الطاقة', route: '/energy', Icon: Zap }] : []),
     ];
-  }, [marketVisible, offersVisible, factoriesVisible, workshopsVisible, transportVisible, restaurantsVisible, weddingVisible, phonesVisible, carsVisible, energyVisible]);
+  }, [marketVisible, offersVisible, factoriesVisible, workshopsVisible, transportVisible, restaurantsVisible, universitiesVisible, schoolsVisible, hospitalsVisible, weddingVisible, phonesVisible, carsVisible, energyVisible]);
 
   return (
     <div className="yr-commercial-light min-h-screen bg-[#F2F3F5] text-[#111827] pb-24 font-['Cairo',sans-serif]" dir="rtl">

@@ -50,7 +50,7 @@ interface ComparisonModalProps {
   onRemoveItem?: (id: string) => void;
   onClearItems?: () => void;
   onOpenBusiness?: (id: string) => void;
-  mode?: 'factories' | 'workshops' | 'transport' | 'restaurants';
+  mode?: 'factories' | 'workshops' | 'transport' | 'restaurants' | 'universities' | 'schools' | 'hospitals';
   trackLabel?: string;
 }
 
@@ -159,7 +159,7 @@ export const ComparisonModal: React.FC<ComparisonModalProps> = ({
             </button>
             <div className="min-w-0">
               <h3 className="text-sm font-black text-[#111827] truncate">
-                {mode === 'factories' ? 'مقارنة المصانع' : mode === 'transport' ? 'مقارنة شركات النقل' : mode === 'restaurants' ? 'مقارنة المطاعم' : 'مقارنة الورش والخدمات'} ({list.length})
+                {mode === 'factories' ? 'مقارنة المصانع' : mode === 'transport' ? 'مقارنة شركات النقل' : mode === 'restaurants' ? 'مقارنة المطاعم' : mode === 'universities' ? 'مقارنة الجامعات' : mode === 'schools' ? 'مقارنة المدارس' : mode === 'hospitals' ? 'مقارنة المستشفيات' : 'مقارنة الورش والخدمات'} ({list.length})
               </h3>
               <p className="text-[10.5px] text-[#6B7280] truncate">
                 {trackLabel ? `المسار: ${trackLabel} • ` : ''}
@@ -288,7 +288,7 @@ export const ComparisonModal: React.FC<ComparisonModalProps> = ({
                 </div>
               ))}
 
-              {renderSection(mode === 'factories' ? 'المنتجات المنشورة' : mode === 'transport' ? 'الخدمات والرحلات' : mode === 'restaurants' ? 'الأصناف والخدمات' : 'الخدمات المعروضة', (b) =>
+              {renderSection(mode === 'factories' ? 'المنتجات المنشورة' : mode === 'transport' ? 'الخدمات والرحلات' : mode === 'restaurants' ? 'الأصناف والخدمات' : mode === 'universities' ? 'الكليات والخدمات' : mode === 'schools' ? 'المراحل والخدمات' : mode === 'hospitals' ? 'الأقسام والخدمات الطبية' : 'الخدمات المعروضة', (b) =>
                 mode === 'factories' ? (
                   (b.products_count || 0) > 0 ? (
                     <div className="space-y-0.5 text-[11px]">

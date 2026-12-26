@@ -28,10 +28,10 @@ export const PLATFORM_NAVIGATION: NavItem[] = [
   { id: 'exchange-rates', name: 'أسعار الصرف والذهب', slug: 'exchange-rates', path: '/exchange-rates', icon: Coins, isMain: true },
   
   // 3. شركات النقل
-  { id: 'transport', name: 'شركات النقل', slug: 'transport', path: '/businesses?category=transport', icon: Bus },
+  { id: 'transport', name: 'شركات النقل', slug: 'transport', path: '/transport', icon: Bus },
   
   // 4. المستشفيات
-  { id: 'hospitals', name: 'المستشفيات', slug: 'hospitals', path: '/businesses?category=hospitals', icon: Building2 },
+  { id: 'hospitals', name: 'المستشفيات', slug: 'hospitals', path: '/hospitals', icon: Building2 },
   
   // 5. العيادات
   { id: 'clinics', name: 'العيادات', slug: 'clinics', path: '/businesses?category=clinics', icon: Stethoscope },
@@ -43,10 +43,10 @@ export const PLATFORM_NAVIGATION: NavItem[] = [
   { id: 'pharmacies', name: 'الصيدليات', slug: 'pharmacies', path: '/businesses?category=pharmacies', icon: Pill },
   
   // 8. الجامعات
-  { id: 'universities', name: 'الجامعات', slug: 'universities', path: '/businesses?category=universities', icon: GraduationCap },
+  { id: 'universities', name: 'الجامعات', slug: 'universities', path: '/universities', icon: GraduationCap },
   
   // 9. المدارس
-  { id: 'schools', name: 'المدارس', slug: 'schools', path: '/businesses?category=schools', icon: School },
+  { id: 'schools', name: 'المدارس', slug: 'schools', path: '/schools', icon: School },
   
   // 10. الفنادق
   { id: 'hotels', name: 'الفنادق', slug: 'hotels', path: '/businesses?category=hotels', icon: Hotel },
@@ -76,7 +76,7 @@ export const PLATFORM_NAVIGATION: NavItem[] = [
   { id: 'buffets', name: 'البوفيهات', slug: 'buffets', path: '/businesses?category=buffets', icon: UtensilsCrossed },
   
   // 19. المطاعم والأغذية
-  { id: 'restaurants', name: 'المطاعم والأغذية', slug: 'restaurants', path: '/businesses?category=restaurants', icon: Utensils },
+  { id: 'restaurants', name: 'المطاعم والأغذية', slug: 'restaurants', path: '/restaurants', icon: Utensils },
   
   // 20. السوبرماركت
   { id: 'supermarkets', name: 'السوبرماركت', slug: 'supermarkets', path: '/businesses?category=supermarkets', icon: ShoppingCart },

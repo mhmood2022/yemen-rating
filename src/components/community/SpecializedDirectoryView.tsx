@@ -21,8 +21,7 @@ import {
   Truck,
   Utensils,
   Wrench,
-  X,
-} from 'lucide-react';
+  X, GraduationCap, School, Hospital } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { MarketSponsorSlot } from '../ads/MarketSponsorSlot';
 import { AdBanner } from '../common/AdBanner';
@@ -38,7 +37,7 @@ import {
   type CommunitySection,
 } from '../../services/sectionsService';
 
-export type SpecializedDirectoryMode = 'factories' | 'workshops' | 'transport' | 'restaurants';
+export type SpecializedDirectoryMode = 'factories' | 'workshops' | 'transport' | 'restaurants' | 'universities' | 'schools' | 'hospitals';
 type CompetitionTrack = 'quality' | 'growth' | 'views';
 
 interface Props {
@@ -134,6 +133,10 @@ const RESTAURANT_SLUGS = new Set([
   'buffets',
   'bakeries',
 ]);
+
+const UNIVERSITY_SLUGS = new Set(['universities', 'colleges', 'higher-institutes']);
+const SCHOOL_SLUGS = new Set(['schools']);
+const HOSPITAL_SLUGS = new Set(['hospitals', 'clinics', 'medical-centers']);
 
 const normText = (s: string) =>
   String(s || '')
@@ -274,6 +277,16 @@ export const SpecializedDirectoryView: React.FC<Props> = ({ mode, embedded = fal
       if (mode === 'restaurants') {
         return RESTAURANT_SLUGS.has(slug) || slug.startsWith('restaurants-') || parentSlug === 'restaurants' || /مطعم|مطاعم|كافيه|مقاهي|مشويات|مطبخ/.test(nameN);
       }
+      if (mode === 'universities') {
+        return UNIVERSITY_SLUGS.has(slug) || slug.startsWith('universities-') || parentSlug === 'universities' || /جامع|كلي|اكاديمي|معهد عالي/.test(nameN);
+      }
+      if (mode === 'schools') {
+        if (slug === 'driving-schools') return false;
+        return SCHOOL_SLUGS.has(slug) || slug.startsWith('schools-') || parentSlug === 'schools' || /مدرس|مدارس|ثانوي|ابتدائي|اعدادي|روض|تمهيدي/.test(nameN);
+      }
+      if (mode === 'hospitals') {
+        return HOSPITAL_SLUGS.has(slug) || slug.startsWith('hospitals-') || parentSlug === 'hospitals' || /مستشف|عياد|مركز طبي|مجمع طبي|مستوصف/.test(nameN);
+      }
       return (
         WORKSHOP_SLUGS.has(slug) ||
         slug.startsWith('workshops-') ||
@@ -407,18 +420,30 @@ export const SpecializedDirectoryView: React.FC<Props> = ({ mode, embedded = fal
       : mode === 'transport'
         ? 'دليل النقل واللوجستيات'
         : mode === 'restaurants'
-          ? 'دليل المطاعم والمأكولات'
-          : 'دليل الورش والخدمات';
+        ? 'دليل المطاعم والمأكولات'
+        : mode === 'universities'
+          ? 'دليل الجامعات والكليات'
+          : mode === 'schools'
+            ? 'دليل المدارس والتعليم'
+            : mode === 'hospitals'
+              ? 'دليل المستشفيات والمراكز الطبية'
+              : 'دليل الورش والخدمات';
   const pageSubtitle =
     mode === 'factories'
       ? 'ساحة المنافسة بين المصانع اليمنية حسب التخصص والجودة والنمو'
       : mode === 'transport'
         ? 'مقارنة ومنافسة شركات النقل والشحن والتوصيل حسب التقييم والأداء'
         : mode === 'restaurants'
-          ? 'اكتشف وقارن المطاعم والكافيهات حسب التقييم الحقيقي والإقبال'
-          : 'قارن بين الورش الفنية حسب التخصص والتقييم والأداء الحقيقي';
+        ? 'اكتشف وقارن المطاعم والكافيهات حسب التقييم الحقيقي والإقبال'
+        : mode === 'universities'
+          ? 'مقارنة الجامعات والكليات حسب التقييم الأكاديمي وجودة الخدمات'
+          : mode === 'schools'
+            ? 'استكشف وقارن المدارس حسب التقييم وجودة التعليم والأداء'
+            : mode === 'hospitals'
+              ? 'دليل المستشفيات والمراكز الطبية حسب التقييم وجودة الرعاية'
+              : 'قارن بين الورش الفنية حسب التخصص والتقييم والأداء الحقيقي';
   const HeaderIcon =
-    mode === 'factories' ? Factory : mode === 'transport' ? Truck : mode === 'restaurants' ? Utensils : Wrench;
+    mode === 'factories' ? Factory : mode === 'transport' ? Truck : mode === 'restaurants' ? Utensils : mode === 'universities' ? GraduationCap : mode === 'schools' ? School : mode === 'hospitals' ? Hospital : Wrench;
 
   const trackTitle =
     track === 'quality' ? 'الأعلى تقييماً' : track === 'growth' ? 'الأكثر نمواً' : 'الأكثر مشاهدة';
@@ -528,7 +553,13 @@ export const SpecializedDirectoryView: React.FC<Props> = ({ mode, embedded = fal
                   ? 'ابحث باسم شركة النقل، الخدمة، الخط، أو المدينة...'
                   : mode === 'restaurants'
                     ? 'ابحث باسم المطعم، نوع المأكولات، الصنف، أو المدينة...'
-                    : 'ابحث باسم الورشة، نوع الخدمة، التخصص، أو المدينة...'
+                    : mode === 'universities'
+                      ? 'ابحث باسم الجامعة، الكلية، التخصص، أو المدينة...'
+                      : mode === 'schools'
+                        ? 'ابحث باسم المدرسة، المرحلة الدراسية، أو المدينة...'
+                        : mode === 'hospitals'
+                          ? 'ابحث باسم المستشفى، العيادة، التخصص الطبي، أو المدينة...'
+                          : 'ابحث باسم الورشة، نوع الخدمة، التخصص، أو المدينة...'
             }
             activeFiltersCount={activeFiltersCount}
             onOpenFilter={() => setFilterOpen(true)}
@@ -689,7 +720,7 @@ export const SpecializedDirectoryView: React.FC<Props> = ({ mode, embedded = fal
             <div className="py-12 text-center bg-[#FFFFFF] rounded-2xl p-6 space-y-2">
               <HeaderIcon size={30} className="mx-auto text-[#E01923]" />
               <p className="text-sm font-black text-[#111827]">
-                {mode === 'factories' ? 'لا توجد مصانع مطابقة حالياً' : mode === 'transport' ? 'لا توجد شركات نقل مطابقة حالياً' : mode === 'restaurants' ? 'لا توجد مطاعم مطابقة حالياً' : 'لا توجد ورش أو خدمات مطابقة حالياً'}
+                {mode === 'factories' ? 'لا توجد مصانع مطابقة حالياً' : mode === 'transport' ? 'لا توجد شركات نقل مطابقة حالياً' : mode === 'restaurants' ? 'لا توجد مطاعم مطابقة حالياً' : mode === 'universities' ? 'لا توجد جامعات مطابقة حالياً' : mode === 'schools' ? 'لا توجد مدارس مطابقة حالياً' : mode === 'hospitals' ? 'لا توجد مستشفيات أو مراكز طبية مطابقة حالياً' : 'لا توجد ورش أو خدمات مطابقة حالياً'}
               </p>
               <p className="text-xs text-[#6B7280]">جرّب إزالة بعض الفلاتر أو البحث باسم منتج أو تخصص آخر.</p>
             </div>
@@ -758,7 +789,7 @@ export const SpecializedDirectoryView: React.FC<Props> = ({ mode, embedded = fal
                             {biz.is_verified && <VerifiedBadge type={(biz.badge_type as any) || 'blue'} size={11} />}
                           </div>
                           <p className="text-[9.5px] font-bold text-[#E01923] truncate">
-                            {biz.category_name || biz.sub_category || (mode === 'factories' ? 'منشأة صناعية' : mode === 'transport' ? 'نقل ولوجستيات' : mode === 'restaurants' ? 'مطاعم ومأكولات' : 'ورشة / خدمات')}
+                            {biz.category_name || biz.sub_category || (mode === 'factories' ? 'منشأة صناعية' : mode === 'transport' ? 'نقل ولوجستيات' : mode === 'restaurants' ? 'مطاعم ومأكولات' : mode === 'universities' ? 'تعليم عالي وجامعات' : mode === 'schools' ? 'مدارس وتعليم' : mode === 'hospitals' ? 'رعاية طبية ومستشفيات' : 'ورشة / خدمات')}
                           </p>
                         </div>
                       </div>
@@ -817,7 +848,7 @@ export const SpecializedDirectoryView: React.FC<Props> = ({ mode, embedded = fal
                             <span className="truncate">
                               {biz.services_count > 0
                                 ? `${biz.services_count} خدمة: ${biz.sample_services[0] || ''}`
-                                : biz.sub_category || 'خدمات فنية'}
+                                : biz.sub_category || (mode === 'universities' || mode === 'schools' ? 'خدمات تعليمية' : mode === 'hospitals' ? 'خدمات طبية' : 'خدمات فنية')}
                             </span>
                           </span>
                         )}
@@ -840,7 +871,7 @@ export const SpecializedDirectoryView: React.FC<Props> = ({ mode, embedded = fal
                           className="w-full py-1.5 px-2 rounded-full bg-[#E01923] hover:bg-[#C4141D] text-white text-[10.5px] font-extrabold flex items-center justify-center gap-1 transition"
                         >
                           <ChevronLeft size={12} />
-                          <span>{mode === 'factories' ? 'تفاصيل المصنع' : mode === 'transport' ? 'تفاصيل الشركة' : mode === 'restaurants' ? 'صفحة المطعم' : 'تفاصيل الورشة'}</span>
+                          <span>{mode === 'factories' ? 'تفاصيل المصنع' : mode === 'transport' ? 'تفاصيل الشركة' : mode === 'restaurants' ? 'صفحة المطعم' : mode === 'universities' ? 'صفحة الجامعة' : mode === 'schools' ? 'صفحة المدرسة' : mode === 'hospitals' ? 'صفحة المستشفى' : 'تفاصيل الورشة'}</span>
                         </button>
 
                         <div className={`grid gap-1 ${mode !== 'factories' && biz.phone ? 'grid-cols-2' : 'grid-cols-1'}`}>
@@ -933,7 +964,7 @@ export const SpecializedDirectoryView: React.FC<Props> = ({ mode, embedded = fal
         theme="light"
         isOpen={filterOpen}
         onClose={() => setFilterOpen(false)}
-        title={mode === 'factories' ? 'تصفية دليل المصانع' : mode === 'transport' ? 'تصفية دليل النقل' : mode === 'restaurants' ? 'تصفية دليل المطاعم' : 'تصفية دليل الورش والخدمات'}
+        title={mode === 'factories' ? 'تصفية دليل المصانع' : mode === 'transport' ? 'تصفية دليل النقل' : mode === 'restaurants' ? 'تصفية دليل المطاعم' : mode === 'universities' ? 'تصفية دليل الجامعات' : mode === 'schools' ? 'تصفية دليل المدارس' : mode === 'hospitals' ? 'تصفية دليل المستشفيات' : 'تصفية دليل الورش والخدمات'}
         activeFiltersCount={activeFiltersCount}
         onReset={() => {
           setSelectedCatId('all');

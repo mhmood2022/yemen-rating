@@ -13,12 +13,11 @@ import {
   Trophy,
   Truck,
   Utensils,
-  Wrench,
-} from 'lucide-react';
+  Wrench, GraduationCap, School, Hospital } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 
 interface RankingSetting {
-  mode: 'factories' | 'workshops' | 'transport' | 'restaurants';
+  mode: 'factories' | 'workshops' | 'transport' | 'restaurants' | 'universities' | 'schools' | 'hospitals';
   min_reviews_for_rank: number;
   views_window_days: number;
   growth_window_days: number;
@@ -32,6 +31,9 @@ const ROLE_OPTIONS = [
   { value: 'workshop', label: 'ورشة (دليل الورش)' },
   { value: 'transport', label: 'نقل وشحن (دليل النقل)' },
   { value: 'restaurant', label: 'مطعم / كافيه (دليل المطاعم)' },
+  { value: 'university', label: 'جامعة / كلية (دليل الجامعات)' },
+  { value: 'school', label: 'مدرسة (دليل المدارس)' },
+  { value: 'hospital', label: 'مستشفى / مركز طبي (دليل المستشفيات)' },
   { value: 'service', label: 'خدمات فنية (دليل الورش)' },
   { value: 'distributor', label: 'موزع / وكيل (مستبعد من المصانع)' },
   { value: 'retail', label: 'تجارة / تجزئة (مستبعد من المصانع)' },
@@ -47,7 +49,7 @@ export const DirectoryCompetitionAdminTab: React.FC = () => {
   const [savingMode, setSavingMode] = useState<string | null>(null);
   const [capturing, setCapturing] = useState(false);
   const [search, setSearch] = useState('');
-  const [filterMode, setFilterMode] = useState<'all' | 'factories' | 'workshops' | 'transport' | 'restaurants' | 'incomplete'>('all');
+  const [filterMode, setFilterMode] = useState<'all' | 'factories' | 'workshops' | 'transport' | 'restaurants' | 'universities' | 'schools' | 'hospitals' | 'incomplete'>('all');
   const [toast, setToast] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
   const showMsg = (type: 'ok' | 'err', text: string) => {
@@ -79,7 +81,7 @@ export const DirectoryCompetitionAdminTab: React.FC = () => {
 
       const snaps = snapRes.data || [];
       const latestDate = snaps[0]?.snapshot_date || '';
-      const grouped = ['factories', 'workshops', 'transport', 'restaurants'].map((m) => {
+      const grouped = ['factories', 'workshops', 'transport', 'restaurants', 'universities', 'schools', 'hospitals'].map((m) => {
         const rows = snaps.filter((s: any) => s.directory_mode === m && s.snapshot_date === latestDate);
         return {
           mode: m,
@@ -118,7 +120,8 @@ export const DirectoryCompetitionAdminTab: React.FC = () => {
       if (error) throw error;
 
       await supabase.rpc('capture_directory_rank_snapshots', { p_date: null, p_force: true });
-      showMsg('ok', `تم حفظ معايير ${row.mode === 'factories' ? 'دليل المصانع' : 'دليل الورش'} وتحديث اللقطات.`);
+      const modeAr = row.mode === 'factories' ? 'دليل المصانع' : row.mode === 'transport' ? 'دليل النقل' : row.mode === 'restaurants' ? 'دليل المطاعم' : row.mode === 'universities' ? 'دليل الجامعات' : row.mode === 'schools' ? 'دليل المدارس' : row.mode === 'hospitals' ? 'دليل المستشفيات' : 'دليل الورش';
+      showMsg('ok', `تم حفظ معايير ${modeAr} وتحديث اللقطات.`);
       await loadAll();
     } catch (err: any) {
       showMsg('err', err?.message || 'تعذر حفظ المعايير');
@@ -186,6 +189,9 @@ export const DirectoryCompetitionAdminTab: React.FC = () => {
       if (filterMode === 'workshops' && !['workshop', 'service'].includes(role) && !slug.startsWith('workshops')) return false;
       if (filterMode === 'transport' && role !== 'transport' && !slug.startsWith('transport')) return false;
       if (filterMode === 'restaurants' && role !== 'restaurant' && !slug.startsWith('restaurants')) return false;
+      if (filterMode === 'universities' && role !== 'university' && !slug.startsWith('universities')) return false;
+      if (filterMode === 'schools' && role !== 'school' && !slug.startsWith('schools')) return false;
+      if (filterMode === 'hospitals' && role !== 'hospital' && !slug.startsWith('hospitals') && slug !== 'clinics') return false;
       if (filterMode === 'incomplete') {
         const incomplete = !b.logo_url || !b.city || !b.category_id || Number(b.review_count || 0) === 0;
         if (!incomplete) return false;
@@ -228,7 +234,7 @@ export const DirectoryCompetitionAdminTab: React.FC = () => {
           </div>
           {snapshotStats.map((st) => (
             <span key={st.mode} className="px-3 py-1 rounded-xl bg-[#070B13] border border-[#1E293B] text-xs text-slate-200">
-              {st.mode === 'factories' ? 'المصانع' : st.mode === 'transport' ? 'النقل' : st.mode === 'restaurants' ? 'المطاعم' : 'الورش'}: <strong className="text-white">{st.count}</strong> (مؤهل: {st.qualified})
+              {st.mode === 'factories' ? 'المصانع' : st.mode === 'transport' ? 'النقل' : st.mode === 'restaurants' ? 'المطاعم' : st.mode === 'universities' ? 'الجامعات' : st.mode === 'schools' ? 'المدارس' : st.mode === 'hospitals' ? 'المستشفيات' : 'الورش'}: <strong className="text-white">{st.count}</strong> (مؤهل: {st.qualified})
               {st.date ? <span className="text-slate-400 text-[10px]"> • {st.date}</span> : null}
             </span>
           ))}
@@ -248,8 +254,8 @@ export const DirectoryCompetitionAdminTab: React.FC = () => {
       {/* إعدادات المعايير لكل دليل */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {settings.map((st) => {
-          const IconComp = st.mode === 'factories' ? Factory : st.mode === 'transport' ? Truck : st.mode === 'restaurants' ? Utensils : Wrench;
-          const modeTitle = st.mode === 'factories' ? 'معايير دليل المصانع' : st.mode === 'transport' ? 'معايير دليل النقل' : st.mode === 'restaurants' ? 'معايير دليل المطاعم' : 'معايير دليل الورش والخدمات';
+          const IconComp = st.mode === 'factories' ? Factory : st.mode === 'transport' ? Truck : st.mode === 'restaurants' ? Utensils : st.mode === 'universities' ? GraduationCap : st.mode === 'schools' ? School : st.mode === 'hospitals' ? Hospital : Wrench;
+          const modeTitle = st.mode === 'factories' ? 'معايير دليل المصانع' : st.mode === 'transport' ? 'معايير دليل النقل' : st.mode === 'restaurants' ? 'معايير دليل المطاعم' : st.mode === 'universities' ? 'معايير دليل الجامعات' : st.mode === 'schools' ? 'معايير دليل المدارس' : st.mode === 'hospitals' ? 'معايير دليل المستشفيات' : 'معايير دليل الورش والخدمات';
           return (
             <div key={st.mode} className="bg-[#0B101D] border border-[#1B253A] rounded-2xl p-4 space-y-3">
               <div className="flex items-center justify-between border-b border-[#1B253A] pb-2.5">
@@ -349,6 +355,9 @@ export const DirectoryCompetitionAdminTab: React.FC = () => {
               { id: 'workshops', label: 'الورش' },
               { id: 'transport', label: 'النقل' },
               { id: 'restaurants', label: 'المطاعم' },
+              { id: 'universities', label: 'الجامعات' },
+              { id: 'schools', label: 'المدارس' },
+              { id: 'hospitals', label: 'المستشفيات' },
               { id: 'incomplete', label: 'بيانات ناقصة' },
             ].map((f) => (
               <button
