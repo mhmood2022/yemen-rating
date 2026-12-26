@@ -1,3 +1,5 @@
+import { UnifiedOffersView } from '../components/market/UnifiedOffersView';
+import { WeddingGuideView } from '../components/community/WeddingGuideView';
 import { XActionBar } from '../components/feed/XActionBar';
 import { yrToast } from '../components/ui/Toast';
 import { AuthModal } from '../components/auth/AuthModal';
@@ -6,6 +8,7 @@ import { XSpinner } from '../components/ui/LoadingSpinner';
 import { XVideoPlayer } from '../components/feed/XVideoPlayer';
 import { XImagePlayer } from '../components/feed/XImagePlayer';
 import { VerifiedBadge } from '../components/common/VerifiedBadge';
+import { XBottomSheet } from '../components/ui/XBottomSheet';
 'use client';
 
 import PostEngagementsModal from '../components/feed/PostEngagementsModal';
@@ -14,20 +17,21 @@ import { HashtagText } from '../components/common/HashtagText';
 import React, { useLayoutEffect, useState, useEffect, useRef } from 'react';
 import { MobileBottomNav } from '../components/navigation/MobileBottomNav';
 import { getUserBookmarkedPostIds, toggleBookmarkItem } from '../services/bookmarksService';
-import { useNavigate, useSearchParams, useLocation } from 'react-router-dom';
+import { useNavigate, useSearchParams, useLocation, useParams } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
-import { checkUserActionAllowed } from '../services/socialService';
+import { checkUserActionAllowed , syncPostLikeToggle } from '../services/socialService';
 import { ActiveUsersBar } from '../components/community/ActiveUsersBar';
 import { ReplyBar } from '../components/community/ReplyBar';
 import { ReportPage } from '../components/community/ReportPage';
 import { RateBusinessModal } from '../components/reviews/RateBusinessModal';
 import { getMyBusinessPage, submitBusinessReview, BusinessPageRecord } from '../services/businessPageService';
+import { getSavedIdentityScope } from '../services/identityService';
 import { PhoneMarketPage } from './PhoneMarketPage';
 import { JobsPage } from '../components/pages/JobsPage';
 import { RealEstatePage } from '../components/pages/RealEstatePage';
 import { AuctionsPage } from '../components/pages/AuctionsPage';
 import { CommunityBusinessesDirectory } from '../components/community/CommunityBusinessesDirectory';
-import { CommunitySection, SECTIONS_UPDATED_EVENT, fetchCommunitySections, getCachedCommunitySections, getSectionIcon , resolveSpecializedMarketKind } from '../services/sectionsService';
+import { CommunitySection, SECTIONS_UPDATED_EVENT, fetchCommunitySections, getCachedCommunitySections, getSectionIcon, isCommunityVisible, resolveSpecializedMarketKind } from '../services/sectionsService';
 import { XSearchFilterBar, XFilterModal, YEMEN_GOV_FILTER_OPTIONS } from '../components/common/XMarketUI';
 import { AdBanner } from '../components/common/AdBanner';
 import { MarketSponsorSlot } from '../components/ads/MarketSponsorSlot';
@@ -226,6 +230,30 @@ export const CommunityFeedPage: React.FC = () => {
       return;
     }
     const targetId = String(tweetObj.originalId || tweetObj.id || '').replace(/^repost-/, '');
+    const isQuote = Boolean(tweetObj.isRepost && tweetObj.quote_text);
+    const wasSaved = Boolean(tweetObj.isBookmarked || bookmarkedPostIds.has(targetId));
+    const optimisticSaved = !wasSaved;
+
+    const applyBm = (val: boolean) => {
+      setBookmarkedPostIds((prev) => {
+        const next = new Set(prev);
+        if (val) next.add(targetId);
+        else next.delete(targetId);
+        return next;
+      });
+      const matches = (t: any) => {
+        if (!t) return false;
+        if (t.id === tweetObj.id) return true;
+        if (isQuote || (t.isRepost && t.quote_text)) return false;
+        const tid = String(t.originalId || t.id || '').replace(/^repost-/, '');
+        return tid === targetId;
+      };
+      setTweets((prev) => prev.map((t) => (matches(t) ? { ...t, isBookmarked: val } : t)));
+      setViewingDetailTweet((prev: any) => (prev && matches(prev) ? { ...prev, isBookmarked: val } : prev));
+    };
+
+    applyBm(optimisticSaved);
+
     const res = await toggleBookmarkItem({
       userId: currentUserId,
       itemType: 'post',
@@ -248,22 +276,11 @@ export const CommunityFeedPage: React.FC = () => {
       },
     });
     if (res.error) {
+      applyBm(wasSaved);
       showToast(res.error);
       return;
     }
-    setBookmarkedPostIds((prev) => {
-      const next = new Set(prev);
-      if (res.saved) next.add(targetId);
-      else next.delete(targetId);
-      return next;
-    });
-    setTweets((prev) =>
-      prev.map((t) => {
-        const tid = String(t.originalId || t.id || '').replace(/^repost-/, '');
-        return tid === targetId ? { ...t, isBookmarked: res.saved } : t;
-      })
-    );
-    setViewingDetailTweet((prev: any) => (prev ? { ...prev, isBookmarked: res.saved } : prev));
+    applyBm(res.saved);
     yrToast.bookmark(res.saved);
   };
 
@@ -274,27 +291,34 @@ export const CommunityFeedPage: React.FC = () => {
   const [isAuthOpen, setIsAuthOpen] = useState<boolean>(false);
   const [authChecked, setAuthChecked] = useState<boolean>(false);
   const [activeMenuPost, setActiveMenuPost] = useState<any>(null);
+  const [deleteConfirmPost, setDeleteConfirmPost] = useState<any>(null);
   const [shareMenuPost, setShareMenuPost] = useState<any>(null);
   const routerLocation = useLocation();
   const [myBusinessPage, setMyBusinessPage] = useState<BusinessPageRecord | null>(null);
   const [publishAsBusiness, setPublishAsBusiness] = useState<boolean>(() => {
     try {
       const navIdentity = (routerLocation.state as any)?.communityIdentity;
-      if (navIdentity === 'personal') return false;
-      if (navIdentity === 'business') return true;
-      const saved = localStorage.getItem('yr_community_identity');
-      if (saved === 'personal') return false;
-      return true;
+      if (navIdentity === 'personal') {
+        localStorage.setItem('yr_community_identity', 'personal');
+        return false;
+      }
+      if (navIdentity === 'business') {
+        localStorage.setItem('yr_community_identity', 'business');
+        return true;
+      }
+      return getSavedIdentityScope() === 'business';
     } catch {
       return true;
     }
   });
-  const switchCommunityIdentity = (asBusiness: boolean) => {
-    setPublishAsBusiness(asBusiness);
-    try {
-      localStorage.setItem('yr_community_identity', asBusiness ? 'business' : 'personal');
-    } catch (_) {}
-  };
+
+  useEffect(() => {
+    const syncIdentity = () => {
+      setPublishAsBusiness(getSavedIdentityScope() === 'business');
+    };
+    window.addEventListener('yr-identity-change', syncIdentity);
+    return () => window.removeEventListener('yr-identity-change', syncIdentity);
+  }, []);
   const [ratingTargetTweet, setRatingTargetTweet] = useState<any>(null);
   const [shareUsers, setShareUsers] = useState<any[]>([]);
   const [shareSearch, setShareSearch] = useState('');
@@ -376,7 +400,19 @@ export const CommunityFeedPage: React.FC = () => {
   const openCommunitySections = communitySections
     .filter((s) => s.isOpen && !s.isArchived && s.isVisiblePublic !== false)
     .sort((a, b) => a.sortOrder - b.sortOrder);
-  const topLevelOpenSections = openCommunitySections.filter((s) => !s.parentId);
+  const INDEPENDENT_COMMERCIAL_IDS = new Set([
+    'market', 'offers', 'wedding_guide', 'factories', 'workshops', 'transport', 'restaurants', 'phones', 'cars', 'energy',
+  ]);
+  const topLevelOpenSections = openCommunitySections.filter((s) => {
+    if (s.parentId) return false;
+    const idLow = String(s.id || '').toLowerCase();
+    const labelLow = String(s.label || '').toLowerCase();
+    if (INDEPENDENT_COMMERCIAL_IDS.has(idLow)) return false;
+    if (/طاقة|شمس|سيار|هاتف|هواتف|مصانع|ورش|نقل|مطاعم/.test(labelLow)) return false;
+    const route = String(s.targetRoute || '').toLowerCase();
+    if (/^\/(market|offers|wedding-guide|factories|workshops|transport|restaurants|phones|cars|energy)/.test(route)) return false;
+    return true;
+  });
   const validDynamicSectionIds = openCommunitySections.map((s) => s.id);
   const validUrlTabs = ['forYou', 'latest', 'trending', ...validDynamicSectionIds];
   const [activeTab, setActiveTab] = useState<string>(
@@ -401,8 +437,9 @@ export const CommunityFeedPage: React.FC = () => {
   const [specializedFilterTick, setSpecializedFilterTick] = useState(0);
   const [tierMarketFiltersCount, setTierMarketFiltersCount] = useState(0);
 
+  const communityEnabled = isCommunityVisible(communitySections);
   const isSectionTab = !['forYou', 'latest', 'trending'].includes(activeTab);
-  const isBuiltInMarketTab = ['phones', 'jobs', 'properties', 'auctions'].includes(activeTab);
+  const isBuiltInMarketTab = ['wedding_guide', 'market', 'offers', 'phones', 'jobs', 'properties', 'auctions'].includes(activeTab);
   const isCustomSectionTab = isSectionTab && !isBuiltInMarketTab;
   const currentCustomSection = isCustomSectionTab
     ? openCommunitySections.find((s) => s.id === activeTab)
@@ -909,16 +946,71 @@ export const CommunityFeedPage: React.FC = () => {
       return cached ? JSON.parse(cached) : [];
     } catch { return []; }
   });
+  const { id: routeTweetId } = useParams<{ id?: string }>();
   const openedPostIdRef = useRef<string | null>(null);
   useEffect(() => {
-    const pid = searchParams.get('postId');
+    const pid = routeTweetId || searchParams.get('postId');
     if (!pid || openedPostIdRef.current === pid) return;
-    const found = tweets.find((t) => String(t.id) === String(pid));
+    const cleanPid = String(pid).replace(/^repost-/, '');
+    const found = tweets.find(
+      (t) => String(t.id) === String(pid) || String(t.id) === cleanPid || String(t.originalId || '') === cleanPid
+    );
     if (found) {
       openedPostIdRef.current = pid;
       setViewingDetailTweet(found);
+      return;
     }
-  }, [searchParams, tweets]);
+    if (!/^[0-9a-f-]{36}$/i.test(cleanPid)) return;
+    let alive = true;
+    (async () => {
+      const { data: postRow } = await supabase
+        .from('posts')
+        .select('id, user_id, business_id, content, image_url, video_url, likes_count, comments_count, reposts_count, created_at, views_count, section_id, post_kind, is_pinned, parent_id')
+        .eq('id', cleanPid)
+        .maybeSingle();
+      if (!alive || !postRow) return;
+      const [profRes, bizRes] = await Promise.all([
+        supabase.from('profiles').select('id, full_name, username, avatar_url, verification_type, is_verified').eq('id', postRow.user_id).maybeSingle(),
+        postRow.business_id
+          ? supabase.from('businesses').select('id, name, slug, logo_url, is_verified, badge_type').eq('id', postRow.business_id).maybeSingle()
+          : Promise.resolve({ data: null as any }),
+      ]);
+      if (!alive) return;
+      const prof: any = profRes.data;
+      const biz: any = bizRes.data;
+      const bizBadge = biz ? (biz.badge_type && biz.badge_type !== 'none' ? biz.badge_type : (biz.is_verified ? 'gold' : 'none')) : null;
+      const singleTweet: Tweet = {
+        id: postRow.id,
+        section_id: postRow.section_id || null,
+        post_kind: postRow.post_kind || 'free',
+        is_pinned: Boolean(postRow.is_pinned),
+        authorId: postRow.user_id,
+        businessId: postRow.business_id || undefined,
+        isBusinessPost: Boolean(postRow.business_id && biz),
+        authorName: biz ? biz.name : (prof?.full_name || 'مستخدم يمن ريتنج'),
+        badgeType: biz ? bizBadge : (prof?.verification_type || (prof?.is_verified ? 'blue' : 'none')),
+        authorUsername: biz ? (biz.slug || 'business') : (prof?.username || 'user'),
+        authorAvatar: biz ? (biz.logo_url || '') : (prof?.avatar_url || ''),
+        text: postRow.content,
+        image: postRow.image_url || undefined,
+        video_url: postRow.video_url || undefined,
+        video: postRow.video_url || undefined,
+        createdAt: postRow.created_at,
+        createdAtDisplay: new Date(postRow.created_at).toLocaleTimeString('ar-YE', { hour: '2-digit', minute: '2-digit' }),
+        likes: postRow.likes_count || 0,
+        isLiked: false,
+        likedBy: [],
+        reposts: postRow.reposts_count || 0,
+        repostedBy: [],
+        views: postRow.views_count || 1,
+        comments: [],
+        replies: postRow.comments_count || 0,
+      };
+      openedPostIdRef.current = pid;
+      setViewingDetailTweet(singleTweet);
+    })();
+    return () => { alive = false; };
+  }, [routeTweetId, searchParams, tweets]);
   const [isInitialFeedLoading, setIsInitialFeedLoading] = useState<boolean>(() => {
     try {
       const cached = localStorage.getItem(GLOBAL_FEED_KEY);
@@ -1014,7 +1106,7 @@ export const CommunityFeedPage: React.FC = () => {
             .limit(30),
           supabase
             .from('post_reposts')
-            .select('id, post_id, user_id, quote_text, created_at')
+            .select('id, post_id, user_id, business_id, quote_text, created_at')
             .order('created_at', { ascending: false })
             .limit(50),
         ]);
@@ -1026,15 +1118,10 @@ export const CommunityFeedPage: React.FC = () => {
           getMyBusinessPage(session.user.id).then((biz) => {
             if (biz) {
               setMyBusinessPage(biz);
-              try {
-                const navIdentity = (routerLocation.state as any)?.communityIdentity;
-                const saved = localStorage.getItem('yr_community_identity');
-                if (navIdentity === 'personal' || (!navIdentity && saved === 'personal')) {
-                  setPublishAsBusiness(false);
-                } else {
-                  setPublishAsBusiness(true);
-                }
-              } catch (_) {}
+              setPublishAsBusiness(getSavedIdentityScope() === 'business');
+            } else {
+              setMyBusinessPage(null);
+              setPublishAsBusiness(false);
             }
           });
         }
@@ -1094,7 +1181,10 @@ export const CommunityFeedPage: React.FC = () => {
           ...(dbReposts || []).map((r: any) => r.user_id),
         ])].filter((id): id is string => Boolean(id) && typeof id === "string" && id.length > 5);
 
-        const bizIds = [...new Set(allPosts.map((p: any) => p.business_id).filter(Boolean))];
+        const bizIds = [...new Set([
+          ...allPosts.map((p: any) => p.business_id),
+          ...(dbReposts || []).map((r: any) => r.business_id),
+        ].filter(Boolean))];
 
         const [profilesRes, businessesRes] = await Promise.all([
           allUserIds.length > 0
@@ -1157,62 +1247,118 @@ export const CommunityFeedPage: React.FC = () => {
           };
         });
 
-        // بناء التغريدات المُعاد نشرها
+        // بناء التغريدات المُعاد نشرها (مطابق لـ X: إعادة النشر الصافية تعرض التغريدة الأصلية مع شريط أعاد فلان النشر)
         const repostTweets: any[] = (dbReposts || []).map((r: any) => {
           const original = allPosts.find((p: any) => p.id === r.post_id);
           const reposter = profileMap.get(r.user_id);
-          
-          if (!reposter) return null; // نتخطى فقط إذا كان المُعيد غير موجود
-          
+          const reposterBiz = r.business_id ? bizMap.get(r.business_id) : null;
+
+          if (!reposter && !reposterBiz) return null;
+
           const originalAuthor = original ? profileMap.get(original.user_id) : null;
-          
+          const originalBiz = original?.business_id ? bizMap.get(original.business_id) : null;
+          const reposterBizBadge = reposterBiz ? (reposterBiz.badge_type && reposterBiz.badge_type !== 'none' ? reposterBiz.badge_type : (reposterBiz.is_verified ? 'gold' : 'none')) : null;
+          const origBizBadge = originalBiz ? (originalBiz.badge_type && originalBiz.badge_type !== 'none' ? originalBiz.badge_type : (originalBiz.is_verified ? 'gold' : 'none')) : null;
+
+          const effRepName = reposterBiz ? reposterBiz.name : (reposter?.full_name || 'مستخدم');
+          const effRepUser = reposterBiz ? (reposterBiz.slug || 'business') : (reposter?.username || 'user');
+          const effRepAvatar = reposterBiz ? (reposterBiz.logo_url || '') : (reposter?.avatar_url || '');
+          const effRepBadge = reposterBiz ? reposterBizBadge : ((reposter as any)?.verification_type || (reposter as any)?.badge_type || (reposter?.is_verified ? 'blue' : 'none'));
+
+          if (!r.quote_text) {
+            if (!original) return null;
+            const origName = originalBiz ? originalBiz.name : (originalAuthor?.full_name || 'مستخدم يمن ريتنج');
+            const origUser = originalBiz ? (originalBiz.slug || 'business') : (originalAuthor?.username || 'user');
+            const origAvatar = originalBiz ? (originalBiz.logo_url || '') : (originalAuthor?.avatar_url || '');
+            const origBadge = originalBiz ? origBizBadge : ((originalAuthor as any)?.verification_type || (originalAuthor as any)?.badge_type || (originalAuthor?.is_verified ? 'blue' : 'none'));
+            return {
+              id: `repost-${r.id}`,
+              repostId: r.id,
+              isRepost: true,
+              isBusinessPost: Boolean(original.business_id && originalBiz),
+              businessId: original.business_id || undefined,
+              quote_text: undefined,
+
+              reposterId: r.user_id,
+              reposterName: effRepName,
+              reposterUsername: effRepUser,
+              reposterAvatar: effRepAvatar,
+
+              authorId: original.user_id,
+              authorName: origName,
+              badgeType: origBadge,
+              authorUsername: origUser,
+              authorAvatar: origAvatar,
+
+              text: original.content || '',
+              image: original.image_url || undefined,
+              video_url: original.video_url || undefined,
+              video: original.video_url || undefined,
+              original: null,
+
+              originalId: original.id,
+              createdAt: r.created_at,
+              createdAtDisplay: new Date(original.created_at).toLocaleTimeString("ar-YE", { hour: "2-digit", minute: "2-digit" }),
+              likes: original.likes_count ?? 0,
+              isLiked: myLikedPostIds.has(original.id),
+              likedBy: myLikedPostIds.has(original.id) ? [uid] : [],
+              isBookmarked: myBookmarkedSet instanceof Set ? myBookmarkedSet.has(original.id) : false,
+              views: original.views_count || 1,
+              reposts: original.reposts_count ?? 0,
+              isReposted: myRepostedPostIds.has(original.id) || r.user_id === uid,
+              repostedBy: (myRepostedPostIds.has(original.id) || r.user_id === uid) ? [uid] : [],
+              replies: original.comments_count ?? 0,
+              comments: [],
+            };
+          }
+
           return {
             id: `repost-${r.id}`,
             repostId: r.id,
             isRepost: true,
+            isBusinessPost: Boolean(reposterBiz),
+            businessId: r.business_id || undefined,
             quote_text: r.quote_text,
-            
-            reposterName: reposter.full_name || 'مستخدم',
-            reposterUsername: reposter.username || 'user',
-            reposterAvatar: reposter.avatar_url || '',
-            
+
+            reposterName: effRepName,
+            reposterUsername: effRepUser,
+            reposterAvatar: effRepAvatar,
+
             authorId: r.user_id,
-            authorName: reposter.full_name || 'مستخدم',
-            badgeType: (reposter as any).verification_type || (reposter as any).badge_type || (reposter.is_verified ? 'blue' : 'none'),
-            authorUsername: reposter.username || 'user',
-            authorAvatar: reposter.avatar_url || '',
-            
-            text: r.quote_text 
-              ? r.quote_text 
-              : (original?.content ?? 'التغريدة الأصلية غير متاحة'),
-            image: r.quote_text 
-              ? undefined 
-              : (original?.image_url ?? undefined),
-            
-            original: r.quote_text ? {
-              badgeType: originalAuthor?.verification_type || originalAuthor?.badge_type || (originalAuthor?.is_verified ? "blue" : "none"),
+            authorName: effRepName,
+            badgeType: effRepBadge,
+            authorUsername: effRepUser,
+            authorAvatar: effRepAvatar,
+
+            text: r.quote_text,
+            image: undefined,
+
+            original: {
+              badgeType: originalBiz ? origBizBadge : (originalAuthor?.verification_type || originalAuthor?.badge_type || (originalAuthor?.is_verified ? "blue" : "none")),
               id: original?.id ?? 'deleted',
-              authorName: originalAuthor?.full_name ?? 'مستخدم',
-              authorUsername: originalAuthor?.username ?? 'user',
-              authorAvatar: originalAuthor?.avatar_url ?? '',
+              businessId: original?.business_id || undefined,
+              isBusinessPost: Boolean(originalBiz),
+              authorName: originalBiz ? originalBiz.name : (originalAuthor?.full_name ?? 'مستخدم'),
+              authorUsername: originalBiz ? (originalBiz.slug || 'business') : (originalAuthor?.username ?? 'user'),
+              authorAvatar: originalBiz ? (originalBiz.logo_url || '') : (originalAuthor?.avatar_url ?? ''),
               text: original?.content ?? 'التغريدة الأصلية غير متاحة',
               image: original?.image_url ?? null,
-            } : null,
-            
+            },
+
             originalId: original?.id ?? 'deleted',
             createdAt: r.created_at,
             createdAtDisplay: new Date(r.created_at).toLocaleTimeString("ar-YE", { hour: "2-digit", minute: "2-digit" }),
-            likes: original?.likes_count ?? 0,
-            views: original?.views_count || 1,
+            likes: 0,
+            isLiked: false,
+            likedBy: [],
+            views: 1,
             reposts: 0,
-            replies: original?.comments_count ?? 0,
+            replies: 0,
             comments: [],
           };
         }).filter(Boolean);
 
-
-                        
-                const totalReposts = repostTweets.filter((t: any) => t && t.isRepost).length;
+        const totalReposts = repostTweets.filter((t: any) => t && t.isRepost).length;
         const totalQuotes = repostTweets.filter((t: any) => t && t.quote_text).length;
         
         // عرض تنبيه للتشخيص
@@ -1310,18 +1456,37 @@ export const CommunityFeedPage: React.FC = () => {
           setNewPostsQueue(prev => [payload.new, ...prev]);
         }
       })
-      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'posts' }, () => { loadData(); })
-      .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'posts' }, () => { loadData(); })
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'posts' }, (payload: any) => {
+        const row = payload?.new;
+        if (!row?.id) return;
+        if (row.is_hidden === true) {
+          setTweets(prev => prev.filter(t => t.id !== row.id && t.originalId !== row.id));
+          return;
+        }
+        const recentlyLiked = Date.now() - (recentLikeSyncRef.current[row.id] || 0) < 4000;
+        setTweets(prev => prev.map(t => {
+          const isMatch = t.id === row.id || (t.isRepost && !t.quote_text && t.originalId === row.id);
+          if (!isMatch) return t;
+          return {
+            ...t,
+            _sortLikes: (t as any)._sortLikes ?? (t.likes || 0),
+            text: row.content ?? t.text,
+            likes: recentlyLiked ? t.likes : (row.likes_count ?? t.likes),
+            replies: row.comments_count ?? t.replies,
+            reposts: row.reposts_count ?? t.reposts,
+            views: row.views_count ?? t.views,
+          };
+        }));
+      })
+      .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'posts' }, (payload: any) => {
+        const oldId = payload?.old?.id;
+        if (oldId) {
+          setTweets(prev => prev.filter(t => t.id !== oldId && t.originalId !== oldId));
+        }
+      })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'post_comments' }, (payload: any) => {
-        loadData();
         const pId = payload?.new?.post_id || payload?.old?.post_id;
         if (pId) loadCommentsForPost(pId);
-      })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'post_likes' }, () => {
-        loadData();
-      })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'post_reposts' }, () => {
-        loadData();
       })
       .subscribe();
 
@@ -1351,33 +1516,57 @@ export const CommunityFeedPage: React.FC = () => {
         return;
       }
       
-      // 2) جلب profiles يدوياً
+      // 2) جلب profiles + الردود المنشورة بهوية منشأة
       const userIds = [...new Set(comments.map((c: any) => c.user_id))];
-      const { data: profiles } = await supabase
-        .from('profiles')
-        .select('id, full_name, username, avatar_url')
-        .in('id', userIds);
-      
-      const profileMap = new Map((profiles || []).map((p: any) => [p.id, p]));
-      
+      const [profilesRes, bizRepliesRes] = await Promise.all([
+        supabase
+          .from('profiles')
+          .select('id, full_name, username, avatar_url, verification_type, is_verified')
+          .in('id', userIds),
+        supabase
+          .from('posts')
+          .select('user_id, business_id, content, created_at')
+          .eq('parent_id', postId)
+          .not('business_id', 'is', null),
+      ]);
+
+      const profileMap = new Map((profilesRes.data || []).map((p: any) => [p.id, p]));
+      const replyBizIds = [...new Set((bizRepliesRes.data || []).map((r: any) => r.business_id).filter(Boolean))];
+      const replyBizMap = new Map<string, any>();
+      if (replyBizIds.length > 0) {
+        const { data: bizRows } = await supabase
+          .from('businesses')
+          .select('id, name, slug, logo_url, is_verified, badge_type')
+          .in('id', replyBizIds);
+        (bizRows || []).forEach((b: any) => replyBizMap.set(b.id, b));
+      }
+      const bizReplyLookup = new Map<string, any>();
+      (bizRepliesRes.data || []).forEach((r: any) => {
+        const key = `${r.user_id}::${String(r.content || '').trim()}`;
+        const biz = replyBizMap.get(r.business_id);
+        if (biz) bizReplyLookup.set(key, biz);
+      });
+
       // 3) بناء التعليقات
       const mappedComments = comments.map((c: any) => {
         const profile = profileMap.get(c.user_id);
+        const biz = bizReplyLookup.get(`${c.user_id}::${String(c.content || '').trim()}`);
+        const bizBadge = biz ? (biz.badge_type && biz.badge_type !== 'none' ? biz.badge_type : (biz.is_verified ? 'gold' : 'none')) : null;
         return {
           id: c.id,
           authorId: c.user_id,
-          authorName: profile?.full_name || 'مستخدم',
-            badgeType: (profile as any)?.verification_type || (profile as any)?.badge_type || (profile?.is_verified ? 'blue' : 'none'),
-
-
-          authorUsername: profile?.username || 'user',
-          authorAvatar: profile?.avatar_url || '',
+          businessId: biz?.id || undefined,
+          isBusinessPost: Boolean(biz),
+          authorName: biz ? biz.name : (profile?.full_name || 'مستخدم'),
+          badgeType: biz ? bizBadge : ((profile as any)?.verification_type || (profile as any)?.badge_type || (profile?.is_verified ? 'blue' : 'none')),
+          authorUsername: biz ? (biz.slug || 'business') : (profile?.username || 'user'),
+          authorAvatar: biz ? (biz.logo_url || '') : (profile?.avatar_url || ''),
           text: c.content,
           createdAt: c.created_at,
           createdAtDisplay: new Date(c.created_at).toLocaleTimeString('ar-YE', { hour: '2-digit', minute: '2-digit' }),
         };
       });
-      
+
       console.log(' mapped comments:', mappedComments.length);
       
       // 4) تحديث الحالات
@@ -1609,17 +1798,23 @@ export const CommunityFeedPage: React.FC = () => {
       let pErr: any = null;
       if (quoteOriginal) {
         const cleanQuoteId = (quoteOriginal.originalId || quoteOriginal.id || '').toString().replace(/^repost-/, '');
+        const isBizQuote = Boolean(publishAsBusiness && myBusinessPage);
         const res = await supabase
           .from('post_reposts')
           .insert({
             post_id: cleanQuoteId,
             user_id: activeUser.id,
+            business_id: isBizQuote && myBusinessPage ? myBusinessPage.id : null,
             quote_text: textToSend,
           })
           .select()
           .single();
         insertedPost = res.data;
         pErr = res.error;
+        if (!pErr && quoteOriginal.authorId && quoteOriginal.authorId !== activeUser.id) {
+          const qActor = isBizQuote && myBusinessPage ? myBusinessPage.name : myName;
+          sendRealNotification(quoteOriginal.authorId, 'repost', `اقتبس ${qActor} منشورك: "${textToSend.slice(0, 30)}..."`, cleanQuoteId);
+        }
       } else {
         const isBizIdentity = Boolean(publishAsBusiness && myBusinessPage);
         const res = await supabase
@@ -1646,7 +1841,7 @@ export const CommunityFeedPage: React.FC = () => {
         return;
       }
 
-      const useBiz = Boolean(publishAsBusiness && myBusinessPage && !quoteOriginal);
+      const useBiz = Boolean(publishAsBusiness && myBusinessPage);
       const newTweet: Tweet = {
         id: quoteOriginal ? `repost-${insertedPost?.id || Date.now()}` : (insertedPost?.id || Date.now().toString()),
         section_id: currentActiveSectionConfig ? currentActiveSectionConfig.id : null,
@@ -1694,64 +1889,83 @@ export const CommunityFeedPage: React.FC = () => {
   };
 
   // إعجاب سليم ومنضبط
+  const recentLikeSyncRef = useRef<Record<string, number>>({});
+  const likeSeqRef = useRef<Record<string, number>>({});
   const handleLike = async (id: string) => {
     if (!currentUserId) {
       showToast('يرجى تسجيل الدخول');
       return;
     }
 
-    const perm = await checkUserActionAllowed(currentUserId, 'interact');
-    if (!perm.allowed) {
-      showToast(perm.reason || 'تم تقييد صلاحية التفاعل لهذا الحساب');
+    const tweet = tweets.find(t => t.id === id) || (viewingDetailTweet?.id === id ? viewingDetailTweet : null);
+    if (!tweet) return;
+
+    const isQuoteTweet = Boolean(tweet.isRepost && tweet.quote_text);
+    const rawOriginalId = tweet.isRepost ? (tweet.originalId || tweet.original?.id || '') : tweet.id;
+    const realPostId = isQuoteTweet
+      ? ''
+      : String(rawOriginalId || '').replace(/^repost-/, '');
+    const isValidPostUuid = Boolean(realPostId && realPostId !== 'deleted' && /^[0-9a-f-]{36}$/i.test(realPostId));
+
+    const likedBy = tweet.likedBy || [];
+    const isLiked = Boolean(tweet.isLiked || likedBy.includes(currentUserId));
+    const prevLikesCount = Number(tweet.likes ?? (tweet as any).likes_count ?? 0);
+
+    const nextIsLiked = !isLiked;
+    const nextLikedBy = nextIsLiked
+      ? Array.from(new Set([...likedBy, currentUserId]))
+      : likedBy.filter((u: string) => u !== currentUserId);
+    const nextLikesCount = Math.max(0, prevLikesCount + (nextIsLiked ? 1 : -1));
+
+    const matchTweet = (t: any) => {
+      if (!t) return false;
+      if (t.id === id) return true;
+      if (isQuoteTweet || !isValidPostUuid) return false;
+      if (t.isRepost && t.quote_text) return false;
+      const tReal = String((t.isRepost ? (t.originalId || t.original?.id) : t.id) || '').replace(/^repost-/, '');
+      return tReal === realPostId;
+    };
+
+    const applyUpdate = (t: any, likedVal: boolean, countVal: number, byVal: string[]) => ({
+      ...t,
+      _sortLikes: t._sortLikes ?? (t.likes || 0),
+      isLiked: likedVal,
+      likes: countVal,
+      likedBy: byVal,
+    });
+
+    const seqKey = isValidPostUuid ? realPostId : id;
+    const seq = (likeSeqRef.current[seqKey] || 0) + 1;
+    likeSeqRef.current[seqKey] = seq;
+    if (isValidPostUuid) recentLikeSyncRef.current[realPostId] = Date.now();
+
+    setTweets(prev => prev.map(t => (matchTweet(t) ? applyUpdate(t, nextIsLiked, nextLikesCount, nextLikedBy) : t)));
+    setViewingDetailTweet((prev: any) => (prev && matchTweet(prev) ? applyUpdate(prev, nextIsLiked, nextLikesCount, nextLikedBy) : prev));
+
+    if (!isValidPostUuid) return;
+
+    const res = await syncPostLikeToggle(realPostId, currentUserId, nextIsLiked);
+    if (!res.ok) {
+      if (likeSeqRef.current[seqKey] === seq) {
+        setTweets(prev => prev.map(t => (matchTweet(t) ? applyUpdate(t, isLiked, prevLikesCount, likedBy) : t)));
+        setViewingDetailTweet((prev: any) => (prev && matchTweet(prev) ? applyUpdate(prev, isLiked, prevLikesCount, likedBy) : prev));
+      }
+      showToast(res.reason || 'فشل حفظ الإعجاب، يرجى المحاولة مرة أخرى');
       return;
     }
 
-    // 1. حساب الحالة الجديدة من الحالة الحالية (قبل setTweets)
-    const tweet = tweets.find(t => t.id === id);
-    if (!tweet) return;
+    recentLikeSyncRef.current[realPostId] = Date.now();
+    if (likeSeqRef.current[seqKey] === seq) {
+      const syncedBy = res.liked
+        ? Array.from(new Set([...likedBy, currentUserId]))
+        : likedBy.filter((u: string) => u !== currentUserId);
+      setTweets(prev => prev.map(t => (matchTweet(t) ? applyUpdate(t, res.liked, res.likesCount, syncedBy) : t)));
+      setViewingDetailTweet((prev: any) => (prev && matchTweet(prev) ? applyUpdate(prev, res.liked, res.likesCount, syncedBy) : prev));
+    }
 
-    const likedBy = tweet.likedBy || [];
-    const isLiked = likedBy.includes(currentUserId) || !!tweet.isLiked;
-    const nextIsLiked = !isLiked;
-    const nextLikedBy = nextIsLiked
-      ? [...likedBy, currentUserId]
-      : likedBy.filter((u: string) => u !== currentUserId);
-    const nextLikesCount = nextLikedBy.length;
-
-    // 2. تحديث الواجهة فوراً
-    setTweets(prev => prev.map(t =>
-      t.id === id
-        ? { ...t, isLiked: nextIsLiked, likes: nextLikesCount, likedBy: nextLikedBy }
-        : t
-    ));
-
-    // 3. الحفظ مع فحص الخطأ الفعلي
-    try {
-      if (nextIsLiked) {
-        const { error: e1 } = await supabase
-          .from('post_likes')
-          .upsert({ post_id: id, user_id: currentUserId }, { onConflict: 'user_id,post_id' });
-        if (e1) throw e1;
-
-        const { error: e2 } = await supabase
-          .from('posts').update({ likes_count: nextLikesCount }).eq('id', id);
-        if (e2) throw e2;
-      } else {
-        const { error: e1 } = await supabase
-          .from('post_likes').delete().eq('post_id', id).eq('user_id', currentUserId);
-        if (e1) throw e1;
-
-        const { error: e2 } = await supabase
-          .from('posts').update({ likes_count: Math.max(0, nextLikesCount) }).eq('id', id);
-        if (e2) throw e2;
-      }
-    } catch (err: any) {
-      console.error('Like sync error:', err);
-      // تراجع عن التحديث المحلي عند الفشل
-      setTweets(prev => prev.map(t =>
-        t.id === id ? { ...t, isLiked, likes: likedBy.length, likedBy } : t
-      ));
-      showToast('فشل حفظ الإعجاب: ' + (err?.message || ''));
+    if (res.liked && !isLiked && tweet.authorId && tweet.authorId !== currentUserId) {
+      const likerName = publishAsBusiness && myBusinessPage ? myBusinessPage.name : myName;
+      sendRealNotification(tweet.authorId, 'like', `أُعجب ${likerName} بمنشورك`, realPostId);
     }
   };
 
@@ -1814,7 +2028,8 @@ export const CommunityFeedPage: React.FC = () => {
         // إشعار لصاحب التغريدة
         const targetTweet = tweets.find(t => t.id === id);
         if (targetTweet) {
-          sendRealNotification(targetTweet.authorId, 'repost', `أعاد ${myName} نشر تغريدتك`, targetTweet.id);
+          const repActorName = useBizRepost && myBusinessPage ? myBusinessPage.name : myName;
+          sendRealNotification(targetTweet.authorId, 'repost', `أعاد ${repActorName} نشر منشورك`, targetTweet.originalId || targetTweet.id);
         }
       }
 
@@ -2122,12 +2337,12 @@ const handleAddComment = async (e?: React.FormEvent) => {
         if (tabIsCustom) {
           if (Boolean(a.is_pinned || a.isPinned) !== Boolean(b.is_pinned || b.isPinned)) return (a.is_pinned || a.isPinned) ? -1 : 1;
           const sortMode = tabId === activeTab ? customSortBy : (tabCustomSection?.specializedCardStyle === 'showcase' ? 'rating' : 'newest');
-          if (sortMode === 'popular') return (b.likes || 0) - (a.likes || 0);
+          if (sortMode === 'popular') return ((b as any)._sortLikes ?? b.likes ?? 0) - ((a as any)._sortLikes ?? a.likes ?? 0);
           const dateA = new Date(a.createdAt || 0).getTime();
           const dateB = new Date(b.createdAt || 0).getTime();
           return sortMode === 'oldest' ? dateA - dateB : dateB - dateA;
         }
-        if (tabId === 'trending') return b.likes - a.likes;
+        if (tabId === 'trending') return ((b as any)._sortLikes ?? b.likes ?? 0) - ((a as any)._sortLikes ?? a.likes ?? 0);
         const dateA = new Date(a.createdAt || 0).getTime();
         const dateB = new Date(b.createdAt || 0).getTime();
         return dateB - dateA;
@@ -2201,7 +2416,7 @@ const handleAddComment = async (e?: React.FormEvent) => {
   };
 
   return (
-    <div className="min-h-screen bg-black text-[#E7E9EA] font-['Tahoma',sans-serif] selection:bg-[#FFC500] selection:text-white pb-16" dir="rtl">
+    <div className="min-h-screen bg-[#F2F3F5] text-[#111827] font-['Tahoma',sans-serif] selection:bg-[#E01923] selection:text-white pb-16" dir="rtl">
       {/* DEBUG */}
       
 
@@ -2211,7 +2426,7 @@ const handleAddComment = async (e?: React.FormEvent) => {
       {/*  إشعار صاحب المنشور: تم إرسال منشورك (مطابق للكبسولة بالملي) */}
       {showMySentToast && (
         <div
-          className="fixed top-[52px] left-1/2 -translate-x-1/2 z-[99999] w-[190px] bg-[#242D34] text-white rounded-[16px] py-[8px] px-[10px] shadow-[0_10px_30px_rgba(0,0,0,0.85)] border border-white/20 flex flex-col items-center gap-[6px] select-none overflow-hidden"
+          className="fixed top-[52px] left-1/2 -translate-x-1/2 z-[99999] w-[190px] bg-[#242D34] text-[#171717] rounded-[16px] py-[8px] px-[10px] shadow-[0_10px_30px_rgba(0,0,0,0.85)] border border-[#E5E7EB] flex flex-col items-center gap-[6px] select-none overflow-hidden"
           style={{ direction: "ltr" }}
         >
           {/* الصف العلوي: الصح يمين والنص يسار في العرض العربي */}
@@ -2221,7 +2436,7 @@ const handleAddComment = async (e?: React.FormEvent) => {
                 <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"></path>
               </svg>
             </div>
-            <span className="text-[12px] font-bold tracking-tight text-white font-['Tahoma',sans-serif] truncate shrink max-w-[130px] sm:max-w-[150px]">تم إرسال منشورك</span>
+            <span className="text-[12px] font-bold tracking-tight text-[#171717] font-['Tahoma',sans-serif] truncate shrink max-w-[130px] sm:max-w-[150px]">تم إرسال منشورك</span>
           </div>
 
           {/* زر عرض المنشور الرمادي الأنيق */}
@@ -2230,7 +2445,7 @@ const handleAddComment = async (e?: React.FormEvent) => {
               window.scrollTo({ top: 0, behavior: "smooth" });
               setShowMySentToast(false);
             }}
-            className="w-full h-[28px] bg-[#3A444C] hover:bg-[#485560] active:scale-[0.98] transition-all text-white font-bold text-[11.5px] rounded-[8px] cursor-pointer border border-white/10 outline-none text-center shadow-md relative z-10 flex items-center justify-center"
+            className="w-full h-[28px] bg-[#3A444C] hover:bg-[#485560] active:scale-[0.98] transition-all text-[#171717] font-bold text-[11.5px] rounded-[8px] cursor-pointer border border-[#E5E7EB] outline-none text-center shadow-md relative z-10 flex items-center justify-center"
           >
             عرض المنشور
           </button>
@@ -2245,7 +2460,7 @@ const handleAddComment = async (e?: React.FormEvent) => {
             setTweets(prev => [...newPostsQueue, ...prev]);
             setNewPostsQueue([]);
           }}
-          className="fixed top-[52px] left-1/2 -translate-x-1/2 z-50 bg-[#FFC500] hover:bg-[#fab700] active:scale-95 transition-all duration-150 h-[36px] w-auto max-w-[95vw] pl-[11px] pr-[11px] rounded-full inline-flex items-center gap-[8px] shadow-[0_4px_16px_rgba(0,0,0,0.35)] cursor-pointer border-none outline-none select-none box-border"
+          className="fixed top-[52px] left-1/2 -translate-x-1/2 z-50 bg-[#E01923] hover:bg-[#fab700] active:scale-95 transition-all duration-150 h-[36px] w-auto max-w-[95vw] pl-[11px] pr-[11px] rounded-full inline-flex items-center gap-[8px] shadow-[0_4px_16px_rgba(0,0,0,0.35)] cursor-pointer border-none outline-none select-none box-border"
           style={{ direction: "ltr" }}
         >
           {/* حاوية الأفاتارات المتداخلة بهامش أيسر مريح وموزون بالملي */}
@@ -2255,7 +2470,7 @@ const handleAddComment = async (e?: React.FormEvent) => {
                 key={idx}
                 src={item.authorAvatar || "https://abs.twimg.com/sticky/default_profile_images/default_profile_normal.png"}
                 alt="avatar"
-                className="w-[28px] h-[28px] rounded-full object-cover shrink-0 block border-[1.5px] border-[#FFC500] box-border shadow-sm"
+                className="w-[28px] h-[28px] rounded-full object-cover shrink-0 block border-[1.5px] border-[#E01923] box-border shadow-sm"
                 style={{
                   marginLeft: idx === 0 ? "0px" : "-9px",
                   zIndex: idx + 1,
@@ -2273,7 +2488,7 @@ const handleAddComment = async (e?: React.FormEvent) => {
       )}
 
       {/* الهيدر العلوي بنمط منصة X الأصلي */}
-      <header ref={headerRef} className={`${isSectionTab ? 'relative' : 'sticky top-0'} z-40 bg-black/95 backdrop-blur-md transition-transform duration-300 ease-out will-change-transform ${!isSectionTab && hideHeaderOnScroll ? '-translate-y-full pointer-events-none' : 'translate-y-0'}`}>
+      <header ref={headerRef} className={`${isSectionTab ? 'relative' : 'sticky top-0'} z-40 bg-white/95 backdrop-blur-md transition-transform duration-300 ease-out will-change-transform ${!isSectionTab && hideHeaderOnScroll ? '-translate-y-full pointer-events-none' : 'translate-y-0'}`}>
         {/* الشريط العلوي */}
         <div className={`px-4 flex items-center justify-between relative transition-all duration-300 overflow-hidden ${isScrolled ? 'h-0 py-0 opacity-0 pointer-events-none' : 'h-[58px] py-2.5 opacity-100'}`}>
           {(() => {
@@ -2287,16 +2502,16 @@ const handleAddComment = async (e?: React.FormEvent) => {
           return (
             <button
               type="button"
-              onClick={() => { if (!inSubSectionsMode && activeTab === 'forYou') window.dispatchEvent(new CustomEvent('yr-open-side-drawer')); else navigate('/account'); }}
+              onClick={() => window.dispatchEvent(new CustomEvent('yr-open-side-drawer'))}
               title="القائمة الجانبية"
               aria-label="فتح القائمة الجانبية"
               className="relative group flex-shrink-0"
             >
-              <div className="w-[38px] h-[38px] rounded-full bg-zinc-900 border border-[#2F3336] overflow-hidden flex items-center justify-center font-bold shrink-0 shadow-sm">
+              <div className="w-[38px] h-[38px] rounded-full bg-[#F9FAFB] border border-[#E5E7EB] overflow-hidden flex items-center justify-center font-bold shrink-0 shadow-sm">
                 {headerAvatar ? (
                   <img src={headerAvatar} alt={headerName} className="w-full h-full object-cover" />
                 ) : (
-                  <span className="text-white text-[15px] font-bold">
+                  <span className="text-[#171717] text-[15px] font-bold">
                     {headerName ? headerName[0] : "؟"}
                   </span>
                 )}
@@ -2310,16 +2525,16 @@ const handleAddComment = async (e?: React.FormEvent) => {
             <img src="/yr-community-logo.jpg" alt="Yemen Rating" className="w-10 h-10 object-contain hover:opacity-85 transition" />
           </div>
 
-          <button onClick={() => navigate("/premium")} className="px-2 py-0.5 rounded-full bg-[#202327] hover:bg-[#2c3035] text-white text-[10.5px] font-bold flex flex-row-reverse items-center gap-1 transition active:scale-95 shadow-sm">
+          <button onClick={() => navigate("/premium")} className="px-2.5 py-0.5 rounded-full bg-[#E01923] hover:bg-[#C4141D] !text-white text-[10.5px] font-bold flex flex-row-reverse items-center gap-1 transition active:scale-95 shadow-sm">
             <span>ترقية</span>
-            <svg className="w-[13px] h-[13px] text-[#FFC500] fill-current flex-shrink-0" viewBox="0 0 24 24">
+            <svg className="w-[13px] h-[13px] text-[#E01923] fill-current flex-shrink-0" viewBox="0 0 24 24">
               <path d="M22.5 12.5c0-1.58-.875-2.95-2.148-3.6.154-.435.238-.905.238-1.4 0-2.21-1.79-4-4-4-.495 0-.965.084-1.4.238C14.55 2.475 13.18 1.6 11.6 1.6c-1.58 0-2.95.875-3.6 2.148-.435-.154-.905-.238-1.4-.238-2.21 0-4 1.79-4 4 0 .495.084.965.238 1.4C1.575 9.55.7 10.92.7 12.5c0 1.58.875 2.95 2.148 3.6-.154.435-.238.905-.238 1.4 0 2.21 1.79 4 4 4 .495 0 .965-.084 1.4-.238 1.05 1.273 2.42 2.148 4 2.148 1.58 0 2.95-.875 3.6-2.148.435.154.905.238 1.4.238 2.21 0 4-1.79 4-4 0-.495-.084-.965-.238-1.4 1.273-1.05 2.148-2.42 2.148-4zm-12.7 3.7l-3.3-3.3 1.4-1.4 1.9 1.9 5.3-5.3 1.4 1.4-6.7 6.7z" />
             </svg>
           </button>
         </div>
 
         {/* التبويبات بتصميم صفحة المنشأة (نافذة من 3 تبويبات فقط) */}
-        <div className="bg-black flex items-center justify-around text-[14px] overflow-hidden">
+        <div className="bg-[#FFFFFF] flex items-center justify-around text-[14px] overflow-hidden">
           {inSubSectionsMode && (
             <button
               type="button"
@@ -2328,7 +2543,7 @@ const handleAddComment = async (e?: React.FormEvent) => {
                 setActiveTab('forYou');
               }}
               style={{ WebkitTapHighlightColor: 'transparent' }}
-              className="px-3 py-3.5 flex items-center justify-center text-[#FFC500] hover:text-white transition shrink-0 cursor-pointer"
+              className="px-3 py-3.5 flex items-center justify-center text-[#E01923] hover:text-[#171717] transition shrink-0 cursor-pointer"
               title="العودة للأقسام الرئيسية"
               aria-label="العودة للأقسام الرئيسية"
             >
@@ -2380,14 +2595,14 @@ const handleAddComment = async (e?: React.FormEvent) => {
                       }}
                       style={{ WebkitTapHighlightColor: 'transparent' }}
                       className={`flex-1 min-w-0 py-3.5 flex items-center justify-center relative transition ${
-                        isActive ? 'text-white font-bold' : 'text-[#71767B]'
+                        isActive ? 'text-[#171717] font-bold' : 'text-[#6B7280]'
                       }`}
                     >
                       <div className="flex flex-row items-center justify-center gap-1 whitespace-nowrap px-1 min-w-0 max-w-full">
                         {isActive && <Icon className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />}
                         <span className={`truncate ${isActive ? 'text-[12.5px]' : 'text-[11.5px] sm:text-[12px]'}`}>{tab.label}</span>
                         {isActive && (
-                          <svg viewBox="0 0 24 24" fill="none" stroke="#FFC500" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className="w-3 h-3 shrink-0">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="#E01923" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className="w-3 h-3 shrink-0">
                             <polyline points="6 9 12 15 18 9"></polyline>
                           </svg>
                         )}
@@ -2403,7 +2618,7 @@ const handleAddComment = async (e?: React.FormEvent) => {
                     transition: (isPagerAnimating || pagerTransition?.active) ? 'right 240ms cubic-bezier(0.22, 1, 0.36, 1)' : 'none',
                   }}
                 >
-                  <div className="w-[88%] h-[2px] bg-white rounded-full" />
+                  <div className="w-full h-[2px] bg-[#E01923]" />
                 </div>
               </div>
             );
@@ -2415,7 +2630,7 @@ const handleAddComment = async (e?: React.FormEvent) => {
       {(() => {
         const renderTabPane = (paneTabId: string) => {
           const paneIsSectionTab = !['forYou', 'latest', 'trending'].includes(paneTabId);
-          const paneIsBuiltInMarketTab = ['phones', 'jobs', 'properties', 'auctions'].includes(paneTabId);
+          const paneIsBuiltInMarketTab = ['wedding_guide', 'market', 'offers', 'phones', 'jobs', 'properties', 'auctions'].includes(paneTabId);
           const paneIsCustomSectionTab = paneIsSectionTab && !paneIsBuiltInMarketTab;
           const paneCustomSection = paneIsCustomSectionTab
             ? openCommunitySections.find((s) => s.id === paneTabId)
@@ -2440,17 +2655,17 @@ const handleAddComment = async (e?: React.FormEvent) => {
           return (
             <>
               <MarketSponsorSlot section={paneCustomSection.id} />
-              <div className="px-3 pt-2.5 pb-2.5 space-y-2 bg-black border-b border-[#2F3336]/40">
+              <div className="px-3 pt-2.5 pb-2.5 space-y-2 bg-[#FFFFFF] border-b border-[#E5E7EB]/40">
                 {(paneCustomSection.description || paneCustomSection.targetRoute) && (
                   <div className="flex items-center justify-between gap-2 pb-1">
-                    <p className="text-[11px] text-[#71767B] truncate">
+                    <p className="text-[11px] text-[#6B7280] truncate">
                       {paneCustomSection.description || paneCustomSection.label}
                     </p>
                     {paneCustomSection.targetRoute && (
                       <button
                         type="button"
                         onClick={() => navigate(paneCustomSection.targetRoute!)}
-                        className="px-3 py-1 rounded-full bg-[#FFC500] hover:bg-[#e6b100] text-black text-[11px] font-black shrink-0 transition cursor-pointer"
+                        className="px-3 py-1 rounded-full bg-[#E01923] hover:bg-[#C4141D] text-white text-[11px] font-black shrink-0 transition cursor-pointer"
                       >
                         فتح
                       </button>
@@ -2458,19 +2673,20 @@ const handleAddComment = async (e?: React.FormEvent) => {
                   </div>
                 )}
                 <XSearchFilterBar
+                  theme="light"
                   searchQuery={paneTabId === activeTab ? customSearchQuery : ''}
                   onSearchChange={setCustomSearchQuery}
                   placeholder={`ابحث في ${paneCustomSection.label}...`}
                   activeFiltersCount={isTierMarketSection ? tierMarketFiltersCount : customActiveFiltersCount}
                   onOpenFilter={() => isTierMarketSection ? setSpecializedFilterTick((n) => n + 1) : setShowCustomFilterModal(true)}
-                  sectionIcon={<SecIcon size={18} className="text-white" />}
+                  sectionIcon={<SecIcon size={18} className="text-[#171717]" />}
                   trackingSection={paneCustomSection.id}
                   trackingGovernorate={customCityFilter}
                   trackingResultsCount={isShowcaseSection ? showcaseMeta.filteredCount : paneDisplayedTweets.length}
                 />
               </div>
               {paneCustomSection.allowPosting === false && (
-                <div className="px-3 py-2 bg-amber-500/10 border-b border-amber-500/20 text-[11px] font-bold text-amber-300 text-center">
+                <div className="px-3 py-2 bg-amber-500/10 border-b border-amber-500/20 text-[11px] font-bold text-[#E01923] text-center">
                   النشر مغلق مؤقتاً داخل هذا التبويب من الإدارة
                 </div>
               )}
@@ -2544,69 +2760,89 @@ const handleAddComment = async (e?: React.FormEvent) => {
             </>
           );
         })()}
-        {paneTabId === 'phones' ? (
+        {paneTabId === 'wedding_guide' || paneTabId === 'market' ? (
+          <div className="pb-4">
+            <WeddingGuideView embedded />
+          </div>
+        ) : paneTabId === 'offers' ? (
+          <div className="pb-4">
+            <UnifiedOffersView embedded onBackToMarket={() => switchTabWithSlide('wedding_guide')} />
+          </div>
+        ) : paneTabId === 'phones' ? (
           <div className="pb-4">
             {paneActiveSectionConfig?.allowPosting === false && (
-              <div className="px-3 py-2 bg-amber-500/10 border-b border-amber-500/20 text-[11px] font-bold text-amber-300 text-center">
+              <div className="px-3 py-2 bg-amber-500/10 border-b border-amber-500/20 text-[11px] font-bold text-[#E01923] text-center">
                 النشر مغلق مؤقتاً في سوق الهواتف من الإدارة
               </div>
             )}
             {paneActiveSectionConfig?.allowSpecializedAds !== false ? (
               <PhoneMarketPage onNavigate={(path) => navigate(path)} embedded />
             ) : (
-              <div className="py-12 px-4 text-center text-xs text-[#71767B]">
+              <div className="py-12 px-4 text-center text-xs text-[#6B7280]">
                 <MarketSponsorSlot section="phones" />
-                <p className="mt-6 font-bold text-white">الإعلانات المتخصصة موقوفة مؤقتاً في هذا القسم</p>
+                <p className="mt-6 font-bold text-[#171717]">الإعلانات المتخصصة موقوفة مؤقتاً في هذا القسم</p>
               </div>
             )}
           </div>
         ) : paneTabId === 'jobs' ? (
           <div className="pb-4">
             {paneActiveSectionConfig?.allowPosting === false && (
-              <div className="px-3 py-2 bg-amber-500/10 border-b border-amber-500/20 text-[11px] font-bold text-amber-300 text-center">
+              <div className="px-3 py-2 bg-amber-500/10 border-b border-amber-500/20 text-[11px] font-bold text-[#E01923] text-center">
                 النشر مغلق مؤقتاً في قسم الوظائف من الإدارة
               </div>
             )}
             {paneActiveSectionConfig?.allowSpecializedAds !== false ? (
               <JobsPage embedded />
             ) : (
-              <div className="py-12 px-4 text-center text-xs text-[#71767B]">
+              <div className="py-12 px-4 text-center text-xs text-[#6B7280]">
                 <MarketSponsorSlot section="jobs" />
-                <p className="mt-6 font-bold text-white">الإعلانات المتخصصة موقوفة مؤقتاً في هذا القسم</p>
+                <p className="mt-6 font-bold text-[#171717]">الإعلانات المتخصصة موقوفة مؤقتاً في هذا القسم</p>
               </div>
             )}
           </div>
         ) : paneTabId === 'properties' ? (
           <div className="pb-4">
             {paneActiveSectionConfig?.allowPosting === false && (
-              <div className="px-3 py-2 bg-amber-500/10 border-b border-amber-500/20 text-[11px] font-bold text-amber-300 text-center">
+              <div className="px-3 py-2 bg-amber-500/10 border-b border-amber-500/20 text-[11px] font-bold text-[#E01923] text-center">
                 النشر مغلق مؤقتاً في قسم العقارات من الإدارة
               </div>
             )}
             {paneActiveSectionConfig?.allowSpecializedAds !== false ? (
               <RealEstatePage embedded />
             ) : (
-              <div className="py-12 px-4 text-center text-xs text-[#71767B]">
+              <div className="py-12 px-4 text-center text-xs text-[#6B7280]">
                 <MarketSponsorSlot section="realestate" />
-                <p className="mt-6 font-bold text-white">الإعلانات المتخصصة موقوفة مؤقتاً في هذا القسم</p>
+                <p className="mt-6 font-bold text-[#171717]">الإعلانات المتخصصة موقوفة مؤقتاً في هذا القسم</p>
               </div>
             )}
           </div>
         ) : paneTabId === 'auctions' ? (
           <div className="pb-4">
             {paneActiveSectionConfig?.allowPosting === false && (
-              <div className="px-3 py-2 bg-amber-500/10 border-b border-amber-500/20 text-[11px] font-bold text-amber-300 text-center">
+              <div className="px-3 py-2 bg-amber-500/10 border-b border-amber-500/20 text-[11px] font-bold text-[#E01923] text-center">
                 النشر مغلق مؤقتاً في قسم المزادات من الإدارة
               </div>
             )}
             {paneActiveSectionConfig?.allowSpecializedAds !== false ? (
               <AuctionsPage embedded />
             ) : (
-              <div className="py-12 px-4 text-center text-xs text-[#71767B]">
+              <div className="py-12 px-4 text-center text-xs text-[#6B7280]">
                 <MarketSponsorSlot section="auctions" />
-                <p className="mt-6 font-bold text-white">الإعلانات المتخصصة موقوفة مؤقتاً في هذا القسم</p>
+                <p className="mt-6 font-bold text-[#171717]">الإعلانات المتخصصة موقوفة مؤقتاً في هذا القسم</p>
               </div>
             )}
+          </div>
+        ) : !paneIsSectionTab && !communityEnabled ? (
+          <div className="py-16 px-5 text-center space-y-3">
+            <p className="text-sm font-black text-[#171717]">قسم المجتمع والمنشورات مخفي مؤقتاً من الإدارة العامة</p>
+            <div className="flex items-center justify-center gap-2">
+              <button type="button" onClick={() => navigate('/')} className="px-4 py-2 rounded-xl bg-[#E01923] text-white text-xs font-extrabold">
+                الرئيسية التجارية
+              </button>
+              <button type="button" onClick={() => navigate('/market')} className="px-4 py-2 rounded-xl border border-[#E5E7EB] text-[#171717] text-xs font-bold">
+                السوق المركزي
+              </button>
+            </div>
           </div>
         ) : paneDisplayedTweets.length === 0 ? (
           isInitialFeedLoading ? (
@@ -2614,17 +2850,17 @@ const handleAddComment = async (e?: React.FormEvent) => {
               <XSpinner size={28} />
             </div>
           ) : paneIsCustomSectionTab && (paneCustomSection?.specializedCardStyle === 'showcase' || resolveSpecializedMarketKind(paneCustomSection) !== null) ? null : (
-            <div className="text-center py-20 text-zinc-500 text-xs px-4">
+            <div className="text-center py-20 text-[#6B7280] text-xs px-4">
             {paneIsCustomSectionTab && paneCustomSection ? (
               <div className="space-y-4">
                 {paneCustomSection.specializedCardStyle !== 'showcase' && <AdBanner section={paneCustomSection.id} slot="slot_1" onAdResolved={paneTabId === activeTab ? setCustomSlot1AdId : () => {}} className="!my-0 border-x-0" />}
                 {paneCustomSection.allowFreeTweets !== false ? (
                   <div className="space-y-1.5 py-6">
-                    <p className="font-bold text-white text-sm">لا توجد تغريدات عادية حديثة</p>
-                    <p className="text-[#71767B] text-xs">اضغط (+) لنشر أول تغريدة أو إعلان</p>
+                    <p className="font-bold text-[#171717] text-sm">لا توجد تغريدات عادية حديثة</p>
+                    <p className="text-[#6B7280] text-xs">اضغط (+) لنشر أول تغريدة أو إعلان</p>
                   </div>
                 ) : (
-                  paneCustomSection.specializedCardStyle !== 'showcase' ? <p className="text-[#71767B] text-xs py-2">التغريدات العادية غير مفعلة في هذا القسم</p> : null
+                  paneCustomSection.specializedCardStyle !== 'showcase' ? <p className="text-[#6B7280] text-xs py-2">التغريدات العادية غير مفعلة في هذا القسم</p> : null
                 )}
                 {paneCustomSection.specializedCardStyle !== 'showcase' && <AdBanner section={paneCustomSection.id} slot="slot_2" enabled={customSlot1AdId !== undefined} excludeAdIds={customSlot1AdId ? [customSlot1AdId] : []} className="!my-0 border-x-0" />}
               </div>
@@ -2650,7 +2886,7 @@ paneDisplayedTweets.slice(0, paneTabId === activeTab ? visibleTweetsCount : 12).
             return (
               <React.Fragment key={tweet.id}>
               <article
-                className="p-3 border-b border-[#2F3336]/40 hover:bg-white/[0.03] transition cursor-pointer"
+                className="px-3.5 pt-2.5 pb-2 border-b border-[#E5E7EB]/40  transition cursor-pointer"
                 onClick={(e) => {
                   const target = e.target as HTMLElement;
                   if (!target.closest('button') && !target.closest('a')) {
@@ -2658,8 +2894,16 @@ paneDisplayedTweets.slice(0, paneTabId === activeTab ? visibleTweetsCount : 12).
                   }
                 }}
               >
+                {tweet.isRepost && !tweet.quote_text && (
+                  <div className="flex items-center gap-1.5 text-[11.5px] font-bold text-[#6B7280] mb-1.5 pr-9">
+                    <svg viewBox="0 0 24 24" className="w-3.5 h-3.5 fill-current shrink-0">
+                      <path d="M4.5 3.88l4.432 4.14-1.364 1.46L5.5 7.55V16c0 1.1.896 2 2 2H13v2H7.5c-2.209 0-4-1.79-4-4V7.55L1.432 9.48.068 8.02 4.5 3.88zM16.5 6H11V4h5.5c2.209 0 4 1.79 4 4v8.45l2.068-1.93 1.364 1.46-4.432 4.14-4.432-4.14 1.364-1.46 2.068 1.93V8c0-1.1-.896-2-2-2z" />
+                    </svg>
+                    <span className="truncate">أعاد {tweet.reposterName || 'مستخدم'} النشر</span>
+                  </div>
+                )}
                 <div className="flex gap-3">
-                  <div className="w-12 h-12 rounded-full bg-zinc-900 border border-[#2F3336] flex items-center justify-center shrink-0 overflow-hidden font-bold text-white text-lg truncate shrink max-w-[130px] sm:max-w-[150px]">
+                  <div className="w-10 h-10 rounded-full bg-[#F9FAFB] border-0 flex items-center justify-center shrink-0 overflow-hidden font-bold text-[#171717] text-lg truncate shrink max-w-[130px] sm:max-w-[150px]">
                     <div onClick={(e) => { e.stopPropagation(); openAuthorProfile(tweet.authorId, tweet); }} className="w-full h-full cursor-pointer hover:opacity-80 transition">
                       {tweet.authorAvatar ? (
                         <img src={tweet.authorAvatar} alt={tweet.authorName} className="w-full h-full object-cover" />
@@ -2672,13 +2916,13 @@ paneDisplayedTweets.slice(0, paneTabId === activeTab ? visibleTweetsCount : 12).
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center flex-nowrap min-w-0 w-full gap-1">
-                        <span onClick={(e) => { e.stopPropagation(); openAuthorProfile(tweet.authorId, tweet); }} className="font-bold text-[#E7E9EA] text-[12.5px] hover:underline cursor-pointer truncate shrink max-w-[130px] sm:max-w-[180px]">{tweet.authorName}</span>
+                        <span onClick={(e) => { e.stopPropagation(); openAuthorProfile(tweet.authorId, tweet); }} className="font-bold text-[#374151] text-[13.5px] hover:underline cursor-pointer truncate shrink max-w-[150px] sm:max-w-[200px]">{tweet.authorName}</span>
                         {tweet.badgeType && tweet.badgeType !== "none" && tweet.badgeType !== false && (
                           <VerifiedBadge type={tweet.badgeType as any} size={14.5} className="shrink-0" />
                         )}
-                        <span className="text-[11.5px] text-[#71767B] truncate shrink max-w-[90px] sm:max-w-[120px]" dir="ltr">@{tweet.authorUsername?.replace(/@.*$/, "")}</span>
-                        <span className="text-[#71767B] text-[10.5px] mx-0.5 shrink-0">·</span>
-                        <span className="text-[#71767B] text-[10.5px] hover:underline cursor-pointer whitespace-nowrap shrink-0"  title={tweet.createdAtDisplay || tweet.createdAt}>
+                        <span className="text-[12.5px] text-[#6B7280] truncate min-w-0 shrink" dir="ltr">@{tweet.authorUsername?.replace(/@.*$/, "")}</span>
+                        <span className="text-[#6B7280] text-[12.5px] mx-0.5 shrink-0">·</span>
+                        <span className="text-[#6B7280] text-[12.5px] hover:underline cursor-pointer whitespace-nowrap shrink-0"  title={tweet.createdAtDisplay || tweet.createdAt}>
 {formatTimeAgo(tweet.createdAt).relative}
                         </span>
                       </div>
@@ -2688,16 +2932,16 @@ paneDisplayedTweets.slice(0, paneTabId === activeTab ? visibleTweetsCount : 12).
                           e.stopPropagation();
                           setActiveMenuPost(tweet);
                         }}
-                        className="text-[#71767B] hover:text-[#FFC500] p-1.5 rounded-full hover:bg-[#FFC500]/10 transition shrink-0"
+                        className="text-[#6B7280] hover:text-[#E01923] p-0.5 rounded-full hover:bg-[#C4141D]/10 transition shrink-0"
                         title="المزيد"
                       >
-                        <MoreHorizontal size={14} className="rotate-90 text-[#71767B] hover:text-[#FFC500] transition" />
+                        <MoreHorizontal size={14} className="rotate-90 text-[#6B7280] hover:text-[#E01923] transition" />
                       </button>
 </div>
                     
                     {/* نص التغريدة العادي */}
-                    {!tweet.isRepost && tweet.text && (
-                      <p className="-mt-1 text-[13.5px] leading-[20px] text-[#D6D9DB] whitespace-pre-wrap pr-0 -ml-8 pl-3 break-words font-normal select-text">
+                    {(!tweet.isRepost || !tweet.quote_text) && tweet.text && (
+                      <p className="mt-0.5 text-[13.5px] leading-[19.5px] text-[#374151] whitespace-pre-wrap break-words font-normal select-text">
                         <HashtagText text={tweet.text} />
                       </p>
                     )}
@@ -2705,13 +2949,13 @@ paneDisplayedTweets.slice(0, paneTabId === activeTab ? visibleTweetsCount : 12).
                     {/* اقتباس — نص + بطاقة */}
                     {tweet.isRepost && tweet.quote_text ? (
                       <div className="mt-2">
-                        <p className="-mt-1 text-[13.5px] leading-[20px] text-[#D6D9DB] whitespace-pre-wrap pr-0 -ml-8 pl-3 break-words font-normal select-text">
+                        <p className="mt-0.5 text-[13.5px] leading-[19.5px] text-[#374151] whitespace-pre-wrap break-words font-normal select-text">
                           <HashtagText text={tweet.quote_text} />
                         </p>
                         {(tweet.original || tweet.quote_text) && (
                           <>
                             {!tweet.original && (
-                              <p className="text-[#71767B] text-xs py-2 text-center">التغريدة الأصلية غير متاحة</p>
+                              <p className="text-[#6B7280] text-xs py-2 text-center">التغريدة الأصلية غير متاحة</p>
                             )}
                             {tweet.original && (
                               <div 
@@ -2719,40 +2963,40 @@ paneDisplayedTweets.slice(0, paneTabId === activeTab ? visibleTweetsCount : 12).
                                   e.stopPropagation();
                                   navigate(`/tweet/${tweet.original.id}`);
                                 }}
-                                className="mt-2.5 rounded-[12px] border border-white/[0.08] hover:bg-white/[0.02] transition cursor-pointer p-2.5 select-none overflow-hidden"
+                                className="mt-2.5 rounded-[12px] border border-white/[0.08]  transition cursor-pointer p-2.5 select-none overflow-hidden"
                               >
                                 {/* رأس الاقتباس: أفاتار 20px + اسم + معرف + نقطة ووقت في سطر واحد */}
                                 <div className="flex items-center flex-nowrap min-w-0 w-full gap-1 text-[15px] mb-1.5 overflow-hidden" dir="rtl">
-                                  <div className="w-[18px] h-[18px] rounded-full bg-zinc-800 overflow-hidden flex-shrink-0">
+                                  <div className="w-[18px] h-[18px] rounded-full bg-[#F9FAFB] overflow-hidden flex-shrink-0">
                                     {tweet.original.authorAvatar ? (
                                       <img src={tweet.original.authorAvatar} alt="" className="w-full h-full object-cover" />
                                     ) : (
-                                      <span className="text-white text-[10px] font-bold flex items-center justify-center w-full h-full">{tweet.original.authorName?.[0]}</span>
+                                      <span className="text-[#171717] text-[10px] font-bold flex items-center justify-center w-full h-full">{tweet.original.authorName?.[0]}</span>
                                     )}
                                   </div>
                                   <div className="flex items-center gap-1 shrink min-w-0 max-w-[130px] sm:max-w-[180px]">
-  <span className="font-bold text-[#E7E9EA] truncate text-[13px]">{tweet.original.authorName}</span>
+  <span className="font-bold text-[#374151] truncate text-[13px]">{tweet.original.authorName}</span>
   {tweet.original.badgeType && tweet.original.badgeType !== "none" && tweet.original.badgeType !== false && (
     <VerifiedBadge type={tweet.original.badgeType as any} size={14} className="shrink-0" />
   )}
 </div>
-                                  <span className="text-[#71767B] text-[14px] truncate shrink max-w-[90px]" dir="ltr">@{tweet.original?.authorUsername?.replace(/@.*$/, "") || tweet.original?.authorUsername}</span>
+                                  <span className="text-[#6B7280] text-[14px] truncate shrink max-w-[90px]" dir="ltr">@{tweet.original?.authorUsername?.replace(/@.*$/, "") || tweet.original?.authorUsername}</span>
                                   {tweet.original.createdAt && (
                                     <>
-                                      <span className="text-[#71767B] text-[13px] shrink-0 mx-0.5">·</span>
-                                      <span className="text-[#71767B] text-[13px] shrink-0 whitespace-nowrap">{formatTimeAgo(tweet.original.createdAt).relative}</span>
+                                      <span className="text-[#6B7280] text-[12.5px] shrink-0 mx-0.5">·</span>
+                                      <span className="text-[#6B7280] text-[12.5px] shrink-0 whitespace-nowrap">{formatTimeAgo(tweet.original.createdAt).relative}</span>
                                     </>
                                   )}
                                 </div>
 
                                 {/* نص التغريدة المقتبسة المتماسك */}
-                                <p className="text-[13px] text-[#E7E9EA] leading-[1.38] whitespace-pre-wrap line-clamp-4">
+                                <p className="text-[13px] text-[#374151] leading-[1.38] whitespace-pre-wrap line-clamp-4">
                                   <HashtagText text={tweet.original.text} expandable={false} />
                                 </p>
 
                                 {/* صورة المقتبس إن وجدت */}
                                 {tweet.original.image && (
-                                  <div className="mt-2.5 rounded-[10px] overflow-hidden max-h-60 bg-black">
+                                  <div className="mt-2.5 rounded-[10px] overflow-hidden max-h-60 bg-[#FFFFFF]">
                                     <img src={tweet.original.image} alt="" className="w-full h-full object-cover cursor-pointer" onClick={(e) => { e.stopPropagation(); setViewingImagePost(tweet.original); }} />
                                   </div>
                                 )}
@@ -2764,7 +3008,7 @@ paneDisplayedTweets.slice(0, paneTabId === activeTab ? visibleTweetsCount : 12).
                     ) : null}
 
                     {/* فيديو التغريدة العادية */}
-                    {!tweet.isRepost && (tweet.video_url || tweet.video) && (
+                    {(!tweet.isRepost || !tweet.quote_text) && (tweet.video_url || tweet.video) && (
                       <div className="mt-3">
                         <XVideoPlayer 
                           src={tweet.video_url || tweet.video} 
@@ -2784,7 +3028,7 @@ paneDisplayedTweets.slice(0, paneTabId === activeTab ? visibleTweetsCount : 12).
                     )}
 
                     {/* صورة التغريدة العادية */}
-                    {!tweet.isRepost && tweet.image && !tweet.video_url && !tweet.video && (
+                    {(!tweet.isRepost || !tweet.quote_text) && tweet.image && !tweet.video_url && !tweet.video && (
                       <div className="mt-3 rounded-2xl overflow-hidden border-0 max-h-96">
                         <img src={tweet.image} alt="الصورة" className="w-full h-full object-cover cursor-pointer" onClick={(e) => { e.stopPropagation(); setViewingImagePost(tweet); }} />
                       </div>
@@ -2832,7 +3076,7 @@ paneDisplayedTweets.slice(0, paneTabId === activeTab ? visibleTweetsCount : 12).
         {!paneIsBuiltInMarketTab && paneDisplayedTweets.length > 0 && (
           <div
             ref={paneTabId === activeTab ? feedBottomRef : undefined}
-            className="py-3.5 flex items-center justify-center border-t border-[#2F3336]/40"
+            className="py-3.5 flex items-center justify-center border-t border-[#E5E7EB]/40"
           >
             {isLoadingMoreTweets || (paneTabId === activeTab ? visibleTweetsCount : 12) < paneDisplayedTweets.length ? (
               <XSpinner ariaLabel="جاري تحميل المزيد" />
@@ -2844,7 +3088,7 @@ paneDisplayedTweets.slice(0, paneTabId === activeTab ? visibleTweetsCount : 12).
                   reloadFeedRef.current?.();
                   setTimeout(() => setIsLoadingMoreTweets(false), 600);
                 }}
-                className="text-[11px] text-[#71767B] hover:text-[#FFC500] transition-colors cursor-pointer"
+                className="text-[11px] text-[#6B7280] hover:text-[#E01923] transition-colors cursor-pointer"
               >
                 تم عرض كل المنشورات · تحديث
               </button>
@@ -2956,8 +3200,8 @@ paneDisplayedTweets.slice(0, paneTabId === activeTab ? visibleTweetsCount : 12).
                   key={pane.tabId}
                   className={
                     pane.isPrimary
-                      ? `relative w-full bg-black min-h-[75vh]${useTransformLayer ? ' will-change-transform' : ''}`
-                      : 'absolute left-0 right-0 w-full bg-black min-h-[75vh] will-change-transform'
+                      ? `relative w-full bg-[#FFFFFF] min-h-[75vh]${useTransformLayer ? ' will-change-transform' : ''}`
+                      : 'absolute left-0 right-0 w-full bg-[#FFFFFF] min-h-[75vh] will-change-transform'
                   }
                   style={
                     useTransformLayer
@@ -3013,34 +3257,37 @@ paneDisplayedTweets.slice(0, paneTabId === activeTab ? visibleTweetsCount : 12).
 
       {repostMenu && (
         <div className="fixed inset-0 z-[100] bg-black/50 flex flex-col justify-end sm:justify-center items-center" onClick={() => setRepostMenu(null)}>
-          <div className="w-full sm:w-[350px] bg-black sm:rounded-2xl rounded-t-2xl overflow-hidden pb-8 sm:pb-2 shadow-2xl" onClick={e => e.stopPropagation()} dir="rtl">
-            {myBusinessPage && (
-              <div className="flex items-center gap-2 px-5 pt-4 pb-2 border-b border-[#2F3336]/50">
-                <button
-                  type="button"
-                  onClick={() => switchCommunityIdentity(false)}
-                  className={`px-3 py-1 rounded-full text-xs font-bold border transition ${!publishAsBusiness ? 'bg-[#FFC500] text-black border-[#FFC500]' : 'bg-black text-[#71767B] border-[#2F3336]'}`}
-                >
-                  {myName || 'الحساب الشخصي'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => switchCommunityIdentity(true)}
-                  className={`px-3 py-1 rounded-full text-xs font-bold border transition ${publishAsBusiness ? 'bg-[#FFC500] text-black border-[#FFC500]' : 'bg-black text-[#71767B] border-[#2F3336]'}`}
-                >
-                  {myBusinessPage.name}
-                </button>
+          <div className="w-full sm:w-[350px] bg-[#FFFFFF] sm:rounded-2xl rounded-t-2xl overflow-hidden pb-8 sm:pb-2 shadow-2xl" onClick={e => e.stopPropagation()} dir="rtl">
+            {currentUserId && (
+              <div className="flex items-center gap-2.5 px-5 pt-4 pb-2.5 border-b border-[#E5E7EB]/50">
+                <div className="w-7 h-7 rounded-full bg-[#F9FAFB] border border-[#E5E7EB] overflow-hidden flex items-center justify-center shrink-0">
+                  {(publishAsBusiness && myBusinessPage ? myBusinessPage.avatarUrl : myAvatar) ? (
+                    <img src={publishAsBusiness && myBusinessPage ? myBusinessPage.avatarUrl : myAvatar} alt="" className="w-full h-full object-cover" />
+                  ) : (
+                    <span className="text-[11px] font-bold text-[#171717]">
+                      {publishAsBusiness && myBusinessPage ? (myBusinessPage.name?.[0] || 'م') : (myName?.[0] || '؟')}
+                    </span>
+                  )}
+                </div>
+                <div className="min-w-0">
+                  <div className="text-xs font-bold text-[#171717] truncate">
+                    {publishAsBusiness && myBusinessPage ? myBusinessPage.name : (myName || 'الحساب الشخصي')}
+                  </div>
+                  <div className="text-[10px] text-[#6B7280]">
+                    {publishAsBusiness && myBusinessPage ? 'التفاعل باسم المنشأة' : 'التفاعل بالحساب الشخصي'}
+                  </div>
+                </div>
               </div>
             )}
             
             <button onClick={() => { handleRepost(repostMenu.id); setRepostMenu(null); }} className="w-full flex items-center justify-start gap-4 px-5 py-4 hover:bg-[#181818] active:bg-[#181818] transition-colors cursor-pointer">
-              <Repeat2 size={22} className={repostMenu.isReposted ? "text-emerald-400" : "text-white"} />
-              <span className="text-white font-bold text-[15px]">{repostMenu.isReposted ? "التراجع عن إعادة النشر" : "إعادة النشر"}</span>
+              <Repeat2 size={22} className={repostMenu.isReposted ? "text-emerald-400" : "text-[#171717]"} />
+              <span className="text-[#171717] font-bold text-[15px]">{repostMenu.isReposted ? "التراجع عن إعادة النشر" : "إعادة النشر"}</span>
             </button>
             
             <button onClick={() => { setQuoteOriginal(repostMenu); setQuoteText(''); setIsQuoting(true); setRepostMenu(null); }} className="w-full flex items-center justify-start gap-4 px-5 py-4 hover:bg-[#181818] active:bg-[#181818] transition-colors cursor-pointer">
-              <MessageCircle size={22} className="text-white" />
-              <span className="text-white font-bold text-[15px]">اقتباس</span>
+              <MessageCircle size={22} className="text-[#171717]" />
+              <span className="text-[#171717] font-bold text-[15px]">اقتباس</span>
             </button>
             
           </div>
@@ -3048,9 +3295,9 @@ paneDisplayedTweets.slice(0, paneTabId === activeTab ? visibleTweetsCount : 12).
       )}
 
       {isQuoting && quoteOriginal && (
-        <div className="fixed inset-0 z-[70] bg-black flex flex-col p-4" dir="rtl">
+        <div className="fixed inset-0 z-[70] bg-[#FFFFFF] flex flex-col p-4" dir="rtl">
           <div className="flex items-center justify-between mb-4">
-            <button onClick={() => { setIsQuoting(false); setQuoteOriginal(null); }} className="text-white p-2">
+            <button onClick={() => { setIsQuoting(false); setQuoteOriginal(null); }} className="text-[#171717] p-2">
               <X size={24} />
             </button>
             <button
@@ -3063,14 +3310,18 @@ paneDisplayedTweets.slice(0, paneTabId === activeTab ? visibleTweetsCount : 12).
                 }
                 try {
                   const cleanPostId = (quoteOriginal.originalId || quoteOriginal.id || '').toString().replace('repost-', '');
-                  const { error } = await supabase.from('post_reposts').upsert({
+                  const isBizQuote = Boolean(publishAsBusiness && myBusinessPage);
+                  const { error } = await supabase.from('post_reposts').insert({
                     post_id: cleanPostId,
                     user_id: currentUserId,
+                    business_id: isBizQuote && myBusinessPage ? myBusinessPage.id : null,
                     quote_text: quoteText.trim()
-                  }, {
-                    onConflict: 'user_id,post_id'
                   });
                   if (error) throw error;
+                  if (quoteOriginal.authorId && quoteOriginal.authorId !== currentUserId) {
+                    const qActor = isBizQuote && myBusinessPage ? myBusinessPage.name : myName;
+                    sendRealNotification(quoteOriginal.authorId, 'repost', `اقتبس ${qActor} منشورك: "${quoteText.trim().slice(0, 30)}..."`, cleanPostId);
+                  }
                   showToast('تم الاقتباس');
                   setIsQuoting(false);
                   setQuoteText('');
@@ -3085,10 +3336,29 @@ paneDisplayedTweets.slice(0, paneTabId === activeTab ? visibleTweetsCount : 12).
                 }
               }}
               disabled={!quoteText.trim()}
-              className="px-4 py-1.5 bg-[#FFC500] text-white rounded-full font-bold text-sm disabled:opacity-50"
+              className="px-4 py-1.5 bg-[#E01923] text-white rounded-full font-bold text-sm disabled:opacity-50"
             >
               اقتباس
             </button>
+          </div>
+          <div className="flex items-center gap-2.5 mb-3">
+            <div className="w-9 h-9 rounded-full bg-[#F9FAFB] border border-[#E5E7EB] overflow-hidden flex items-center justify-center shrink-0">
+              {(publishAsBusiness && myBusinessPage ? myBusinessPage.avatarUrl : myAvatar) ? (
+                <img src={publishAsBusiness && myBusinessPage ? myBusinessPage.avatarUrl : myAvatar} alt="" className="w-full h-full object-cover" />
+              ) : (
+                <span className="text-xs font-bold text-[#171717]">
+                  {publishAsBusiness && myBusinessPage ? (myBusinessPage.name?.[0] || 'م') : (myName?.[0] || '؟')}
+                </span>
+              )}
+            </div>
+            <div className="min-w-0">
+              <div className="text-xs font-bold text-[#171717] truncate">
+                {publishAsBusiness && myBusinessPage ? myBusinessPage.name : (myName || 'الحساب الشخصي')}
+              </div>
+              <div className="text-[10.5px] text-[#6B7280]">
+                {publishAsBusiness && myBusinessPage ? 'الاقتباس باسم المنشأة' : 'الاقتباس بالحساب الشخصي'}
+              </div>
+            </div>
           </div>
           <RichTextarea
             value={quoteText}
@@ -3104,11 +3374,11 @@ paneDisplayedTweets.slice(0, paneTabId === activeTab ? visibleTweetsCount : 12).
                 alt=""
                 className="w-[18px] h-[18px] rounded-full object-cover shrink-0"
               />
-              <span className="font-bold text-[#E7E9EA] truncate text-[13px]">{quoteOriginal.authorName}</span>
-              <span className="text-[#71767B] truncate text-[12px] truncate shrink max-w-[80px] sm:max-w-[100px]" dir="ltr">@{quoteOriginal.authorUsername}</span>
+              <span className="font-bold text-[#374151] truncate text-[13px]">{quoteOriginal.authorName}</span>
+              <span className="text-[#6B7280] truncate text-[12px] truncate shrink max-w-[80px] sm:max-w-[100px]" dir="ltr">@{quoteOriginal.authorUsername}</span>
             </div>
             {/* نص الاقتباس المتماسك بنمط X */}
-            <p className="text-[13px] text-[#E7E9EA] leading-[1.38] font-['Tahoma',sans-serif] whitespace-pre-wrap">
+            <p className="text-[13px] text-[#374151] leading-[1.38] font-['Tahoma',sans-serif] whitespace-pre-wrap">
               <HashtagText text={quoteOriginal.text} />
             </p>
           </div>
@@ -3116,11 +3386,11 @@ paneDisplayedTweets.slice(0, paneTabId === activeTab ? visibleTweetsCount : 12).
       )}
 
       {viewingDetailTweet && (
-        <div className="fixed inset-0 z-[300] bg-black flex flex-col h-[100dvh] text-white overflow-hidden" dir="rtl">
+        <div className="fixed inset-0 z-[300] bg-[#FFFFFF] flex flex-col h-[100dvh] text-[#171717] overflow-hidden" dir="rtl">
           {/* شريط علوي */}
-          <div className="h-14 border-b border-[#2F3336]/40 px-4 flex items-center justify-between shrink-0 bg-black ">
+          <div className="h-14 border-b border-[#E5E7EB]/40 px-4 flex items-center justify-between shrink-0 bg-[#FFFFFF] ">
             <div className="flex items-center gap-3">
-              <button onClick={() => setViewingDetailTweet(null)} className="p-2 hover:bg-zinc-900 rounded-full text-[#71767B] hover:text-white transition">
+              <button onClick={() => setViewingDetailTweet(null)} className="p-2 hover:bg-[#F9FAFB] rounded-full text-[#6B7280] hover:text-[#171717] transition">
                 <ArrowRight size={20} />
               </button>
               <h2 className="font-bold text-base">منشور</h2>
@@ -3133,15 +3403,15 @@ paneDisplayedTweets.slice(0, paneTabId === activeTab ? visibleTweetsCount : 12).
               <img 
                 src={viewingDetailTweet.authorAvatar || `https://api.dicebear.com/7.x/bottts/svg?seed=${viewingDetailTweet.authorId}`} 
                 alt="" 
-                className="w-12 h-12 rounded-full object-cover border border-[#2F3336]" 
+                className="w-12 h-12 rounded-full object-cover border border-[#E5E7EB]" 
               />
               <div>
-                <p className="font-['Tahoma'] font-bold text-sm text-white truncate shrink max-w-[130px] sm:max-w-[150px]">{viewingDetailTweet.authorName}</p>
-                <p className="font-['Tahoma'] text-[11px] text-[#71767B] font-normal font-['Tahoma'] truncate shrink max-w-[80px] sm:max-w-[100px]" dir="ltr">@{viewingDetailTweet.authorUsername}</p>
+                <p className="font-['Tahoma'] font-bold text-sm text-[#171717] truncate shrink max-w-[130px] sm:max-w-[150px]">{viewingDetailTweet.authorName}</p>
+                <p className="font-['Tahoma'] text-[11px] text-[#6B7280] font-normal font-['Tahoma'] truncate shrink max-w-[80px] sm:max-w-[100px]" dir="ltr">@{viewingDetailTweet.authorUsername}</p>
               </div>
             </div>
 
-            <p className="-mt-1 text-[13.5px] leading-[20px] text-[#D6D9DB] whitespace-pre-wrap pr-0 -ml-8 pl-3 break-words font-normal select-text">
+            <p className="mt-0.5 text-[13.5px] leading-[19.5px] text-[#374151] whitespace-pre-wrap break-words font-normal select-text">
               {viewingDetailTweet.text}
             </p>
 
@@ -3151,14 +3421,14 @@ paneDisplayedTweets.slice(0, paneTabId === activeTab ? visibleTweetsCount : 12).
               </div>
             )}
 
-            <div className="text-[11px] text-[#71767B] py-2 border-y border-white/[0.07] flex items-center gap-2">
+            <div className="text-[11px] text-[#6B7280] py-2 border-y border-white/[0.07] flex items-center gap-2">
               <span>{formatTimeAndDate(viewingDetailTweet.createdAt)}</span>
               <span>·</span>
               <span>{viewingDetailTweet.views || 1} مشاهدة</span>
             </div>
 
             {/* أزرار التفاعل في العرض الكامل بنظام X */}
-            <div className="flex items-center justify-between py-1 border-b border-[#2F3336]/40 text-[#71767B] w-full px-2">
+            <div className="flex items-center justify-between py-1 border-b border-[#E5E7EB]/40 text-[#6B7280] w-full px-2">
               <div className="flex-1 max-w-[425px]">
                 <XActionBar
                   tweet={viewingDetailTweet}
@@ -3184,9 +3454,9 @@ paneDisplayedTweets.slice(0, paneTabId === activeTab ? visibleTweetsCount : 12).
 
             {/* قائمة التعليقات السابقة كلها */}
             <div className="space-y-3 pt-2">
-              <h3 className="text-xs font-bold text-[#71767B]">الردود ({viewingDetailTweet?.comments?.length || 0})</h3>
+              <h3 className="text-xs font-bold text-[#6B7280]">الردود ({viewingDetailTweet?.comments?.length || 0})</h3>
               {(!viewingDetailTweet?.comments || viewingDetailTweet?.comments.length === 0) ? (
-                <div className="text-center py-8 text-zinc-500 text-xs">لا توجد ردود بعد. كن أول من يرد!</div>
+                <div className="text-center py-8 text-[#6B7280] text-xs">لا توجد ردود بعد. كن أول من يرد!</div>
               ) : (
                 viewingDetailTweet?.comments.map(c => {
                       const commentAsTweet = {
@@ -3214,7 +3484,7 @@ paneDisplayedTweets.slice(0, paneTabId === activeTab ? visibleTweetsCount : 12).
                         <div
                           key={c.id}
                           onClick={() => setViewingDetailTweet(commentAsTweet)}
-                          className="py-3 px-1 border-b border-[#2F3336]/40 flex gap-3 hover:bg-white/[0.02] transition cursor-pointer"
+                          className="py-3 px-1 border-b border-[#E5E7EB]/40 flex gap-3  transition cursor-pointer"
                         >
                           {/* صورة المعلق بالحجم الطبيعي 42px */}
                           <div
@@ -3222,7 +3492,7 @@ paneDisplayedTweets.slice(0, paneTabId === activeTab ? visibleTweetsCount : 12).
                               e.stopPropagation();
                               openAuthorProfile(c.authorId, c);
                             }}
-                            className="w-[48px] h-[48px] min-w-[48px] min-h-[48px] aspect-square rounded-full bg-zinc-900 border border-[#2F3336] flex items-center justify-center text-xs font-bold shrink-0 overflow-hidden cursor-pointer hover:opacity-80 transition"
+                            className="w-[48px] h-[48px] min-w-[48px] min-h-[48px] aspect-square rounded-full bg-[#F9FAFB] border border-[#E5E7EB] flex items-center justify-center text-xs font-bold shrink-0 overflow-hidden cursor-pointer hover:opacity-80 transition"
                           >
                             {c.authorAvatar ? (
                               <img src={c.authorAvatar} alt="" className="w-full h-full object-cover" />
@@ -3240,30 +3510,30 @@ paneDisplayedTweets.slice(0, paneTabId === activeTab ? visibleTweetsCount : 12).
                                   e.stopPropagation();
                                   openAuthorProfile(c.authorId, c);
                                 }}
-                                className="font-bold text-[13.5px] text-[#E7E9EA] hover:underline cursor-pointer flex items-center gap-0.5 truncate shrink-0 max-w-[130px] sm:max-w-[160px]"
+                                className="font-bold text-[13.5px] text-[#374151] hover:underline cursor-pointer flex items-center gap-0.5 truncate shrink-0 max-w-[130px] sm:max-w-[160px]"
                               >
                                 <span className="truncate">{c.authorName}</span>
                                 {(c.badgeType || c.authorBadge) && (
                                   <VerifiedBadge type={(c.badgeType || c.authorBadge) as any} size={14} />
                                 )}
                               </span>
-                              <span className="text-[12px] text-[#71767B] font-normal truncate min-w-0 shrink truncate shrink max-w-[80px] sm:max-w-[100px]" dir="ltr">
+                              <span className="text-[12px] text-[#6B7280] font-normal truncate min-w-0 shrink truncate shrink max-w-[80px] sm:max-w-[100px]" dir="ltr">
                                 @{c.authorUsername ? c.authorUsername.replace(/@.*$/, "") : "user"}
                               </span>
-                              <span className="text-[11px] text-[#71767B] shrink-0 mx-0.5">·</span>
-                              <span className="text-[11px] text-[#71767B] font-normal shrink-0 whitespace-nowrap shrink-0 whitespace-nowrap" >
+                              <span className="text-[11px] text-[#6B7280] shrink-0 mx-0.5">·</span>
+                              <span className="text-[11px] text-[#6B7280] font-normal shrink-0 whitespace-nowrap shrink-0 whitespace-nowrap" >
 {formatTimeAgo(c.createdAt).relative}
                               </span>
                             </div>
 
                             {/* نص التعليق */}
-                            <p className="text-[13px] text-[#E7E9EA] mt-1 leading-relaxed break-words whitespace-pre-wrap select-text">
+                            <p className="text-[13px] text-[#374151] mt-1 leading-relaxed break-words whitespace-pre-wrap select-text">
                               <HashtagText text={c.text} />
                             </p>
 
                             {/* صورة التعليق إن وجدت */}
                             {c.image && (
-                              <div className="mt-2.5 rounded-2xl overflow-hidden border-0 max-h-72 bg-black">
+                              <div className="mt-2.5 rounded-2xl overflow-hidden border-0 max-h-72 bg-[#FFFFFF]">
                                 <img src={c.image} alt="مرفق الرد" className="w-full h-auto object-cover max-h-72" loading="lazy" />
                               </div>
                             )}
@@ -3296,8 +3566,8 @@ paneDisplayedTweets.slice(0, paneTabId === activeTab ? visibleTweetsCount : 12).
             value={newCommentText}
             onChange={setNewCommentText}
             onSubmit={handleAddComment}
-            myAvatar={myAvatar}
-            myName={myName}
+            myAvatar={publishAsBusiness && myBusinessPage ? myBusinessPage.avatarUrl : myAvatar}
+            myName={publishAsBusiness && myBusinessPage ? myBusinessPage.name : myName}
             onImageSelect={(file) => {
               const reader = new FileReader();
               reader.onloadend = () => {
@@ -3353,82 +3623,104 @@ paneDisplayedTweets.slice(0, paneTabId === activeTab ? visibleTweetsCount : 12).
 
     
       {/* قائمة ⋮ — للمجتمع */}
-      {activeMenuPost && (
-        <div className="fixed inset-0 z-[100] bg-black/80 backdrop-blur-sm flex items-end justify-center p-2" onClick={() => setActiveMenuPost(null)}>
-          <div className="w-full max-w-xs bg-black rounded-2xl overflow-hidden mb-16 shadow-2xl border border-[#2F3336]" onClick={(e) => e.stopPropagation()}>
-            
-            {/* الخيارات التي تظهر فقط لصاحب التغريدة */}
+      <XBottomSheet isOpen={Boolean(activeMenuPost)} onClose={() => setActiveMenuPost(null)}>
+          {activeMenuPost && (
+            <>
+          {/* الخيارات التي تظهر فقط لصاحب التغريدة */}
             {activeMenuPost.authorId === currentUserId ? (
               <>
-                <button onClick={() => { showToast('التثبيت قريباً'); setActiveMenuPost(null); }} className="w-full p-4 text-right text-white font-bold hover:bg-white/5 transition border-b border-[#2F3336]/40 flex items-center gap-3 text-sm">
-                  <svg className="w-5 h-5 text-[#FFC500]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"/></svg>
-                  <span>تثبيت على الملف الشخصي</span>
-                </button>
-                <button onClick={() => { showToast('الإفصاح قريباً'); setActiveMenuPost(null); }} className="w-full p-4 text-right text-white font-bold hover:bg-white/5 transition border-b border-[#2F3336]/40 flex items-center gap-3 text-sm">
-                  <svg className="w-5 h-5 text-[#FFC500]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 21v-4m0 0V5a2 2 0 012-2h6.5l1 1H21l-3 6 3 6h-8.5l-1-1H5a2 2 0 00-2 2zm9-13.5V9"/></svg>
+                <button onClick={() => { showToast('الإفصاح قريباً'); setActiveMenuPost(null); }} className="w-full px-4 py-3.5 rounded-xl text-right text-[#171717] font-bold hover:bg-[#F3F4F6] transition flex items-center gap-3 text-sm">
+                  <svg className="w-5 h-5 text-[#6B7280]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 21v-4m0 0V5a2 2 0 012-2h6.5l1 1H21l-3 6 3 6h-8.5l-1-1H5a2 2 0 00-2 2zm9-13.5V9"/></svg>
                   <span>الإفصاح عن المحتوى</span>
                 </button>
                 <button onClick={() => {
-                  if (activeMenuPost.id) {
-                    supabase.from('posts').delete().eq('id', activeMenuPost.id).then(() => {
-                      setTweets(prev => prev.filter(t => t.id !== activeMenuPost.id));
-                      setActiveMenuPost(null);
-                      showToast('تم حذف المنشور');
-                    });
-                  }
-                }} className="w-full p-4 text-right text-[#F4212E] font-bold hover:bg-white/5 transition border-b border-[#2F3336]/40 flex items-center gap-3 text-sm">
-                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                  setDeleteConfirmPost(activeMenuPost);
+                  setActiveMenuPost(null);
+                }} className="w-full px-4 py-3.5 rounded-xl text-right text-[#171717] font-bold hover:bg-[#F3F4F6] transition flex items-center gap-3 text-sm">
+                  <svg className="w-5 h-5 text-[#6B7280]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
                   <span>حذف المنشور</span>
                 </button>
-                <button onClick={() => { showToast('تغيير الردود قريباً'); setActiveMenuPost(null); }} className="w-full p-4 text-right text-white font-bold hover:bg-white/5 transition border-b border-[#2F3336]/40 flex items-center gap-3 text-sm">
-                  <svg className="w-5 h-5 text-[#FFC500]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>
+                <button onClick={() => { showToast('تغيير الردود قريباً'); setActiveMenuPost(null); }} className="w-full px-4 py-3.5 rounded-xl text-right text-[#171717] font-bold hover:bg-[#F3F4F6] transition flex items-center gap-3 text-sm">
+                  <svg className="w-5 h-5 text-[#6B7280]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>
                   <span>تغيير من يمكنه الرد</span>
                 </button>
                 {/* الإبلاغ لصاحب التغريدة */}
                 <button onClick={() => {
                   setReportingItem({ type: 'post', targetId: activeMenuPost.id, targetName: activeMenuPost.authorName || 'مستخدم', targetAuthorId: activeMenuPost.authorId || '' });
                   setActiveMenuPost(null);
-                }} className="w-full p-4 text-right text-white font-bold hover:bg-white/5 transition border-b border-[#2F3336]/40 flex items-center gap-3 text-sm">
-                  <svg className="w-5 h-5 text-[#FFC500]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 21v-4m0 0V5a2 2 0 012-2h6.5l1 1H21l-3 6 3 6h-8.5l-1-1H5a2 2 0 00-2 2zm9-13.5V9"/></svg>
+                }} className="w-full px-4 py-3.5 rounded-xl text-right text-[#171717] font-bold hover:bg-[#F3F4F6] transition flex items-center gap-3 text-sm">
+                  <svg className="w-5 h-5 text-[#6B7280]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 21v-4m0 0V5a2 2 0 012-2h6.5l1 1H21l-3 6 3 6h-8.5l-1-1H5a2 2 0 00-2 2zm9-13.5V9"/></svg>
                   <span>إبلاغ</span>
                 </button>
               </>
             ) : (
               /* الخيارات التي تظهر للمستخدمين الآخرين (الزوار) */
               <>
-                <button onClick={() => handleNotInterested(activeMenuPost.id)} className="w-full p-4 text-right text-white font-bold hover:bg-white/5 transition border-b border-[#2F3336]/40 flex items-center gap-3 text-sm">
-                  <svg className="w-5 h-5 text-[#FFC500]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                <button onClick={() => handleNotInterested(activeMenuPost.id)} className="w-full px-4 py-3.5 rounded-xl text-right text-[#171717] font-bold hover:bg-[#F3F4F6] transition flex items-center gap-3 text-sm">
+                  <svg className="w-5 h-5 text-[#6B7280]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                   <span>لست مهتماً بهذا المنشور</span>
                 </button>
-                <button onClick={() => handleUnfollow(activeMenuPost.authorId)} className="w-full p-4 text-right text-white font-bold hover:bg-white/5 transition border-b border-[#2F3336]/40 flex items-center gap-3 text-sm">
-                  <svg className="w-5 h-5 text-[#FFC500]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7a4 4 0 11-8 0 4 4 0 018 0zM9 14a6 6 0 00-6 6v1h12v-1a6 6 0 00-6-6zM21 12h-6"/></svg>
+                <button onClick={() => handleUnfollow(activeMenuPost.authorId)} className="w-full px-4 py-3.5 rounded-xl text-right text-[#171717] font-bold hover:bg-[#F3F4F6] transition flex items-center gap-3 text-sm">
+                  <svg className="w-5 h-5 text-[#6B7280]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7a4 4 0 11-8 0 4 4 0 018 0zM9 14a6 6 0 00-6 6v1h12v-1a6 6 0 00-6-6zM21 12h-6"/></svg>
                   <span>إلغاء متابعة @{activeMenuPost.authorUsername}</span>
                 </button>
-                <button onClick={() => handleMute(activeMenuPost.authorId)} className="w-full p-4 text-right text-white font-bold hover:bg-white/5 transition border-b border-[#2F3336]/40 flex items-center gap-3 text-sm">
-                  <svg className="w-5 h-5 text-[#FFC500]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/></svg>
+                <button onClick={() => handleMute(activeMenuPost.authorId)} className="w-full px-4 py-3.5 rounded-xl text-right text-[#171717] font-bold hover:bg-[#F3F4F6] transition flex items-center gap-3 text-sm">
+                  <svg className="w-5 h-5 text-[#6B7280]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/></svg>
                   <span>كتم @{activeMenuPost.authorUsername}</span>
                 </button>
-                <button onClick={() => handleBlock(activeMenuPost.authorId)} className="w-full p-4 text-right text-white font-bold hover:bg-white/5 transition border-b border-[#2F3336]/40 flex items-center gap-3 text-sm">
-                  <svg className="w-5 h-5 text-[#FFC500]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"/></svg>
+                <button onClick={() => handleBlock(activeMenuPost.authorId)} className="w-full px-4 py-3.5 rounded-xl text-right text-[#171717] font-bold hover:bg-[#F3F4F6] transition flex items-center gap-3 text-sm">
+                  <svg className="w-5 h-5 text-[#6B7280]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"/></svg>
                   <span>حظر @{activeMenuPost.authorUsername}</span>
                 </button>
                 {/* الإبلاغ للزوار */}
                 <button onClick={() => {
                   setReportingItem({ type: 'post', targetId: activeMenuPost.id, targetName: activeMenuPost.authorName || 'مستخدم', targetAuthorId: activeMenuPost.authorId || '' });
                   setActiveMenuPost(null);
-                }} className="w-full p-4 text-right text-white font-bold hover:bg-white/5 transition border-b border-[#2F3336]/40 flex items-center gap-3 text-sm">
-                  <svg className="w-5 h-5 text-[#FFC500]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 21v-4m0 0V5a2 2 0 012-2h6.5l1 1H21l-3 6 3 6h-8.5l-1-1H5a2 2 0 00-2 2zm9-13.5V9"/></svg>
+                }} className="w-full px-4 py-3.5 rounded-xl text-right text-[#171717] font-bold hover:bg-[#F3F4F6] transition flex items-center gap-3 text-sm">
+                  <svg className="w-5 h-5 text-[#6B7280]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 21v-4m0 0V5a2 2 0 012-2h6.5l1 1H21l-3 6 3 6h-8.5l-1-1H5a2 2 0 00-2 2zm9-13.5V9"/></svg>
                   <span>الإبلاغ عن المنشور</span>
                 </button>
               </>
             )}
             
-            <button onClick={() => setActiveMenuPost(null)} className="w-full p-4 text-center text-white/60 font-bold hover:bg-white/5 transition text-sm">
-              إلغاء
-            </button>
+            
+        
+            </>
+          )}
+        </XBottomSheet>
+
+      {deleteConfirmPost && (
+        <div className="fixed inset-0 z-[10010] bg-black/60 flex items-center justify-center p-4 animate-fade-in">
+          <div className="w-full max-w-xs bg-[#FFFFFF] border border-[#E5E7EB] rounded-3xl p-5 shadow-2xl text-center animate-scale-up" dir="rtl">
+            <h3 className="text-base font-black text-[#171717] mb-1.5">حذف المنشور؟</h3>
+            <p className="text-xs text-[#4B5563] mb-5 leading-relaxed">لا يمكن التراجع عن هذا الإجراء وسيتم حذف المنشور نهائياً.</p>
+            <div className="flex gap-2">
+              <button
+                onClick={() => setDeleteConfirmPost(null)}
+                className="flex-1 py-2.5 rounded-full text-xs font-bold bg-[#FFFFFF] border border-[#E5E7EB] hover:bg-[#F9FAFB] text-[#171717] transition active:scale-95"
+              >
+                إلغاء
+              </button>
+              <button
+                onClick={() => {
+                  const targetId = deleteConfirmPost.id;
+                  setDeleteConfirmPost(null);
+                  if (targetId) {
+                    supabase.from('posts').delete().eq('id', targetId).then(() => {
+                      setTweets(prev => prev.filter(t => t.id !== targetId));
+                      showToast('تم حذف المنشور');
+                    });
+                  }
+                }}
+                className="flex-1 py-2.5 rounded-full text-xs font-black bg-[#E01923] hover:bg-[#A30B24] text-white transition active:scale-95"
+              >
+                حذف
+              </button>
+            </div>
           </div>
         </div>
       )}
+
 
       {!reportingItem && !viewingDetailTweet && <MobileBottomNav onNavigate={(path) => navigate(path)} />}
 
@@ -3447,22 +3739,22 @@ paneDisplayedTweets.slice(0, paneTabId === activeTab ? visibleTweetsCount : 12).
       {/* نافذة تعديل التغريدة */}
       {editingTweet && (
         <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/80 p-4" onClick={() => setEditingTweet(null)}>
-          <div className="bg-[#16181C] border border-[#2F3336] rounded-2xl w-full max-w-md p-5 shadow-2xl relative" onClick={e => e.stopPropagation()}>
-            <div className="flex items-center justify-between pb-3 border-b border-[#2F3336]/40 mb-4">
-              <h2 className="text-base font-black text-white">تعديل التغريدة</h2>
-              <button onClick={() => setEditingTweet(null)} className="text-[#71767B] hover:text-white p-1 rounded-full">
+          <div className="bg-[#16181C] border border-[#E5E7EB] rounded-2xl w-full max-w-md p-5 shadow-2xl relative" onClick={e => e.stopPropagation()}>
+            <div className="flex items-center justify-between pb-3 border-b border-[#E5E7EB]/40 mb-4">
+              <h2 className="text-base font-black text-[#171717]">تعديل التغريدة</h2>
+              <button onClick={() => setEditingTweet(null)} className="text-[#6B7280] hover:text-[#171717] p-1 rounded-full">
                 <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12"/></svg>
               </button>
             </div>
             <RichTextarea
               value={editText}
               onChange={(e) => setEditText(e.target.value)}
-              className="w-full bg-[#111111] border border-[#2F3336] rounded-xl p-3 text-white text-sm focus:outline-none focus:border-[#FFC500] resize-none h-32"
+              className="w-full bg-[#F9FAFB] border border-[#E5E7EB] rounded-xl p-3 text-[#171717] text-sm focus:outline-none focus:border-[#E01923] resize-none h-32"
               placeholder="عدل تغريدتك..."
             />
             <div className="flex gap-2 mt-4">
-              <button onClick={() => setEditingTweet(null)} className="flex-1 py-2.5 rounded-xl border border-[#2F3336] text-white font-bold text-sm hover:bg-white/5 transition">إلغاء</button>
-              <button onClick={handleSaveEdit} disabled={isSavingEdit || !editText.trim()} className="flex-1 py-2.5 rounded-xl bg-[#FFC500] text-black font-bold text-sm hover:bg-[#E5B200] transition disabled:opacity-50">
+              <button onClick={() => setEditingTweet(null)} className="flex-1 py-2.5 rounded-xl border border-[#E5E7EB] text-[#171717] font-bold text-sm hover:bg-[#F3F4F6] transition">إلغاء</button>
+              <button onClick={handleSaveEdit} disabled={isSavingEdit || !editText.trim()} className="flex-1 py-2.5 rounded-xl bg-[#E01923] text-white font-bold text-sm hover:bg-[#C4141D] transition disabled:opacity-50">
                 {isSavingEdit ? 'جاري الحفظ...' : 'حفظ'}
               </button>
             </div>
@@ -3492,7 +3784,7 @@ paneDisplayedTweets.slice(0, paneTabId === activeTab ? visibleTweetsCount : 12).
           }
           setIsPostModalOpen(true);
         }}
-        className="yr-fab transition-transform duration-300 fixed bottom-20 left-4 z-40 w-14 h-14 rounded-full bg-[#FFC500] hover:bg-[#E5B200] active:scale-95 text-white flex items-center justify-center shadow-lg shadow-black/60 transition"
+        className="yr-fab transition-transform duration-300 fixed bottom-20 left-4 z-40 w-14 h-14 rounded-full bg-[#E01923] hover:bg-[#C4141D] active:scale-95 text-white flex items-center justify-center shadow-lg shadow-black/60 transition"
         title="تغريدة جديدة"
       >
         <Plus size={24} className="stroke-[2.2] text-black" />
@@ -3502,7 +3794,7 @@ paneDisplayedTweets.slice(0, paneTabId === activeTab ? visibleTweetsCount : 12).
       {/* نافذة التغريد المنبثقة بكامل الشاشة (تصميم منصة X) */}
       {isPostModalOpen && (
         <div 
-          className="fixed inset-0 z-[150] bg-black text-white flex flex-col justify-between overflow-hidden" 
+          className="fixed inset-0 z-[150] bg-[#FFFFFF] text-[#171717] flex flex-col justify-between overflow-hidden" 
           dir="rtl"
           style={{ 
             height: modalHeight ? `${modalHeight}px` : '100dvh',
@@ -3525,24 +3817,24 @@ paneDisplayedTweets.slice(0, paneTabId === activeTab ? visibleTweetsCount : 12).
           `}</style>
 
           {/* الشريط العلوي: إلغاء / مسودات / نشر */}
-          <div className="flex items-center justify-between px-4 py-3 shrink-0 bg-black">
+          <div className="flex items-center justify-between px-4 py-3 shrink-0 bg-[#FFFFFF]">
             <button
               type="button"
               onClick={() => setIsPostModalOpen(false)}
-              className="text-white hover:text-zinc-300 p-1 rounded-full transition active:scale-95"
+              className="text-[#171717] hover:text-[#374151] p-1 rounded-full transition active:scale-95"
             >
               <X size={22} />
             </button>
 
             <div className="flex items-center gap-4">
-              <span className="text-[#FFC500] text-sm font-bold cursor-pointer hover:underline hidden sm:inline">
+              <span className="text-[#E01923] text-sm font-bold cursor-pointer hover:underline hidden sm:inline">
                 المسوّدات
               </span>
 
               <button
                 onClick={handlePostTweet}
                 disabled={isPosting || (!tweetText.trim() && !selectedFile) || tweetText.length > 280}
-                className="px-5 py-1.5 rounded-full bg-[#FFC500] hover:bg-[#E5B200] disabled:opacity-40 disabled:cursor-not-allowed active:scale-95 text-black font-black text-sm transition shadow-md flex items-center gap-1.5"
+                className="px-5 py-1.5 rounded-full bg-[#E01923] hover:bg-[#C4141D] disabled:opacity-40 disabled:cursor-not-allowed active:scale-95 text-black font-black text-sm transition shadow-md flex items-center gap-1.5"
               >
                 {isPosting ? 'جاري النشر...' : 'نشر'}
               </button>
@@ -3550,36 +3842,19 @@ paneDisplayedTweets.slice(0, paneTabId === activeTab ? visibleTweetsCount : 12).
           </div>
 
           {/* محتوى الكتابة: الأفاتار وبجانبه المؤشر الصغير المتحرك مباشرة وباقي الصفحة سوداء */}
-          <div className="flex-1 min-h-0 px-4 pt-2 overflow-y-auto flex flex-col bg-black">
-            {myBusinessPage && !quoteOriginal && (
-              <div className="flex items-center gap-2 mb-3">
-                <button
-                  type="button"
-                  onClick={() => switchCommunityIdentity(false)}
-                  className={`px-3 py-1 rounded-full text-xs font-bold border transition ${
-                    !publishAsBusiness
-                      ? 'bg-[#FFC500] text-black border-[#FFC500]'
-                      : 'bg-black text-[#71767B] border-[#2F3336] hover:text-white'
-                  }`}
-                >
-                  {myName || 'الحساب الشخصي'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => switchCommunityIdentity(true)}
-                  className={`px-3 py-1 rounded-full text-xs font-bold border transition ${
-                    publishAsBusiness
-                      ? 'bg-[#FFC500] text-black border-[#FFC500]'
-                      : 'bg-black text-[#71767B] border-[#2F3336] hover:text-white'
-                  }`}
-                >
-                  {myBusinessPage.name}
-                </button>
-              </div>
-            )}
+          <div className="flex-1 min-h-0 px-4 pt-2 overflow-y-auto flex flex-col bg-[#FFFFFF]">
+            <div className="flex items-center gap-2 mb-3">
+              <span className="text-[11px] font-bold text-[#6B7280]">النشر باسم:</span>
+              <span className="text-[12px] font-black text-[#171717] truncate">
+                {publishAsBusiness && myBusinessPage ? myBusinessPage.name : (myName || 'الحساب الشخصي')}
+              </span>
+              <span className="px-2 py-0.5 rounded-full bg-white/[0.06] border border-[#E5E7EB] text-[10px] font-bold text-[#E01923] shrink-0">
+                {publishAsBusiness && myBusinessPage ? 'المنشأة' : 'شخصي'}
+              </span>
+            </div>
             <div className="flex items-start gap-3 flex-1">
               {/* صورة الأفاتار فقط أعلى اليمين */}
-              <div className="w-10 h-10 rounded-full bg-zinc-900 border border-zinc-800 overflow-hidden flex items-center justify-center font-bold shrink-0 mt-1">
+              <div className="w-10 h-10 rounded-full bg-[#F9FAFB] border border-[#E5E7EB] overflow-hidden flex items-center justify-center font-bold shrink-0 mt-1">
                 {(publishAsBusiness && myBusinessPage ? myBusinessPage.avatarUrl : myAvatar) ? (
                   <img
                     src={publishAsBusiness && myBusinessPage ? myBusinessPage.avatarUrl : myAvatar}
@@ -3587,7 +3862,7 @@ paneDisplayedTweets.slice(0, paneTabId === activeTab ? visibleTweetsCount : 12).
                     className="w-full h-full object-cover"
                   />
                 ) : (
-                  <span className="text-white text-sm">
+                  <span className="text-[#171717] text-sm">
                     {publishAsBusiness && myBusinessPage
                       ? (myBusinessPage.name?.[0] || 'م')
                       : (myName ? myName[0] : '؟')}
@@ -3626,7 +3901,7 @@ paneDisplayedTweets.slice(0, paneTabId === activeTab ? visibleTweetsCount : 12).
                       t.style.height = Math.max(120, t.scrollHeight) + 'px';
                     }}
                     placeholder="ماذا يحدث؟"
-                    className="clean-tweet-textarea relative z-10 w-full bg-transparent text-white text-[17px] leading-[26px] placeholder-[#71767B] focus:outline-none focus:ring-0 focus:border-none border-0 p-0 resize-none overflow-hidden caret-[#FFC500]"
+                    className="clean-tweet-textarea relative z-10 w-full bg-transparent text-[#171717] text-[17px] leading-[26px] placeholder-[#6B7280] focus:outline-none focus:ring-0 focus:border-none border-0 p-0 resize-none overflow-hidden caret-[#E01923]"
                     style={{ outline: 'none', border: 'none', boxShadow: 'none', WebkitTapHighlightColor: 'transparent', wordBreak: 'break-word', overflowWrap: 'break-word', minHeight: '120px' }}
                   />
                   {quoteOriginal && (
@@ -3642,14 +3917,14 @@ paneDisplayedTweets.slice(0, paneTabId === activeTab ? visibleTweetsCount : 12).
                         {quoteOriginal.authorAvatar ? (
                           <img src={quoteOriginal.authorAvatar} alt="" className="w-[18px] h-[18px] rounded-full object-cover shrink-0" />
                         ) : (
-                          <div className="w-[18px] h-[18px] rounded-full bg-zinc-800 flex items-center justify-center text-[10px] font-bold text-white shrink-0">
+                          <div className="w-[18px] h-[18px] rounded-full bg-[#F9FAFB] flex items-center justify-center text-[10px] font-bold text-[#171717] shrink-0">
                             {quoteOriginal.authorName?.[0] || '؟'}
                           </div>
                         )}
-                        <span className="font-bold text-[#E7E9EA] truncate text-[13px]">{quoteOriginal.authorName}</span>
-                        <span className="text-[#71767B] truncate text-[12px] shrink max-w-[80px]" dir="ltr">@{quoteOriginal.authorUsername}</span>
+                        <span className="font-bold text-[#374151] truncate text-[13px]">{quoteOriginal.authorName}</span>
+                        <span className="text-[#6B7280] truncate text-[12px] shrink max-w-[80px]" dir="ltr">@{quoteOriginal.authorUsername}</span>
                       </div>
-                      <p className="text-[13px] text-[#E7E9EA] leading-[1.38] whitespace-pre-wrap line-clamp-3">
+                      <p className="text-[13px] text-[#374151] leading-[1.38] whitespace-pre-wrap line-clamp-3">
                         <HashtagText text={quoteOriginal.text} expandable={false} />
                       </p>
                       {quoteOriginal.image && <img src={quoteOriginal.image} alt="" className="mt-2 rounded-lg max-h-40 object-cover" />}
@@ -3659,7 +3934,7 @@ paneDisplayedTweets.slice(0, paneTabId === activeTab ? visibleTweetsCount : 12).
 
                 {/* معاينة الوسائط عند اختيارها */}
                 {tweetImage && (
-                  <div className="relative rounded-[16px] overflow-hidden border border-zinc-800 max-h-56 sm:max-h-64 my-3 bg-zinc-950 shrink-0">
+                  <div className="relative rounded-[16px] overflow-hidden border border-[#E5E7EB] max-h-56 sm:max-h-64 my-3 bg-[#F9FAFB] shrink-0">
                     {selectedFile?.type.startsWith('video/') ? (
                       <video src={tweetImage} controls className="w-full max-h-56 sm:max-h-64 object-contain mx-auto" />
                     ) : (
@@ -3680,15 +3955,15 @@ paneDisplayedTweets.slice(0, paneTabId === activeTab ? visibleTweetsCount : 12).
           </div>
 
           {/* الشريط السفلي: خط نحيل باهت والأيقونات الصفراء ترتفع وتنخفض مع الكيبورد */}
-          <div className="shrink-0 bg-black border-t border-zinc-800/60 pb-2">
-            <div className="flex items-center gap-1.5 text-[13px] font-bold text-[#FFC500] px-4 py-2">
+          <div className="shrink-0 bg-[#FFFFFF] border-t border-[#E5E7EB]/60 pb-2">
+            <div className="flex items-center gap-1.5 text-[13px] font-bold text-[#E01923] px-4 py-2">
                 <Globe size={15} />
               <span>يمكن للجميع الرد</span>
             </div>
 
             {/* الأيقونات باللون الأصفر متناسقة ومتباعدة طبق الأصل */}
             <div className="flex items-center justify-between px-3 pt-1">
-              <div className="flex items-center gap-3 sm:gap-4 text-[#FFC500]">
+              <div className="flex items-center gap-3 sm:gap-4 text-[#E01923]">
                 {/* معرض الصور */}
                 <button
                   type="button"
@@ -3698,7 +3973,7 @@ paneDisplayedTweets.slice(0, paneTabId === activeTab ? visibleTweetsCount : 12).
                       imageInputRef.current.click();
                     }
                   }}
-                  className="p-1.5 hover:bg-[#FFC500]/10 rounded-full transition active:scale-90"
+                  className="p-1.5 hover:bg-[#C4141D]/10 rounded-full transition active:scale-90"
                   title="صور"
                 >
                   <ImageIcon size={21} />
@@ -3713,7 +3988,7 @@ paneDisplayedTweets.slice(0, paneTabId === activeTab ? visibleTweetsCount : 12).
                       imageInputRef.current.click();
                     }
                   }}
-                  className="p-1.5 hover:bg-[#FFC500]/10 rounded-full transition active:scale-90"
+                  className="p-1.5 hover:bg-[#C4141D]/10 rounded-full transition active:scale-90"
                   title="فيديو"
                 >
                   <Video size={21} />
@@ -3721,8 +3996,8 @@ paneDisplayedTweets.slice(0, paneTabId === activeTab ? visibleTweetsCount : 12).
               </div>
 
               {/* عداد الحروف (280) */}
-              <div className="flex items-center gap-1.5 text-xs font-mono select-none px-2 text-[#71767B] truncate shrink max-w-[80px] sm:max-w-[100px]" dir="ltr">
-                <span className={tweetText.length > 280 ? "text-rose-500 font-bold" : tweetText.length >= 260 ? "text-[#FFC500] font-bold" : "text-zinc-500"}>
+              <div className="flex items-center gap-1.5 text-xs font-mono select-none px-2 text-[#6B7280] truncate shrink max-w-[80px] sm:max-w-[100px]" dir="ltr">
+                <span className={tweetText.length > 280 ? "text-rose-500 font-bold" : tweetText.length >= 260 ? "text-[#E01923] font-bold" : "text-[#6B7280]"}>
                   {tweetText.length}
                 </span>
                 <span>/ 280</span>
@@ -3763,19 +4038,19 @@ paneDisplayedTweets.slice(0, paneTabId === activeTab ? visibleTweetsCount : 12).
           onClick={() => setShareMenuPost(null)}
         >
           <div
-            className="w-full max-w-md bg-black rounded-t-3xl sm:rounded-3xl overflow-hidden shadow-2xl border-t sm:border border-[#2F3336] flex flex-col max-h-[82vh]"
+            className="w-full max-w-md bg-[#FFFFFF] rounded-t-3xl sm:rounded-3xl overflow-hidden shadow-2xl border-t sm:border border-[#E5E7EB] flex flex-col max-h-[82vh]"
             dir="rtl"
             onClick={(e) => e.stopPropagation()}
           >
             {/* مقبض السحب */}
             <div className="pt-3 pb-2 flex justify-center shrink-0">
-              <div className="w-10 h-1 bg-[#333639] rounded-full" />
+              <div className="w-10 h-1 bg-[#D1D5DB] rounded-full" />
             </div>
 
             {/* شريط البحث */}
             <div className="px-4 pb-3 shrink-0">
-              <div className="flex items-center gap-2.5 bg-[#202327] rounded-full px-4 py-2.5 border border-transparent focus-within:border-[#FFFFFF]">
-                <svg className="w-4 h-4 text-[#71767B] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <div className="flex items-center gap-2.5 bg-[#F3F4F6] rounded-full px-4 py-2.5 border border-[#E5E7EB] focus-within:border-[#E01923]">
+                <svg className="w-4 h-4 text-[#6B7280] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-4.35-4.35m1.85-5.15a7 7 0 11-14 0 7 7 0 0114 0z" />
                 </svg>
                 <input
@@ -3783,13 +4058,13 @@ paneDisplayedTweets.slice(0, paneTabId === activeTab ? visibleTweetsCount : 12).
                   value={shareSearch}
                   onChange={(e) => setShareSearch(e.target.value)}
                   placeholder="بحث"
-                  className="w-full bg-transparent text-white text-sm outline-none placeholder-[#71767B]"
+                  className="w-full bg-transparent text-[#171717] text-sm outline-none placeholder-[#6B7280]"
                 />
               </div>
             </div>
 
             {/* قائمة المستخدمين للإرسال في الدردشات */}
-            <div className="flex-1 overflow-y-auto px-4 divide-y divide-[#2F3336]/30 min-h-[180px]">
+            <div className="flex-1 overflow-y-auto px-4 divide-y divide-[#E5E7EB]/30 min-h-[180px]">
               {shareUsers
                 .filter((u) => {
                   const q = shareSearch.trim().toLowerCase();
@@ -3807,10 +4082,10 @@ paneDisplayedTweets.slice(0, paneTabId === activeTab ? visibleTweetsCount : 12).
                           prev.includes(u.id) ? prev.filter((id) => id !== u.id) : [...prev, u.id]
                         )
                       }
-                      className="w-full py-2.5 flex items-center justify-between gap-3 hover:bg-white/[0.03] transition text-right"
+                      className="w-full py-2.5 flex items-center justify-between gap-3  transition text-right"
                     >
                       <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-11 h-11 rounded-full bg-zinc-900 border border-[#2F3336] overflow-hidden shrink-0 flex items-center justify-center text-white font-bold">
+                        <div className="w-11 h-11 rounded-full bg-[#F9FAFB] border border-[#E5E7EB] overflow-hidden shrink-0 flex items-center justify-center text-[#171717] font-bold">
                           {u.avatar_url ? (
                             <img src={u.avatar_url} alt={u.full_name || ''} className="w-full h-full object-cover" />
                           ) : (
@@ -3819,12 +4094,12 @@ paneDisplayedTweets.slice(0, paneTabId === activeTab ? visibleTweetsCount : 12).
                         </div>
                         <div className="min-w-0">
                           <div className="flex items-center gap-1 min-w-0">
-                            <span className="font-bold text-white text-[14px] truncate">{u.full_name || 'مستخدم'}</span>
+                            <span className="font-bold text-[#171717] text-[14px] truncate">{u.full_name || 'مستخدم'}</span>
                             {(u.verification_type && u.verification_type !== 'none') || u.is_verified ? (
                               <VerifiedBadge type={(u.verification_type && u.verification_type !== 'none' ? u.verification_type : 'blue') as any} size={14} />
                             ) : null}
                           </div>
-                          <div className="text-[#71767B] text-[13px] truncate text-right" dir="ltr">
+                          <div className="text-[#6B7280] text-[12.5px] truncate text-right" dir="ltr">
                             @{u.username || 'user'}
                           </div>
                         </div>
@@ -3832,7 +4107,7 @@ paneDisplayedTweets.slice(0, paneTabId === activeTab ? visibleTweetsCount : 12).
 
                       <div
                         className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 transition ${
-                          isSelected ? 'border-[#FFC500] bg-[#FFC500]' : 'border-[#536471]'
+                          isSelected ? 'border-white bg-white' : 'border-[#E5E7EB]'
                         }`}
                       >
                         {isSelected && (
@@ -3845,13 +4120,13 @@ paneDisplayedTweets.slice(0, paneTabId === activeTab ? visibleTweetsCount : 12).
                   );
                 })}
               {shareUsers.length === 0 && (
-                <div className="py-8 text-center text-[#71767B] text-xs">جاري تحميل قائمة الحسابات...</div>
+                <div className="py-8 text-center text-[#6B7280] text-xs">جاري تحميل قائمة الحسابات...</div>
               )}
             </div>
 
             {/* زر إرسال عند اختيار شخص أو أكثر */}
             {selectedShareUsers.length > 0 && (
-              <div className="px-4 py-2.5 border-t border-[#2F3336]/60 bg-black shrink-0">
+              <div className="px-4 py-2.5 border-t border-[#E5E7EB]/60 bg-[#FFFFFF] shrink-0">
                 <button
                   type="button"
                   disabled={isSendingShareDm}
@@ -3881,15 +4156,18 @@ paneDisplayedTweets.slice(0, paneTabId === activeTab ? visibleTweetsCount : 12).
                       setIsSendingShareDm(false);
                     }
                   }}
-                  className="w-full py-2.5 rounded-full bg-[#FFC500] hover:bg-[#E5B200] text-black font-bold text-sm transition disabled:opacity-50"
+                  className="w-full py-2.5 rounded-full bg-white hover:bg-[#A30B24] active:scale-[0.99] text-black font-bold text-sm transition disabled:opacity-50 flex items-center justify-center gap-2"
                 >
-                  {isSendingShareDm ? 'جاري الإرسال...' : `إرسال (${selectedShareUsers.length})`}
+                  <svg viewBox="0 0 24 24" className="w-[17px] h-[17px] fill-current shrink-0" style={{ transform: 'scaleX(-1)' }} aria-hidden="true">
+                    <path d="M3.4 20.4l17.45-7.48a1 1 0 000-1.84L3.4 3.6a.993.993 0 00-1.39.91L2 9.12c0 .5.37.93.87.99L17 12 2.87 13.88c-.5.07-.87.5-.87 1l.01 4.61c0 .71.73 1.2 1.39.91z" />
+                  </svg>
+                  <span>{isSendingShareDm ? 'جاري الإرسال...' : `إرسال (${selectedShareUsers.length})`}</span>
                 </button>
               </div>
             )}
 
             {/* شريط أيقونات المشاركة السفلي */}
-            <div className="border-t border-[#2F3336] px-3 py-4 bg-black shrink-0">
+            <div className="border-t border-[#E5E7EB] px-3 py-4 bg-[#FFFFFF] shrink-0">
               <div className="flex items-start justify-around gap-2">
                 {/* الدردشات */}
                 <button
@@ -3903,12 +4181,12 @@ paneDisplayedTweets.slice(0, paneTabId === activeTab ? visibleTweetsCount : 12).
                   }}
                   className="flex flex-col items-center gap-1.5 group w-14"
                 >
-                  <div className="w-12 h-12 rounded-full bg-[#0084FF] group-hover:opacity-90 flex items-center justify-center text-white transition active:scale-95">
+                  <div className="w-12 h-12 rounded-full bg-[#0084FF] group-hover:opacity-90 flex items-center justify-center text-[#171717] transition active:scale-95">
                     <svg className="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
                       <path d="M12 2C6.477 2 2 6.145 2 11.259c0 2.913 1.454 5.512 3.726 7.21V22l3.405-1.869c.909.252 1.871.388 2.869.388 5.523 0 10-4.145 10-9.259C22 6.145 17.523 2 12 2zm1.06 12.413l-2.548-2.718-4.97 2.718 5.468-5.805 2.61 2.718 4.908-2.718-5.468 5.805z" />
                     </svg>
                   </div>
-                  <span className="text-[11px] text-[#E7E9EA] truncate w-full text-center">الدردشات</span>
+                  <span className="text-[11px] text-[#374151] truncate w-full text-center">الدردشات</span>
                 </button>
 
                 {/* واتساب */}
@@ -3927,7 +4205,7 @@ paneDisplayedTweets.slice(0, paneTabId === activeTab ? visibleTweetsCount : 12).
                       <path d="M12.031 2c-5.516 0-9.969 4.453-9.969 9.969 0 1.766.469 3.484 1.344 5l-1.406 5.156 5.281-1.375c1.469.797 3.109 1.219 4.75 1.219 5.516 0 9.969-4.453 9.969-9.969S17.547 2 12.031 2zm5.813 14.125c-.25.703-1.438 1.344-2 1.422-.516.078-1.172.109-1.891-.125-.438-.141-.984-.328-1.703-.641-2.984-1.281-4.922-4.297-5.078-4.5-.141-.203-1.203-1.609-1.203-3.063s.766-2.172 1.031-2.469c.266-.297.578-.375.781-.375.188 0 .391 0 .563.016.172 0 .406-.063.641.484.25.578.828 2.016.906 2.156.078.156.125.328.031.531-.109.203-.156.328-.313.5-.141.172-.313.391-.438.516-.141.141-.297.297-.125.594.172.297.766 1.266 1.641 2.047 1.125 1 2.078 1.313 2.375 1.469.297.141.469.125.641-.078.172-.203.734-.859.938-1.156.203-.297.391-.25.656-.156.266.094 1.703.797 1.984.938.297.156.484.219.563.344.078.125.078.734-.172 1.438z" />
                     </svg>
                   </div>
-                  <span className="text-[11px] text-[#E7E9EA] truncate w-full text-center">واتساب</span>
+                  <span className="text-[11px] text-[#374151] truncate w-full text-center">واتساب</span>
                 </button>
 
                 {/* Telegram */}
@@ -3941,12 +4219,12 @@ paneDisplayedTweets.slice(0, paneTabId === activeTab ? visibleTweetsCount : 12).
                   }}
                   className="flex flex-col items-center gap-1.5 group w-14"
                 >
-                  <div className="w-12 h-12 rounded-full bg-[#2AABEE] group-hover:opacity-90 flex items-center justify-center text-white transition active:scale-95">
+                  <div className="w-12 h-12 rounded-full bg-[#2AABEE] group-hover:opacity-90 flex items-center justify-center text-[#171717] transition active:scale-95">
                     <svg className="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
                       <path d="M9.78 18.65l.28-4.23 7.68-6.92c.34-.31-.07-.46-.52-.19L7.74 13.3 3.64 12c-.88-.25-.89-.86.2-1.3l15.97-6.16c.73-.33 1.43.18 1.15 1.3l-2.72 12.81c-.19.91-.74 1.13-1.5.71L12.6 16.3l-1.99 1.93c-.23.23-.42.42-.83.42z" />
                     </svg>
                   </div>
-                  <span className="text-[11px] text-[#E7E9EA] truncate w-full text-center">Telegram</span>
+                  <span className="text-[11px] text-[#374151] truncate w-full text-center">Telegram</span>
                 </button>
 
                 {/* نسخ الرابط */}
@@ -3960,12 +4238,12 @@ paneDisplayedTweets.slice(0, paneTabId === activeTab ? visibleTweetsCount : 12).
                   }}
                   className="flex flex-col items-center gap-1.5 group w-14"
                 >
-                  <div className="w-12 h-12 rounded-full bg-white/10 group-hover:bg-white/20 border border-white/10 flex items-center justify-center text-white transition active:scale-95">
+                  <div className="w-12 h-12 rounded-full bg-white/10 group-hover:bg-white/20 border border-[#E5E7EB] flex items-center justify-center text-[#171717] transition active:scale-95">
                     <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
                     </svg>
                   </div>
-                  <span className="text-[11px] text-[#E7E9EA] truncate w-full text-center">نسخ الرابط</span>
+                  <span className="text-[11px] text-[#374151] truncate w-full text-center">نسخ الرابط</span>
                 </button>
 
                 {/* مشاركة عبر... */}
@@ -3983,7 +4261,7 @@ paneDisplayedTweets.slice(0, paneTabId === activeTab ? visibleTweetsCount : 12).
                   }}
                   className="flex flex-col items-center gap-1.5 group w-14"
                 >
-                  <div className="w-12 h-12 rounded-full bg-white/10 group-hover:bg-white/20 border border-white/10 flex items-center justify-center text-white transition active:scale-95">
+                  <div className="w-12 h-12 rounded-full bg-white/10 group-hover:bg-white/20 border border-[#E5E7EB] flex items-center justify-center text-[#171717] transition active:scale-95">
                     <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
                       <circle cx="18" cy="5" r="2.5" />
                       <circle cx="6" cy="12" r="2.5" />
@@ -3992,7 +4270,7 @@ paneDisplayedTweets.slice(0, paneTabId === activeTab ? visibleTweetsCount : 12).
                       <line x1="15.5" y1="6.5" x2="8.5" y2="10.5" />
                     </svg>
                   </div>
-                  <span className="text-[11px] text-[#E7E9EA] truncate w-full text-center">مشاركة عبر...</span>
+                  <span className="text-[11px] text-[#374151] truncate w-full text-center">مشاركة عبر...</span>
                 </button>
               </div>
             </div>

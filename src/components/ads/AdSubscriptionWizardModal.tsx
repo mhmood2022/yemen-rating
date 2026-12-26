@@ -127,7 +127,7 @@ export const AdSubscriptionWizardModal: React.FC<Props> = ({
   const [showTag, setShowTag] = useState(true);
   const [showName, setShowName] = useState(true);
   const [showLogo, setShowLogo] = useState(true);
-  const [btnBgColor, setBtnBgColor] = useState('#16A34A');
+  const [btnBgColor, setBtnBgColor] = useState('#C8102E');
   const [btnTextColor, setBtnTextColor] = useState('#FFFFFF');
   const [bgColor, setBgColor] = useState('#090E1A');
   const [mediaUrl, setMediaUrl] = useState('');
@@ -627,7 +627,7 @@ export const AdSubscriptionWizardModal: React.FC<Props> = ({
         )}
         <div className="flex items-center justify-between pt-1 text-[10.5px] text-zinc-400">
           <span>الرصيد: {selectedPkg?.post_quota || 0} منشور + {selectedPkg?.highlight_quota || 0} إبراز</span>
-          <span className="px-2.5 py-0.5 rounded-full bg-[#16A34A] text-white font-bold text-[9.5px] inline-flex items-center gap-1">
+          <span className="px-2.5 py-0.5 rounded-full bg-[#C8102E] text-white font-bold text-[9.5px] inline-flex items-center gap-1">
             {isWa && <MessageCircle size={9} />}
             <span>{ctaText || 'تواصل'}</span>
           </span>
@@ -783,7 +783,7 @@ export const AdSubscriptionWizardModal: React.FC<Props> = ({
                             </div>
                             <div className="flex items-center justify-between">
                               <span className="text-[10.5px] font-bold text-white">اسم منشأتك وشعارك</span>
-                              <span className="px-2 py-[1px] rounded-full bg-[#16A34A] text-white text-[8.5px] font-bold">تواصل واتساب</span>
+                              <span className="px-2 py-[1px] rounded-full bg-[#C8102E] text-white text-[8.5px] font-bold">تواصل واتساب</span>
                             </div>
                           </div>
                         )}
@@ -1092,7 +1092,7 @@ export const AdSubscriptionWizardModal: React.FC<Props> = ({
                     <label className="block text-xs text-zinc-400">نوع الإجراء عند ضغط الزائر</label>
                     <div className="grid grid-cols-3 gap-1.5">
                       {[
-                        { id: 'whatsapp' as const, label: 'واتساب', defaultCta: 'تواصل واتساب', defaultBg: '#16A34A', defaultTxt: '#FFFFFF' },
+                        { id: 'whatsapp' as const, label: 'واتساب', defaultCta: 'تواصل واتساب', defaultBg: '#C8102E', defaultTxt: '#FFFFFF' },
                         { id: 'call' as const, label: 'اتصال هاتفي', defaultCta: 'اتصل الآن', defaultBg: '#0EA5E9', defaultTxt: '#FFFFFF' },
                         { id: 'link' as const, label: 'صفحة / رابط', defaultCta: 'زيارة الصفحة', defaultBg: '#FFFFFF', defaultTxt: '#000000' },
                       ].map((opt) => (
@@ -1191,7 +1191,7 @@ export const AdSubscriptionWizardModal: React.FC<Props> = ({
                       <div className="flex items-center gap-2 flex-wrap pt-1">
                         <span className="text-[10.5px] text-[#71767B]">لون الزر:</span>
                         {[
-                          { label: 'أخضر واتساب', bg: '#16A34A', txt: '#FFFFFF' },
+                          { label: 'أخضر واتساب', bg: '#C8102E', txt: '#FFFFFF' },
                           { label: 'أبيض', bg: '#FFFFFF', txt: '#000000' },
                           { label: 'أزرق', bg: '#0EA5E9', txt: '#FFFFFF' },
                           { label: 'ذهبي', bg: '#F5C400', txt: '#000000' },

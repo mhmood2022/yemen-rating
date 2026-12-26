@@ -36,7 +36,7 @@ export const MiSectorsAndOpportunities: React.FC<{
                 value: `${s.businessesCount} منشأة`,
               })),
             })}
-            className="text-right p-3.5 rounded-2xl bg-[#0B0F17] border border-[#2F3336] hover:border-[#FFC500]/60 transition cursor-pointer"
+            className="text-right p-3.5 rounded-2xl bg-[#0B0F17] border border-[#2F3336] hover:border-[#E5B800]/60 transition cursor-pointer"
           >
             <div className="text-[11px] text-[#9CA3AF] flex items-center justify-between"><span>القطاعات الحية المكتشفة</span><ChevronLeft size={12} /></div>
             <div className="text-xl font-black text-white mt-1">{sectors.length}</div>
@@ -54,10 +54,10 @@ export const MiSectorsAndOpportunities: React.FC<{
               formula: 'عدد المنشآت الظاهرة غير المخفية موزعة حسب المدينة/النشاط.',
               metricKey: 'active_merchants',
             })}
-            className="text-right p-3.5 rounded-2xl bg-[#0B0F17] border border-[#2F3336] hover:border-[#FFC500]/60 transition cursor-pointer"
+            className="text-right p-3.5 rounded-2xl bg-[#0B0F17] border border-[#2F3336] hover:border-[#E5B800]/60 transition cursor-pointer"
           >
             <div className="text-[11px] text-[#9CA3AF] flex items-center justify-between"><span>التجار النشطون (مجمع)</span><ChevronLeft size={12} /></div>
-            <div className="text-xl font-black text-[#FFC500] mt-1">{data.kpis.active_merchants_count}</div>
+            <div className="text-xl font-black text-[#E5B800] mt-1">{data.kpis.active_merchants_count}</div>
           </button>
 
           <button
@@ -72,7 +72,7 @@ export const MiSectorsAndOpportunities: React.FC<{
               formula: 'عدد طلبات الإعلانات المعتمدة والنشطة حالياً حسب القسم ونوع الإعلان.',
               metricKey: 'active_ads',
             })}
-            className="text-right p-3.5 rounded-2xl bg-[#0B0F17] border border-[#2F3336] hover:border-[#FFC500]/60 transition col-span-2 sm:col-span-1 cursor-pointer"
+            className="text-right p-3.5 rounded-2xl bg-[#0B0F17] border border-[#2F3336] hover:border-[#E5B800]/60 transition col-span-2 sm:col-span-1 cursor-pointer"
           >
             <div className="text-[11px] text-[#9CA3AF] flex items-center justify-between"><span>الحملات الإعلانية النشطة</span><ChevronLeft size={12} /></div>
             <div className="text-xl font-black text-emerald-400 mt-1">{data.kpis.active_ads_count}</div>
@@ -84,7 +84,7 @@ export const MiSectorsAndOpportunities: React.FC<{
             <div key={sec.slug} className="p-4 rounded-2xl bg-[#0B0F17] border border-[#2F3336] flex flex-col justify-between gap-3">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">
-                  <Store size={15} className="text-[#FFC500] shrink-0" />
+                  <Store size={15} className="text-[#E5B800] shrink-0" />
                   <span className="font-black text-sm text-white truncate">{sec.label}</span>
                 </div>
                 <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${sec.isOpen ? 'bg-emerald-500/15 text-emerald-400' : 'bg-zinc-800 text-zinc-400'}`}>
@@ -93,15 +93,15 @@ export const MiSectorsAndOpportunities: React.FC<{
               </div>
               <div className="flex items-center justify-between text-xs text-[#9CA3AF]">
                 <span>المنشآت: <strong className="text-white">{sec.businessesCount}</strong></span>
-                <span>الإعلانات النشطة: <strong className="text-[#FFC500]">{sec.activeAdsCount}</strong></span>
+                <span>الإعلانات النشطة: <strong className="text-[#E5B800]">{sec.activeAdsCount}</strong></span>
               </div>
               <button
                 type="button"
                 onClick={() => onSelectSector(sec.slug)}
-                className="w-full py-2 rounded-xl bg-black border border-[#2F3336] hover:border-[#FFC500] text-xs font-bold text-white flex items-center justify-center gap-1 cursor-pointer"
+                className="w-full py-2 rounded-xl bg-black border border-[#2F3336] hover:border-[#E5B800] text-xs font-bold text-white flex items-center justify-center gap-1 cursor-pointer"
               >
                 <span>تحليل هذا السوق</span>
-                <ArrowUpRight size={13} className="text-[#FFC500]" />
+                <ArrowUpRight size={13} className="text-[#E5B800]" />
               </button>
             </div>
           ))}
@@ -143,11 +143,11 @@ export const MiSectorsAndOpportunities: React.FC<{
                   { label: 'المصدر المعتمد', value: op.source },
                 ],
               })}
-              className="text-right p-4 rounded-2xl bg-[#0B0F17] border border-[#2F3336] hover:border-[#FFC500]/60 transition space-y-2 text-xs cursor-pointer"
+              className="text-right p-4 rounded-2xl bg-[#0B0F17] border border-[#2F3336] hover:border-[#E5B800]/60 transition space-y-2 text-xs cursor-pointer"
             >
               <div className="flex items-start justify-between gap-2">
-                <span className="font-black text-sm text-white flex items-center gap-1.5"><Sparkles size={14} className="text-[#FFC500] shrink-0" /> {op.title}</span>
-                <span className="px-2 py-0.5 rounded-md bg-[#FFC500]/15 text-[#FFC500] text-[10px] font-bold shrink-0">{op.confidence}</span>
+                <span className="font-black text-sm text-white flex items-center gap-1.5"><Sparkles size={14} className="text-[#E5B800] shrink-0" /> {op.title}</span>
+                <span className="px-2 py-0.5 rounded-md bg-[#E5B800]/15 text-[#E5B800] text-[10px] font-bold shrink-0">{op.confidence}</span>
               </div>
               <p className="text-zinc-300 leading-relaxed">{op.reason}</p>
               <div className="text-[10px] text-[#9CA3AF] pt-1 border-t border-[#2F3336]/60 flex justify-between">

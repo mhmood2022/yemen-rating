@@ -15,7 +15,7 @@ export type MiEventType =
 const SESSION_KEY = 'yr_mi_session_v1';
 const SENT_CACHE_KEY = 'yr_mi_dedup_v1';
 
-function getAnonymousSessionHash(): string {
+export function getAnonymousSessionHash(): string {
   try {
     let s = sessionStorage.getItem(SESSION_KEY);
     if (!s) {
@@ -64,7 +64,7 @@ export function resolveSectionSlug(sectionOrLabel?: string | null): string {
   const raw = String(sectionOrLabel || '').trim();
   if (!raw) return 'markets';
   const low = raw.toLowerCase();
-  if (['all', 'top', 'latest', 'businesses', 'people', 'media', 'phones', 'real-estate', 'auctions', 'jobs', 'community', 'energy'].includes(low)) {
+  if (['all', 'top', 'latest', 'businesses', 'people', 'media', 'phones', 'real-estate', 'auctions', 'jobs', 'community', 'energy', 'factories', 'workshops'].includes(low)) {
     return low;
   }
   if (raw.includes('هواتف') || raw.includes('أجهزة') || low.includes('phone')) return 'phones';

@@ -63,7 +63,7 @@ export const MiPricesAndGeo: React.FC<{
                   >
                     <td className="py-3 px-4 font-bold">{p.item_name}</td>
                     <td className="py-3 px-4 text-[#9CA3AF]">{p.section_slug}</td>
-                    <td className="py-3 px-4 font-black text-[#FFC500]">{p.currency}</td>
+                    <td className="py-3 px-4 font-black text-[#E5B800]">{p.currency}</td>
                     <td className="py-3 px-4 font-bold">{Number(p.avg_declared_price).toLocaleString()}</td>
                     <td className="py-3 px-4 text-emerald-400">{Number(p.min_declared_price).toLocaleString()}</td>
                     <td className="py-3 px-4 text-rose-400">{Number(p.max_declared_price).toLocaleString()}</td>
@@ -83,7 +83,7 @@ export const MiPricesAndGeo: React.FC<{
   return (
     <div className="space-y-4">
       <div className="p-3 rounded-xl bg-[#0B0F17] border border-[#2F3336] text-[11px] text-[#9CA3AF] flex items-center gap-2">
-        <ShieldAlert size={14} className="text-[#FFC500] shrink-0" />
+        <ShieldAlert size={14} className="text-[#E5B800] shrink-0" />
         <span>حماية الخصوصية: المحافظات ذات العينات الصغيرة جداً (&lt; 3 جلسات مستقلة) تُحجب أرقامها التفصيلية تلقائياً لمنع كشف الأفراد، ولا يُفترض الموقع من الـ IP.</span>
       </div>
       {data.governorates.length === 0 ? (
@@ -124,14 +124,14 @@ export const MiPricesAndGeo: React.FC<{
                   actionLabel: onSelectGovernorate ? `تصفية كل اللوحة على ${g.governorate}` : undefined,
                   onAction: onSelectGovernorate ? () => onSelectGovernorate(g.governorate) : undefined,
                 })}
-                className="text-right p-4 rounded-2xl bg-[#0B0F17] border border-[#2F3336] hover:border-[#FFC500]/60 transition space-y-2 text-xs cursor-pointer"
+                className="text-right p-4 rounded-2xl bg-[#0B0F17] border border-[#2F3336] hover:border-[#E5B800]/60 transition space-y-2 text-xs cursor-pointer"
               >
                 <div className="flex items-center justify-between">
-                  <span className="font-black text-white flex items-center gap-1.5"><MapPin size={14} className="text-[#FFC500]" /> {g.governorate}</span>
+                  <span className="font-black text-white flex items-center gap-1.5"><MapPin size={14} className="text-[#E5B800]" /> {g.governorate}</span>
                   <span className="text-[11px] text-zinc-400 flex items-center gap-1">{g.active_merchants} منشأة <ChevronLeft size={12} /></span>
                 </div>
                 <div className="grid grid-cols-3 gap-2 pt-1 text-center">
-                  <div className="p-2 rounded-xl bg-black border border-[#2F3336]"><div className="text-[10px] text-zinc-400">بحث</div><div className="font-black text-[#FFC500]">{g.searches ?? 0}</div></div>
+                  <div className="p-2 rounded-xl bg-black border border-[#2F3336]"><div className="text-[10px] text-zinc-400">بحث</div><div className="font-black text-[#E5B800]">{g.searches ?? 0}</div></div>
                   <div className="p-2 rounded-xl bg-black border border-[#2F3336]"><div className="text-[10px] text-zinc-400">مشاهدة</div><div className="font-black text-emerald-400">{g.views ?? 0}</div></div>
                   <div className="p-2 rounded-xl bg-black border border-[#2F3336]"><div className="text-[10px] text-zinc-400">تواصل</div><div className="font-black text-sky-400">{g.contacts ?? 0}</div></div>
                 </div>

@@ -155,10 +155,10 @@ export const AdBanner: React.FC<AdBannerProps> = ({
         style={{
           borderRadius: '0px',
           border: 'none',
-          backgroundColor: adData.bgColor || '#0B0F17',
-          backgroundImage: adData.bgStyle === 'gradient' ? `linear-gradient(135deg, ${adData.bgColor || '#0B0F17'} 0%, #161D2B 100%)` : 'none',
+          backgroundColor: (!adData.showHeadline && !adData.showDescription && !adData.showButton && !adData.showPricing && bannerSlides.length > 0) ? '#FFFFFF' : (adData.bgColor || '#F9FAFB'),
+          backgroundImage: (!adData.showHeadline && !adData.showDescription && !adData.showButton && !adData.showPricing && bannerSlides.length > 0) ? 'none' : (adData.bgStyle === 'gradient' ? `linear-gradient(135deg, ${adData.bgColor || '#F9FAFB'} 0%, #E5E7EB 100%)` : 'none'),
           boxShadow: 'none',
-        minHeight: isFooterSticky ? '54px' : (!adData.showHeadline && !adData.showDescription && !adData.showButton && !adData.showPricing ? '96px' : '82px')
+        minHeight: isFooterSticky ? '48px' : (!adData.showHeadline && !adData.showDescription && !adData.showButton && !adData.showPricing ? '44px' : '66px')
       }}
     >
       <style>{`
@@ -211,7 +211,7 @@ export const AdBanner: React.FC<AdBannerProps> = ({
         <div className="absolute top-0 left-0 right-0 h-0.5 bg-white/20 z-30 overflow-hidden">
           <div
             style={{
-              backgroundColor: adData.progressBarColor || '#FFC500',
+              backgroundColor: adData.progressBarColor || '#E5B800',
               animation: `yrAdProgress ${adData.progressDuration || 8}s linear infinite`
             }}
             className="h-full w-full origin-left"
@@ -230,7 +230,7 @@ export const AdBanner: React.FC<AdBannerProps> = ({
             <img
               src={currentSlideUrl}
               alt="Blur fill"
-              className="absolute inset-0 w-full h-full object-cover blur-lg scale-125 opacity-45"
+              className="absolute inset-0 w-full h-full object-cover blur-lg scale-125 opacity-15"
             />
           )}
 
@@ -255,7 +255,7 @@ export const AdBanner: React.FC<AdBannerProps> = ({
                       src={prevSlideUrl}
                       alt="Ad prev"
                       style={{
-                        objectFit: adData.imageFit || 'cover',
+                        objectFit: (!adData.showHeadline && !adData.showDescription && !adData.showButton && !adData.showPricing) ? 'cover' : (adData.imageFit || 'cover'),
                         objectPosition: `${adData.imgPosX ?? 50}% ${adData.imgPosY ?? 50}%`,
                         transform: `scale(${(adData.imgScale ?? 100) / 100})`,
                         filter: `brightness(${adData.brightness ?? 100}%) contrast(${adData.contrast ?? 100}%)`,
@@ -273,7 +273,7 @@ export const AdBanner: React.FC<AdBannerProps> = ({
                     src={currentSlideUrl}
                     alt="Ad"
                     style={{
-                      objectFit: adData.imageFit || 'cover',
+                      objectFit: (!adData.showHeadline && !adData.showDescription && !adData.showButton && !adData.showPricing) ? 'cover' : (adData.imageFit || 'cover'),
                       objectPosition: `${adData.imgPosX ?? 50}% ${adData.imgPosY ?? 50}%`,
                       transform: `scale(${(adData.imgScale ?? 100) / 100})`,
                       filter: `brightness(${adData.brightness ?? 100}%) contrast(${adData.contrast ?? 100}%)`,
@@ -294,21 +294,27 @@ export const AdBanner: React.FC<AdBannerProps> = ({
         );
       })()}
 
-      <div className="relative z-20 p-1.5 flex-1 flex flex-col justify-between w-full">
+      {!isFooterSticky && !adData.showHeadline && !adData.showDescription && !adData.showButton && !adData.showPricing && bannerSlides.length > 0 && (
+        <img
+          src={bannerSlides[slideIdx] || bannerSlides[0]}
+          alt=""
+          aria-hidden="true"
+          className="yr-banner-sizer w-full h-auto max-h-[100px] sm:max-h-[135px] object-cover invisible pointer-events-none block"
+        />
+      )}
+      <div className={`${!isFooterSticky && !adData.showHeadline && !adData.showDescription && !adData.showButton && !adData.showPricing && bannerSlides.length > 0 ? 'absolute inset-0 z-20 p-1 flex flex-col justify-between pointer-events-none' : 'relative z-20 p-1.5 flex-1 flex flex-col justify-between w-full'}`}>
         {/* شارة التوثيق وشارة جوجل الرسمية + زر الإغلاق ✕ حصراً في الفوتر الثابت */}
         <div className="flex items-center justify-between gap-2 pb-0.5">
           <div className="flex items-center gap-1 flex-wrap">
             {adData.showVerifiedBadge && (
-              <span className="inline-flex items-center gap-0.5 px-1 py-0.2 rounded-none bg-[#16A34A]/30 text-[#4ADE80] text-[7.5px] font-bold whitespace-nowrap">
+              <span className="inline-flex items-center gap-0.5 px-1 py-0.2 rounded-none bg-[#C8102E]/30 text-[#4ADE80] text-[7.5px] font-bold whitespace-nowrap">
                 <ShieldCheck size={10} /> موثّق YR
               </span>
             )}
           </div>
 
           <div className="flex items-center gap-1 pointer-events-auto">
-            <span className="text-[7px] text-white/80 font-mono bg-black/35 px-1 py-0 rounded flex items-center gap-0.5">
-              <Info size={7} /> إعلان YR
-            </span>
+            <span className="absolute top-0 left-0 z-30 inline-flex items-center gap-[2px] text-[6px] leading-none font-mono bg-black/20 text-white/85 px-1 py-[2px] rounded-none" dir="ltr"><svg viewBox="0 0 16 16" className="w-[7px] h-[7px] shrink-0" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><circle cx="8" cy="8" r="6.5" /><circle cx="8" cy="4.6" r="0.85" fill="currentColor" stroke="none" /><line x1="8" y1="7" x2="8" y2="11.5" /></svg><span>Ad</span></span>
             {isFooterSticky && (
               <button
                 type="button"
@@ -317,7 +323,7 @@ export const AdBanner: React.FC<AdBannerProps> = ({
                   e.preventDefault();
                   setIsDismissed(true);
                 }}
-                className="w-4 h-4 rounded bg-black/45 hover:bg-red-600 text-zinc-200 hover:text-white flex items-center justify-center text-[8.5px] font-bold transition-colors cursor-pointer"
+                className="w-4 h-4 rounded bg-[#F9FAFB]/45 hover:bg-red-600 text-zinc-200 hover:text-white flex items-center justify-center text-[8.5px] font-bold transition-colors cursor-pointer"
                 title="إغلاق هذا الإعلان"
               >
                 ✕
@@ -361,7 +367,7 @@ export const AdBanner: React.FC<AdBannerProps> = ({
         {(adData.showPricing || adData.showButton) && (<div className="mt-auto pt-1 flex items-center justify-between flex-wrap gap-1.5 shrink-0">
           {adData.showPricing && (
             <div className="flex items-center gap-1 font-mono">
-              <span className="text-xs font-black text-[#FFC500]">{adData.currentPrice} {adData.currency || 'YER'}</span>
+              <span className="text-xs font-black text-[#C8102E]">{adData.currentPrice} {adData.currency || 'YER'}</span>
               {adData.oldPrice && <span className="text-[9px] text-gray-400 line-through">{adData.oldPrice}</span>}
               {adData.discountPercentage && <span className="text-[8px] px-1 rounded bg-red-600 text-white font-bold">-{adData.discountPercentage}</span>}
             </div>
@@ -401,8 +407,8 @@ export const AdBanner: React.FC<AdBannerProps> = ({
                   }
                 }}
                 style={{
-                  backgroundColor: adData.btnBgColor || '#FFC500',
-                  color: adData.btnTextColor || '#000000',
+                  backgroundColor: adData.btnBgColor || '#C8102E',
+                  color: adData.btnTextColor || '#FFFFFF',
                   borderRadius: getBtnRadius()
                 }}
                 className={`px-2 py-[2px] font-bold text-[9px] flex items-center gap-1 hover:scale-105 active:scale-95 transition-all cursor-pointer shrink-0 ${

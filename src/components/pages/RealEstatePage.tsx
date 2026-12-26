@@ -9,6 +9,7 @@ import { PropertyCard } from '../properties/PropertyCard';
 import { YRSelect } from '../common/YRSelect';
 import { BadgeType } from '../common/VerifiedBadge';
 import { getMyBusinessPage, mapBusinessToPage, BusinessPageRecord } from '../../services/businessPageService';
+import { getSavedIdentityScope } from '../../services/identityService';
 import {
   XMarketItem, XSearchFilterBar, XFilterModal, XMarketTweetCard,
   XMarketDetailView, XImageLightbox, XLinkedAccountCard,
@@ -219,6 +220,20 @@ export const RealEstatePage: React.FC<{ onBack?: () => void; embedded?: boolean 
 
   useEffect(() => {
     fetchProperties();
+    let ownedBiz: BusinessPageRecord | null = null;
+    let mergedProfCache: any = null;
+    const applyIdentity = () => {
+      const isBiz = getSavedIdentityScope() === 'business' && Boolean(ownedBiz);
+      const activeBiz = isBiz ? ownedBiz : null;
+      setMyBusinessPage(activeBiz);
+      if (activeBiz) {
+        const bPh = (activeBiz.phone || mergedProfCache?.phone || '').replace(/\D/g, '').slice(-9);
+        if (bPh) setOwnerPhone(bPh);
+        if (activeBiz.city) handleGovChange(activeBiz.city);
+      } else if (mergedProfCache?.phone) {
+        setOwnerPhone(mergedProfCache.phone.replace(/\D/g, '').slice(-9));
+      }
+    };
     supabase.auth.getSession().then(async ({ data: { session } }) => {
       const uid = session?.user?.id; if (!uid) return;
       const [{ data: prof }, biz] = await Promise.all([
@@ -233,16 +248,13 @@ export const RealEstatePage: React.FC<{ onBack?: () => void; embedded?: boolean 
         avatar_url: prof?.avatar_url || meta.avatar_url || '',
         phone: prof?.phone || meta.phone || '',
       };
+      mergedProfCache = mergedProf;
+      ownedBiz = biz;
       setMyProfile(mergedProf);
-      if (biz) {
-        setMyBusinessPage(biz);
-        const bPh = (biz.phone || mergedProf.phone || '').replace(/\D/g, '').slice(-9);
-        if (bPh) setOwnerPhone(bPh);
-        if (biz.city) handleGovChange(biz.city);
-      } else if (mergedProf.phone) {
-        setOwnerPhone(mergedProf.phone.replace(/\D/g, '').slice(-9));
-      }
+      applyIdentity();
     }).catch(() => {});
+    window.addEventListener('yr-identity-change', applyIdentity);
+    return () => window.removeEventListener('yr-identity-change', applyIdentity);
   }, []);
 
   const handleOpenAddModal = async () => {
@@ -591,7 +603,7 @@ export const RealEstatePage: React.FC<{ onBack?: () => void; embedded?: boolean 
           </div>
         ) : filteredProperties.length === 0 ? (
           <div className="py-16 text-center text-[#71767B] p-6 space-y-2">
-            <AlertCircle className="w-9 h-9 text-[#FFC500] mx-auto opacity-75" />
+            <AlertCircle className="w-9 h-9 text-[#E5B800] mx-auto opacity-75" />
             <h3 className="text-sm font-bold text-white">لا توجد عقارات معروضة حالياً</h3>
             <p className="text-xs">اضغط على زر + لإضافة عقار جديد.</p>
           </div>
@@ -655,7 +667,7 @@ export const RealEstatePage: React.FC<{ onBack?: () => void; embedded?: boolean 
       </>)}
 
       {embedded && !selectedItem && !isAddModalOpen && (
-        <button onClick={handleOpenAddModal} className="fixed bottom-20 left-4 z-40 w-14 h-14 rounded-full bg-[#FFC500] hover:bg-[#E5B200] active:scale-95 text-black flex items-center justify-center shadow-lg shadow-black/60 transition" title="أضف عقار">
+        <button onClick={handleOpenAddModal} className="fixed bottom-20 left-4 z-40 w-14 h-14 rounded-full bg-[#E5B800] hover:bg-[#E5B800] active:scale-95 text-black flex items-center justify-center shadow-lg shadow-black/60 transition" title="أضف عقار">
           <Plus size={24} className="stroke-[2.2]" />
         </button>
       )}
@@ -715,7 +727,7 @@ export const RealEstatePage: React.FC<{ onBack?: () => void; embedded?: boolean 
               {/* السعر والعملة */}
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="text-[11px] text-[#FFC500] font-bold block mb-1">السعر *</label>
+                  <label className="text-[11px] text-[#E5B800] font-bold block mb-1">السعر *</label>
                   <input required type="text" inputMode="numeric" value={newPrice} onChange={(e) => setNewPrice(fmtAmt(e.target.value))} placeholder="أدخل السعر..." className="w-full bg-black border border-[#2F3336] rounded-xl p-2 text-white font-mono focus:outline-none focus:border-white caret-white" />
                 </div>
                 <div>
@@ -726,7 +738,7 @@ export const RealEstatePage: React.FC<{ onBack?: () => void; embedded?: boolean 
 
               {/* رابعاً: معلومات العقار الديناميكية حسب النوع */}
               <div className="p-3 rounded-2xl border border-[#2F3336]/70 bg-zinc-950/50 space-y-2.5">
-                <div className="text-[11px] font-bold text-[#FFC500]">معلومات {newPropertyType}</div>
+                <div className="text-[11px] font-bold text-[#E5B800]">معلومات {newPropertyType}</div>
                 <div className="grid grid-cols-2 gap-2">
                   {visibleFields.has('area') && (
                     <div><label className="text-[10.5px] text-[#71767B] block mb-1">المساحة (م²)</label><YRSelect compact value={newArea} options={RE_AREA_OPTIONS} onChange={setNewArea} /></div>
@@ -779,7 +791,7 @@ export const RealEstatePage: React.FC<{ onBack?: () => void; embedded?: boolean 
               {/* خامساً: الخدمات والمرافق */}
               {(visibleFields.has('electricity') || visibleFields.has('water') || visibleFields.has('parking') || visibleFields.has('elevator')) && (
                 <div className="p-3 rounded-2xl border border-[#2F3336]/70 bg-zinc-950/50 space-y-2.5">
-                  <div className="text-[11px] font-bold text-[#FFC500]">الخدمات والمرافق</div>
+                  <div className="text-[11px] font-bold text-[#E5B800]">الخدمات والمرافق</div>
                   <div className="grid grid-cols-2 gap-2">
                     {visibleFields.has('electricity') && <div><label className="text-[10.5px] text-[#71767B] block mb-1">الكهرباء</label><YRSelect compact value={newElectricity} options={RE_ELECTRICITY_OPTIONS} onChange={setNewElectricity} /></div>}
                     {visibleFields.has('water') && <div><label className="text-[10.5px] text-[#71767B] block mb-1">المياه</label><YRSelect compact value={newWater} options={RE_WATER_OPTIONS} onChange={setNewWater} /></div>}
@@ -795,7 +807,7 @@ export const RealEstatePage: React.FC<{ onBack?: () => void; embedded?: boolean 
 
               {/* سادساً وسابعاً: الشارع والواجهة والملكية والوثائق */}
               <div className="p-3 rounded-2xl border border-[#2F3336]/70 bg-zinc-950/50 space-y-2.5">
-                <div className="text-[11px] font-bold text-[#FFC500]">تفاصيل الموقع والوثائق</div>
+                <div className="text-[11px] font-bold text-[#E5B800]">تفاصيل الموقع والوثائق</div>
                 <div className="grid grid-cols-2 gap-2">
                   {visibleFields.has('streetType') && <div><label className="text-[10.5px] text-[#71767B] block mb-1">نوع الشارع</label><YRSelect compact value={newStreetType} options={RE_STREET_TYPE_OPTIONS} onChange={setNewStreetType} /></div>}
                   {visibleFields.has('streetWidth') && <div><label className="text-[10.5px] text-[#71767B] block mb-1">عرض الشارع</label><YRSelect compact value={newStreetWidth} options={RE_STREET_WIDTH_OPTIONS} onChange={setNewStreetWidth} /></div>}
@@ -837,18 +849,18 @@ export const RealEstatePage: React.FC<{ onBack?: () => void; embedded?: boolean 
                   <div>
                     <input type="file" accept="image/*" ref={blueprintInputRef} onChange={handleBlueprintUpload} className="hidden" />
                     <button type="button" onClick={() => blueprintInputRef.current?.click()} className={`w-full py-2 px-2 rounded-xl border text-[11px] font-bold flex items-center justify-center gap-1.5 ${blueprintImage ? 'border-emerald-500/50 bg-emerald-500/10 text-emerald-300' : 'border-[#2F3336] bg-black text-white'}`}>
-                      <FileImage size={14} className="text-[#FFC500]" />
+                      <FileImage size={14} className="text-[#E5B800]" />
                       <span>{blueprintImage ? 'تم إرفاق المخطط' : 'مخطط هندسي (اختياري)'}</span>
                     </button>
                   </div>
                   <button type="button" onClick={handleLocateOnMap} disabled={locatingMap} className={`w-full py-2 px-2 rounded-xl border text-[11px] font-bold flex items-center justify-center gap-1.5 ${mapUrl ? 'border-emerald-500/50 bg-emerald-500/10 text-emerald-300' : 'border-[#2F3336] bg-black text-white'}`}>
-                    <MapPin size={14} className="text-[#FFC500]" />
+                    <MapPin size={14} className="text-[#E5B800]" />
                     <span>{locatingMap ? 'جاري التحديد...' : mapUrl ? 'تم تحديد الخريطة' : 'تحديد على الخريطة'}</span>
                   </button>
                 </div>
 
                 <div className="flex items-center gap-2 bg-black border border-[#2F3336] rounded-xl px-2.5 py-2">
-                  <Video size={14} className="text-[#FFC500] shrink-0" />
+                  <Video size={14} className="text-[#E5B800] shrink-0" />
                   <input type="url" value={videoUrl} onChange={(e) => setVideoUrl(e.target.value)} placeholder="رابط فيديو اختياري (YouTube / رابط مباشر)..." className="flex-1 bg-transparent text-xs text-white outline-none caret-white" />
                 </div>
               </div>
@@ -867,7 +879,7 @@ export const RealEstatePage: React.FC<{ onBack?: () => void; embedded?: boolean 
               {formError && <div className="p-2.5 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-300 font-bold text-xs">{formError}</div>}
               <div className="flex justify-end gap-2 pt-1 border-t border-[#2F3336]">
                 <button type="button" onClick={() => setIsAddModalOpen(false)} className="px-4 py-2 rounded-xl bg-black border border-[#2F3336] text-white text-xs font-bold">إلغاء</button>
-                <button type="submit" disabled={ownerPhone.length !== 9 || submitting} className="px-5 py-2 bg-[#FFC500] disabled:opacity-40 text-black font-bold text-xs rounded-full transition-colors shadow-md">
+                <button type="submit" disabled={ownerPhone.length !== 9 || submitting} className="px-5 py-2 bg-[#E5B800] disabled:opacity-40 text-black font-bold text-xs rounded-full transition-colors shadow-md">
                   {submitting ? 'جاري النشر...' : 'نشر العقار'}
                 </button>
               </div>

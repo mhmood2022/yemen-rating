@@ -3,6 +3,7 @@ import { Gavel, Tag, X, ImagePlus, ShieldCheck, CheckCircle2, AlertCircle, Lock 
 import { YRSelect, YRSelectOption } from '../common/YRSelect';
 import { supabase } from '../../lib/supabase';
 import { getMyBusinessPage, BusinessPageRecord } from '../../services/businessPageService';
+import { getSavedIdentityScope } from '../../services/identityService';
 import { VerifiedBadge, BadgeType } from '../common/VerifiedBadge';
 
 // القوائم المعتمدة الموحدة
@@ -94,7 +95,7 @@ export const AuctionCreateModal: React.FC<AuctionCreateModalProps> = ({ isOpen, 
             if (prof.avatar_url) avatar = prof.avatar_url;
           }
 
-          if (biz) {
+          if (biz && getSavedIdentityScope() === 'business') {
             setMyBusinessPage(biz);
             name = biz.name || name;
             if (biz.phone) phone = biz.phone;
@@ -288,8 +289,8 @@ export const AuctionCreateModal: React.FC<AuctionCreateModalProps> = ({ isOpen, 
             onClick={(e) => handleSubmit(e as any)}
             className={`px-5 py-1.5 rounded-full font-bold text-[12.5px] transition cursor-pointer ${
               isSubmitting || isCompressing || !agreedToTerms
-                ? 'bg-[#FFC500]/40 text-black/60 cursor-not-allowed'
-                : 'bg-[#FFC500] hover:bg-[#e6b100] text-black'
+                ? 'bg-[#E5B800]/40 text-black/60 cursor-not-allowed'
+                : 'bg-[#E5B800] hover:bg-[#E5B800] text-black'
             }`}
           >
             {isSubmitting ? 'جاري النشر...' : 'نشر'}

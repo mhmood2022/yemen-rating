@@ -23,14 +23,14 @@ export const MobileStorageTab: React.FC = () => {
 
   const percent = Math.min(100, (stats.totalBytes / stats.quotaBytes) * 100);
   const isHigh = percent >= 80;
-  const barColor = isHigh ? '#EF4444' : percent >= 50 ? '#FFC500' : '#22C55E';
+  const barColor = isHigh ? '#EF4444' : percent >= 50 ? '#E5B800' : '#22C55E';
 
   return (
     <div className="space-y-3">
       <div className="rounded-2xl p-5 space-y-3" style={{ background: '#000000', border: '1px solid #2A2B30' }}>
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <HardDrive className="w-4 h-4" style={{ color: '#FFC500' }} />
+            <HardDrive className="w-4 h-4" style={{ color: '#E5B800' }} />
             <span className="text-sm font-semibold" style={{ color: '#FFFFFF' }}>التخزين المستخدم</span>
           </div>
           <span className="text-xs font-bold" style={{ color: barColor }}>{percent.toFixed(1)}%</span>
@@ -50,7 +50,7 @@ export const MobileStorageTab: React.FC = () => {
       </div>
       <div className="grid grid-cols-2 gap-3">
         <StatCard icon={ImageIcon} label="الصور" value={String(stats.imagesCount)} color="#1D9BF0" />
-        <StatCard icon={Video} label="الفيديوهات" value={String(stats.videosCount)} color="#FFC500" />
+        <StatCard icon={Video} label="الفيديوهات" value={String(stats.videosCount)} color="#E5B800" />
         <StatCard icon={TrendingUp} label="مرفوعات اليوم" value={String(stats.dailyUploads)} color="#22C55E" />
         <StatCard icon={HardDrive} label="اجمالي الملفات" value={String(stats.imagesCount + stats.videosCount)} color="#FFFFFF" />
       </div>

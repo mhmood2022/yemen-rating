@@ -15,6 +15,7 @@ import {
   uploadSocialImage,
 } from '../../services/socialService';
 import { getMyBusinessPage, type BusinessPageRecord } from '../../services/businessPageService';
+import { getSavedIdentityScope } from '../../services/identityService';
 import {
   createTabSpecializedListing,
   fetchTabFormSchema,
@@ -691,6 +692,19 @@ export const TierMarketSectionView: React.FC<TierMarketSectionViewProps> = ({
   }, []);
 
   useEffect(() => {
+    const syncId = () => {
+      supabase.auth.getSession().then(async ({ data: sessionData }) => {
+        const u = sessionData?.session?.user;
+        if (!u) return;
+        const biz = await getMyBusinessPage(u.id).catch(() => null);
+        setMyBusinessPage(getSavedIdentityScope() === 'business' ? biz : null);
+      });
+    };
+    window.addEventListener('yr-identity-change', syncId);
+    return () => window.removeEventListener('yr-identity-change', syncId);
+  }, []);
+
+  useEffect(() => {
     void loadListingsFast();
     supabase.auth.getSession().then(async ({ data: sessionData }) => {
       const u = sessionData?.session?.user;
@@ -706,7 +720,9 @@ export const TierMarketSectionView: React.FC<TierMarketSectionViewProps> = ({
         setProfile(prof);
         setSellerPhone((prev) => prev || normalizeYemenPhone(prof.phone || ''));
       }
-      if (biz) setMyBusinessPage(biz);
+      const activeBiz = getSavedIdentityScope() === 'business' ? biz : null;
+      setMyBusinessPage(activeBiz);
+      (window as any).__yrTierOwnedBiz = biz || null;
       setActiveMarketOrders(myAdOrders || []);
       if (bmIds.size > 0) {
         const arr = Array.from(bmIds);
@@ -990,7 +1006,10 @@ export const TierMarketSectionView: React.FC<TierMarketSectionViewProps> = ({
     } catch {}
   };
 
+  const tabLikeLockRef = useRef<Set<string>>(new Set());
   const handleToggleLike = async (item: PhoneCardData) => {
+    if (tabLikeLockRef.current.has(item.id)) return;
+    tabLikeLockRef.current.add(item.id);
     const alreadyLiked = likedIds.includes(item.id);
     const delta = alreadyLiked ? -1 : 1;
     const nextLiked = alreadyLiked ? likedIds.filter((x) => x !== item.id) : [...likedIds, item.id];
@@ -1016,7 +1035,9 @@ export const TierMarketSectionView: React.FC<TierMarketSectionViewProps> = ({
           return next;
         });
       }
-    } catch {}
+    } catch {} finally {
+      tabLikeLockRef.current.delete(item.id);
+    }
   };
 
   const handleToggleRepost = (item: PhoneCardData) => {
@@ -1928,7 +1949,7 @@ export const TierMarketSectionView: React.FC<TierMarketSectionViewProps> = ({
                     )}
 
                     {energyProductType === 'سخان شمسي' && (
-                      <div className="grid grid-cols-2 gap-2.5">
+                      <div className="grid grid-cols-3 gap-2">
                         <div>
                           <YRSelect label="سعة الخزان" compact allowCustom placeholder="اختر السعة..." value={solarTankCap} onChange={setSolarTankCap} options={SOLAR_TANK_CAPACITIES} />
                         </div>
@@ -1944,7 +1965,7 @@ export const TierMarketSectionView: React.FC<TierMarketSectionViewProps> = ({
                     )}
 
                     {energyProductType === 'بطارية' && (
-                      <div className="grid grid-cols-2 gap-2.5">
+                      <div className="grid grid-cols-3 gap-2">
                         {batteryTypeFieldCfg.visible && (
                           <div>
                             <YRSelect label={batteryTypeFieldCfg.label} compact allowCustom placeholder={batteryTypeFieldCfg.placeholder} value={batteryType} onChange={setBatteryType} options={batteryTypeFieldCfg.options} />
@@ -1969,7 +1990,7 @@ export const TierMarketSectionView: React.FC<TierMarketSectionViewProps> = ({
                     )}
 
                     {(energyProductType === 'منظومة كاملة' || energyProductType === 'نظام كامل') && (
-                      <div className="grid grid-cols-2 gap-2.5">
+                      <div className="grid grid-cols-3 gap-2">
                         <div>
                           <YRSelect label="قدرة المنظومة" compact allowCustom placeholder="اختر القدرة..." value={systemPower} onChange={setSystemPower} options={SYSTEM_POWER_OPTIONS} />
                         </div>
@@ -2003,7 +2024,7 @@ export const TierMarketSectionView: React.FC<TierMarketSectionViewProps> = ({
                     )}
 
                     {energyProductType === 'لوح شمسي' && (
-                      <div className="grid grid-cols-2 gap-2.5">
+                      <div className="grid grid-cols-3 gap-2">
                         <div>
                           <YRSelect label="القدرة" compact allowCustom placeholder="اختر القدرة..." value={panelWatt} onChange={setPanelWatt} options={PANEL_WATT_OPTIONS} />
                         </div>
@@ -2019,7 +2040,7 @@ export const TierMarketSectionView: React.FC<TierMarketSectionViewProps> = ({
                     )}
 
                     {energyProductType === 'انفرتر' && (
-                      <div className="grid grid-cols-2 gap-2.5">
+                      <div className="grid grid-cols-3 gap-2">
                         <div>
                           <YRSelect label="القدرة" compact allowCustom placeholder="اختر القدرة..." value={systemPower} onChange={setSystemPower} options={SYSTEM_POWER_OPTIONS} />
                         </div>
@@ -2037,7 +2058,7 @@ export const TierMarketSectionView: React.FC<TierMarketSectionViewProps> = ({
                     )}
 
                     {energyProductType === 'منظم شحن' && (
-                      <div className="grid grid-cols-2 gap-2.5">
+                      <div className="grid grid-cols-3 gap-2">
                         <div>
                           <YRSelect label="السعة (أمبير)" compact allowCustom placeholder="اختر السعة..." value={controllerAmp} onChange={setControllerAmp} options={CONTROLLER_AMP_OPTIONS} />
                         </div>
@@ -2058,7 +2079,7 @@ export const TierMarketSectionView: React.FC<TierMarketSectionViewProps> = ({
                     )}
 
                     {energyProductType === 'غطاس شمسي' && (
-                      <div className="grid grid-cols-2 gap-2.5">
+                      <div className="grid grid-cols-3 gap-2">
                         <div>
                           <YRSelect label="قدرة الغطاس" compact allowCustom placeholder="اختر القدرة (حصان / واط)..." value={pumpPower} onChange={setPumpPower} options={PUMP_POWER_OPTIONS} />
                         </div>
@@ -2085,7 +2106,7 @@ export const TierMarketSectionView: React.FC<TierMarketSectionViewProps> = ({
                       </div>
                     )}
 
-                    <div className="grid grid-cols-2 gap-2.5">
+                    <div className="grid grid-cols-3 gap-2">
                       {conditionFieldCfg.visible && (
                         <div>
                           <YRSelect label={`${conditionFieldCfg.label} *`} compact allowCustom placeholder={conditionFieldCfg.placeholder} value={energyCondition} onChange={setEnergyCondition} options={conditionFieldCfg.options} />
@@ -2108,7 +2129,7 @@ export const TierMarketSectionView: React.FC<TierMarketSectionViewProps> = ({
 
                     {vehicleType === 'سيارة' && (
                       <>
-                        <div className="grid grid-cols-2 gap-2.5">
+                        <div className="grid grid-cols-3 gap-2">
                           {carBrandFieldCfg.visible && (
                             <div>
                               <YRSelect label={`${carBrandFieldCfg.label} *`} allowCustom placeholder={carBrandFieldCfg.placeholder} value={carBrand} onChange={handleCarBrandChange} options={carBrandFieldCfg.options} />
@@ -2121,7 +2142,7 @@ export const TierMarketSectionView: React.FC<TierMarketSectionViewProps> = ({
                           )}
                         </div>
 
-                        <div className="grid grid-cols-2 gap-2.5">
+                        <div className="grid grid-cols-3 gap-2">
                           {carYearFieldCfg.visible && (
                             <div>
                               <YRSelect label={carYearFieldCfg.label} compact allowCustom placeholder={carYearFieldCfg.placeholder} value={carModelYear} onChange={setCarModelYear} options={carYearFieldCfg.options} />
@@ -2134,7 +2155,7 @@ export const TierMarketSectionView: React.FC<TierMarketSectionViewProps> = ({
                           )}
                         </div>
 
-                        <div className="grid grid-cols-2 gap-2.5">
+                        <div className="grid grid-cols-3 gap-2">
                           {carFuelFieldCfg.visible && (
                             <div>
                               <YRSelect label={carFuelFieldCfg.label} compact allowCustom placeholder={carFuelFieldCfg.placeholder} value={carFuel} onChange={setCarFuel} options={carFuelFieldCfg.options} />
@@ -2147,7 +2168,7 @@ export const TierMarketSectionView: React.FC<TierMarketSectionViewProps> = ({
                           )}
                         </div>
 
-                        <div className="grid grid-cols-2 gap-2.5">
+                        <div className="grid grid-cols-3 gap-2">
                           {carBodyFieldCfg.visible && (
                             <div>
                               <YRSelect label={carBodyFieldCfg.label} compact allowCustom placeholder={carBodyFieldCfg.placeholder} value={carBody} onChange={setCarBody} options={carBodyFieldCfg.options} />
@@ -2164,7 +2185,7 @@ export const TierMarketSectionView: React.FC<TierMarketSectionViewProps> = ({
 
                     {vehicleType === 'دراجة نارية' && (
                       <div className="space-y-2.5">
-                        <div className="grid grid-cols-2 gap-2.5">
+                        <div className="grid grid-cols-3 gap-2">
                           <div>
                             <YRSelect label="الشركة / الماركة" compact allowCustom placeholder="اختر الشركة..." value={motoBrand} onChange={setMotoBrand} options={MOTO_BRAND_OPTIONS} />
                           </div>
@@ -2172,7 +2193,7 @@ export const TierMarketSectionView: React.FC<TierMarketSectionViewProps> = ({
                             <YRSelect label="النوع / الفئة" compact allowCustom placeholder="اختر الفئة..." value={motoStyle} onChange={setMotoStyle} options={MOTO_STYLE_OPTIONS} />
                           </div>
                         </div>
-                        <div className="grid grid-cols-2 gap-2.5">
+                        <div className="grid grid-cols-3 gap-2">
                           <div>
                             <YRSelect label="نوع الوقود" compact allowCustom placeholder="اختر الوقود..." value={motoFuel} onChange={setMotoFuel} options={MOTO_FUEL_OPTIONS} />
                           </div>
@@ -2190,7 +2211,7 @@ export const TierMarketSectionView: React.FC<TierMarketSectionViewProps> = ({
                             </div>
                           )}
                         </div>
-                        <div className="grid grid-cols-2 gap-2.5">
+                        <div className="grid grid-cols-3 gap-2">
                           {(motoFuel === 'بنزين' || motoFuel === 'كهرباء') && (
                             <div>
                               <YRSelect label="الموديل (السنة)" compact allowCustom placeholder="اختر السنة..." value={motoYear} onChange={setMotoYear} options={CAR_MODEL_YEAR_OPTIONS} />
@@ -2207,7 +2228,7 @@ export const TierMarketSectionView: React.FC<TierMarketSectionViewProps> = ({
                       <YRSelect label="الجمارك / الترقيم" compact allowCustom placeholder="مجمرك / مرقم / مغفر..." value={vehicleCustoms} onChange={setVehicleCustoms} options={VEHICLE_CUSTOMS_OPTIONS} />
                     </div>
 
-                    <div className="grid grid-cols-2 gap-2.5">
+                    <div className="grid grid-cols-3 gap-2">
                       {conditionFieldCfg.visible && (
                         <div>
                           <YRSelect label={`${conditionFieldCfg.label} *`} compact allowCustom placeholder={conditionFieldCfg.placeholder} value={vehicleCondition} onChange={setVehicleCondition} options={conditionFieldCfg.options} />
@@ -2270,7 +2291,7 @@ export const TierMarketSectionView: React.FC<TierMarketSectionViewProps> = ({
                 <div>
                   <label className="text-[11px] text-[#71767B] block mb-1">الصور (1 إلى 8 صور — يمكنك تحديد عدة صور معاً) *</label>
                   <label className="relative overflow-hidden w-full py-2.5 rounded-xl border border-dashed border-[#2F3336] hover:border-white text-white/80 flex items-center justify-center gap-2 text-xs font-bold transition cursor-pointer">
-                    <Upload size={14} className="text-[#FFC500]" />
+                    <Upload size={14} className="text-[#E5B800]" />
                     <span>اختر الصور ({uploadedPreviews.length}/8)</span>
                     <input
                       ref={fileInputRef}
@@ -2301,7 +2322,7 @@ export const TierMarketSectionView: React.FC<TierMarketSectionViewProps> = ({
 
                 <div className="grid grid-cols-3 gap-2">
                   <div>
-                    <label className="text-[11px] text-[#FFC500] font-bold block mb-1">السعر *</label>
+                    <label className="text-[11px] text-[#E5B800] font-bold block mb-1">السعر *</label>
                     <input
                       type="text"
                       inputMode="numeric"
@@ -2344,7 +2365,7 @@ export const TierMarketSectionView: React.FC<TierMarketSectionViewProps> = ({
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-2.5">
+                <div className="grid grid-cols-3 gap-2">
                   <div>
                     <YRSelect label="نص زر التواصل" compact value={ctaLabel} onChange={setCtaLabel} options={CTA_LABEL_OPTIONS} />
                   </div>

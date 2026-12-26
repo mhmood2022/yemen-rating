@@ -24,7 +24,7 @@ export const BusinessReviews: React.FC<{ reviews?: BusinessReview[] }> = ({ revi
             <div className="flex items-center gap-2">
               <span className="font-bold text-sm text-[#000000]">{rev.authorName}</span>
               {rev.isVerifiedReviewer && (
-                <span className="inline-flex items-center gap-0.5 text-[11px] font-bold text-[#16A34A] bg-[#16A34A]/10 px-1.5 py-0.5 rounded-[4px]">
+                <span className="inline-flex items-center gap-0.5 text-[11px] font-bold text-[#C8102E] bg-[#C8102E]/10 px-1.5 py-0.5 rounded-[4px]">
                   <CheckCircle2 size={11} />
                   مقيم موثق
                 </span>

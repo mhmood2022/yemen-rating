@@ -112,7 +112,7 @@ export const STATUS_LABELS: Record<RequestStatus, string> = {
 };
 
 export const STATUS_COLORS: Record<RequestStatus, string> = {
-  new: '#FFC500',
+  new: '#E5B800',
   reviewing: '#1D9BF0',
   waiting_user: '#F59E0B',
   waiting_documents: '#F59E0B',

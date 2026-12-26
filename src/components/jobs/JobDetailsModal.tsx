@@ -106,7 +106,7 @@ export const JobDetailsModal: React.FC<JobDetailsModalProps> = ({
           </div>
           <div className="p-2 rounded-[8px] bg-[#F7F8FA] dark:bg-black border border-[#E2E8F0] dark:border-[#222222]">
             <span className="text-[10px] text-[#71717A] block">الراتب المتوقع</span>
-            <span className="font-black text-[#16A34A] dark:text-[#22C55E] text-[11px]">{job.salaryRange}</span>
+            <span className="font-black text-[#C8102E] dark:text-[#22C55E] text-[11px]">{job.salaryRange}</span>
           </div>
         </div>
 
@@ -140,7 +140,7 @@ export const JobDetailsModal: React.FC<JobDetailsModalProps> = ({
                 <div className="space-y-1.5">
                   {job.benefits.map((ben, idx) => (
                     <div key={idx} className="flex items-start gap-2 text-xs text-[#000000] dark:text-white">
-                      <CheckCircle2 size={14} className="text-[#16A34A] dark:text-[#22C55E] shrink-0 mt-0.5" />
+                      <CheckCircle2 size={14} className="text-[#C8102E] dark:text-[#22C55E] shrink-0 mt-0.5" />
                       <span>{ben}</span>
                     </div>
                   ))}

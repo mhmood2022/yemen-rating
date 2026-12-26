@@ -465,8 +465,8 @@ export const SectionsManager: React.FC = () => {
       <div className="sticky top-16 z-20 bg-[#000000]/95 backdrop-blur-md border-b border-[#2F3336]">
         <div className="px-4 py-3 flex items-center justify-between gap-2 flex-wrap">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-[#FFC500]/10 border border-[#FFC500]/30 flex items-center justify-center shrink-0">
-              <LayoutGrid size={18} className="text-[#FFC500]" />
+            <div className="w-9 h-9 rounded-xl bg-[#E5B800]/10 border border-[#E5B800]/30 flex items-center justify-center shrink-0">
+              <LayoutGrid size={18} className="text-[#E5B800]" />
             </div>
             <div className="min-w-0">
               <h1 className="text-sm sm:text-base font-black text-white leading-tight truncate">
@@ -483,7 +483,7 @@ export const SectionsManager: React.FC = () => {
               <>
                 <NavLink
                   to="/admin/sponsor"
-                  className="px-2.5 py-1.5 rounded-full bg-[#0B0F17] border border-[#2F3336] hover:border-white/40 text-[11px] font-bold text-[#FFC500] flex items-center gap-1 transition"
+                  className="px-2.5 py-1.5 rounded-full bg-[#0B0F17] border border-[#2F3336] hover:border-white/40 text-[11px] font-bold text-[#E5B800] flex items-center gap-1 transition"
                 >
                   <Sparkles size={13} />
                   <span>الراعي</span>
@@ -492,7 +492,7 @@ export const SectionsManager: React.FC = () => {
                   to="/admin/ads"
                   className="px-2.5 py-1.5 rounded-full bg-[#0B0F17] border border-[#2F3336] hover:border-white/40 text-[11px] font-bold text-zinc-200 flex items-center gap-1 transition"
                 >
-                  <Megaphone size={13} className="text-[#FFC500]" />
+                  <Megaphone size={13} className="text-[#E5B800]" />
                   <span>البانرات</span>
                 </NavLink>
               </>
@@ -536,7 +536,7 @@ export const SectionsManager: React.FC = () => {
                     setNewParentId('');
                     setIsAddOpen(true);
                   }}
-                  className="px-3 py-1.5 rounded-full bg-[#FFC500] hover:bg-[#e6b100] text-black font-black text-xs flex items-center gap-1 transition active:scale-95 cursor-pointer"
+                  className="px-3 py-1.5 rounded-full bg-[#E5B800] hover:bg-[#E5B800] text-black font-black text-xs flex items-center gap-1 transition active:scale-95 cursor-pointer"
                 >
                   <Plus size={15} className="stroke-[2.5]" />
                   <span>تبويب جديد</span>
@@ -562,10 +562,10 @@ export const SectionsManager: React.FC = () => {
                     active ? 'text-white' : 'text-[#71767B] hover:text-zinc-200'
                   }`}
                 >
-                  <Icon size={14} className={active ? 'text-[#FFC500]' : ''} />
+                  <Icon size={14} className={active ? 'text-[#E5B800]' : ''} />
                   <span>{tab.label}</span>
                   {active && (
-                    <span className="absolute bottom-0 right-3 left-3 h-0.5 rounded-full bg-[#FFC500]" />
+                    <span className="absolute bottom-0 right-3 left-3 h-0.5 rounded-full bg-[#E5B800]" />
                   )}
                 </button>
               );
@@ -579,14 +579,14 @@ export const SectionsManager: React.FC = () => {
           className={`mx-4 mt-3 p-3 rounded-2xl border text-xs flex items-start justify-between gap-2.5 ${
             cloudStatus.type === 'success'
               ? 'border-emerald-500/30 bg-emerald-500/5 text-emerald-300'
-              : 'border-[#FFC500]/30 bg-[#FFC500]/5 text-zinc-200'
+              : 'border-[#E5B800]/30 bg-[#E5B800]/5 text-zinc-200'
           }`}
         >
           <div className="flex items-start gap-2">
             {cloudStatus.type === 'success' ? (
               <Check size={15} className="text-emerald-400 shrink-0 mt-0.5" />
             ) : (
-              <AlertTriangle size={15} className="text-[#FFC500] shrink-0 mt-0.5" />
+              <AlertTriangle size={15} className="text-[#E5B800] shrink-0 mt-0.5" />
             )}
             <span>{cloudStatus.message}</span>
           </div>
@@ -616,7 +616,7 @@ export const SectionsManager: React.FC = () => {
             </div>
             <div className="bg-[#0B0F17] border border-[#2F3336] rounded-xl p-3">
               <div className="text-[11px] text-[#71767B] font-bold">ظاهر للجمهور</div>
-              <div className="text-lg font-black text-[#FFC500] mt-0.5">{visiblePublicCount}</div>
+              <div className="text-lg font-black text-[#E5B800] mt-0.5">{visiblePublicCount}</div>
             </div>
             <div className="bg-[#0B0F17] border border-[#2F3336] rounded-xl p-3">
               <div className="text-[11px] text-[#71767B] font-bold">مؤرشف</div>
@@ -653,7 +653,7 @@ export const SectionsManager: React.FC = () => {
                 const Icon = getSectionIcon(s.iconName);
                 return (
                   <span key={s.id} className="font-bold text-white flex items-center gap-1 shrink-0">
-                    <Icon size={13} className="text-[#FFC500]" />
+                    <Icon size={13} className="text-[#E5B800]" />
                     <span>{s.label}</span>
                   </span>
                 );
@@ -715,7 +715,7 @@ export const SectionsManager: React.FC = () => {
                   className={`p-3 rounded-2xl border border-[#2F3336] bg-[#0B0F17] flex items-center justify-between gap-2.5 transition select-none ${
                     isChild ? 'mr-6' : ''
                   } ${isDragging ? 'opacity-50' : 'hover:border-white/25'} ${
-                    isDropTarget ? 'ring-1 ring-[#FFC500]' : ''
+                    isDropTarget ? 'ring-1 ring-[#E5B800]' : ''
                   } ${
                     isSelectedForDelete
                       ? 'bg-red-500/15 border-red-500'
@@ -741,7 +741,7 @@ export const SectionsManager: React.FC = () => {
 
                     <div
                       className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
-                        section.isOpen ? 'bg-[#FFC500]/10 text-[#FFC500]' : 'bg-white/5 text-[#71767B]'
+                        section.isOpen ? 'bg-[#E5B800]/10 text-[#E5B800]' : 'bg-white/5 text-[#71767B]'
                       }`}
                     >
                       <Icon size={17} />
@@ -780,7 +780,7 @@ export const SectionsManager: React.FC = () => {
                           إعلانات متخصصة
                         </span>
                         <span>·</span>
-                        <span className={allowAds ? 'text-[#FFC500]' : 'text-zinc-600 line-through'}>
+                        <span className={allowAds ? 'text-[#E5B800]' : 'text-zinc-600 line-through'}>
                           راعي وبانرات
                         </span>
                       </div>
@@ -823,7 +823,7 @@ export const SectionsManager: React.FC = () => {
                         e.stopPropagation();
                         setEditingSection({ ...section });
                       }}
-                      className="px-2.5 py-1.5 rounded-lg border border-[#2F3336] hover:border-[#FFC500]/50 text-xs font-bold text-zinc-200 hover:text-[#FFC500] flex items-center gap-1 transition cursor-pointer"
+                      className="px-2.5 py-1.5 rounded-lg border border-[#2F3336] hover:border-[#E5B800]/50 text-xs font-bold text-zinc-200 hover:text-[#E5B800] flex items-center gap-1 transition cursor-pointer"
                       title="إعدادات وتعديل التبويب"
                     >
                       <SlidersHorizontal size={13} />
@@ -839,7 +839,7 @@ export const SectionsManager: React.FC = () => {
                           setNewParentId(section.id);
                           setIsAddOpen(true);
                         }}
-                        className="p-1.5 rounded-lg border border-[#2F3336] text-[#71767B] hover:text-[#FFC500] transition cursor-pointer"
+                        className="p-1.5 rounded-lg border border-[#2F3336] text-[#71767B] hover:text-[#E5B800] transition cursor-pointer"
                         title={`إضافة قسم فرعي تحت ${section.label}`}
                       >
                         <Plus size={14} />
@@ -897,7 +897,7 @@ export const SectionsManager: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => handleRestoreArchived(sec)}
-                        className="px-3 py-1 rounded-full bg-[#FFC500]/15 text-[#FFC500] font-bold flex items-center gap-1 cursor-pointer"
+                        className="px-3 py-1 rounded-full bg-[#E5B800]/15 text-[#E5B800] font-bold flex items-center gap-1 cursor-pointer"
                       >
                         <RotateCcw size={12} />
                         <span>استعادة</span>
@@ -1000,7 +1000,7 @@ export const SectionsManager: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => handleArchiveSection(pendingDeleteSection)}
-                  className="px-4 py-2 rounded-full border border-[#2F3336] text-xs font-bold text-[#FFC500] hover:border-[#FFC500] transition cursor-pointer"
+                  className="px-4 py-2 rounded-full border border-[#2F3336] text-xs font-bold text-[#E5B800] hover:border-[#E5B800] transition cursor-pointer"
                 >
                   أرشفة فقط
                 </button>
@@ -1032,7 +1032,7 @@ export const SectionsManager: React.FC = () => {
           >
             <div className="px-4 py-3.5 border-b border-[#2F3336] flex items-center justify-between shrink-0">
               <div className="flex items-center gap-2">
-                <SlidersHorizontal size={17} className="text-[#FFC500]" />
+                <SlidersHorizontal size={17} className="text-[#E5B800]" />
                 <h2 className="text-sm font-black">إعدادات تبويب: {editingSection.label}</h2>
               </div>
               <button
@@ -1116,7 +1116,7 @@ export const SectionsManager: React.FC = () => {
                             : 'border-[#2F3336] text-[#71767B] hover:text-white'
                         }`}
                       >
-                        <Icon size={14} className={selected ? 'text-[#FFC500]' : ''} />
+                        <Icon size={14} className={selected ? 'text-[#E5B800]' : ''} />
                         <span className="truncate w-full text-center">{opt.label}</span>
                       </button>
                     );
@@ -1126,7 +1126,7 @@ export const SectionsManager: React.FC = () => {
 
               {/* مفاتيح التشغيل المستقلة */}
               <div className="p-3 rounded-2xl bg-[#0B0F17] border border-[#2F3336] space-y-2.5">
-                <div className="text-xs font-black text-[#FFC500]">إعدادات التشغيل والظهور المستقلة</div>
+                <div className="text-xs font-black text-[#E5B800]">إعدادات التشغيل والظهور المستقلة</div>
 
                 {[
                   {
@@ -1179,7 +1179,7 @@ export const SectionsManager: React.FC = () => {
                       className="flex items-center justify-between gap-2 py-1 text-xs cursor-pointer"
                     >
                       <span className="flex items-center gap-2 text-zinc-200 font-bold">
-                        <Icon size={14} className="text-[#FFC500]" />
+                        <Icon size={14} className="text-[#E5B800]" />
                         {item.label}
                       </span>
                       <input
@@ -1188,7 +1188,7 @@ export const SectionsManager: React.FC = () => {
                         onChange={(e) =>
                           setEditingSection({ ...editingSection, [item.key]: e.target.checked })
                         }
-                        className="w-4 h-4 accent-[#FFC500] cursor-pointer"
+                        className="w-4 h-4 accent-[#E5B800] cursor-pointer"
                       />
                     </label>
                   );
@@ -1230,7 +1230,7 @@ export const SectionsManager: React.FC = () => {
                               [slotItem.key]: e.target.checked,
                             })
                           }
-                          className="w-4 h-4 accent-[#FFC500] cursor-pointer"
+                          className="w-4 h-4 accent-[#E5B800] cursor-pointer"
                         />
                       </label>
                     ))}
@@ -1278,7 +1278,7 @@ export const SectionsManager: React.FC = () => {
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-full bg-[#FFC500] hover:bg-[#e6b100] text-black text-xs font-black cursor-pointer"
+                  className="px-5 py-2 rounded-full bg-[#E5B800] hover:bg-[#E5B800] text-black text-xs font-black cursor-pointer"
                 >
                   حفظ الإعدادات
                 </button>
@@ -1301,7 +1301,7 @@ export const SectionsManager: React.FC = () => {
             <div className="w-10 h-1 rounded-full bg-[#2F3336] mx-auto mt-2.5 sm:hidden shrink-0" />
             <div className="px-4 py-3.5 border-b border-[#2F3336] flex items-center justify-between shrink-0">
               <div className="flex items-center gap-2">
-                <Plus size={18} className="text-[#FFC500]" />
+                <Plus size={18} className="text-[#E5B800]" />
                 <h2 className="text-sm font-black">
                   {newParentId ? 'إضافة قسم فرعي' : 'إضافة تبويب مجتمع جديد'}
                 </h2>
@@ -1384,14 +1384,14 @@ export const SectionsManager: React.FC = () => {
               </div>
 
               <div className="p-3 rounded-xl bg-[#0B0F17] border border-[#2F3336] space-y-2 text-xs">
-                <div className="font-bold text-[#FFC500]">أنواع النشر والإعلانات المسموحة:</div>
+                <div className="font-bold text-[#E5B800]">أنواع النشر والإعلانات المسموحة:</div>
                 <label className="flex items-center justify-between cursor-pointer">
                   <span>التغريدات العادية المجانية</span>
                   <input
                     type="checkbox"
                     checked={newAllowFreeTweets}
                     onChange={(e) => setNewAllowFreeTweets(e.target.checked)}
-                    className="accent-[#FFC500]"
+                    className="accent-[#E5B800]"
                   />
                 </label>
                 <label className="flex items-center justify-between cursor-pointer">
@@ -1400,7 +1400,7 @@ export const SectionsManager: React.FC = () => {
                     type="checkbox"
                     checked={newAllowSpecializedAds}
                     onChange={(e) => setNewAllowSpecializedAds(e.target.checked)}
-                    className="accent-[#FFC500]"
+                    className="accent-[#E5B800]"
                   />
                 </label>
                 <label className="flex items-center justify-between cursor-pointer">
@@ -1409,7 +1409,7 @@ export const SectionsManager: React.FC = () => {
                     type="checkbox"
                     checked={newAllowSponsorAndBanners}
                     onChange={(e) => setNewAllowSponsorAndBanners(e.target.checked)}
-                    className="accent-[#FFC500]"
+                    className="accent-[#E5B800]"
                   />
                 </label>
               </div>
@@ -1431,7 +1431,7 @@ export const SectionsManager: React.FC = () => {
                             : 'border-[#2F3336] text-[#71767B] hover:text-white'
                         }`}
                       >
-                        <Icon size={16} className={selected ? 'text-[#FFC500]' : ''} />
+                        <Icon size={16} className={selected ? 'text-[#E5B800]' : ''} />
                         <span className="truncate w-full text-center">{opt.label}</span>
                       </button>
                     );
@@ -1451,7 +1451,7 @@ export const SectionsManager: React.FC = () => {
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-full bg-[#FFC500] hover:bg-[#e6b100] text-black text-xs font-black transition cursor-pointer"
+                  className="px-5 py-2 rounded-full bg-[#E5B800] hover:bg-[#E5B800] text-black text-xs font-black transition cursor-pointer"
                 >
                   إضافة وفتح التبويب
                 </button>

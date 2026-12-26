@@ -93,7 +93,7 @@ export const AccountTabsPrimary: React.FC<Props> = ({
           </div>
 
           <div className="space-y-3">
-            <h4 className="text-xs font-black text-[#FFC500]">تعديل البيانات المصرح بها ونوع الحساب</h4>
+            <h4 className="text-xs font-black text-[#E5B800]">تعديل البيانات المصرح بها ونوع الحساب</h4>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
               <div>
                 <label className="block text-[11px] text-[#71767B] mb-1">الاسم الكامل</label>
@@ -144,7 +144,7 @@ export const AccountTabsPrimary: React.FC<Props> = ({
                       }, 'تم حفظ بيانات الحساب وتوثيق الإجراء'),
                   })
                 }
-                className="px-4 py-2 rounded bg-[#FFC500] text-black text-xs font-black cursor-pointer hover:opacity-90"
+                className="px-4 py-2 rounded bg-[#E5B800] text-black text-xs font-black cursor-pointer hover:opacity-90"
               >
                 حفظ التعديلات المسموح بها
               </button>
@@ -154,7 +154,7 @@ export const AccountTabsPrimary: React.FC<Props> = ({
 
         <div className="bg-[#0B0B0B] border border-[#2F3336] rounded p-4 space-y-3">
           <h4 className="text-xs font-black text-white flex items-center gap-2">
-            <Building2 size={15} className="text-[#FFC500]" />
+            <Building2 size={15} className="text-[#E5B800]" />
             الصفحات العامة المرتبطة بالحساب ({ownedPages.length} مملوكة، {managedPages.length} مفوض بها)
           </h4>
           {ownedPages.length === 0 && managedPages.length === 0 ? (
@@ -172,7 +172,7 @@ export const AccountTabsPrimary: React.FC<Props> = ({
                   </div>
                   <div className="flex items-center gap-1.5 shrink-0">
                     {canEdit && <AdminButton variant="danger" size="sm" icon={<Unlink size={12} />} onClick={() => setConfirmState({ open: true, title: 'فك ارتباط الصفحة', desc: `سيتم فك ارتباط "${account.full_name}" عن ملكية "${p.name}".`, danger: true, action: async (reason) => runAction(async () => { await unlinkPageOwner({ businessId: p.id, reason }); setConfirmState(null); }, 'تم فك ارتباط الصفحة بنجاح') })}>فك الربط</AdminButton>}
-                    <a href={`/business-page/${p.id}`} target="_blank" rel="noreferrer" className="p-2 rounded bg-[#111] border border-[#2F3336] text-[#FFC500] hover:bg-[#FFC500]/10"><ExternalLink size={14} /></a>
+                    <a href={`/business-page/${p.id}`} target="_blank" rel="noreferrer" className="p-2 rounded bg-[#111] border border-[#2F3336] text-[#E5B800] hover:bg-[#E5B800]/10"><ExternalLink size={14} /></a>
                   </div>
                 </div>
               ))}
@@ -301,7 +301,7 @@ export const AccountTabsPrimary: React.FC<Props> = ({
       <div className="space-y-4">
         <div className="bg-[#0B0B0B] border border-[#2F3336] rounded p-4 grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
           <div className="space-y-2">
-            <h4 className="font-black text-[#FFC500] flex items-center gap-1.5"><ShieldCheck size={15} /> حالة التوثيق الحالية</h4>
+            <h4 className="font-black text-[#E5B800] flex items-center gap-1.5"><ShieldCheck size={15} /> حالة التوثيق الحالية</h4>
             <div className="flex justify-between"><span className="text-[#71767B]">الشارة:</span><BadgePill badge={account.badge_type} /></div>
             <div className="flex justify-between"><span className="text-[#71767B]">تاريخ المنح:</span><span>{formatDateTimeAr(account.verified_at)}</span></div>
             <div className="flex justify-between"><span className="text-[#71767B]">تاريخ انتهاء الأهلية:</span><span>{formatDateAr(account.verification_expires_at)}</span></div>
@@ -343,7 +343,7 @@ export const AccountTabsPrimary: React.FC<Props> = ({
                       }, 'تم تحديث شارة التوثيق بنجاح'),
                   })
                 }
-                className="px-4 py-2 rounded bg-[#FFC500] text-black font-black text-xs cursor-pointer"
+                className="px-4 py-2 rounded bg-[#E5B800] text-black font-black text-xs cursor-pointer"
               >
                 اعتماد التوثيق وتسجيله
               </button>
@@ -375,7 +375,7 @@ export const AccountTabsPrimary: React.FC<Props> = ({
 
       {canEdit && (
         <div className="bg-[#0B0B0B] border border-[#2F3336] rounded p-4 space-y-3">
-          <h4 className="text-xs font-black text-[#FFC500]">منح أو تفعيل اشتراك جديد للحساب</h4>
+          <h4 className="text-xs font-black text-[#E5B800]">منح أو تفعيل اشتراك جديد للحساب</h4>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
             <AdminSelect title="الباقة" value={selectedPlanId} onChange={setSelectedPlanId} options={[{ value: '', label: 'اختر الباقة' }, ...plans.map((pl) => ({ value: pl.id, label: `${pl.name} (${pl.price} ${pl.currency})` }))]} />
             <AdminSelect title="مدة الاشتراك" value={String(subDays)} onChange={(v) => setSubDays(Number(v))} options={[{ value: '30', label: 'شهري (30 يوماً)' }, { value: '365', label: 'سنوي (365 يوماً)' }]} />
@@ -399,7 +399,7 @@ export const AccountTabsPrimary: React.FC<Props> = ({
                     }, 'تم تفعيل الاشتراك'),
                 })
               }
-              className="px-4 py-2 rounded bg-[#FFC500] text-black font-black cursor-pointer"
+              className="px-4 py-2 rounded bg-[#E5B800] text-black font-black cursor-pointer"
             >
               تفعيل الاشتراك
             </button>
@@ -455,7 +455,7 @@ export const AccountTabsPrimary: React.FC<Props> = ({
             {payments.map((p) => (
               <div key={p.id} className="p-2.5 rounded bg-black border border-[#2F3336] flex justify-between items-center">
                 <span>{p.service_type} — {p.amount} {p.currency} (مرجع: {p.reference_number || '—'})</span>
-                <span className="text-[#FFC500] font-bold">{p.status}</span>
+                <span className="text-[#E5B800] font-bold">{p.status}</span>
               </div>
             ))}
             {paymentProofs.map((pr) => (

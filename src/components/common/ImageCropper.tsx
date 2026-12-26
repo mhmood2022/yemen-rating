@@ -198,7 +198,7 @@ export const ImageCropper = ({ image, aspect, shape, onCrop, onCancel }: Props) 
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-white/[0.14] hover:border-white/35 bg-black text-white text-[11.5px] font-medium transition cursor-pointer"
             title="تدوير 90° يسار"
           >
-            <RotateCcw size={13} className="text-[#FFC500]" />
+            <RotateCcw size={13} className="text-[#E5B800]" />
             <span>90°-</span>
           </button>
 
@@ -208,7 +208,7 @@ export const ImageCropper = ({ image, aspect, shape, onCrop, onCancel }: Props) 
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-white/[0.14] hover:border-white/35 bg-black text-white text-[11.5px] font-medium transition cursor-pointer"
             title="تدوير 90° يمين"
           >
-            <RotateCw size={13} className="text-[#FFC500]" />
+            <RotateCw size={13} className="text-[#E5B800]" />
             <span>90°+</span>
           </button>
 
@@ -217,7 +217,7 @@ export const ImageCropper = ({ image, aspect, shape, onCrop, onCancel }: Props) 
             onClick={() => setFlipH((v) => !v)}
             className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-[11.5px] font-medium transition cursor-pointer ${
               flipH
-                ? 'border-[#FFC500] text-[#FFC500] bg-white/[0.06]'
+                ? 'border-[#E5B800] text-[#E5B800] bg-white/[0.06]'
                 : 'border-white/[0.14] hover:border-white/35 text-white bg-black'
             }`}
             title="قلب أفقي"
@@ -235,7 +235,7 @@ export const ImageCropper = ({ image, aspect, shape, onCrop, onCancel }: Props) 
             onClick={() => setFlipV((v) => !v)}
             className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-[11.5px] font-medium transition cursor-pointer ${
               flipV
-                ? 'border-[#FFC500] text-[#FFC500] bg-white/[0.06]'
+                ? 'border-[#E5B800] text-[#E5B800] bg-white/[0.06]'
                 : 'border-white/[0.14] hover:border-white/35 text-white bg-black'
             }`}
             title="قلب عمودي"
@@ -278,7 +278,7 @@ export const ImageCropper = ({ image, aspect, shape, onCrop, onCancel }: Props) 
             onChange={(e) => setZoom(Number(e.target.value))}
             className="flex-1 h-1.5 rounded-full appearance-none cursor-pointer"
             style={{
-              background: `linear-gradient(to left, #FFC500 0%, #FFC500 ${zoomPercent}%, #2F3336 ${zoomPercent}%, #2F3336 100%)`,
+              background: `linear-gradient(to left, #E5B800 0%, #E5B800 ${zoomPercent}%, #2F3336 ${zoomPercent}%, #2F3336 100%)`,
             }}
           />
           <button
@@ -289,7 +289,7 @@ export const ImageCropper = ({ image, aspect, shape, onCrop, onCancel }: Props) 
           >
             <ZoomIn size={16} />
           </button>
-          <span className="text-[11px] font-mono text-[#FFC500] w-9 text-left tabular-nums shrink-0" dir="ltr">
+          <span className="text-[11px] font-mono text-[#E5B800] w-9 text-left tabular-nums shrink-0" dir="ltr">
             {zoom.toFixed(1)}x
           </span>
         </div>
@@ -306,10 +306,10 @@ export const ImageCropper = ({ image, aspect, shape, onCrop, onCancel }: Props) 
             onChange={(e) => setRotation(Number(e.target.value))}
             className="flex-1 h-1.5 rounded-full appearance-none cursor-pointer"
             style={{
-              background: `linear-gradient(to left, #FFC500 0%, #FFC500 ${rotPercent}%, #2F3336 ${rotPercent}%, #2F3336 100%)`,
+              background: `linear-gradient(to left, #E5B800 0%, #E5B800 ${rotPercent}%, #2F3336 ${rotPercent}%, #2F3336 100%)`,
             }}
           />
-          <span className="text-[11px] font-mono text-[#FFC500] w-10 text-left tabular-nums shrink-0" dir="ltr">
+          <span className="text-[11px] font-mono text-[#E5B800] w-10 text-left tabular-nums shrink-0" dir="ltr">
             {rotation}°
           </span>
         </div>

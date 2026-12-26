@@ -42,7 +42,7 @@ export const UserCard: React.FC<Props> = ({ user, onToggleBlock, onChangeBadge }
   const options = [
     { value: 'none', label: 'بدون', color: '#FFFFFF' },
     { value: 'blue', label: 'أزرق', color: '#1D9BF0' },
-    { value: 'gold', label: 'ذهبي', color: '#FFC500' },
+    { value: 'gold', label: 'ذهبي', color: '#E5B800' },
     { value: 'gray', label: 'فضي', color: '#9CA3AF' },
   ];
 
@@ -147,7 +147,7 @@ export const UserCard: React.FC<Props> = ({ user, onToggleBlock, onChangeBadge }
                     <div className="w-2 h-2 rounded-full" style={{ background: opt.color }} />
                     <span>{opt.label}</span>
                   </div>
-                  {currentBadgeValue === opt.value && <Check className="w-3.5 h-3.5" style={{ color: '#FFC500' }} />}
+                  {currentBadgeValue === opt.value && <Check className="w-3.5 h-3.5" style={{ color: '#E5B800' }} />}
                 </button>
               ))}
             </div>
@@ -164,21 +164,21 @@ export const UserCard: React.FC<Props> = ({ user, onToggleBlock, onChangeBadge }
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4" onClick={() => setIsGrantModalOpen(false)}>
           <div className="absolute inset-0 bg-black/80 backdrop-blur-sm" />
           <div onClick={(e) => e.stopPropagation()} className="relative w-full max-w-sm rounded-2xl p-5 space-y-4 shadow-2xl" style={{ background: '#111', border: '1px solid #2A2B30' }}>
-            <h3 className="text-base font-bold text-white flex items-center gap-2"><Calendar className="w-5 h-5 text-[#FFC500]"/> منح شارة {selectedBadge === 'gold' ? 'ذهبية' : selectedBadge === 'blue' ? 'زرقاء' : 'فضية'}</h3>
+            <h3 className="text-base font-bold text-white flex items-center gap-2"><Calendar className="w-5 h-5 text-[#E5B800]"/> منح شارة {selectedBadge === 'gold' ? 'ذهبية' : selectedBadge === 'blue' ? 'زرقاء' : 'فضية'}</h3>
             
             <div>
               <label className="text-xs text-zinc-400 block mb-1">تاريخ البدء</label>
-              <input type="date" value={startDate} onChange={e => setStartDate(e.target.value)} className="w-full bg-black border border-[#2A2B30] rounded-lg p-2 text-white text-sm focus:border-[#FFC500] outline-none" />
+              <input type="date" value={startDate} onChange={e => setStartDate(e.target.value)} className="w-full bg-black border border-[#2A2B30] rounded-lg p-2 text-white text-sm focus:border-[#E5B800] outline-none" />
             </div>
             
             <div>
               <label className="text-xs text-zinc-400 block mb-1">تاريخ الانتهاء</label>
-              <input type="date" value={endDate} onChange={e => setEndDate(e.target.value)} className="w-full bg-black border border-[#2A2B30] rounded-lg p-2 text-white text-sm focus:border-[#FFC500] outline-none" />
+              <input type="date" value={endDate} onChange={e => setEndDate(e.target.value)} className="w-full bg-black border border-[#2A2B30] rounded-lg p-2 text-white text-sm focus:border-[#E5B800] outline-none" />
             </div>
 
             <div className="flex gap-2 pt-2">
               <button onClick={() => setIsGrantModalOpen(false)} className="flex-1 py-2 rounded-lg bg-zinc-800 text-white text-xs font-bold">إلغاء</button>
-              <button onClick={handleGrantSubmit} disabled={isSaving} className="flex-1 py-2 rounded-lg bg-[#FFC500] text-black text-xs font-bold disabled:opacity-50">
+              <button onClick={handleGrantSubmit} disabled={isSaving} className="flex-1 py-2 rounded-lg bg-[#E5B800] text-black text-xs font-bold disabled:opacity-50">
                 {isSaving ? 'جاري الحفظ...' : 'تأكيد المنح'}
               </button>
             </div>

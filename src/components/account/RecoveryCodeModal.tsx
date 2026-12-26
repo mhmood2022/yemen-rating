@@ -63,8 +63,8 @@ export const RecoveryCodeModal: React.FC<Props> = ({ isOpen, onClose }) => {
       >
         <div className="flex items-center justify-between border-b border-[#2F3336] pb-3">
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-full bg-[#FFC500]/15 border border-[#FFC500]/40 flex items-center justify-center">
-              <AlertCircle size={17} className="text-[#FFC500]" />
+            <div className="w-8 h-8 rounded-full bg-[#E5B800]/15 border border-[#E5B800]/40 flex items-center justify-center">
+              <AlertCircle size={17} className="text-[#E5B800]" />
             </div>
             <h3 className="text-base font-black text-white">كود استرداد الحساب</h3>
           </div>
@@ -79,7 +79,7 @@ export const RecoveryCodeModal: React.FC<Props> = ({ isOpen, onClose }) => {
         </div>
 
         <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-200 text-xs leading-relaxed flex items-start gap-2">
-          <ShieldAlert size={16} className="text-[#FFC500] shrink-0 mt-0.5" />
+          <ShieldAlert size={16} className="text-[#E5B800] shrink-0 mt-0.5" />
           <span>
             هذا الكود ثابت وخاص بحسابك لاستعادته عند نسيان كلمة المرور دون الحاجة لرسائل SMS. احتفظ به في مكان آمن ولا تشاركه مع أي شخص.
           </span>
@@ -115,7 +115,7 @@ export const RecoveryCodeModal: React.FC<Props> = ({ isOpen, onClose }) => {
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-2.5 rounded-xl bg-[#FFC500] text-black font-black text-sm hover:opacity-90 disabled:opacity-60 flex items-center justify-center gap-2"
+              className="w-full py-2.5 rounded-xl bg-[#E5B800] text-black font-black text-sm hover:opacity-90 disabled:opacity-60 flex items-center justify-center gap-2"
             >
               {loading ? <Loader2 size={16} className="animate-spin" /> : 'تحقق وإظهار الكود'}
             </button>
@@ -124,7 +124,7 @@ export const RecoveryCodeModal: React.FC<Props> = ({ isOpen, onClose }) => {
           <div className="space-y-3">
             <div className="p-4 rounded-xl bg-[#111] border border-[#2F3336] text-center space-y-2">
               <p className="text-[11px] text-[#71767B] font-bold">كود استرداد حسابك الثابت</p>
-              <div className="text-lg sm:text-xl font-black tracking-widest text-[#FFC500] select-all" dir="ltr">
+              <div className="text-lg sm:text-xl font-black tracking-widest text-[#E5B800] select-all" dir="ltr">
                 {recoveryCode}
               </div>
             </div>

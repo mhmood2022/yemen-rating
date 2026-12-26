@@ -1,5 +1,6 @@
 import { WorkingSchedule } from '../utils/workingHours';
 import { supabase } from '../lib/supabase';
+import { getUserBookmarkedPostIds } from './bookmarksService';
 import { getAccess } from '../lib/access';
 import { checkUserActionAllowed, uploadSocialImage } from './socialService';
 
@@ -49,6 +50,8 @@ export interface BusinessReviewRecord {
   stars: number;
   comment: string;
   createdAt: string;
+  ownerReply?: string;
+  ownerReplyAt?: string;
 }
 
 export function mapBusinessToPage(row: any, catOrIdx?: string | number, arrOrShort?: string | any[]): BusinessPageRecord {
@@ -333,13 +336,16 @@ export async function getBusinessPosts(businessId: string, currentUserId?: strin
 
   let likedSet = new Set<string>();
   let repostedSet = new Set<string>();
+  let bookmarkedSet = new Set<string>();
   if (currentUserId && allPostIds.length > 0) {
-    const [{ data: likes }, { data: myReposts }] = await Promise.all([
+    const [{ data: likes }, { data: myReposts }, bmSet] = await Promise.all([
       supabase.from('post_likes').select('post_id').eq('user_id', currentUserId).in('post_id', allPostIds),
       supabase.from('post_reposts').select('post_id').eq('user_id', currentUserId).in('post_id', allPostIds),
+      getUserBookmarkedPostIds(currentUserId).catch(() => new Set<string>()),
     ]);
     likedSet = new Set((likes || []).map((l: any) => l.post_id));
     repostedSet = new Set((myReposts || []).map((r: any) => r.post_id));
+    if (bmSet instanceof Set) bookmarkedSet = bmSet;
   }
 
   const directPosts = (posts || []).map((p: any) => ({
@@ -366,11 +372,13 @@ export async function getBusinessPosts(businessId: string, currentUserId?: strin
     likes: p.likes_count || 0,
     likedBy: likedSet.has(p.id) && currentUserId ? [currentUserId] : [],
     isLiked: likedSet.has(p.id),
+    isBookmarked: bookmarkedSet.has(p.id),
     reposts: p.reposts_count || 0,
     repostedBy: repostedSet.has(p.id) && currentUserId ? [currentUserId] : [],
     isReposted: repostedSet.has(p.id),
     replies: p.comments_count || 0,
     views: p.views_count || 1,
+    is_pinned: Boolean(p.is_pinned),
   }));
 
   const repostItems = (reposts || []).map((r: any) => {
@@ -411,6 +419,7 @@ export async function getBusinessPosts(businessId: string, currentUserId?: strin
         createdAtDisplay: new Date(orig.created_at).toLocaleTimeString('ar-YE', { hour: '2-digit', minute: '2-digit' }),
         likes: orig.likes_count || 0,
         isLiked: likedSet.has(orig.id),
+        isBookmarked: bookmarkedSet.has(orig.id),
         likedBy: likedSet.has(orig.id) && currentUserId ? [currentUserId] : [],
         reposts: orig.reposts_count || 0,
         isReposted: true,
@@ -490,6 +499,10 @@ export async function getBusinessReviews(businessId: string): Promise<BusinessRe
     comment: r.comment || '',
     createdAt: r.created_at
       ? new Date(r.created_at).toLocaleDateString('ar-YE', { day: 'numeric', month: 'short', year: 'numeric' })
+      : '',
+    ownerReply: r.owner_reply || '',
+    ownerReplyAt: r.owner_reply_at
+      ? new Date(r.owner_reply_at).toLocaleDateString('ar-YE', { day: 'numeric', month: 'short', year: 'numeric' })
       : '',
   }));
 }

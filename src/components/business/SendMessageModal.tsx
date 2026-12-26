@@ -48,7 +48,7 @@ export const SendMessageModal: React.FC<SendMessageModalProps> = ({ business, is
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black p-4">
       <div className="w-full max-w-lg rounded-xl border border-gray-800 bg-gray-900 p-6 text-white shadow-2xl dir-rtl">
         <div className="flex items-center justify-between border-b border-gray-800 pb-4">
-          <h3 className="text-xl font-bold text-yellow-400">مراسلة - {business.name}</h3>
+          <h3 className="text-xl font-bold text-[#E5B800]">مراسلة - {business.name}</h3>
           <button onClick={onClose} className="text-gray-400 hover:text-white">
             <i className="fa-solid fa-xmark text-xl"></i>
           </button>
@@ -69,7 +69,7 @@ export const SendMessageModal: React.FC<SendMessageModalProps> = ({ business, is
                   required
                   value={senderName}
                   onChange={(e) => setSenderName(e.target.value)}
-                  className="w-full rounded-lg border border-gray-700 bg-gray-800 p-2.5 text-sm text-white focus:border-yellow-400 focus:outline-none"
+                  className="w-full rounded-lg border border-gray-700 bg-gray-800 p-2.5 text-sm text-white focus:border-[#E5B800] focus:outline-none"
                 />
               </div>
               <div>
@@ -79,7 +79,7 @@ export const SendMessageModal: React.FC<SendMessageModalProps> = ({ business, is
                   required
                   value={senderPhone}
                   onChange={(e) => setSenderPhone(e.target.value)}
-                  className="w-full rounded-lg border border-gray-700 bg-gray-800 p-2.5 text-sm text-white focus:border-yellow-400 focus:outline-none"
+                  className="w-full rounded-lg border border-gray-700 bg-gray-800 p-2.5 text-sm text-white focus:border-[#E5B800] focus:outline-none"
                 />
               </div>
             </div>
@@ -91,7 +91,7 @@ export const SendMessageModal: React.FC<SendMessageModalProps> = ({ business, is
                 value={subject}
                 onChange={(e) => setSubject(e.target.value)}
                 placeholder="استفسار عن حجز / أسعار / مواعيد..."
-                className="w-full rounded-lg border border-gray-700 bg-gray-800 p-2.5 text-sm text-white focus:border-yellow-400 focus:outline-none"
+                className="w-full rounded-lg border border-gray-700 bg-gray-800 p-2.5 text-sm text-white focus:border-[#E5B800] focus:outline-none"
               />
             </div>
 
@@ -103,7 +103,7 @@ export const SendMessageModal: React.FC<SendMessageModalProps> = ({ business, is
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
                 placeholder="اكتب استفسارك بالتفصيل..."
-                className="w-full rounded-lg border border-gray-700 bg-gray-800 p-2.5 text-sm text-white focus:border-yellow-400 focus:outline-none"
+                className="w-full rounded-lg border border-gray-700 bg-gray-800 p-2.5 text-sm text-white focus:border-[#E5B800] focus:outline-none"
               ></textarea>
             </div>
 
@@ -111,7 +111,7 @@ export const SendMessageModal: React.FC<SendMessageModalProps> = ({ business, is
               <button
                 type="submit"
                 disabled={loading}
-                className="flex-1 rounded-lg bg-yellow-400 py-2.5 font-bold text-black hover:bg-yellow-500 disabled:opacity-50"
+                className="flex-1 rounded-lg bg-[#E5B800] py-2.5 font-bold text-black hover:bg-[#E5B800] disabled:opacity-50"
               >
                 {loading ? 'جاري الإرسال...' : 'إرسال الرسالة'}
               </button>

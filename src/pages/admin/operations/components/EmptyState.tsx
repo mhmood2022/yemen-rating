@@ -24,7 +24,7 @@ export const EmptyState: React.FC<Props> = ({ icon: Icon = Inbox, title, descrip
         <button
           onClick={onAction}
           className="mt-4 px-4 py-2 rounded-lg text-sm font-bold transition active:opacity-70"
-          style={{ background: '#FFC500', color: '#000' }}
+          style={{ background: '#E5B800', color: '#000' }}
         >
           {actionLabel}
         </button>

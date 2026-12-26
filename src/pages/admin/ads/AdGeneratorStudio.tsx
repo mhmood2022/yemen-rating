@@ -304,7 +304,7 @@ export const AdGeneratorStudio: React.FC = () => {
   const [showBadge, setShowBadge] = useState(false);
   const [badgeText, setBadgeText] = useState('');
   const [badgeBgColor, setBadgeBgColor] = useState('rgba(255, 197, 0, 0.25)');
-  const [badgeTextColor, setBadgeTextColor] = useState('#FFC500');
+  const [badgeTextColor, setBadgeTextColor] = useState('#E5B800');
 
   const [showHeadline, setShowHeadline] = useState(false);
   const [headline, setHeadline] = useState('');
@@ -393,11 +393,11 @@ export const AdGeneratorStudio: React.FC = () => {
 
   // شريط التمرير والحواف
   const [hasProgressBar, setHasProgressBar] = useState(false);
-  const [progressBarColor, setProgressBarColor] = useState('#FFC500');
+  const [progressBarColor, setProgressBarColor] = useState('#E5B800');
   const [progressDuration, setProgressDuration] = useState(8);
   const [hasBorder, setHasBorder] = useState(false);
   const [borderWidth, setBorderWidth] = useState(2);
-  const [borderColor, setBorderColor] = useState('#FFC500');
+  const [borderColor, setBorderColor] = useState('#E5B800');
   const [borderRadius, setBorderRadius] = useState(0);
   const [hasGlow, setHasGlow] = useState(false);
   const [bgColor, setBgColor] = useState('#000000');
@@ -707,11 +707,11 @@ export const AdGeneratorStudio: React.FC = () => {
       <div className="sticky top-16 z-30 bg-[#000000]/95  p-4 rounded-2xl border border-[#2F3336] shadow-2xl">
         <div className="flex items-center justify-between mb-3 pb-2 border-b border-[#2F3336]">
           <div className="flex items-center gap-2">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#16A34A] animate-ping" />
+            <span className="w-2.5 h-2.5 rounded-full bg-[#C8102E] animate-ping" />
             <span className="text-xs font-black text-white">المعاينة الحية الفورية (Live Studio Render)</span>
             <button
               onClick={replayAnimation}
-              className="p-1 rounded-lg bg-[#0B0B0B] text-[#FFC500] hover:bg-[#FFC500] hover:text-black transition-all text-[11px] font-bold flex items-center gap-1"
+              className="p-1 rounded-lg bg-[#0B0B0B] text-[#E5B800] hover:bg-[#E5B800] hover:text-black transition-all text-[11px] font-bold flex items-center gap-1"
               title="إعادة تشغيل الحركة"
             >
               <RefreshCw size={12} />
@@ -856,7 +856,7 @@ export const AdGeneratorStudio: React.FC = () => {
                       </span>
                     )}
                     {showVerifiedBadge && (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#16A34A]/20 text-[#16A34A] border border-[#16A34A]/40 text-[10px] font-black whitespace-nowrap">
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#C8102E]/20 text-[#C8102E] border border-[#C8102E]/40 text-[10px] font-black whitespace-nowrap">
                         <ShieldCheck size={12} /> موثّق YR
                       </span>
                     )}
@@ -910,14 +910,14 @@ export const AdGeneratorStudio: React.FC = () => {
                   <div className="flex items-center gap-3 pt-1 flex-wrap">
                     {showPricing && (
                       <div className="flex items-center gap-1.5 font-mono">
-                        <span className="text-sm font-black text-[#FFC500]">{currentPrice} {currency}</span>
+                        <span className="text-sm font-black text-[#E5B800]">{currentPrice} {currency}</span>
                         {oldPrice && <span className="text-xs text-gray-400 line-through">{oldPrice}</span>}
                         {discountPercentage && <span className="text-[10px] px-1.5 py-0.2 rounded bg-red-600 text-white font-bold">-{discountPercentage}</span>}
                       </div>
                     )}
                     {showRating && (
-                      <span className="flex items-center gap-1 text-[11px] text-[#FFC500] font-bold">
-                        <Star size={13} fill="#FFC500" /> {ratingValue}
+                      <span className="flex items-center gap-1 text-[11px] text-[#E5B800] font-bold">
+                        <Star size={13} fill="#E5B800" /> {ratingValue}
                       </span>
                     )}
                     {showLocation && (
@@ -967,9 +967,9 @@ export const AdGeneratorStudio: React.FC = () => {
       </div>
 
       {publishedAlert && (
-        <div className="p-4 rounded-xl bg-[#16A34A]/20 border border-[#16A34A] text-white text-xs font-bold flex items-center justify-between">
+        <div className="p-4 rounded-xl bg-[#C8102E]/20 border border-[#C8102E] text-white text-xs font-bold flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <CheckCircle2 size={18} className="text-[#16A34A]" />
+            <CheckCircle2 size={18} className="text-[#C8102E]" />
             <span>تم حفظ ونشر الإعلان بنجاح مع كافة الحركات والتنسيق المطور!</span>
           </div>
           <a href="/admin/ads" className="px-3 py-1.5 rounded-lg bg-white hover:bg-zinc-200 text-black font-black text-xs">مشاهدة المعرض</a>
@@ -1004,7 +1004,7 @@ export const AdGeneratorStudio: React.FC = () => {
                 onClick={() => setSelectedPlacement(p)}
                 className={`shrink-0 px-2.5 py-1.5 rounded-lg text-[11px] font-medium border transition-all ${
                   selectedPlacement.id === p.id 
-                    ? "bg-white hover:bg-zinc-200 text-black border-[#FFC500] font-bold shadow-sm" 
+                    ? "bg-white hover:bg-zinc-200 text-black border-[#E5B800] font-bold shadow-sm" 
                     : "bg-[#0B0B0B] text-[#9CA3AF] border-[#2F3336] hover:text-white"
                 }`}
               >
@@ -1049,7 +1049,7 @@ export const AdGeneratorStudio: React.FC = () => {
                     }}
                     className={`py-1.5 px-2 rounded-lg border text-[11px] font-medium transition-all ${
                       adCategoryType === type.id 
-                        ? "bg-white hover:bg-zinc-200 text-black border-[#FFC500] font-bold shadow-sm" 
+                        ? "bg-white hover:bg-zinc-200 text-black border-[#E5B800] font-bold shadow-sm" 
                         : "bg-[#0B0B0B] text-gray-300 border-[#2F3336] hover:border-gray-600"
                     }`}
                   >
@@ -1074,7 +1074,7 @@ export const AdGeneratorStudio: React.FC = () => {
                     onClick={() => setLayoutStyle(l.id as any)}
                     className={`py-1.5 px-2 rounded-lg border text-[11px] font-medium transition-all ${
                       layoutStyle === l.id 
-                        ? "bg-white hover:bg-zinc-200 text-black border-[#FFC500] font-bold shadow-sm" 
+                        ? "bg-white hover:bg-zinc-200 text-black border-[#E5B800] font-bold shadow-sm" 
                         : "bg-[#0B0B0B] text-gray-300 border-[#2F3336] hover:border-gray-600"
                     }`}
                   >
@@ -1102,7 +1102,7 @@ export const AdGeneratorStudio: React.FC = () => {
                     onClick={() => setDesignTheme(th.id as any)}
                     className={`py-1.5 px-1 rounded-md border text-[10.5px] font-medium transition-all ${
                       designTheme === th.id 
-                        ? "bg-white hover:bg-zinc-200 text-black border-[#FFC500] font-bold shadow-sm" 
+                        ? "bg-white hover:bg-zinc-200 text-black border-[#E5B800] font-bold shadow-sm" 
                         : "bg-[#0B0B0B] text-[#9CA3AF] border-[#2F3336] hover:border-gray-600"
                     }`}
                   >
@@ -1214,20 +1214,20 @@ export const AdGeneratorStudio: React.FC = () => {
             <div className="p-3 bg-[#0B0B0B] rounded-xl border border-[#2F3336] space-y-3">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold text-white">إظهار شعار المنشأة (Logo)</span>
-                <button onClick={() => setShowLogo(!showLogo)} className={`px-3 py-1 rounded-lg text-xs font-bold ${showLogo ? 'bg-[#16A34A] text-white' : 'bg-gray-700 text-gray-300'}`}>
+                <button onClick={() => setShowLogo(!showLogo)} className={`px-3 py-1 rounded-lg text-xs font-bold ${showLogo ? 'bg-[#C8102E] text-white' : 'bg-gray-700 text-gray-300'}`}>
                   {showLogo ? 'مفعل' : 'معطل'}
                 </button>
               </div>
               {showLogo && (
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2 border-t border-[#2F3336]">
                   <input ref={logoInputRef} type="file" accept="image/*" onChange={handleLogoUpload} className="hidden" />
-                  <button onClick={() => logoInputRef.current?.click()} className="py-2 px-3 rounded-lg bg-black border border-[#2F3336] text-xs text-[#FFC500] font-bold">
+                  <button onClick={() => logoInputRef.current?.click()} className="py-2 px-3 rounded-lg bg-black border border-[#2F3336] text-xs text-[#E5B800] font-bold">
                     رفع الشعار
                   </button>
                   <AdminSelect compact title="موضع الشعار" value={logoPosition} onChange={(v) => setLogoPosition(v as any)} options={[{ value: 'top_left', label: 'أعلى اليسار' }, { value: 'top_right', label: 'أعلى اليمين' }, { value: 'bottom_left', label: 'أسفل اليسار' }, { value: 'bottom_right', label: 'أسفل اليمين' }]} />
                   <div className="flex items-center gap-2">
                     <label className="text-[10px] text-[#9CA3AF]">الحجم: {logoSize}px</label>
-                    <input type="range" min="20" max="64" value={logoSize} onChange={(e) => setLogoSize(Number(e.target.value))} className="w-full accent-[#FFC500]" />
+                    <input type="range" min="20" max="64" value={logoSize} onChange={(e) => setLogoSize(Number(e.target.value))} className="w-full accent-[#E5B800]" />
                   </div>
                 </div>
               )}
@@ -1236,10 +1236,10 @@ export const AdGeneratorStudio: React.FC = () => {
             {/* قص وتموضع وفلاتر */}
             <div className="p-3 bg-[#0B0B0B] rounded-xl border border-[#2F3336] space-y-3">
               <div className="grid grid-cols-2 gap-2">
-                <button onClick={() => { setImageFit('contain'); setImgScale(100); }} className={`p-2.5 rounded-xl border text-xs font-bold ${imageFit === 'contain' ? 'bg-white hover:bg-zinc-200 text-black border-[#FFC500]' : 'bg-black text-white border-[#2F3336]'}`}>
+                <button onClick={() => { setImageFit('contain'); setImgScale(100); }} className={`p-2.5 rounded-xl border text-xs font-bold ${imageFit === 'contain' ? 'bg-white hover:bg-zinc-200 text-black border-[#E5B800]' : 'bg-black text-white border-[#2F3336]'}`}>
                   عرض كامل الصورة
                 </button>
-                <button onClick={() => setImageFit('cover')} className={`p-2.5 rounded-xl border text-xs font-bold ${imageFit === 'cover' ? 'bg-white hover:bg-zinc-200 text-black border-[#FFC500]' : 'bg-black text-white border-[#2F3336]'}`}>
+                <button onClick={() => setImageFit('cover')} className={`p-2.5 rounded-xl border text-xs font-bold ${imageFit === 'cover' ? 'bg-white hover:bg-zinc-200 text-black border-[#E5B800]' : 'bg-black text-white border-[#2F3336]'}`}>
                   ملء واقتصاص مخصص
                 </button>
               </div>
@@ -1247,15 +1247,15 @@ export const AdGeneratorStudio: React.FC = () => {
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <label className="text-[11px] text-[#9CA3AF] block mb-1">التقريب (Zoom): {imgScale}%</label>
-                  <input type="range" min="100" max="250" value={imgScale} onChange={(e) => setImgScale(Number(e.target.value))} className="w-full accent-[#FFC500]" />
+                  <input type="range" min="100" max="250" value={imgScale} onChange={(e) => setImgScale(Number(e.target.value))} className="w-full accent-[#E5B800]" />
                 </div>
                 <div>
                   <label className="text-[11px] text-[#9CA3AF] block mb-1">إزاحة أفقية X: {imgPosX}%</label>
-                  <input type="range" min="0" max="100" value={imgPosX} onChange={(e) => setImgPosX(Number(e.target.value))} className="w-full accent-[#FFC500]" />
+                  <input type="range" min="0" max="100" value={imgPosX} onChange={(e) => setImgPosX(Number(e.target.value))} className="w-full accent-[#E5B800]" />
                 </div>
                 <div>
                   <label className="text-[11px] text-[#9CA3AF] block mb-1">إزاحة رأسية Y: {imgPosY}%</label>
-                  <input type="range" min="0" max="100" value={imgPosY} onChange={(e) => setImgPosY(Number(e.target.value))} className="w-full accent-[#FFC500]" />
+                  <input type="range" min="0" max="100" value={imgPosY} onChange={(e) => setImgPosY(Number(e.target.value))} className="w-full accent-[#E5B800]" />
                 </div>
               </div>
             </div>
@@ -1275,7 +1275,7 @@ export const AdGeneratorStudio: React.FC = () => {
             <div className="p-3 bg-[#0B0B0B] rounded-xl border border-[#2F3336] space-y-2">
               <div className="flex justify-between items-center">
                 <span className="text-xs font-bold text-white">العنوان الرئيسي</span>
-                <button onClick={() => setShowHeadline(!showHeadline)} className={`px-2.5 py-0.5 rounded text-xs font-bold ${showHeadline ? 'bg-[#16A34A] text-white' : 'bg-gray-700 text-gray-300'}`}>
+                <button onClick={() => setShowHeadline(!showHeadline)} className={`px-2.5 py-0.5 rounded text-xs font-bold ${showHeadline ? 'bg-[#C8102E] text-white' : 'bg-gray-700 text-gray-300'}`}>
                   {showHeadline ? 'مفعل' : 'معطل'}
                 </button>
               </div>
@@ -1291,7 +1291,7 @@ export const AdGeneratorStudio: React.FC = () => {
                   <div className="grid grid-cols-3 gap-2">
                     <AdminSelect compact title="حجم العنوان" value={headlineSize} onChange={(v) => setHeadlineSize(v as any)} options={[{ value: 'sm', label: 'حجم صغير' }, { value: 'md', label: 'حجم متوسط' }, { value: 'lg', label: 'حجم كبير' }, { value: 'xl', label: 'حجم ضخم' }]} />
                     <AdminSelect compact title="سماكة الخط" value={headlineWeight} onChange={(v) => setHeadlineWeight(v as any)} options={[{ value: 'normal', label: 'خط عادي' }, { value: 'medium', label: 'خط متوسط' }, { value: 'bold', label: 'خط عريض' }]} />
-                    <button onClick={() => setHasTextShadow(!hasTextShadow)} className={`p-2 rounded-xl text-xs font-bold border ${hasTextShadow ? 'border-[#FFC500] text-[#FFC500]' : 'border-[#2F3336] text-[#9CA3AF]'}`}>
+                    <button onClick={() => setHasTextShadow(!hasTextShadow)} className={`p-2 rounded-xl text-xs font-bold border ${hasTextShadow ? 'border-[#E5B800] text-[#E5B800]' : 'border-[#2F3336] text-[#9CA3AF]'}`}>
                       {hasTextShadow ? 'الظل مفعل' : 'بدون ظل'}
                     </button>
                   </div>
@@ -1302,7 +1302,7 @@ export const AdGeneratorStudio: React.FC = () => {
             <div className="p-3 bg-[#0B0B0B] rounded-xl border border-[#2F3336] space-y-2">
               <div className="flex justify-between items-center">
                 <span className="text-xs font-bold text-white">نص الوصف</span>
-                <button onClick={() => setShowDescription(!showDescription)} className={`px-2.5 py-0.5 rounded text-xs font-bold ${showDescription ? 'bg-[#16A34A] text-white' : 'bg-gray-700 text-gray-300'}`}>
+                <button onClick={() => setShowDescription(!showDescription)} className={`px-2.5 py-0.5 rounded text-xs font-bold ${showDescription ? 'bg-[#C8102E] text-white' : 'bg-gray-700 text-gray-300'}`}>
                   {showDescription ? 'مفعل' : 'معطل'}
                 </button>
               </div>
@@ -1336,7 +1336,7 @@ export const AdGeneratorStudio: React.FC = () => {
             <div className="p-3 bg-[#0B0B0B] rounded-xl border border-[#2F3336] space-y-3">
               <div className="flex justify-between items-center">
                 <span className="text-xs font-bold text-white">عرض الأسعار ونسبة الخصم</span>
-                <button onClick={() => setShowPricing(!showPricing)} className={`px-2.5 py-0.5 rounded text-xs font-bold ${showPricing ? 'bg-[#16A34A] text-white' : 'bg-gray-700 text-gray-300'}`}>
+                <button onClick={() => setShowPricing(!showPricing)} className={`px-2.5 py-0.5 rounded text-xs font-bold ${showPricing ? 'bg-[#C8102E] text-white' : 'bg-gray-700 text-gray-300'}`}>
                   {showPricing ? 'مفعل' : 'معطل'}
                 </button>
               </div>
@@ -1353,21 +1353,21 @@ export const AdGeneratorStudio: React.FC = () => {
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
               <div className="p-3 bg-[#0B0B0B] rounded-xl border border-[#2F3336] flex items-center justify-between">
                 <span className="text-xs text-white font-bold">تقييم النجوم</span>
-                <button onClick={() => setShowRating(!showRating)} className={`px-2 py-0.5 rounded text-xs font-bold ${showRating ? 'bg-[#16A34A] text-white' : 'bg-gray-700 text-gray-300'}`}>
+                <button onClick={() => setShowRating(!showRating)} className={`px-2 py-0.5 rounded text-xs font-bold ${showRating ? 'bg-[#C8102E] text-white' : 'bg-gray-700 text-gray-300'}`}>
                   {showRating ? 'مفعل' : 'معطل'}
                 </button>
               </div>
 
               <div className="p-3 bg-[#0B0B0B] rounded-xl border border-[#2F3336] flex items-center justify-between">
                 <span className="text-xs text-white font-bold">شارة موثّق YR</span>
-                <button onClick={() => setShowVerifiedBadge(!showVerifiedBadge)} className={`px-2 py-0.5 rounded text-xs font-bold ${showVerifiedBadge ? 'bg-[#16A34A] text-white' : 'bg-gray-700 text-gray-300'}`}>
+                <button onClick={() => setShowVerifiedBadge(!showVerifiedBadge)} className={`px-2 py-0.5 rounded text-xs font-bold ${showVerifiedBadge ? 'bg-[#C8102E] text-white' : 'bg-gray-700 text-gray-300'}`}>
                   {showVerifiedBadge ? 'مفعل' : 'معطل'}
                 </button>
               </div>
 
               <div className="p-3 bg-[#0B0B0B] rounded-xl border border-[#2F3336] flex items-center justify-between">
                 <span className="text-xs text-white font-bold">رمز QR للطلب</span>
-                <button onClick={() => setShowQrCode(!showQrCode)} className={`px-2 py-0.5 rounded text-xs font-bold ${showQrCode ? 'bg-[#16A34A] text-white' : 'bg-gray-700 text-gray-300'}`}>
+                <button onClick={() => setShowQrCode(!showQrCode)} className={`px-2 py-0.5 rounded text-xs font-bold ${showQrCode ? 'bg-[#C8102E] text-white' : 'bg-gray-700 text-gray-300'}`}>
                   {showQrCode ? 'مفعل' : 'معطل'}
                 </button>
               </div>
@@ -1388,7 +1388,7 @@ export const AdGeneratorStudio: React.FC = () => {
             <div className="p-3 bg-[#0B0B0B] rounded-xl border border-[#2F3336] space-y-3">
               <div className="flex justify-between items-center">
                 <span className="text-xs font-bold text-white">إعدادات الزر (CTA Button)</span>
-                <button onClick={() => setShowButton(!showButton)} className={`px-2.5 py-0.5 rounded text-xs font-bold ${showButton ? 'bg-[#16A34A] text-white' : 'bg-gray-700 text-gray-300'}`}>
+                <button onClick={() => setShowButton(!showButton)} className={`px-2.5 py-0.5 rounded text-xs font-bold ${showButton ? 'bg-[#C8102E] text-white' : 'bg-gray-700 text-gray-300'}`}>
                   {showButton ? 'مفعل' : 'معطل'}
                 </button>
               </div>
@@ -1418,7 +1418,7 @@ export const AdGeneratorStudio: React.FC = () => {
                             if (text === 'واتساب') setActionType('whatsapp');
                             if (text === 'اتصل الآن') setActionType('call');
                           }}
-                          className="shrink-0 px-2.5 py-1 rounded-lg bg-black border border-[#2F3336] text-[11px] text-white hover:border-[#FFC500]"
+                          className="shrink-0 px-2.5 py-1 rounded-lg bg-black border border-[#2F3336] text-[11px] text-white hover:border-[#E5B800]"
                         >
                           {text}
                           </button>
@@ -1523,8 +1523,8 @@ export const AdGeneratorStudio: React.FC = () => {
           <div className="space-y-4">
             <div className="p-3 bg-[#0B0B0B] rounded-xl border border-[#2F3336] space-y-2">
               <div className="flex justify-between items-center">
-                <label className="text-xs font-bold text-[#FFC500] block">أنماط الحركات الجاهزة:</label>
-                <button onClick={replayAnimation} className="text-xs text-[#FFC500] flex items-center gap-1 font-bold">
+                <label className="text-xs font-bold text-[#E5B800] block">أنماط الحركات الجاهزة:</label>
+                <button onClick={replayAnimation} className="text-xs text-[#E5B800] flex items-center gap-1 font-bold">
                   <RefreshCw size={13} /> معاينة الحركة
                 </button>
               </div>
@@ -1539,7 +1539,7 @@ export const AdGeneratorStudio: React.FC = () => {
                     key={m.id}
                     onClick={() => applyMotionPreset(m.id as any)}
                     className={`p-2.5 rounded-xl border text-xs font-bold transition-all ${
-                      motionPreset === m.id ? 'bg-white hover:bg-zinc-200 text-black border-[#FFC500]' : 'bg-black text-[#9CA3AF] border-[#2F3336]'
+                      motionPreset === m.id ? 'bg-white hover:bg-zinc-200 text-black border-[#E5B800]' : 'bg-black text-[#9CA3AF] border-[#2F3336]'
                     }`}
                   >
                     {m.label}
@@ -1568,7 +1568,7 @@ export const AdGeneratorStudio: React.FC = () => {
                 <label className="text-xs text-white font-bold block mb-1">شريط تقدم الإعلان الزمني:</label>
                 <div className="flex items-center gap-2">
                   <input type="color" value={progressBarColor} onChange={(e) => setProgressBarColor(e.target.value)} className="w-8 h-8 rounded bg-transparent border-0 cursor-pointer" />
-                  <input type="range" min="3" max="25" value={progressDuration} onChange={(e) => setProgressDuration(Number(e.target.value))} className="flex-1 accent-[#FFC500]" />
+                  <input type="range" min="3" max="25" value={progressDuration} onChange={(e) => setProgressDuration(Number(e.target.value))} className="flex-1 accent-[#E5B800]" />
                   <span className="text-xs font-mono text-white">{progressDuration}s</span>
                 </div>
               </div>
@@ -1617,7 +1617,7 @@ export const AdGeneratorStudio: React.FC = () => {
           <div className="space-y-3">
             <div className="p-3 bg-[#0B0B0B] rounded-xl border border-[#2F3336] flex items-center justify-between">
               <span className="text-xs font-bold text-white">تفعيل الإطار والحواف</span>
-              <button onClick={() => setHasBorder(!hasBorder)} className={`px-3 py-1 rounded-lg text-xs font-bold ${hasBorder ? 'bg-[#16A34A] text-white' : 'bg-gray-700 text-gray-300'}`}>
+              <button onClick={() => setHasBorder(!hasBorder)} className={`px-3 py-1 rounded-lg text-xs font-bold ${hasBorder ? 'bg-[#C8102E] text-white' : 'bg-gray-700 text-gray-300'}`}>
                 {hasBorder ? 'مفعل' : 'ملغي (صافي)'}
               </button>
             </div>
@@ -1625,11 +1625,11 @@ export const AdGeneratorStudio: React.FC = () => {
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 p-3 bg-[#0B0B0B] rounded-xl border border-[#2F3336]">
                 <div>
                   <label className="text-[10px] text-[#9CA3AF] block mb-1">السماكة: {borderWidth}px</label>
-                  <input type="range" min="1" max="8" value={borderWidth} onChange={(e) => setBorderWidth(Number(e.target.value))} className="w-full accent-[#FFC500]" />
+                  <input type="range" min="1" max="8" value={borderWidth} onChange={(e) => setBorderWidth(Number(e.target.value))} className="w-full accent-[#E5B800]" />
                 </div>
                 <div>
                   <label className="text-[10px] text-[#9CA3AF] block mb-1">انحناء الحواف: {borderRadius}px</label>
-                  <input type="range" min="0" max="32" value={borderRadius} onChange={(e) => setBorderRadius(Number(e.target.value))} className="w-full accent-[#FFC500]" />
+                  <input type="range" min="0" max="32" value={borderRadius} onChange={(e) => setBorderRadius(Number(e.target.value))} className="w-full accent-[#E5B800]" />
                 </div>
                 <div>
                   <label className="text-[10px] text-[#9CA3AF] block mb-1">لون الإطار</label>
@@ -1662,7 +1662,7 @@ export const AdGeneratorStudio: React.FC = () => {
                       onClick={() => toggleTargetSection(sec.id)}
                       className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold border transition cursor-pointer ${
                         selected
-                          ? 'bg-white hover:bg-zinc-200 text-black border-[#FFC500]'
+                          ? 'bg-white hover:bg-zinc-200 text-black border-[#E5B800]'
                           : 'bg-[#0B0B0B] text-gray-300 border-[#2F3336] hover:border-white/40'
                       }`}
                     >

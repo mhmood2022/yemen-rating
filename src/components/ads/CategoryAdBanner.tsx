@@ -32,7 +32,7 @@ export const CategoryAdBanner: React.FC<Props> = ({ categoryTitle }) => {
           <button
             type="button"
             onClick={() => setIsAdWizardOpen(true)}
-            className="bg-[#FFB800] hover:bg-[#E5A600] text-black font-black text-xs px-5 py-2.5 rounded-xl flex items-center gap-2 shadow-lg shadow-amber-400/10 transition active:scale-95 whitespace-nowrap"
+            className="bg-[#E5B800] hover:bg-[#E5B800] text-black font-black text-xs px-5 py-2.5 rounded-xl flex items-center gap-2 shadow-lg shadow-amber-400/10 transition active:scale-95 whitespace-nowrap"
           >
             <i className="fa-solid fa-bullhorn text-xs"></i>
             <span>احجز هذه المساحة الآن</span>

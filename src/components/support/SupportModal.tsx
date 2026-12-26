@@ -14,6 +14,7 @@ import { supabase } from '../../lib/supabase';
 import { timeAgo } from '../../pages/admin/community/shared/types';
 import { useNavigate } from 'react-router-dom';
 import { yrToast } from '../ui/Toast';
+import { dispatchNotificationsUpdated } from '../../services/identityService';
 import {
   addSupportTicketReply,
   createSupportTicket,
@@ -56,6 +57,14 @@ export const SupportModal: React.FC<Props> = ({ isOpen, onClose, currentUser, bu
     });
     setMyMessages(list);
     setLoadingHistory(false);
+    const unreadIds = list.filter((t) => t.unread_for_user).map((t) => t.id);
+    if (unreadIds.length > 0) {
+      supabase
+        .from('user_support_messages')
+        .update({ unread_for_user: false })
+        .in('id', unreadIds)
+        .then(() => dispatchNotificationsUpdated(), () => {});
+    }
   }, [currentUser?.id, businessContext?.id]);
 
   useEffect(() => {
@@ -162,8 +171,8 @@ export const SupportModal: React.FC<Props> = ({ isOpen, onClose, currentUser, bu
       >
         <div className="flex items-center justify-between border-b border-[#2F3336] pb-3 shrink-0">
           <div className="flex items-center gap-2 min-w-0">
-            <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-[#FFC500]/15 border border-[#FFC500]/30 shrink-0">
-              <MessageCircle className="w-4 h-4 text-[#FFC500]" />
+            <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-[#E5B800]/15 border border-[#E5B800]/30 shrink-0">
+              <MessageCircle className="w-4 h-4 text-[#E5B800]" />
             </div>
             <h3 className="text-sm font-black text-white truncate">
               {businessContext?.name ? `دعم المنشأة: ${businessContext.name}` : 'الدعم الفني للحساب'}
@@ -174,7 +183,7 @@ export const SupportModal: React.FC<Props> = ({ isOpen, onClose, currentUser, bu
               type="button"
               onClick={() => { onClose(); navigate('/support'); }}
               title="فتح صفحة الدعم الكاملة"
-              className="p-2 rounded-lg bg-[#16181C] text-[#FFC500] hover:bg-white/10"
+              className="p-2 rounded-lg bg-[#16181C] text-[#E5B800] hover:bg-white/10"
             >
               <ExternalLink className="w-4 h-4" />
             </button>
@@ -188,14 +197,14 @@ export const SupportModal: React.FC<Props> = ({ isOpen, onClose, currentUser, bu
           <button
             type="button"
             onClick={() => setActiveTab('new')}
-            className={`flex-1 py-1.5 text-xs font-bold rounded-md transition ${activeTab === 'new' ? 'bg-[#FFC500] text-black' : 'text-zinc-400'}`}
+            className={`flex-1 py-1.5 text-xs font-bold rounded-md transition ${activeTab === 'new' ? 'bg-[#E5B800] text-black' : 'text-zinc-400'}`}
           >
             طلب جديد
           </button>
           <button
             type="button"
             onClick={() => setActiveTab('history')}
-            className={`flex-1 py-1.5 text-xs font-bold rounded-md transition ${activeTab === 'history' ? 'bg-[#FFC500] text-black' : 'text-zinc-400'}`}
+            className={`flex-1 py-1.5 text-xs font-bold rounded-md transition ${activeTab === 'history' ? 'bg-[#E5B800] text-black' : 'text-zinc-400'}`}
           >
             الطلبات والردود
           </button>
@@ -231,7 +240,7 @@ export const SupportModal: React.FC<Props> = ({ isOpen, onClose, currentUser, bu
 
                 <div className="flex items-center gap-2">
                   <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#16181C] border border-[#2F3336] text-xs font-bold text-white cursor-pointer">
-                    <ImagePlus className="w-3.5 h-3.5 text-[#FFC500]" />
+                    <ImagePlus className="w-3.5 h-3.5 text-[#E5B800]" />
                     <span>إرفاق صورة</span>
                     <input
                       type="file"
@@ -250,7 +259,7 @@ export const SupportModal: React.FC<Props> = ({ isOpen, onClose, currentUser, bu
                   type="button"
                   onClick={handleSubmit}
                   disabled={sending || !message.trim()}
-                  className="w-full h-10 rounded-xl font-black text-xs flex items-center justify-center gap-2 disabled:opacity-50 bg-[#FFC500] text-black"
+                  className="w-full h-10 rounded-xl font-black text-xs flex items-center justify-center gap-2 disabled:opacity-50 bg-[#E5B800] text-black"
                 >
                   <Send className="w-4 h-4" />
                   <span>{sending ? 'جاري الإرسال...' : 'إرسال الطلب'}</span>
@@ -273,7 +282,7 @@ export const SupportModal: React.FC<Props> = ({ isOpen, onClose, currentUser, bu
                     <div key={msg.id} className="p-3 rounded-xl bg-[#0B0B0B] border border-[#2F3336] space-y-2 text-xs">
                       <div className="flex justify-between items-center">
                         <span className="font-bold text-white flex items-center gap-1">
-                          {isOwnershipMsg && <Shield className="w-3.5 h-3.5 text-[#FFC500]" />}
+                          {isOwnershipMsg && <Shield className="w-3.5 h-3.5 text-[#E5B800]" />}
                           <span>{isOwnershipMsg ? 'إشعار الإدارة' : 'رسالتك'}</span>
                         </span>
                         <span className="text-[10px] text-zinc-500">{timeAgo(msg.created_at)}</span>
@@ -296,7 +305,7 @@ export const SupportModal: React.FC<Props> = ({ isOpen, onClose, currentUser, bu
                               type="button"
                               onClick={() => setConfirmingMsg(msg)}
                               disabled={confirmingId === msg.id}
-                              className="w-full py-2 rounded-lg font-bold text-xs flex items-center justify-center gap-1.5 bg-[#FFC500] text-black disabled:opacity-50"
+                              className="w-full py-2 rounded-lg font-bold text-xs flex items-center justify-center gap-1.5 bg-[#E5B800] text-black disabled:opacity-50"
                             >
                               <Check className="w-3.5 h-3.5" />
                               <span>نعم، أنا المالك الحقيقي</span>
@@ -307,14 +316,14 @@ export const SupportModal: React.FC<Props> = ({ isOpen, onClose, currentUser, bu
 
                       {msg.reply && msg.replies.length === 0 && (
                         <div className="p-2.5 rounded-lg bg-black border border-[#2F3336] space-y-1">
-                          <span className="text-[11px] font-bold text-[#FFC500]">فريق الدعم - يمن ريتنج</span>
+                          <span className="text-[11px] font-bold text-[#E5B800]">فريق الدعم - يمن ريتنج</span>
                           <p className="text-zinc-300">{msg.reply}</p>
                         </div>
                       )}
 
                       {msg.replies.map((r) => (
                         <div key={r.id} className="p-2.5 rounded-lg bg-black border border-[#2F3336] space-y-1">
-                          <span className="text-[11px] font-bold text-[#FFC500]">
+                          <span className="text-[11px] font-bold text-[#E5B800]">
                             {r.sender_role === 'admin' ? 'فريق الدعم - يمن ريتنج' : r.sender_name}
                           </span>
                           <p className="text-zinc-300">{r.message}</p>
@@ -322,7 +331,7 @@ export const SupportModal: React.FC<Props> = ({ isOpen, onClose, currentUser, bu
                       ))}
 
                       {!msg.reply && msg.replies.length === 0 && !isOwnershipMsg && (
-                        <div className="flex items-center gap-1 text-[11px] text-[#FFC500]">
+                        <div className="flex items-center gap-1 text-[11px] text-[#E5B800]">
                           <Clock className="w-3.5 h-3.5" />
                           <span>قيد المراجعة...</span>
                         </div>
@@ -340,7 +349,7 @@ export const SupportModal: React.FC<Props> = ({ isOpen, onClose, currentUser, bu
                           <button
                             type="button"
                             onClick={() => handleReply(msg.id)}
-                            className="px-3 py-1.5 rounded-lg bg-[#FFC500] text-black font-black"
+                            className="px-3 py-1.5 rounded-lg bg-[#E5B800] text-black font-black"
                           >
                             إرسال
                           </button>
@@ -365,7 +374,7 @@ export const SupportModal: React.FC<Props> = ({ isOpen, onClose, currentUser, bu
                 type="button"
                 onClick={() => executeConfirmOwnership(confirmingMsg)}
                 disabled={confirmingId === confirmingMsg.id}
-                className="flex-1 py-2 rounded-xl bg-[#FFC500] text-black font-black text-xs"
+                className="flex-1 py-2 rounded-xl bg-[#E5B800] text-black font-black text-xs"
               >
                 {confirmingId === confirmingMsg.id ? 'جاري التأكيد...' : 'نعم، أؤكد'}
               </button>

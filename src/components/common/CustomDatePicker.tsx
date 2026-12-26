@@ -119,7 +119,7 @@ export const CustomDatePicker = ({ value, onChange }: Props) => {
           e.stopPropagation();
           onToggle();
         }}
-        className="w-full bg-black text-[#FFC500] px-2.5 py-2 rounded-xl border border-white/[0.14] hover:border-white/35 text-[12px] font-medium flex justify-between items-center transition cursor-pointer"
+        className="w-full bg-black text-[#E5B800] px-2.5 py-2 rounded-xl border border-white/[0.14] hover:border-white/35 text-[12px] font-medium flex justify-between items-center transition cursor-pointer"
       >
         <span className="truncate">{val}</span>
         <ChevronDown size={13} className="text-[#71767B] shrink-0" />
@@ -139,7 +139,7 @@ export const CustomDatePicker = ({ value, onChange }: Props) => {
               }}
               className={`w-full text-right px-2.5 py-1.5 text-[12px] transition cursor-pointer ${
                 rawValue === opt.value
-                  ? 'bg-white/10 text-[#FFC500] font-bold'
+                  ? 'bg-white/10 text-[#E5B800] font-bold'
                   : 'text-white hover:bg-white/5'
               }`}
             >
@@ -158,7 +158,7 @@ export const CustomDatePicker = ({ value, onChange }: Props) => {
         onClick={() => setIsOpen(true)}
         className="w-full bg-transparent outline-none cursor-pointer flex items-center justify-between gap-2 text-right"
       >
-        <span className={value ? 'text-[#FFC500] text-[12px] font-medium' : 'text-[#536471] text-[12px]'}>
+        <span className={value ? 'text-[#E5B800] text-[12px] font-medium' : 'text-[#536471] text-[12px]'}>
           {value ? formatDisplayDateAr(value) : 'أضف تاريخ الميلاد'}
         </span>
         <Calendar size={13} className="text-[#536471] shrink-0" />

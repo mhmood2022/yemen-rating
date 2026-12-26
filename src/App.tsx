@@ -8,6 +8,16 @@ import React, { Suspense, useEffect, useRef, useState } from 'react';
 const lazyNamed = <T extends Record<string, any>>(loader: () => Promise<T>, name: keyof T) =>
   React.lazy(() => loader().then((m) => ({ default: m[name] as React.ComponentType<any> })));
 const CommunityManager = lazyNamed(() => import('./pages/admin/community/CommunityManager'), 'CommunityManager');
+const CommercialHomePage = lazyNamed(() => import('./pages/CommercialHomePage'), 'CommercialHomePage');
+const SpecializedMarketShell = lazyNamed(() => import('./pages/SpecializedMarketShell'), 'SpecializedMarketShell');
+const MarketPage = lazyNamed(() => import('./pages/MarketPages'), 'MarketPage');
+const OffersPage = lazyNamed(() => import('./pages/MarketPages'), 'OffersPage');
+const MarketProductDetailPage = lazyNamed(() => import('./pages/MarketPages'), 'MarketProductDetailPage');
+const MarketListingDetailPage = lazyNamed(() => import('./pages/MarketPages'), 'MarketListingDetailPage');
+const CommunityBusinessesDirectory = lazyNamed(() => import('./components/community/CommunityBusinessesDirectory'), 'CommunityBusinessesDirectory');
+const WeddingGuideView = lazyNamed(() => import('./components/community/WeddingGuideView'), 'WeddingGuideView');
+const SpecializedDirectoryView = lazyNamed(() => import('./components/community/SpecializedDirectoryView'), 'SpecializedDirectoryView');
+const MarketplaceManager = lazyNamed(() => import('./pages/admin/markets/MarketplaceManager'), 'MarketplaceManager');
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 
 // الهيكل الموحد App Shell
@@ -58,14 +68,18 @@ import { SubscriptionsPage } from './pages/SubscriptionsPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { HelpCenterPage } from './pages/HelpCenterPage';
 import { SupportPage } from './pages/SupportPage';
+import { ReportsBlocksPage } from './pages/ReportsBlocksPage';
 const HelpCenterManager = lazyNamed(() => import('./pages/admin/help/HelpCenterManager'), 'HelpCenterManager');
 
 
 const GlobalSideDrawerHost: React.FC = () => {
   const { pathname } = useLocation();
+  const isAdminRoute = pathname.startsWith('/admin');
   const isCommunityPage = pathname === '/' || pathname === '/feed' || pathname === '/community' || pathname === '/tweets';
   const isCommunityRef = useRef(isCommunityPage);
   isCommunityRef.current = isCommunityPage;
+  const isAdminRef = useRef(isAdminRoute);
+  isAdminRef.current = isAdminRoute;
 
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [openDragPx, setOpenDragPx] = useState<number | null>(null);
@@ -74,32 +88,27 @@ const GlobalSideDrawerHost: React.FC = () => {
   drawerOpenRef.current = drawerOpen;
 
   useEffect(() => {
-    if (!isCommunityPage) {
-      setDrawerOpen(false);
-      setOpenDragPx(null);
-    }
-  }, [isCommunityPage]);
+    setDrawerOpen(false);
+    setOpenDragPx(null);
+  }, [pathname]);
 
   useEffect(() => {
     const isForYouActive = () =>
       isCommunityRef.current && document.body.dataset.yrForYouTab === '1';
 
     const tabAttrObserver = new MutationObserver(() => {
-      if (
-        !isForYouActive() ||
-        document.body.dataset.yrDetailOpen === '1'
-      ) {
+      if (document.body.dataset.yrDetailOpen === '1') {
         setDrawerOpen(false);
         setOpenDragPx(null);
       }
     });
     tabAttrObserver.observe(document.body, {
       attributes: true,
-      attributeFilter: ['data-yr-for-you-tab', 'data-yr-detail-open'],
+      attributeFilter: ['data-yr-detail-open'],
     });
 
     const openHandler = () => {
-      if (!isForYouActive() || hasBlockingModal()) return;
+      if (isAdminRef.current || hasBlockingModal()) return;
       setOpenDragPx(null);
       setDrawerOpen(true);
     };
@@ -225,7 +234,7 @@ const GlobalSideDrawerHost: React.FC = () => {
     };
   }, []);
 
-  if (!isCommunityPage) return null;
+  if (isAdminRoute) return null;
 
   return (
     <>
@@ -310,7 +319,7 @@ export function App() {
       <Routes>
         
         {/* المسارات العامة الموحدة داخل الـ App Shell */}
-        <Route path="/" element={<CommunityFeedPage />} />
+        <Route path="/" element={<CommercialHomePage />} />
         
 
 
@@ -330,6 +339,7 @@ export function App() {
           {/* صلاحية المنشآت والعمليات */}
           <Route element={<ProtectedAdminRoute requiredPermission="facilities.view" />}>
             <Route path="companies" element={<CompaniesManager />} />
+            <Route path="markets" element={<MarketplaceManager />} />
             <Route path="banks" element={<Navigate to="/admin/companies?category=banks" replace />} />
           </Route>
           <Route element={<ProtectedAdminRoute requiredPermission="facilities.edit" />}>
@@ -381,16 +391,33 @@ export function App() {
         </Route>
         </Route>
 
-        <Route path="*" element={<CommunityFeedPage />} />
 
         <Route path="/notifications" element={<NotificationsPage />} />
         <Route path="/messages" element={<MessagesPage />} />
         <Route path="/messages/:userId" element={<MessagesPage />} />
         <Route path="/search" element={<SearchPage />} />
+        <Route path="/market" element={<MarketPage />} />
+        <Route path="/offers" element={<OffersPage />} />
+        <Route path="/businesses" element={<CommunityBusinessesDirectory />} />
+        <Route path="/factories" element={<SpecializedDirectoryView mode="factories" />} />
+        <Route path="/workshops" element={<SpecializedDirectoryView mode="workshops" />} />
+        <Route path="/transport" element={<SpecializedDirectoryView mode="transport" />} />
+        <Route path="/restaurants" element={<SpecializedDirectoryView mode="restaurants" />} />
+        <Route path="/wedding-guide" element={<WeddingGuideView />} />
+        <Route path="/market/product/:productId" element={<MarketProductDetailPage />} />
+        <Route path="/market/listing/:listingId" element={<MarketListingDetailPage />} />
+        <Route path="/market/section/:sectionId" element={<SpecializedMarketShell />} />
+        <Route path="/phones" element={<MarketPage initialDeptSlug="phones" customTitle="سوق الهواتف والإلكترونيات" sectionId="phones" />} />
+        <Route path="/cars" element={<MarketPage initialDeptSlug="cars" customTitle="سوق السيارات وقطع الغيار" sectionId="cars" />} />
+        <Route path="/energy" element={<MarketPage initialDeptSlug="energy" customTitle="سوق الطاقة الشمسية والكهرباء" sectionId="energy" />} />
+        <Route path="/jobs" element={<SpecializedMarketShell marketId="jobs" />} />
+        <Route path="/properties" element={<SpecializedMarketShell marketId="properties" />} />
+        <Route path="/auctions" element={<SpecializedMarketShell marketId="auctions" />} />
         <Route path="/feed" element={<CommunityFeedPage />} />
         <Route path="/post/:id/engagements" element={<PostEngagementsPage />} />
         <Route path="/community" element={<CommunityFeedPage />} />
         <Route path="/tweets" element={<CommunityFeedPage />} />
+        <Route path="/tweet/:id" element={<CommunityFeedPage />} />
         <Route path="/account" element={<AccountPage />} />
         <Route path="/business-page" element={<BusinessPage />} />
         <Route path="/business-page/:id" element={<BusinessPage />} />
@@ -406,7 +433,9 @@ export function App() {
         <Route path="/settings" element={<SettingsPage />} />
         <Route path="/help" element={<HelpCenterPage />} />
         <Route path="/support" element={<SupportPage />} />
+          <Route path="/reports" element={<ReportsBlocksPage />} />
         <Route path="/login" element={<AccountPage />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
       </Suspense>
       <GlobalSideDrawerHost />

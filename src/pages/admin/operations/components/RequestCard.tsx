@@ -28,12 +28,12 @@ const ICONS: Record<RequestType, React.ElementType> = {
 const TYPE_COLORS: Record<RequestType, string> = {
   report: '#EF4444',
   support: '#1D9BF0',
-  verification: '#FFC500',
+  verification: '#E5B800',
   claim: '#22C55E',
   job_application: '#8B5CF6',
   property_inquiry: '#F59E0B',
   payment: '#10B981',
-  subscription: '#FFC500',
+  subscription: '#E5B800',
   ad: '#EC4899',
   appeal: '#F97316',
 };
@@ -79,7 +79,7 @@ export const RequestCard: React.FC<Props> = ({ request, onClick }) => {
             </span>
             <PriorityBadge priority={request.priority} />
             {hasFiles && (
-              <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#FFC500]/15 text-[#FFC500]">
+              <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#E5B800]/15 text-[#E5B800]">
                 <Paperclip className="w-3 h-3" />
                 مرفقات
               </span>

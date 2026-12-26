@@ -36,6 +36,16 @@ export function setSavedIdentityScope(scope: ActiveIdentityScope) {
   }
 }
 
+export function isBusinessIdentityPreferred(): boolean {
+  return getSavedIdentityScope() === 'business';
+}
+
+export function dispatchNotificationsUpdated() {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('yr-notifications-updated'));
+  }
+}
+
 export async function loadActiveIdentityProfile(userId: string): Promise<ActiveIdentityProfile | null> {
   if (!userId) return null;
 
@@ -60,7 +70,7 @@ export async function loadActiveIdentityProfile(userId: string): Promise<ActiveI
       .select('*', { count: 'exact', head: true })
       .eq('business_id', biz.id);
 
-    return {
+    const bizResult: ActiveIdentityProfile = {
       scope: 'business',
       userId,
       businessId: biz.id,
@@ -73,9 +83,22 @@ export async function loadActiveIdentityProfile(userId: string): Promise<ActiveI
       hasBusinessPage: true,
       businessPage: biz,
     };
+    try {
+      localStorage.setItem('yr_active_identity_cache', JSON.stringify({
+        scope: 'business',
+        userId,
+        businessId: biz.id,
+        name: bizResult.name,
+        avatarUrl: bizResult.avatarUrl,
+        personalName: prof?.full_name || '',
+        personalAvatarUrl: prof?.avatar_url || '',
+        businessPage: { id: biz.id, name: biz.name, avatarUrl: biz.avatarUrl },
+      }));
+    } catch {}
+    return bizResult;
   }
 
-  return {
+  const personalResult: ActiveIdentityProfile = {
     scope: 'personal',
     userId,
     businessId: null,
@@ -88,4 +111,17 @@ export async function loadActiveIdentityProfile(userId: string): Promise<ActiveI
     hasBusinessPage: Boolean(biz),
     businessPage: biz,
   };
+  try {
+    localStorage.setItem('yr_active_identity_cache', JSON.stringify({
+      scope: 'personal',
+      userId,
+      businessId: biz?.id || null,
+      name: personalResult.name,
+      avatarUrl: personalResult.avatarUrl,
+      personalName: personalResult.name,
+      personalAvatarUrl: personalResult.avatarUrl,
+      businessPage: biz ? { id: biz.id, name: biz.name, avatarUrl: biz.avatarUrl } : null,
+    }));
+  } catch {}
+  return personalResult;
 }

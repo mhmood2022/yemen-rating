@@ -3,6 +3,7 @@ import { XSpinner } from '../components/ui/LoadingSpinner';
 import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowRight, Repeat2, Edit3, ArrowUpDown } from 'lucide-react';
 import { supabase } from '../lib/supabase';
+import { syncPostLikeToggle } from '../services/socialService';
 import { XActionBar } from '../components/feed/XActionBar';
 import { yrToast } from '../components/ui/Toast';
 import { toggleBookmarkItem } from '../services/bookmarksService';
@@ -37,7 +38,53 @@ export default function PostEngagementsPage() {
   const containerRef = useRef<HTMLDivElement>(null);
 
   const showToast = (msg: string) => yrToast.info(msg);
-  const handleLike = (_postId?: string) => {};
+  const engLikeSeqRef = useRef<Record<string, number>>({});
+  const handleLike = async (postId?: string) => {
+    if (!postId) return;
+    if (!currentUserId) {
+      showToast('يرجى تسجيل الدخول أولاً');
+      return;
+    }
+    const target = quoteTweets.find((t) => t.id === postId) || (viewingDetailTweet?.id === postId ? viewingDetailTweet : null);
+    if (!target) return;
+
+    const isQuote = Boolean(target.isRepost && target.quote_text);
+    const realId = isQuote ? '' : String(target.originalId || target.id || '').replace(/^repost-/, '');
+    const isValidUuid = Boolean(realId && realId !== 'deleted' && /^[0-9a-f-]{36}$/i.test(realId));
+    const wasLiked = Boolean(target.isLiked || (target.likedBy || []).includes(currentUserId));
+    const prevLikes = Number(target.likes ?? 0);
+    const nextLiked = !wasLiked;
+    const nextLikes = Math.max(0, prevLikes + (nextLiked ? 1 : -1));
+    const nextBy = nextLiked
+      ? Array.from(new Set([...(target.likedBy || []), currentUserId]))
+      : (target.likedBy || []).filter((u: string) => u !== currentUserId);
+
+    const patchItem = (t: any, l: boolean, cnt: number, by: string[]) => ({ ...t, isLiked: l, likes: cnt, likedBy: by });
+    setQuoteTweets((prev) => prev.map((t) => (t.id === postId ? patchItem(t, nextLiked, nextLikes, nextBy) : t)));
+    setViewingDetailTweet((prev: any) => (prev && prev.id === postId ? patchItem(prev, nextLiked, nextLikes, nextBy) : prev));
+
+    if (!isValidUuid) return;
+    const seq = (engLikeSeqRef.current[realId] || 0) + 1;
+    engLikeSeqRef.current[realId] = seq;
+
+    const res = await syncPostLikeToggle(realId, currentUserId, nextLiked);
+    if (!res.ok) {
+      if (engLikeSeqRef.current[realId] === seq) {
+        setQuoteTweets((prev) => prev.map((t) => (t.id === postId ? patchItem(t, wasLiked, prevLikes, target.likedBy || []) : t)));
+        setViewingDetailTweet((prev: any) => (prev && prev.id === postId ? patchItem(prev, wasLiked, prevLikes, target.likedBy || []) : prev));
+      }
+      showToast(res.reason || 'فشل حفظ الإعجاب');
+      return;
+    }
+
+    if (engLikeSeqRef.current[realId] === seq) {
+      const finalBy = res.liked
+        ? Array.from(new Set([...(target.likedBy || []), currentUserId]))
+        : (target.likedBy || []).filter((u: string) => u !== currentUserId);
+      setQuoteTweets((prev) => prev.map((t) => (t.id === postId ? patchItem(t, res.liked, res.likesCount, finalBy) : t)));
+      setViewingDetailTweet((prev: any) => (prev && prev.id === postId ? patchItem(prev, res.liked, res.likesCount, finalBy) : prev));
+    }
+  };
   const openAuthorProfile = (authorId: string) => { if(authorId) navigate(`/account?id=${authorId}`); };
   const formatTimeAgo = (date: string) => { return 'الآن'; };
 
@@ -126,55 +173,69 @@ export default function PostEngagementsPage() {
       setLoading(true);
       try {
         const { data: postData } = await supabase.from('posts').select('*').eq('id', cleanId).single();
-        const { data: engagements } = await supabase.from('post_reposts').select('id, user_id, quote_text, created_at').eq('post_id', cleanId).order('created_at', { ascending: false });
+        const { data: engagements } = await supabase.from('post_reposts').select('id, user_id, business_id, quote_text, created_at').eq('post_id', cleanId).order('created_at', { ascending: false });
 
         const all = engagements || [];
-        
+
         const quotesData = all.filter(r => r.quote_text && r.quote_text.trim() !== '');
         const plainReposts = all.filter(r => !r.quote_text || r.quote_text.trim() === '');
 
         const userIds = [...new Set([...all.map(r => r.user_id), postData?.user_id])].filter(Boolean);
+        const bizIds = [...new Set([...all.map((r: any) => r.business_id), postData?.business_id].filter(Boolean))];
         let profilesMap: any = {};
-        
-        if (userIds.length > 0) {
-          const { data: profiles } = await supabase.from('profiles').select('*').in('id', userIds);
-          profiles?.forEach(p => profilesMap[p.id] = p);
-        }
+        let bizMap: any = {};
 
-        const originalAuthor = profilesMap[postData.user_id];
+        await Promise.all([
+          userIds.length > 0
+            ? supabase.from('profiles').select('*').in('id', userIds).then(({ data }) => { data?.forEach(pr => profilesMap[pr.id] = pr); })
+            : Promise.resolve(),
+          bizIds.length > 0
+            ? supabase.from('businesses').select('id, name, slug, logo_url, is_verified, badge_type').in('id', bizIds).then(({ data }) => { data?.forEach(bz => bizMap[bz.id] = bz); })
+            : Promise.resolve(),
+        ]);
 
-        setRepostUsers(plainReposts.map(r => ({ 
-          ...r, 
-          profile: profilesMap[r.user_id] 
-        })));
+        const originalAuthor = profilesMap[postData?.user_id];
+        const originalBiz = postData?.business_id ? bizMap[postData.business_id] : null;
 
-        const formattedQuotes = quotesData.map(r => {
-          const reposter = profilesMap[r.user_id] || {};
+        setRepostUsers(plainReposts.map((r: any) => {
+          const rb = r.business_id ? bizMap[r.business_id] : null;
+          const rp = profilesMap[r.user_id];
           return {
-            id: `repost-${r.id}`, 
-            isRepost: true, 
-            quote_text: r.quote_text, 
-            reposterName: reposter.full_name || 'مستخدم',
-            authorId: r.user_id, 
-            authorName: reposter.full_name || 'مستخدم', 
-            authorUsername: reposter.username || 'user',
-            authorAvatar: reposter.avatar_url || '', 
-            badgeType: reposter.verification_type || (reposter.is_verified ? 'blue' : null),
+            ...r,
+            profile: rb ? { ...rp, full_name: rb.name, username: rb.slug || 'business', avatar_url: rb.logo_url || '', is_verified: rb.is_verified, verification_type: rb.badge_type } : rp
+          };
+        }));
+
+        const formattedQuotes = quotesData.map((r: any) => {
+          const reposter = profilesMap[r.user_id] || {};
+          const rb = r.business_id ? bizMap[r.business_id] : null;
+          return {
+            id: `repost-${r.id}`,
+            isRepost: true,
+            isBusinessPost: Boolean(rb),
+            businessId: r.business_id || undefined,
+            quote_text: r.quote_text,
+            reposterName: rb ? rb.name : (reposter.full_name || 'مستخدم'),
+            authorId: r.user_id,
+            authorName: rb ? rb.name : (reposter.full_name || 'مستخدم'),
+            authorUsername: rb ? (rb.slug || 'business') : (reposter.username || 'user'),
+            authorAvatar: rb ? (rb.logo_url || '') : (reposter.avatar_url || ''),
+            badgeType: rb ? (rb.badge_type || (rb.is_verified ? 'gold' : null)) : (reposter.verification_type || (reposter.is_verified ? 'blue' : null)),
             text: r.quote_text,
             likes: postData?.likes_count || 0,
             views: postData?.views_count || 0,
             replies: postData?.comments_count || 0,
             reposts: postData?.reposts_count || 0,
-            original: { 
-              id: postData.id, 
-              authorId: postData.user_id, 
-              authorName: originalAuthor?.full_name || 'مستخدم', 
-              authorUsername: originalAuthor?.username || 'user', 
-              authorAvatar: originalAuthor?.avatar_url || '', 
-              text: postData.content, 
+            original: {
+              id: postData.id,
+              authorId: postData.user_id,
+              authorName: originalBiz ? originalBiz.name : (originalAuthor?.full_name || 'مستخدم'),
+              authorUsername: originalBiz ? (originalBiz.slug || 'business') : (originalAuthor?.username || 'user'),
+              authorAvatar: originalBiz ? (originalBiz.logo_url || '') : (originalAuthor?.avatar_url || ''),
+              text: postData.content,
               image: postData.image_url,
               video_url: postData.video_url,
-              createdAt: formatTimeAgo(r.created_at) 
+              createdAt: formatTimeAgo(r.created_at)
             },
             createdAt: r.created_at,
           };
@@ -207,7 +268,7 @@ export default function PostEngagementsPage() {
             style={{ WebkitTapHighlightColor: 'transparent' }}
             className={`flex-1 py-4 text-center font-bold text-[15px] bg-transparent border-none outline-none transition-colors relative flex items-center justify-center gap-2 ${activeTab === 'quotes' ? 'text-white' : 'text-[#71767B]'}`}
           >
-            <Edit3 size={18} /> الاقتباسات {quoteTweets.length > 0 ? <span className="text-[#71767B] text-[13px]">{quoteTweets.length}</span> : <span className="text-[#71767B] text-lg leading-none">.</span>}
+            <Edit3 size={18} /> الاقتباسات {quoteTweets.length > 0 ? <span className="text-[#7A828A] text-[12.5px]">{quoteTweets.length}</span> : <span className="text-[#71767B] text-lg leading-none">.</span>}
             {activeTab === 'quotes' && <div className="absolute bottom-0 left-1/2 -translate-x-1/2 h-[4px] bg-white rounded-full w-32"></div>}
           </button>
           <button 
@@ -215,7 +276,7 @@ export default function PostEngagementsPage() {
             style={{ WebkitTapHighlightColor: 'transparent' }}
             className={`flex-1 py-4 text-center font-bold text-[15px] bg-transparent border-none outline-none transition-colors relative flex items-center justify-center gap-2 ${activeTab === 'reposts' ? 'text-white' : 'text-[#71767B]'}`}
           >
-            <Repeat2 size={18} /> أعيد النشر من قبل {repostUsers.length > 0 ? <span className="text-[#71767B] text-[13px]">{repostUsers.length}</span> : <span className="text-[#71767B] text-lg leading-none">.</span>}
+            <Repeat2 size={18} /> أعيد النشر من قبل {repostUsers.length > 0 ? <span className="text-[#7A828A] text-[12.5px]">{repostUsers.length}</span> : <span className="text-[#71767B] text-lg leading-none">.</span>}
             {activeTab === 'reposts' && <div className="absolute bottom-0 left-1/2 -translate-x-1/2 h-[4px] bg-white rounded-full w-32"></div>}
           </button>
         </div>
@@ -237,10 +298,10 @@ export default function PostEngagementsPage() {
                 </div>
               ) : (
                 quoteTweets.map(tweet => (
-                  <article key={tweet.id} className="px-4 pt-3 pb-2.5 hover:bg-white/[0.02] cursor-pointer transition select-none border-b border-[#2F3336]/40">
+                  <article key={tweet.id} className="px-4 pt-3 pb-2.5  cursor-pointer transition select-none border-b border-[#2F3336]/40">
                     <div className="flex gap-3">
                       <button onClick={() => openAuthorProfile(tweet.authorId)} className="shrink-0 self-start">
-                        <div className="w-12 h-12 rounded-full bg-zinc-900 border border-[#2F3336] overflow-hidden flex items-center justify-center font-bold shrink-0 text-white text-lg">
+                        <div className="w-10 h-10 rounded-full bg-zinc-900 border-0 overflow-hidden flex items-center justify-center font-bold shrink-0 text-white text-lg">
                           {tweet.authorAvatar ? <img src={tweet.authorAvatar} alt={tweet.authorName} className="w-full h-full object-cover" /> : <span>{tweet.authorName ? tweet.authorName[0] : '؟'}</span>}
                         </div>
                       </button>
@@ -251,9 +312,9 @@ export default function PostEngagementsPage() {
                               <span className="truncate">{tweet.authorName}</span>
                               {tweet.badgeType && <VerifiedBadge type={tweet.badgeType as any} size={14.5} />}
                             </span>
-                            <span className="text-[11.5px] text-[#71767B] font-normal truncate min-w-0 shrink" dir="ltr">@{tweet.authorUsername?.replace(/@.*$/, "")}</span>
+                            <span className="text-[12.5px] text-[#7A828A] font-normal truncate min-w-0 shrink" dir="ltr">@{tweet.authorUsername?.replace(/@.*$/, "")}</span>
                             <span className="text-[10.5px] text-[#71767B] shrink-0 mx-0.5">·</span>
-                            <span className="text-[10.5px] text-[#71767B] font-normal shrink-0 whitespace-nowrap">{formatTimeAgo(tweet.createdAt)}</span>
+                            <span className="text-[12.5px] text-[#7A828A] font-normal shrink-0 whitespace-nowrap">{formatTimeAgo(tweet.createdAt)}</span>
                           </div>
                         </div>
 
@@ -266,13 +327,13 @@ export default function PostEngagementsPage() {
                         )}
 
                         {tweet.original && (
-                          <div className="mt-2.5 rounded-[12px] border border-white/[0.08] hover:bg-white/[0.02] transition cursor-pointer p-2.5 select-none overflow-hidden">
+                          <div className="mt-2.5 rounded-[12px] border border-white/[0.08]  transition cursor-pointer p-2.5 select-none overflow-hidden">
                             <div className="flex items-center gap-1.5 text-xs mb-1.5 overflow-hidden" dir="rtl">
                               <div onClick={() => openAuthorProfile(tweet.original?.authorId)} className="w-[18px] h-[18px] rounded-full bg-zinc-800 overflow-hidden flex-shrink-0 cursor-pointer">
                                 {tweet.original.authorAvatar ? (<img src={tweet.original.authorAvatar} alt="" className="w-full h-full object-cover" />) : (<span className="text-white text-[10px] font-bold flex items-center justify-center w-full h-full">{tweet.original.authorName?.[0]}</span>)}
                               </div>
                               <span onClick={() => openAuthorProfile(tweet.original?.authorId)} className="font-bold text-[#E7E9EA] truncate text-[13px] hover:underline cursor-pointer">{tweet.original.authorName}</span>
-                              <span className="text-[#71767B] truncate text-[12px]" dir="ltr">@{tweet.original.authorUsername}</span>
+                              <span className="text-[#7A828A] truncate text-[12px]" dir="ltr">@{tweet.original.authorUsername}</span>
                             </div>
                             <p className={`text-[13px] text-[#E7E9EA] leading-[1.38] whitespace-pre-wrap ${expandedTweets['orig-'+tweet.id] ? '' : 'line-clamp-4'}`}>
                               {tweet.original.text}
@@ -322,7 +383,11 @@ export default function PostEngagementsPage() {
                               },
                             });
                             if (res.error) showToast(res.error);
-                            else yrToast.bookmark(res.saved);
+                            else {
+                              setQuoteTweets((prev) => prev.map((qt) => (qt.id === tweet.id ? { ...qt, isBookmarked: res.saved } : qt)));
+                              setViewingDetailTweet((prev: any) => (prev && prev.id === tweet.id ? { ...prev, isBookmarked: res.saved } : prev));
+                              yrToast.bookmark(res.saved);
+                            }
                           }}
                           onShare={() => {
                             if (navigator.clipboard) {
@@ -350,7 +415,7 @@ export default function PostEngagementsPage() {
                 repostUsers.map((item, idx) => {
                   const isFollowing = followingIds.has(item.user_id);
                   return (
-                    <div key={idx} className="flex items-start justify-between px-4 py-3 border-b border-[#2F3336] hover:bg-white/[0.02] transition-colors" dir="rtl">
+                    <div key={idx} className="flex items-start justify-between px-4 py-3 border-b border-[#2F3336]  transition-colors" dir="rtl">
                       <div className="flex gap-3 w-full overflow-hidden">
                         <img 
                           src={item.profile?.avatar_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(item.profile?.full_name || 'User')}&background=random`} 

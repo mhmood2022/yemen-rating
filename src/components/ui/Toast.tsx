@@ -52,7 +52,7 @@ function renderToast(
           </div>
         )}
         {tone === 'warning' && (
-          <div className="w-[18px] h-[18px] rounded-full bg-[#FFC500] flex items-center justify-center shrink-0">
+          <div className="w-[18px] h-[18px] rounded-full bg-[#E5B800] flex items-center justify-center shrink-0">
             <AlertTriangle size={11} strokeWidth={2.5} className="text-black" />
           </div>
         )}

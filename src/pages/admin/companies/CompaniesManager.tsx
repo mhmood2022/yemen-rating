@@ -72,10 +72,10 @@ const CustomSelect: React.FC<{
       <button
         type="button"
         onClick={() => setOpen(!open)}
-        className="w-full flex items-center justify-between p-2.5 bg-[#111111] text-white border border-[#2F3336] hover:border-[#FFC500]/50 rounded-xl text-xs outline-none transition-colors"
+        className="w-full flex items-center justify-between p-2.5 bg-[#111111] text-white border border-[#2F3336] hover:border-[#E5B800]/50 rounded-xl text-xs outline-none transition-colors"
       >
         <span className="truncate">{selectedLabel}</span>
-        <ChevronDown size={14} className={`text-gray-400 transition-transform ${open ? 'rotate-180 text-[#FFC500]' : ''}`} />
+        <ChevronDown size={14} className={`text-gray-400 transition-transform ${open ? 'rotate-180 text-[#E5B800]' : ''}`} />
       </button>
 
       {open && (
@@ -101,8 +101,8 @@ const CustomSelect: React.FC<{
                 }}
                 className={`w-full text-right px-3 py-2 rounded-lg text-xs flex items-center justify-between transition-colors ${
                   isSelected
-                    ? 'bg-[#FFC500] text-black font-black'
-                    : 'text-gray-200 hover:bg-black hover:text-[#FFC500]'
+                    ? 'bg-[#E5B800] text-black font-black'
+                    : 'text-gray-200 hover:bg-black hover:text-[#E5B800]'
                 }`}
               >
                 <span className="truncate">{opt.label}</span>
@@ -128,7 +128,7 @@ const CustomSelect: React.FC<{
                     value={newCatName}
                     onChange={(e) => setNewCatName(e.target.value)}
                     placeholder="اكتب اسم الصنف الجديد..."
-                    className="w-full p-2 bg-[#111111] border border-[#2F3336] focus:border-[#FFC500] rounded-lg text-white text-xs outline-none"
+                    className="w-full p-2 bg-[#111111] border border-[#2F3336] focus:border-[#E5B800] rounded-lg text-white text-xs outline-none"
                     autoFocus
                     onKeyDown={(e) => {
                       if (e.key === 'Enter') {
@@ -176,7 +176,7 @@ const CustomSelect: React.FC<{
                           setNewCatName('');
                         }
                       }}
-                      className="px-3 py-1 bg-[#FFC500] text-black font-black text-[11px] rounded-md hover:bg-amber-400 transition"
+                      className="px-3 py-1 bg-[#E5B800] text-black font-black text-[11px] rounded-md hover:bg-amber-400 transition"
                     >
                       تأكيد
                     </button>
@@ -814,11 +814,11 @@ export const CompaniesManager: React.FC = () => {
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-4 border-b border-[#2F3336]">
         <div className="flex items-center gap-3">
           {activeOfficialCategory ? (
-            <div className="w-12 h-12 rounded-2xl bg-yellow-500/10 border border-yellow-500/20 flex items-center justify-center text-yellow-400">
+            <div className="w-12 h-12 rounded-2xl bg-[#E5B800]/10 border border-[#E5B800]/20 flex items-center justify-center text-[#E5B800]">
               <activeOfficialCategory.icon className="w-6 h-6" />
             </div>
           ) : (
-            <div className="w-12 h-12 rounded-2xl bg-[#111111] border border-[#2F3336] flex items-center justify-center text-[#FFC500]">
+            <div className="w-12 h-12 rounded-2xl bg-[#111111] border border-[#2F3336] flex items-center justify-center text-[#E5B800]">
               <Building2 className="w-6 h-6" />
             </div>
           )}
@@ -843,7 +843,7 @@ export const CompaniesManager: React.FC = () => {
           )}
           <button
             onClick={handleOpenAddModal}
-            className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#FFC500] hover:bg-[#e6b200] text-black font-bold text-xs shadow-lg transition-all"
+            className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#E5B800] hover:bg-[#e6b200] text-black font-bold text-xs shadow-lg transition-all"
           >
             <Plus size={16} />
             إضافة {activeOfficialCategory ? activeOfficialCategory.name.replace(/^ال/, '') : 'منشأة'} جديدة
@@ -860,7 +860,7 @@ export const CompaniesManager: React.FC = () => {
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder="ابحث بالاسم، المدينة، الهاتف..."
-            className="w-full pr-10 pl-3 py-2 bg-[#111111] border border-[#2F3336] rounded-xl text-xs text-white placeholder-gray-500 outline-none focus:border-[#FFC500]/50"
+            className="w-full pr-10 pl-3 py-2 bg-[#111111] border border-[#2F3336] rounded-xl text-xs text-white placeholder-gray-500 outline-none focus:border-[#E5B800]/50"
           />
         </div>
 
@@ -902,7 +902,7 @@ export const CompaniesManager: React.FC = () => {
           </p>
           <button
             onClick={handleOpenAddModal}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#FFC500] text-black font-bold text-xs shadow-lg"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#E5B800] text-black font-bold text-xs shadow-lg"
           >
             <Plus size={15} /> إضافة أول منشأة الآن
           </button>
@@ -915,7 +915,7 @@ export const CompaniesManager: React.FC = () => {
               className={`bg-black border rounded-2xl overflow-hidden transition-all shadow-lg flex flex-col ${
                 b.status === 'hidden'
                   ? 'border-red-900/40 opacity-75 bg-red-950/5'
-                  : 'border-[#2F3336] hover:border-[#FFC500]/50'
+                  : 'border-[#2F3336] hover:border-[#E5B800]/50'
               }`}
             >
               <div className="relative h-28 bg-[#111111] overflow-hidden">
@@ -954,7 +954,7 @@ export const CompaniesManager: React.FC = () => {
                       onError={(e) => { e.currentTarget.style.display = 'none'; }}
                     />
                   ) : (
-                    <Building2 className="w-6 h-6 text-[#FFC500]" />
+                    <Building2 className="w-6 h-6 text-[#E5B800]" />
                   )}
                 </div>
               </div>
@@ -988,7 +988,7 @@ export const CompaniesManager: React.FC = () => {
                     </div>
 
                     <div className="flex items-center gap-1 text-gray-400 text-[11px]">
-                      <ImageIcon size={12} className="text-[#FFC500]" />
+                      <ImageIcon size={12} className="text-[#E5B800]" />
                       <span>{b.gallery_urls?.length || 0} صور معروضة</span>
                     </div>
                   </div>
@@ -1026,7 +1026,7 @@ export const CompaniesManager: React.FC = () => {
                 <div className="flex items-center gap-2 pt-2 border-t border-[#2F3336] mt-3">
                   <button
                     onClick={() => handleOpenEditModal(b)}
-                    className="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-xl bg-[#111111] hover:bg-[#FFC500] hover:text-black text-gray-200 text-xs font-bold transition-all"
+                    className="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-xl bg-[#111111] hover:bg-[#E5B800] hover:text-black text-gray-200 text-xs font-bold transition-all"
                   >
                     <Edit3 size={13} />
                     تعديل شامل
@@ -1062,7 +1062,7 @@ export const CompaniesManager: React.FC = () => {
           >
             <div className="p-4 sm:p-5 border-b border-[#2F3336] flex items-center justify-between bg-black  sticky top-0 z-30">
               <div className="flex items-center gap-2.5">
-                <div className="p-2 rounded-xl bg-[#FFC500]/10 text-[#FFC500]">
+                <div className="p-2 rounded-xl bg-[#E5B800]/10 text-[#E5B800]">
                   <Edit3 size={18} />
                 </div>
                 <div>
@@ -1093,7 +1093,7 @@ export const CompaniesManager: React.FC = () => {
                   onClick={() => setActiveTab(tab.id as any)}
                   className={`py-2.5 px-3.5 rounded-xl whitespace-nowrap transition-all ${
                     activeTab === tab.id
-                      ? 'bg-[#FFC500] text-black font-black shadow-md'
+                      ? 'bg-[#E5B800] text-black font-black shadow-md'
                       : 'text-gray-400 hover:text-white hover:bg-[#111111]'
                   }`}
                 >
@@ -1120,7 +1120,7 @@ export const CompaniesManager: React.FC = () => {
                         value={formData.name}
                         onChange={(e) => setFormData(p => ({ ...p, name: e.target.value }))}
                         placeholder="مثال: فندق سبأ، مطاعم الشيباني، مستشفى النخبة..."
-                        className="w-full p-2.5 bg-[#111111] border border-[#2F3336] rounded-xl text-white outline-none focus:border-[#FFC500]"
+                        className="w-full p-2.5 bg-[#111111] border border-[#2F3336] rounded-xl text-white outline-none focus:border-[#E5B800]"
                       />
                     </div>
 
@@ -1219,7 +1219,7 @@ export const CompaniesManager: React.FC = () => {
                             <Building2 className="w-7 h-7 text-gray-500" />
                           )}
                         </div>
-                        <label className="cursor-pointer px-4 py-2.5 rounded-xl bg-[#FFC500] text-black font-black text-xs flex items-center gap-2 shadow-md">
+                        <label className="cursor-pointer px-4 py-2.5 rounded-xl bg-[#E5B800] text-black font-black text-xs flex items-center gap-2 shadow-md">
                           <Upload size={14} />
                           {uploadingTarget === 'logo' ? 'جاري الرفع...' : 'اختر من الهاتف'}
                           <input
@@ -1247,7 +1247,7 @@ export const CompaniesManager: React.FC = () => {
                             <ImageIcon className="w-7 h-7 text-gray-500" />
                           )}
                         </div>
-                        <label className="cursor-pointer px-4 py-2.5 rounded-xl bg-[#111111] hover:bg-[#FFC500] hover:text-black border border-[#2F3336] text-white font-bold text-xs flex items-center gap-2 transition-all">
+                        <label className="cursor-pointer px-4 py-2.5 rounded-xl bg-[#111111] hover:bg-[#E5B800] hover:text-black border border-[#2F3336] text-white font-bold text-xs flex items-center gap-2 transition-all">
                           <Upload size={14} />
                           {uploadingTarget === 'cover' ? 'جاري الرفع...' : 'رفع غلاف من الهاتف'}
                           <input
@@ -1264,7 +1264,7 @@ export const CompaniesManager: React.FC = () => {
                   <div className="p-4 rounded-2xl bg-[#111111] border border-[#2F3336] space-y-3">
                     <div className="flex items-center justify-between">
                       <label className="text-white font-bold flex items-center gap-2">
-                        <ImageIcon size={16} className="text-[#FFC500]" />
+                        <ImageIcon size={16} className="text-[#E5B800]" />
                         معرض المنشأة (أربع صور للعرض من استوديو الهاتف)
                       </label>
                     </div>
@@ -1300,7 +1300,7 @@ export const CompaniesManager: React.FC = () => {
                               )}
                             </div>
 
-                            <label className="cursor-pointer block py-2 px-2 rounded-xl bg-black hover:bg-[#FFC500] hover:text-black text-gray-300 text-xs font-bold border border-[#2F3336] transition-all">
+                            <label className="cursor-pointer block py-2 px-2 rounded-xl bg-black hover:bg-[#E5B800] hover:text-black text-gray-300 text-xs font-bold border border-[#2F3336] transition-all">
                               {uploadingTarget === String(slotIdx) ? 'جاري التحميل...' : 'اختر صورة'}
                               <input
                                 type="file"
@@ -1321,7 +1321,7 @@ export const CompaniesManager: React.FC = () => {
                 <div className="space-y-4">
                   <div className="p-4 rounded-2xl bg-[#111111] border border-[#2F3336] space-y-2.5">
                     <label className="text-white font-bold flex items-center gap-2">
-                      <Bed size={15} className="text-[#FFC500]" />
+                      <Bed size={15} className="text-[#E5B800]" />
                       سعة وحجم المنشأة / عدد الغرف (اسحب واختر):
                     </label>
                     <div className="flex gap-2 overflow-x-auto scrollbar-none py-1">
@@ -1332,7 +1332,7 @@ export const CompaniesManager: React.FC = () => {
                           onClick={() => setFormData(p => ({ ...p, rooms_count: chip }))}
                           className={`px-4 py-2 rounded-xl text-xs whitespace-nowrap font-bold transition-all ${
                             formData.rooms_count === chip
-                              ? 'bg-[#FFC500] text-black shadow-md shadow-yellow-500/10'
+                              ? 'bg-[#E5B800] text-black shadow-md shadow-yellow-500/10'
                               : 'bg-black text-gray-300 border border-[#2F3336]'
                           }`}
                         >
@@ -1367,7 +1367,7 @@ export const CompaniesManager: React.FC = () => {
                   <div className="p-4 rounded-2xl bg-[#111111] border border-[#2F3336] space-y-3" data-id="biz_promotions-admin-ui">
                     <div className="flex items-center justify-between">
                       <label className="text-white font-bold flex items-center gap-2 text-sm">
-                        <span className="w-2.5 h-2.5 rounded-full bg-[#FFC500]"></span>
+                        <span className="w-2.5 h-2.5 rounded-full bg-[#E5B800]"></span>
                         <span>العروض الترويجية والخصومات (تظهر في تبويب العروض):</span>
                       </label>
                       <span className="text-[11px] text-amber-400 font-bold">مرن وسهل الإدخال</span>
@@ -1378,7 +1378,7 @@ export const CompaniesManager: React.FC = () => {
                         type="text"
                         placeholder="أدخل عنوان العرض أو الخصم (مثال: خصم 20% لفترة محدودة)..."
                         id="admin-offer-input"
-                        className="flex-1 bg-black border border-[#2F3336] focus:border-[#FFC500] text-white text-xs sm:text-sm rounded-xl px-4 py-3 outline-none transition"
+                        className="flex-1 bg-black border border-[#2F3336] focus:border-[#E5B800] text-white text-xs sm:text-sm rounded-xl px-4 py-3 outline-none transition"
                         onKeyDown={(e) => {
                           if (e.key === 'Enter') {
                             e.preventDefault();
@@ -1406,7 +1406,7 @@ export const CompaniesManager: React.FC = () => {
                             inputEl.value = '';
                           }
                         }}
-                        className="bg-[#FFC500] hover:bg-amber-400 text-black font-black text-xs px-5 py-3 rounded-xl transition active:scale-95 shrink-0 cursor-pointer"
+                        className="bg-[#E5B800] hover:bg-amber-400 text-black font-black text-xs px-5 py-3 rounded-xl transition active:scale-95 shrink-0 cursor-pointer"
                       >
                         + إضافة
                       </button>
@@ -1466,8 +1466,8 @@ export const CompaniesManager: React.FC = () => {
                   <div className="p-4 sm:p-5 rounded-2xl bg-[#111111] border border-[#2F3336] space-y-4 shadow-xl">
                     <div className="flex items-center justify-between">
                       <label className="text-white font-bold flex items-center gap-2 text-sm">
-                        <span className="w-2.5 h-2.5 rounded-full bg-[#FFC500]"></span>
-                        <span className="text-[#FFC500] font-black" style={{ fontFamily: 'Cairo, sans-serif' }}>العروض الترويجية والخصومات (لكافة التصنيفات):</span>
+                        <span className="w-2.5 h-2.5 rounded-full bg-[#E5B800]"></span>
+                        <span className="text-[#E5B800] font-black" style={{ fontFamily: 'Cairo, sans-serif' }}>العروض الترويجية والخصومات (لكافة التصنيفات):</span>
                       </label>
                       <span className="text-[11px] text-zinc-400">تظهر في تبويب العروض بالقالب الفردي الموحد</span>
                     </div>
@@ -1478,7 +1478,7 @@ export const CompaniesManager: React.FC = () => {
                         type="text"
                         placeholder="عنوان العرض (مثال: خصم خاص، عرض الموسم)..."
                         id="admin-offer-title"
-                        className="bg-[#111111] border border-[#2F3336] focus:border-[#FFC500] text-white text-xs sm:text-sm rounded-xl px-4 py-3 outline-none transition"
+                        className="bg-[#111111] border border-[#2F3336] focus:border-[#E5B800] text-white text-xs sm:text-sm rounded-xl px-4 py-3 outline-none transition"
                         style={{ fontFamily: 'Cairo, sans-serif' }}
                       />
                       <div className="flex gap-2">
@@ -1486,7 +1486,7 @@ export const CompaniesManager: React.FC = () => {
                           type="text"
                           placeholder="تفاصيل الخصم أو العرض (مثال: خصم 15% على الكشف أو التوصيل)..."
                           id="admin-offer-desc"
-                          className="flex-1 bg-[#111111] border border-[#2F3336] focus:border-[#FFC500] text-white text-xs sm:text-sm rounded-xl px-4 py-3 outline-none transition"
+                          className="flex-1 bg-[#111111] border border-[#2F3336] focus:border-[#E5B800] text-white text-xs sm:text-sm rounded-xl px-4 py-3 outline-none transition"
                           style={{ fontFamily: 'Cairo, sans-serif' }}
                         />
                         <button
@@ -1505,7 +1505,7 @@ export const CompaniesManager: React.FC = () => {
                               descEl.value = '';
                             }
                           }}
-                          className="bg-[#FFC500] hover:bg-amber-400 text-black font-black text-xs px-5 py-3 rounded-xl transition active:scale-95 shrink-0 cursor-pointer"
+                          className="bg-[#E5B800] hover:bg-amber-400 text-black font-black text-xs px-5 py-3 rounded-xl transition active:scale-95 shrink-0 cursor-pointer"
                           style={{ fontFamily: 'Cairo, sans-serif' }}
                         >
                           + إضافة عرض
@@ -1524,8 +1524,8 @@ export const CompaniesManager: React.FC = () => {
                             className="flex items-center justify-between gap-3 bg-black border border-amber-500/30 p-3.5 rounded-xl shadow-md"
                           >
                             <div className="space-y-0.5">
-                              <h4 className="text-[#FFC500] font-black text-xs sm:text-sm flex items-center gap-1.5" style={{ fontFamily: 'Cairo, sans-serif' }}>
-                                <span className="w-1.5 h-1.5 rounded-full bg-[#FFC500]"></span>
+                              <h4 className="text-[#E5B800] font-black text-xs sm:text-sm flex items-center gap-1.5" style={{ fontFamily: 'Cairo, sans-serif' }}>
+                                <span className="w-1.5 h-1.5 rounded-full bg-[#E5B800]"></span>
                                 <span>{title}</span>
                               </h4>
                               {desc && <p className="text-white text-xs font-normal pr-3" style={{ fontFamily: 'Cairo, sans-serif' }}>{desc}</p>}
@@ -1551,7 +1551,7 @@ export const CompaniesManager: React.FC = () => {
 
                   <div className="p-4 rounded-2xl bg-[#111111] border border-[#2F3336] space-y-2">
                     <label className="text-white font-bold flex items-center gap-1.5">
-                      <Clock size={15} className="text-[#FFC500]" />
+                      <Clock size={15} className="text-[#E5B800]" />
                       مواعيد وساعات الدوام اليومي:
                     </label>
                     <div className="flex gap-2 overflow-x-auto scrollbar-none py-1">
@@ -1562,7 +1562,7 @@ export const CompaniesManager: React.FC = () => {
                           onClick={() => setFormData(p => ({ ...p, working_hours: shift }))}
                           className={`px-3.5 py-2 rounded-xl text-xs whitespace-nowrap font-bold transition-all ${
                             formData.working_hours === shift
-                              ? 'bg-[#FFC500] text-black'
+                              ? 'bg-[#E5B800] text-black'
                               : 'bg-black text-gray-400 border border-[#2F3336]'
                           }`}
                         >
@@ -1579,7 +1579,7 @@ export const CompaniesManager: React.FC = () => {
                   <div className="p-4 rounded-2xl bg-[#111111] border border-[#2F3336] space-y-3">
                     <div className="flex items-center justify-between pb-2 border-b border-[#2F3336]">
                       <h4 className="font-bold text-white flex items-center gap-2">
-                        <Megaphone size={16} className="text-[#FFC500]" />
+                        <Megaphone size={16} className="text-[#E5B800]" />
                         تفعيل الوحدات الإعلانية الثلاث (YR Ads) في هذا القسم
                       </h4>
                       <span className="text-[10px] text-amber-400 font-bold">معتمدة للموقع العام</span>
@@ -1600,7 +1600,7 @@ export const CompaniesManager: React.FC = () => {
                             type="checkbox"
                             checked={(formData as any)[ad.key]}
                             onChange={e => setFormData(p => ({ ...p, [ad.key]: e.target.checked }))}
-                            className="w-5 h-5 accent-[#FFC500]"
+                            className="w-5 h-5 accent-[#E5B800]"
                           />
                         </label>
                       ))}
@@ -1657,7 +1657,7 @@ export const CompaniesManager: React.FC = () => {
                     className={`flex items-center gap-2 px-6 py-2 rounded-xl font-black text-xs shadow-lg transition-all ${
                       savedSuccessfully
                         ? 'bg-emerald-500 text-black scale-105'
-                        : 'bg-[#FFC500] hover:bg-[#e6b200] text-black'
+                        : 'bg-[#E5B800] hover:bg-[#e6b200] text-black'
                     }`}
                   >
                     {saving ? (
@@ -1699,7 +1699,7 @@ export const CompaniesManager: React.FC = () => {
             <div>
               <h4 className="text-base font-black text-white">تأكيد حذف المنشأة</h4>
               <p className="text-xs text-gray-300 mt-1.5 leading-relaxed">
-                هل أنت متأكد من حذف منشأة <span className="text-[#FFC500] font-bold">"{businessToDelete.name}"</span> نهائياً من قاعدة البيانات؟
+                هل أنت متأكد من حذف منشأة <span className="text-[#E5B800] font-bold">"{businessToDelete.name}"</span> نهائياً من قاعدة البيانات؟
               </p>
               <p className="text-[11px] text-red-400/90 mt-1">سيتم حذفها بالكامل من سجلات Supabase ولن تظهر في الدليل العام.</p>
             </div>

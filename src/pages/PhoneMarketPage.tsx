@@ -535,6 +535,15 @@ export const PhoneMarketPage: React.FC<{ onNavigate: (path: string) => void; emb
         const cloudPosts = paidRes.status === 'fulfilled' ? paidRes.value || [] : [];
         const tabRows = tabRes.status === 'fulfilled' ? tabRes.value || [] : [];
 
+        let savedLikedIds: string[] = [];
+        let savedPaidCounts: Record<string, number> = {};
+        try {
+          const rawLiked = localStorage.getItem('yr_phone_liked_ids');
+          if (rawLiked) savedLikedIds = JSON.parse(rawLiked) || [];
+          const rawPaidCounts = localStorage.getItem('yr_phone_paid_likes_counts');
+          if (rawPaidCounts) savedPaidCounts = JSON.parse(rawPaidCounts) || {};
+        } catch {}
+
         const mappedPaid = cloudPosts
           .map((cp) => ({
             ...(cp.item_payload || {}),
@@ -543,6 +552,8 @@ export const PhoneMarketPage: React.FC<{ onNavigate: (path: string) => void; emb
             createdAt: cp.created_at || cp.item_payload?.createdAt || new Date().toISOString(),
             expiresAt: cp.ends_at,
             viewsCount: Number(cp.views_count || 0),
+            likesCount: Math.max(Number(cp.item_payload?.likesCount || 0), Number(savedPaidCounts[cp.id] || 0)),
+            likedBy: savedLikedIds.includes(cp.id) ? [activeAuthorKey || 'guest'] : [],
             isCloudPhoneAd: true,
           }))
           .filter((x: any) => Boolean(x && x.name)) as unknown as PhoneDeviceItem[];
@@ -571,6 +582,7 @@ export const PhoneMarketPage: React.FC<{ onNavigate: (path: string) => void; emb
               adTier: fv.adTier || r.ad_tier || 'free',
               viewsCount: Number(r.views_count || 0),
               likesCount: Number(r.likes_count || 0),
+              likedBy: savedLikedIds.includes(r.id) ? [activeAuthorKey || 'guest'] : [],
               createdAt: r.created_at || new Date().toISOString(),
               isCloudPhoneAd: true,
               isCloudTabListing: true,
@@ -902,23 +914,83 @@ export const PhoneMarketPage: React.FC<{ onNavigate: (path: string) => void; emb
     return null;
   }, [composeKind, usageStats, tierLimits, activePhoneAdOrder, selectedAdTier]);
 
-  const togglePhoneLike = (phoneId: string) => {
+  useEffect(() => {
+    // yr_phone_liked_ids_synced
+    try {
+      const raw = localStorage.getItem('yr_phone_liked_ids');
+      const ids: string[] = raw ? JSON.parse(raw) : [];
+      if (!Array.isArray(ids) || ids.length === 0) return;
+      const setIds = new Set(ids);
+      setPhonesList((prev) => prev.map((item) => {
+        if (!setIds.has(item.id)) return item;
+        const curr = Array.isArray(item.likedBy) ? item.likedBy : [];
+        if (curr.includes(activeAuthorKey)) return item;
+        return { ...item, likedBy: [...curr, activeAuthorKey] };
+      }));
+    } catch {}
+  }, [activeAuthorKey]);
+
+  const phoneLikeLockRef = useRef<Set<string>>(new Set());
+  const togglePhoneLike = async (phoneId: string) => {
+    if (phoneLikeLockRef.current.has(phoneId)) return;
+    phoneLikeLockRef.current.add(phoneId);
+
+    const targetItem = phonesList.find((i) => i.id === phoneId);
+    const prevLikedBy = Array.isArray(targetItem?.likedBy) ? targetItem!.likedBy : [];
+    let savedIds: string[] = [];
+    try {
+      const raw = localStorage.getItem('yr_phone_liked_ids');
+      const parsed = raw ? JSON.parse(raw) : [];
+      if (Array.isArray(parsed)) savedIds = parsed;
+    } catch {}
+
+    const hasLiked = prevLikedBy.includes(activeAuthorKey) || savedIds.includes(phoneId);
+    const delta = hasLiked ? -1 : 1;
+    const nextSavedIds = hasLiked ? savedIds.filter((id) => id !== phoneId) : Array.from(new Set([...savedIds, phoneId]));
+    try { localStorage.setItem('yr_phone_liked_ids', JSON.stringify(nextSavedIds)); } catch {}
+
     setPhonesList((prev) => {
       const updated = prev.map((item) => {
         if (item.id !== phoneId) return item;
         const likedBy = Array.isArray(item.likedBy) ? item.likedBy : [];
-        const hasLiked = likedBy.includes(activeAuthorKey);
-        const nextLikedBy = hasLiked ? likedBy.filter((id) => id !== activeAuthorKey) : [...likedBy, activeAuthorKey];
+        const nextLikedBy = hasLiked
+          ? likedBy.filter((id) => id !== activeAuthorKey && id !== 'guest')
+          : Array.from(new Set([...likedBy, activeAuthorKey]));
         const baseLikes = Number(item.likesCount ?? 0);
+        const nextCount = Math.max(0, baseLikes + delta);
+        if (!(item as any).isCloudTabListing && (item as any).isCloudPhoneAd) {
+          try {
+            const rawCounts = localStorage.getItem('yr_phone_paid_likes_counts');
+            const countsMap = rawCounts ? JSON.parse(rawCounts) : {};
+            countsMap[phoneId] = nextCount;
+            localStorage.setItem('yr_phone_paid_likes_counts', JSON.stringify(countsMap));
+          } catch {}
+        }
         return {
           ...item,
           likedBy: nextLikedBy,
-          likesCount: Math.max(0, baseLikes + (hasLiked ? -1 : 1)),
+          likesCount: nextCount,
         };
       });
       try { localStorage.setItem(PHONES_STORAGE_KEY, JSON.stringify(updated)); } catch {}
       return updated;
     });
+
+    try {
+      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(phoneId);
+      if (isUuid && (targetItem as any)?.isCloudTabListing) {
+        const { data } = await supabase.rpc('toggle_tab_listing_like', { p_listing_id: phoneId, p_delta: delta });
+        if (typeof data === 'number') {
+          setPhonesList((prev) => {
+            const updated = prev.map((item) => (item.id === phoneId ? { ...item, likesCount: data } : item));
+            try { localStorage.setItem(PHONES_STORAGE_KEY, JSON.stringify(updated)); } catch {}
+            return updated;
+          });
+        }
+      }
+    } catch {} finally {
+      phoneLikeLockRef.current.delete(phoneId);
+    }
   };
 
   const togglePhoneRepost = (phoneId: string) => {
@@ -1424,7 +1496,7 @@ export const PhoneMarketPage: React.FC<{ onNavigate: (path: string) => void; emb
         <div className="space-y-2.5 border-b border-[#2F3336] pb-3">
           <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-xl bg-[#FFC500] text-black flex items-center justify-center font-black shadow-md shadow-[#FFC500]/20">
+            <div className="w-8 h-8 rounded-xl bg-[#E5B800] text-black flex items-center justify-center font-black shadow-md shadow-[#E5B800]/20">
               <Smartphone size={16} className="stroke-[2.5]" />
             </div>
             <div>
@@ -1438,21 +1510,21 @@ export const PhoneMarketPage: React.FC<{ onNavigate: (path: string) => void; emb
                 setAdWizardInitialType(null);
                 setIsAdWizardOpen(true);
               }}
-              className="px-3 py-1.5 rounded-xl bg-zinc-900 border border-[#FFC500]/50 text-[#FFC500] font-black text-[11px] hover:bg-[#FFC500]/10 transition-all flex items-center gap-1 cursor-pointer"
+              className="px-3 py-1.5 rounded-xl bg-zinc-900 border border-[#E5B800]/50 text-[#E5B800] font-black text-[11px] hover:bg-[#E5B800]/10 transition-all flex items-center gap-1 cursor-pointer"
             >
               <Megaphone size={13} />
               <span>باقات الإعلانات</span>
             </button>
             <button
               onClick={() => setIsAddModalOpen(true)}
-              className="px-3 py-1.5 rounded-xl bg-[#FFC500] text-black font-black text-[11px] hover:bg-[#FFC500]/90 transition-all flex items-center gap-1 cursor-pointer shadow-sm"
+              className="px-3 py-1.5 rounded-xl bg-[#E5B800] text-black font-black text-[11px] hover:bg-[#E5B800]/90 transition-all flex items-center gap-1 cursor-pointer shadow-sm"
             >
               <Plus size={13} />
               <span>إعلان جديد</span>
             </button>
             <button
               onClick={() => onNavigate('home')}
-              className="px-3 py-1.5 rounded-xl bg-[#161619] border border-[#FFC500]/40 text-xs font-black text-[#FFC500] hover:bg-[#FFC500] hover:text-black transition-all flex items-center gap-1 cursor-pointer"
+              className="px-3 py-1.5 rounded-xl bg-[#161619] border border-[#E5B800]/40 text-xs font-black text-[#E5B800] hover:bg-[#E5B800] hover:text-black transition-all flex items-center gap-1 cursor-pointer"
             >
               <span>الرئيسية</span>
               <ArrowRight size={13} className="rtl:rotate-180" />
@@ -1566,7 +1638,7 @@ export const PhoneMarketPage: React.FC<{ onNavigate: (path: string) => void; emb
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1 min-w-0">
-                      <span className="font-bold text-[#E7E9EA] text-[14px] hover:underline truncate max-w-[180px] sm:max-w-[260px]">
+                      <span className="font-bold text-[#E7E9EA] text-[13.5px] hover:underline truncate max-w-[180px] sm:max-w-[260px]">
                         {livePhone.sellerName}
                       </span>
                       <VerifiedBadge type={livePhone.badgeType || (livePhone.isVerified ? 'gold' : 'none')} size={14} className="shrink-0" />
@@ -1583,7 +1655,7 @@ export const PhoneMarketPage: React.FC<{ onNavigate: (path: string) => void; emb
                   {livePhone.description || livePhone.name}
                 </p>
                 {livePhone.price > 0 && (
-                  <div className="mt-1.5 text-[12.5px] font-bold text-[#FFC500] font-mono">
+                  <div className="mt-1.5 text-[12.5px] font-bold text-[#E5B800] font-mono">
                     السعر: {livePhone.price.toLocaleString()} ر.ي
                   </div>
                 )}
@@ -1722,10 +1794,10 @@ export const PhoneMarketPage: React.FC<{ onNavigate: (path: string) => void; emb
                   const target = e.target as HTMLElement;
                   if (!target.closest('button') && !target.closest('a')) handleOpenPhone(phone);
                 }}
-                className="p-3 border-b border-[#2F3336]/40 bg-black hover:bg-white/[0.03] transition cursor-pointer"
+                className="p-3 border-b border-[#2F3336]/40 bg-black  transition cursor-pointer"
               >
                 <div className="flex gap-3">
-                  <div className="w-12 h-12 rounded-full bg-zinc-900 border border-[#2F3336] flex items-center justify-center shrink-0 overflow-hidden font-bold text-white text-lg">
+                  <div className="w-10 h-10 rounded-full bg-zinc-900 border-0 flex items-center justify-center shrink-0 overflow-hidden font-bold text-white text-lg">
                     <div
                       onClick={(e) => {
                         e.stopPropagation();
@@ -1749,13 +1821,13 @@ export const PhoneMarketPage: React.FC<{ onNavigate: (path: string) => void; emb
                           onClick={(e) => {
                             if (phone.businessId) { e.stopPropagation(); onNavigate(`/business-page/${phone.businessId}`); }
                           }}
-                          className="font-bold text-[#E7E9EA] text-[12.5px] hover:underline cursor-pointer truncate shrink max-w-[130px] sm:max-w-[180px]"
+                          className="font-bold text-[#E7E9EA] text-[13.5px] hover:underline cursor-pointer truncate shrink max-w-[150px] sm:max-w-[200px]"
                         >
                           {phone.sellerName}
                         </span>
                         <VerifiedBadge type={phone.badgeType || (phone.isVerified ? 'gold' : 'none')} size={14.5} className="shrink-0" />
-                        <span className="text-[11.5px] text-[#71767B] truncate shrink max-w-[90px] sm:max-w-[120px]" dir="ltr">@{getDefaultHandle(phone)}</span>
-                        <span className="text-[#71767B] text-[10.5px] mx-0.5 shrink-0">·</span>
+                        <span className="text-[12.5px] text-[#7A828A] truncate min-w-0 shrink" dir="ltr">@{getDefaultHandle(phone)}</span>
+                        <span className="text-[#7A828A] text-[12.5px] mx-0.5 shrink-0">·</span>
                         <span className="text-[#71767B] text-[10.5px] whitespace-nowrap shrink-0">{formatPhoneTimeAgo(phone.createdAt)}</span>
                       </div>
 
@@ -1765,10 +1837,10 @@ export const PhoneMarketPage: React.FC<{ onNavigate: (path: string) => void; emb
                           e.stopPropagation();
                           setActiveTweetMenuId((prev) => (prev === phone.id ? null : phone.id));
                         }}
-                        className="text-[#71767B] hover:text-[#FFC500] p-1.5 rounded-full hover:bg-[#FFC500]/10 transition shrink-0 cursor-pointer"
+                        className="text-[#71767B] hover:text-[#E5B800] p-1.5 rounded-full hover:bg-[#E5B800]/10 transition shrink-0 cursor-pointer"
                         title="المزيد"
                       >
-                        <MoreHorizontal size={14} className="rotate-90 text-[#71767B] hover:text-[#FFC500] transition" />
+                        <MoreHorizontal size={14} className="rotate-90 text-[#7A828A] hover:text-[#E5B800] transition" />
                       </button>
 
                       {activeTweetMenuId === phone.id && (
@@ -1801,7 +1873,7 @@ export const PhoneMarketPage: React.FC<{ onNavigate: (path: string) => void; emb
                     </div>
 
                     {/* المنشور المجاني: نص اجتماعي طبيعي */}
-                    <p className="-mt-1 text-[13.5px] leading-[20px] text-[#D6D9DB] whitespace-pre-wrap pr-0 -ml-8 pl-3 break-words font-normal select-text">
+                    <p className="mt-0.5 text-[13.5px] leading-[19.5px] text-[#E7E9EA] whitespace-pre-wrap break-words font-normal select-text">
                       {phone.description
                         ? `${phone.description}${phone.price > 0 ? `
 السعر: ${phone.price.toLocaleString()} ر.ي` : ''}`
@@ -1921,7 +1993,7 @@ export const PhoneMarketPage: React.FC<{ onNavigate: (path: string) => void; emb
               {isLoadingMore || visibleCount < feedPhones.length ? (
                 <XSpinner ariaLabel="جاري تحميل المزيد" />
               ) : (
-                <span className="text-[11px] text-[#71767B]">تم عرض كل النتائج</span>
+                <span className="text-[11px] text-[#7A828A]">تم عرض كل النتائج</span>
               )}
             </div>
           )}
@@ -1968,7 +2040,7 @@ export const PhoneMarketPage: React.FC<{ onNavigate: (path: string) => void; emb
               </div>
 
               <div className="px-4 pt-3 pb-2.5 border-b border-[#2F3336]/40 space-y-2.5 shrink-0 bg-black">
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-3 gap-2">
                   <button
                     type="button"
                     onClick={() => setComposeKind('free')}
@@ -1993,7 +2065,7 @@ export const PhoneMarketPage: React.FC<{ onNavigate: (path: string) => void; emb
                   </button>
                 </div>
 
-                <div className="flex items-center justify-between text-[11px] text-[#71767B] px-0.5 gap-2 flex-wrap">
+                <div className="flex items-center justify-between text-[11px] text-[#7A828A] px-0.5 gap-2 flex-wrap">
                   <span>
                     {composeKind === 'free' ? (
                       <>حسابك: <strong className="text-white">{tierLimits.label}</strong></>
@@ -2088,7 +2160,7 @@ export const PhoneMarketPage: React.FC<{ onNavigate: (path: string) => void; emb
                       <span className="font-bold text-white text-xs truncate">{myBusinessPage?.name || profile?.full_name}</span>
                       <VerifiedBadge type={myBusinessPage ? ((myBusinessPage.verificationType as BadgeType) || (myBusinessPage.isVerified ? 'gold' : 'none')) : 'none'} size={13} />
                     </div>
-                    <div className="text-[11px] text-[#71767B] truncate" dir="ltr">@{myBusinessPage?.username || (profile as any)?.username || (profile?.email ? profile.email.split('@')[0] : 'account')}</div>
+                    <div className="text-[11px] text-[#7A828A] truncate" dir="ltr">@{myBusinessPage?.username || (profile as any)?.username || (profile?.email ? profile.email.split('@')[0] : 'account')}</div>
                   </div>
                   <span className="px-2 py-0.5 rounded-full bg-white/10 text-white text-[10px] font-bold shrink-0">{myBusinessPage ? 'صفحة المنشأة' : 'حسابك'}</span>
                 </div>
@@ -2097,7 +2169,7 @@ export const PhoneMarketPage: React.FC<{ onNavigate: (path: string) => void; emb
               {composeKind === 'free' ? (
                   <div className="space-y-3">
                     <div>
-                      <label className="text-[11px] text-[#71767B] block mb-1">نص التغريدة *</label>
+                      <label className="text-[11px] text-[#7A828A] block mb-1">نص التغريدة *</label>
                       <textarea
                         rows={4}
                         value={freeTweetText}
@@ -2107,7 +2179,7 @@ export const PhoneMarketPage: React.FC<{ onNavigate: (path: string) => void; emb
                       />
                     </div>
                     <div>
-                      <label className="text-[11px] text-[#71767B] block mb-1">السعر (اختياري - ر.ي)</label>
+                      <label className="text-[11px] text-[#7A828A] block mb-1">السعر (اختياري - ر.ي)</label>
                       <input
                         type="text"
                         inputMode="numeric"
@@ -2120,16 +2192,16 @@ export const PhoneMarketPage: React.FC<{ onNavigate: (path: string) => void; emb
                     <button
                       type="button"
                       onClick={() => setFreeShowOptionalSpecs((prev) => !prev)}
-                      className="text-[11px] text-[#FFC500] font-bold hover:underline cursor-pointer"
+                      className="text-[11px] text-[#E5B800] font-bold hover:underline cursor-pointer"
                     >
                       {freeShowOptionalSpecs ? '− إخفاء تفاصيل الهاتف الاختيارية' : '+ إضافة اسم الهاتف والموديل والحالة (اختياري)'}
                     </button>
                   </div>
                 ) : (
-                  <div className="space-y-2.5 p-2.5 rounded-xl border border-[#FFC500]/30 bg-[#FFC500]/[0.03]">
+                  <div className="space-y-2.5 p-2.5 rounded-xl border border-[#E5B800]/30 bg-[#E5B800]/[0.03]">
                     
                     <div>
-                      <label className="text-[11px] text-[#71767B] block mb-1">نص زر الإجراء</label>
+                      <label className="text-[11px] text-[#7A828A] block mb-1">نص زر الإجراء</label>
                       <YRSelect
                         compact
                         value={adCtaLabel}
@@ -2142,9 +2214,9 @@ export const PhoneMarketPage: React.FC<{ onNavigate: (path: string) => void; emb
                         ]}
                       />
                     </div>
-                      <div className="grid grid-cols-2 gap-2">
+                      <div className="grid grid-cols-3 gap-2">
                         <div>
-                          <label className="text-[11px] text-[#71767B] block mb-1">رقم الهاتف *</label>
+                          <label className="text-[11px] text-[#7A828A] block mb-1">رقم الهاتف *</label>
                           <input
                             type="tel"
                             inputMode="numeric"
@@ -2163,7 +2235,7 @@ export const PhoneMarketPage: React.FC<{ onNavigate: (path: string) => void; emb
                           )}
                         </div>
                         <div>
-                          <label className="text-[11px] text-[#71767B] block mb-1">الموقع</label>
+                          <label className="text-[11px] text-[#7A828A] block mb-1">الموقع</label>
                           <input
                             type="text"
                             value={adLocationOrSite}
@@ -2178,7 +2250,7 @@ export const PhoneMarketPage: React.FC<{ onNavigate: (path: string) => void; emb
                 {(composeKind === 'paid' || freeShowOptionalSpecs) && (
                 <>
                   <div>
-                    <label className="text-[11px] text-[#71767B] block mb-1">القسم *</label>
+                    <label className="text-[11px] text-[#7A828A] block mb-1">القسم *</label>
                     <YRSelect
                       value={phoneCategory}
                       placeholder="اختر القسم..."
@@ -2198,7 +2270,7 @@ export const PhoneMarketPage: React.FC<{ onNavigate: (path: string) => void; emb
                     <div className="grid grid-cols-2 gap-2.5">
                       {brandFieldCfg.visible && (
                         <div>
-                          <label className="text-[11px] text-[#71767B] block mb-1">{brandFieldCfg.label} {brandFieldCfg.required ? '*' : ''}</label>
+                          <label className="text-[11px] text-[#7A828A] block mb-1">{brandFieldCfg.label} {brandFieldCfg.required ? '*' : ''}</label>
                           <YRSelect
                             value={phoneBrand}
                             placeholder={brandFieldCfg.placeholder}
@@ -2210,7 +2282,7 @@ export const PhoneMarketPage: React.FC<{ onNavigate: (path: string) => void; emb
                       )}
                       {modelFieldCfg.visible && (
                         <div>
-                          <label className="text-[11px] text-[#71767B] block mb-1">{modelFieldCfg.label} {modelFieldCfg.required ? '*' : ''}</label>
+                          <label className="text-[11px] text-[#7A828A] block mb-1">{modelFieldCfg.label} {modelFieldCfg.required ? '*' : ''}</label>
                           <YRSelect
                             value={phoneModel}
                             placeholder={phoneBrand ? modelFieldCfg.placeholder : 'اختر الشركة أولاً أو اكتب يدوياً...'}
@@ -2226,7 +2298,7 @@ export const PhoneMarketPage: React.FC<{ onNavigate: (path: string) => void; emb
               )}
 
               <div>
-                  <label className="text-[11px] text-[#71767B] block mb-1">الصور ({composeKind === 'free' ? 'اختياري حتى 4 صور' : `1 إلى ${maxImagesForPhoneModal} صور حسب باقتك`})</label>
+                  <label className="text-[11px] text-[#7A828A] block mb-1">الصور ({composeKind === 'free' ? 'اختياري حتى 4 صور' : `1 إلى ${maxImagesForPhoneModal} صور حسب باقتك`})</label>
                 <label className="relative overflow-hidden w-full py-2.5 rounded-xl border border-dashed border-[#2F3336] hover:border-white text-white/80 flex items-center justify-center gap-2 text-xs font-bold transition cursor-pointer">
                   <Upload size={14} className="text-white" /><span>اختر الصور ({uploadedImages.length}/{maxImagesForPhoneModal})</span>
                   <input
@@ -2257,13 +2329,13 @@ export const PhoneMarketPage: React.FC<{ onNavigate: (path: string) => void; emb
                       <div className="grid grid-cols-2 gap-2.5">
                         {storageFieldCfg.visible && (
                           <div>
-                            <label className="text-[11px] text-[#71767B] block mb-1">{storageFieldCfg.label}{storageFieldCfg.required ? ' *' : ''}</label>
+                            <label className="text-[11px] text-[#7A828A] block mb-1">{storageFieldCfg.label}{storageFieldCfg.required ? ' *' : ''}</label>
                             <YRSelect compact allowCustom placeholder={storageFieldCfg.placeholder} value={phoneStorage} onChange={setPhoneStorage} options={storageFieldCfg.options} />
                           </div>
                         )}
                         {ramFieldCfg.visible && (
                           <div>
-                            <label className="text-[11px] text-[#71767B] block mb-1">{ramFieldCfg.label}{ramFieldCfg.required ? ' *' : ''}</label>
+                            <label className="text-[11px] text-[#7A828A] block mb-1">{ramFieldCfg.label}{ramFieldCfg.required ? ' *' : ''}</label>
                             <YRSelect compact allowCustom placeholder={ramFieldCfg.placeholder} value={phoneRam} onChange={setPhoneRam} options={ramFieldCfg.options} />
                           </div>
                         )}
@@ -2271,13 +2343,13 @@ export const PhoneMarketPage: React.FC<{ onNavigate: (path: string) => void; emb
                       <div className="grid grid-cols-2 gap-2.5">
                         {processorFieldCfg.visible && (
                           <div>
-                            <label className="text-[11px] text-[#71767B] block mb-1">{processorFieldCfg.label}{processorFieldCfg.required ? ' *' : ''}</label>
+                            <label className="text-[11px] text-[#7A828A] block mb-1">{processorFieldCfg.label}{processorFieldCfg.required ? ' *' : ''}</label>
                             <YRSelect compact allowCustom placeholder={processorFieldCfg.placeholder} value={phoneProcessor} onChange={setPhoneProcessor} options={processorFieldCfg.options} />
                           </div>
                         )}
                         {simFieldCfg.visible && (
                           <div>
-                            <label className="text-[11px] text-[#71767B] block mb-1">{simFieldCfg.label}{simFieldCfg.required ? ' *' : ''}</label>
+                            <label className="text-[11px] text-[#7A828A] block mb-1">{simFieldCfg.label}{simFieldCfg.required ? ' *' : ''}</label>
                             <YRSelect compact allowCustom placeholder={simFieldCfg.placeholder} value={phoneSim} onChange={setPhoneSim} options={simFieldCfg.options} />
                           </div>
                         )}
@@ -2285,12 +2357,12 @@ export const PhoneMarketPage: React.FC<{ onNavigate: (path: string) => void; emb
                       {(phoneCategory === 'laptops' || phoneCategory === 'tablets') && (
                         <div className="grid grid-cols-2 gap-2.5">
                           <div>
-                            <label className="text-[11px] text-[#71767B] block mb-1">مقاس الشاشة</label>
+                            <label className="text-[11px] text-[#7A828A] block mb-1">مقاس الشاشة</label>
                             <YRSelect compact allowCustom placeholder="اختر المقاس..." value={phoneScreenSize} onChange={setPhoneScreenSize} options={SCREEN_SIZE_OPTIONS} />
                           </div>
                           {phoneCategory === 'laptops' ? (
                             <div>
-                              <label className="text-[11px] text-[#71767B] block mb-1">كرت الشاشة</label>
+                              <label className="text-[11px] text-[#7A828A] block mb-1">كرت الشاشة</label>
                               <YRSelect compact allowCustom placeholder="اختر كرت الشاشة..." value={phoneGpu} onChange={setPhoneGpu} options={GPU_OPTIONS} />
                             </div>
                           ) : (
@@ -2304,19 +2376,19 @@ export const PhoneMarketPage: React.FC<{ onNavigate: (path: string) => void; emb
                   <div className="grid grid-cols-3 gap-2">
                     {conditionFieldCfg.visible && (
                       <div>
-                        <label className="text-[11px] text-[#71767B] block mb-1">{conditionFieldCfg.label} *</label>
+                        <label className="text-[11px] text-[#7A828A] block mb-1">{conditionFieldCfg.label} *</label>
                         <YRSelect compact allowCustom placeholder={conditionFieldCfg.placeholder} value={phoneCondition} onChange={setPhoneCondition} options={conditionFieldCfg.options} />
                       </div>
                     )}
                     {colorFieldCfg.visible && (
                       <div>
-                        <label className="text-[11px] text-[#71767B] block mb-1">{colorFieldCfg.label}{colorFieldCfg.required ? ' *' : ''}</label>
+                        <label className="text-[11px] text-[#7A828A] block mb-1">{colorFieldCfg.label}{colorFieldCfg.required ? ' *' : ''}</label>
                         <YRSelect compact allowCustom placeholder={colorFieldCfg.placeholder} value={phoneColor} onChange={setPhoneColor} options={colorFieldCfg.options} />
                       </div>
                     )}
                     {deliveryFieldCfg.visible && (
                       <div>
-                        <label className="text-[11px] text-[#71767B] block mb-1">{deliveryFieldCfg.label}{deliveryFieldCfg.required ? ' *' : ''}</label>
+                        <label className="text-[11px] text-[#7A828A] block mb-1">{deliveryFieldCfg.label}{deliveryFieldCfg.required ? ' *' : ''}</label>
                         <YRSelect compact allowCustom placeholder={deliveryFieldCfg.placeholder} value={phoneDelivery} onChange={setPhoneDelivery} options={deliveryFieldCfg.options} />
                       </div>
                     )}
@@ -2324,7 +2396,7 @@ export const PhoneMarketPage: React.FC<{ onNavigate: (path: string) => void; emb
 
                   {defectsFieldCfg.visible && (
                     <div>
-                      <label className="text-[11px] text-[#71767B] block mb-1">{defectsFieldCfg.label} (اختياري)</label>
+                      <label className="text-[11px] text-[#7A828A] block mb-1">{defectsFieldCfg.label} (اختياري)</label>
                       <YRSelect
                         compact
                         allowCustom
@@ -2339,7 +2411,7 @@ export const PhoneMarketPage: React.FC<{ onNavigate: (path: string) => void; emb
 
                   <div className="grid grid-cols-2 gap-2.5">
                     <div>
-                      <label className="text-[11px] text-[#FFC500] font-bold block mb-1">السعر *</label>
+                      <label className="text-[11px] text-[#E5B800] font-bold block mb-1">السعر *</label>
                       <input
                         type="text" inputMode="numeric"
                         required={composeKind === "paid"}
@@ -2350,7 +2422,7 @@ export const PhoneMarketPage: React.FC<{ onNavigate: (path: string) => void; emb
                       />
                     </div>
                     <div>
-                      <label className="text-[11px] text-[#71767B] block mb-1">العملة *</label>
+                      <label className="text-[11px] text-[#7A828A] block mb-1">العملة *</label>
                       <YRSelect
                         compact
                         value={phoneCurrency}
@@ -2364,13 +2436,13 @@ export const PhoneMarketPage: React.FC<{ onNavigate: (path: string) => void; emb
                     </div>
                     {negotiableFieldCfg.visible && (
                       <div>
-                        <label className="text-[11px] text-[#71767B] block mb-1">{negotiableFieldCfg.label}{negotiableFieldCfg.required ? ' *' : ''}</label>
+                        <label className="text-[11px] text-[#7A828A] block mb-1">{negotiableFieldCfg.label}{negotiableFieldCfg.required ? ' *' : ''}</label>
                         <YRSelect compact allowCustom placeholder={negotiableFieldCfg.placeholder} value={phoneNegotiable} onChange={setPhoneNegotiable} options={negotiableFieldCfg.options} />
                       </div>
                     )}
                     {cityFieldCfg.visible && (
                       <div>
-                        <label className="text-[11px] text-[#71767B] block mb-1">{cityFieldCfg.label} *</label>
+                        <label className="text-[11px] text-[#7A828A] block mb-1">{cityFieldCfg.label} *</label>
                         <YRSelect compact allowCustom placeholder={cityFieldCfg.placeholder} value={phoneCity} onChange={setPhoneCity} options={cityFieldCfg.options} />
                       </div>
                     )}
@@ -2380,7 +2452,7 @@ export const PhoneMarketPage: React.FC<{ onNavigate: (path: string) => void; emb
                     <div className="grid grid-cols-2 gap-2.5 pt-1 border-t border-[#2F3336]/40">
                       {extraAdminFields.map((ef) => (
                         <div key={ef.id} className={ef.field_type === 'textarea' ? 'col-span-2' : ''}>
-                          <label className="text-[11px] text-[#71767B] block mb-1">
+                          <label className="text-[11px] text-[#7A828A] block mb-1">
                             {ef.label}{ef.is_required ? ' *' : ''}
                           </label>
                           {ef.field_type === 'select' ? (

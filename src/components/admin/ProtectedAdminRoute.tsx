@@ -62,11 +62,11 @@ export const ProtectedAdminRoute: React.FC<ProtectedAdminRouteProps> = ({ requir
           </div>
           <h2 className="text-base font-black text-white">غير مصرح لك بالوصول لهذا القسم</h2>
           <p className="text-xs text-gray-400 leading-relaxed">
-            دورك الحالي (<span className="text-[#FFC500] font-bold">{access.role}</span>) لا يمتلك الصلاحية المطلوبة ({requiredPermission}) لعرض هذه الصفحة.
+            دورك الحالي (<span className="text-[#E5B800] font-bold">{access.role}</span>) لا يمتلك الصلاحية المطلوبة ({requiredPermission}) لعرض هذه الصفحة.
           </p>
           <Link
             to="/admin"
-            className="inline-flex items-center justify-center px-4 py-2.5 rounded-xl bg-[#FFC500] text-black text-xs font-black hover:bg-[#FFC500]/90 transition"
+            className="inline-flex items-center justify-center px-4 py-2.5 rounded-xl bg-[#E5B800] text-black text-xs font-black hover:bg-[#E5B800]/90 transition"
           >
             العودة للوحة التحكم الرئيسية
           </Link>

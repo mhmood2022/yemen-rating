@@ -42,7 +42,7 @@ export const RichTextarea = ({ value, onChange, className = '', placeholder, sty
         style={{ ...sharedStyle, color: '#FFFFFF' }}
       >
         {value ? (
-          <HashtagText text={value as string} />
+          <HashtagText text={value as string} expandable={false} />
         ) : (
           <span className="text-[#71767B] opacity-70">{placeholder}</span>
         )}
@@ -61,7 +61,7 @@ export const RichTextarea = ({ value, onChange, className = '', placeholder, sty
         style={{
           ...sharedStyle,
           color: 'transparent', textShadow: '0 0 0 #FFFFFF',
-          caretColor: '#FFC500', outline: 'none', // لون المؤشر (أصفر)
+          caretColor: '#E5B800', outline: 'none', // لون المؤشر (أصفر)
           
         }}
         {...props}

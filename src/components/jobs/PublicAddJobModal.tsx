@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo, useRef } from "react";
 import { X, ImagePlus, FileText } from "lucide-react";
 import { supabase } from "../../lib/supabase";
 import { getMyBusinessPage } from "../../services/businessPageService";
+import { getSavedIdentityScope } from "../../services/identityService";
 import { YRSelect } from "../common/YRSelect";
 import { NOT_AVAILABLE, RE_GOVERNORATES, getCityOptions, getDistrictOptions } from "../../constants/realEstateOptions";
 import {
@@ -107,8 +108,10 @@ export const PublicAddJobModal: React.FC<PublicAddJobModalProps> = ({ isOpen, on
     let active = true;
     supabase.auth.getSession().then(async ({ data: { session } }) => {
       if (!session?.user || !active) return;
-      const biz = await getMyBusinessPage(session.user.id);
-      if (biz && active) {
+      const isBizActive = getSavedIdentityScope() === 'business';
+      const biz = isBizActive ? await getMyBusinessPage(session.user.id) : null;
+      if (!active) return;
+      if (biz) {
         const g = biz.city || "صنعاء";
         setMyBiz(biz);
         setFormData(prev => ({
@@ -116,6 +119,9 @@ export const PublicAddJobModal: React.FC<PublicAddJobModalProps> = ({ isOpen, on
           companyId: biz.id, companyName: biz.name, companyCity: g,
           governorate: g, subCity: getCityOptions(g)[0]?.value || g, district: getDistrictOptions(g)[0]?.value || NOT_AVAILABLE,
         }));
+      } else {
+        setMyBiz(null);
+        setFormData(prev => ({ ...prev, companyId: "", companyName: "" }));
       }
     });
     return () => { active = false; };
@@ -228,7 +234,7 @@ export const PublicAddJobModal: React.FC<PublicAddJobModalProps> = ({ isOpen, on
 
           {/* اختيار الوظيفة على مرحلتين: 1) المجال الوظيفي 2) المسمى التابع للمجال */}
           <div className="p-3 rounded-2xl border border-[#2F3336]/70 bg-zinc-950/50 space-y-2.5">
-            <div className="text-[11px] font-bold text-[#FFC500]">1. المجال والمسمى الوظيفي</div>
+            <div className="text-[11px] font-bold text-[#E5B800]">1. المجال والمسمى الوظيفي</div>
             <div>
               <label className="text-[10.5px] text-[#71767B] block mb-1">المجال الوظيفي *</label>
               <YRSelect searchable value={formData.sector || defaultSector} options={JOB_SECTOR_OPTIONS} onChange={handleSectorChange} />
@@ -239,7 +245,7 @@ export const PublicAddJobModal: React.FC<PublicAddJobModalProps> = ({ isOpen, on
             </div>
             {formData.selectedJobTitle === "أخرى" && (
               <div>
-                <label className="text-[10.5px] text-[#FFC500] block mb-1">اكتب المسمى الوظيفي *</label>
+                <label className="text-[10.5px] text-[#E5B800] block mb-1">اكتب المسمى الوظيفي *</label>
                 <input
                   required
                   type="text"
@@ -276,7 +282,7 @@ export const PublicAddJobModal: React.FC<PublicAddJobModalProps> = ({ isOpen, on
 
           {/* المؤهلات والخبرات */}
           <div className="p-3 rounded-2xl border border-[#2F3336]/70 bg-zinc-950/50 space-y-2.5">
-            <div className="text-[11px] font-bold text-[#FFC500]">المؤهلات والخبرات</div>
+            <div className="text-[11px] font-bold text-[#E5B800]">المؤهلات والخبرات</div>
             <div className="grid grid-cols-2 gap-2">
               <div><label className="text-[10.5px] text-[#71767B] block mb-1">المستوى التعليمي</label><YRSelect compact value={formData.education || ''} options={JOB_EDUCATION_OPTIONS} onChange={(val) => setFormData({ ...formData, education: val })} /></div>
               <div><label className="text-[10.5px] text-[#71767B] block mb-1">التخصص الدراسي</label><YRSelect compact searchable value={formData.major || ''} options={majorOptions} onChange={(val) => setFormData({ ...formData, major: val })} /></div>
@@ -293,7 +299,7 @@ export const PublicAddJobModal: React.FC<PublicAddJobModalProps> = ({ isOpen, on
 
           {/* تفاصيل العمل والراتب */}
           <div className="p-3 rounded-2xl border border-[#2F3336]/70 bg-zinc-950/50 space-y-2.5">
-            <div className="text-[11px] font-bold text-[#FFC500]">تفاصيل العمل والراتب</div>
+            <div className="text-[11px] font-bold text-[#E5B800]">تفاصيل العمل والراتب</div>
             <div className="grid grid-cols-3 gap-2">
               <input type="text" inputMode="numeric" value={formData.salaryMin} onChange={(e) => setFormData({ ...formData, salaryMin: fmtAmt(e.target.value) })} placeholder="أقل راتب" className="bg-black border border-[#2F3336] focus:border-white rounded-xl p-2 text-white font-mono outline-none caret-white" />
               <input type="text" inputMode="numeric" value={formData.salaryMax} onChange={(e) => setFormData({ ...formData, salaryMax: fmtAmt(e.target.value) })} placeholder="أعلى راتب" className="bg-black border border-[#2F3336] focus:border-white rounded-xl p-2 text-white font-mono outline-none caret-white" />
@@ -318,7 +324,7 @@ export const PublicAddJobModal: React.FC<PublicAddJobModalProps> = ({ isOpen, on
 
           {/* شروط التقديم والمرفقات */}
           <div className="p-3 rounded-2xl border border-[#2F3336]/70 bg-zinc-950/50 space-y-2.5">
-            <div className="text-[11px] font-bold text-[#FFC500]">شروط التقديم والمرفقات</div>
+            <div className="text-[11px] font-bold text-[#E5B800]">شروط التقديم والمرفقات</div>
             <div className="grid grid-cols-2 gap-2">
               <div><label className="text-[10.5px] text-[#71767B] block mb-1">طريقة التقديم</label><YRSelect compact value={formData.applyMethod || ''} options={JOB_APPLY_METHOD_OPTIONS} onChange={(val) => setFormData({ ...formData, applyMethod: val })} /></div>
               <div><label className="text-[10.5px] text-[#71767B] block mb-1">حالة الوظيفة</label><YRSelect compact value={formData.jobStatus || 'متاحة'} options={JOB_STATUS_OPTIONS} onChange={(val) => setFormData({ ...formData, jobStatus: val })} /></div>
@@ -337,19 +343,19 @@ export const PublicAddJobModal: React.FC<PublicAddJobModalProps> = ({ isOpen, on
               <div>
                 <input type="file" accept="image/*" ref={imgRef} onChange={handleImagePick} className="hidden" />
                 <button type="button" onClick={() => imgRef.current?.click()} className={`w-full py-2 px-2 rounded-xl border text-[11px] font-bold flex items-center justify-center gap-1.5 ${formData.imageData ? 'border-emerald-500/50 bg-emerald-500/10 text-emerald-300' : 'border-[#2F3336] bg-black text-white'}`}>
-                  <ImagePlus size={14} className="text-[#FFC500]" /><span>{formData.imageData ? 'تم إرفاق صورة' : 'صورة إعلان (اختياري)'}</span>
+                  <ImagePlus size={14} className="text-[#E5B800]" /><span>{formData.imageData ? 'تم إرفاق صورة' : 'صورة إعلان (اختياري)'}</span>
                 </button>
               </div>
               <div className="flex items-center gap-1.5 bg-black border border-[#2F3336] rounded-xl px-2">
-                <FileText size={13} className="text-[#FFC500] shrink-0" />
+                <FileText size={13} className="text-[#E5B800] shrink-0" />
                 <input type="url" value={formData.docUrl || ''} onChange={(e) => setFormData({ ...formData, docUrl: e.target.value })} placeholder="رابط ملف وصف (اختياري)" className="w-full bg-transparent text-[11px] text-white outline-none caret-white py-2" />
               </div>
             </div>
           </div>
 
           <textarea rows={2} value={formData.description} onChange={(e) => setFormData({ ...formData, description: e.target.value })} placeholder="وصف إضافي أو مهام الوظيفة (اختياري)..." className="w-full bg-black border border-[#2F3336] focus:border-white rounded-xl p-2.5 text-white outline-none resize-none caret-white" />
-          <label className="flex items-center gap-2 text-[11px] text-[#71767B] cursor-pointer"><input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="accent-[#16A34A]" /><span>أوافق على شروط وسياسة وساطة يمن ريتغ</span></label>
-          <button type="submit" disabled={submitting || !agreed} className="w-full py-2.5 rounded-full bg-[#FFC500] disabled:opacity-40 text-black font-black text-xs">{submitting ? "جاري النشر..." : "نشر الوظيفة"}</button>
+          <label className="flex items-center gap-2 text-[11px] text-[#71767B] cursor-pointer"><input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="accent-[#C8102E]" /><span>أوافق على شروط وسياسة وساطة يمن ريتغ</span></label>
+          <button type="submit" disabled={submitting || !agreed} className="w-full py-2.5 rounded-full bg-[#E5B800] disabled:opacity-40 text-black font-black text-xs">{submitting ? "جاري النشر..." : "نشر الوظيفة"}</button>
         </form>
       </div>
     </div>

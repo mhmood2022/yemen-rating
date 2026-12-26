@@ -43,9 +43,9 @@ export const InboxTab: React.FC<Props> = ({ onRequestClick }) => {
                 onClick={() => setActiveFilter(f.id)}
                 className="shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition active:opacity-70"
                 style={{
-                  background: isActive ? '#FFC500' : '#111',
+                  background: isActive ? '#E5B800' : '#111',
                   color: isActive ? '#000' : '#9CA3AF',
-                  border: isActive ? '1px solid #FFC500' : '1px solid #2A2B30',
+                  border: isActive ? '1px solid #E5B800' : '1px solid #2A2B30',
                 }}
               >
                 <span>{f.label}</span>

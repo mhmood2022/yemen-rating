@@ -136,7 +136,7 @@ export const CommercialReportsRegistry: React.FC<{
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 className="text-xs font-black text-white flex items-center gap-1.5">
-              <FileText size={15} className="text-[#FFC500]" /> سجل التقارير التجارية والإصدارات ({reports.length})
+              <FileText size={15} className="text-[#E5B800]" /> سجل التقارير التجارية والإصدارات ({reports.length})
             </h3>
             <p className="text-[10px] text-[#9CA3AF] mt-0.5">
               يُحفظ كل إصدار برقم تسلسلي مستقل مع الاحتفاظ التام بالإصدارات السابقة لإعادة التنزيل والمقارنة.
@@ -164,7 +164,7 @@ export const CommercialReportsRegistry: React.FC<{
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="px-2 py-0.5 rounded-md bg-[#FFC500]/15 text-[#FFC500] text-[10px] font-black" dir="ltr">{r.report_number || '—'}</span>
+                        <span className="px-2 py-0.5 rounded-md bg-[#E5B800]/15 text-[#E5B800] text-[10px] font-black" dir="ltr">{r.report_number || '—'}</span>
                         <span className="px-2 py-0.5 rounded-md bg-zinc-800 text-zinc-300 text-[10px] font-bold" dir="ltr">v{r.current_version || 1}</span>
                         <span className={`px-2 py-0.5 rounded-md border text-[10px] font-bold ${rMeta.cls}`}>{rMeta.label}</span>
                         <span className="px-2 py-0.5 rounded-md bg-sky-500/15 text-sky-300 text-[10px] font-bold">{WORKFLOW_LABELS[r.workflow_status] || r.workflow_status || 'صادر'}</span>
@@ -181,7 +181,7 @@ export const CommercialReportsRegistry: React.FC<{
                     </div>
 
                     <div className="flex flex-wrap items-center gap-1.5 shrink-0">
-                      <button type="button" disabled={busyId === (r.report_number || r.id)} onClick={() => void handleDownloadPdf(r.pdf_storage_path, r.summary, r.report_number || r.id, r.current_version || 1)} className="px-2.5 py-1.5 rounded-lg bg-[#FFC500] text-black text-[11px] font-black flex items-center gap-1 cursor-pointer">
+                      <button type="button" disabled={busyId === (r.report_number || r.id)} onClick={() => void handleDownloadPdf(r.pdf_storage_path, r.summary, r.report_number || r.id, r.current_version || 1)} className="px-2.5 py-1.5 rounded-lg bg-[#E5B800] text-black text-[11px] font-black flex items-center gap-1 cursor-pointer">
                         <Download size={12} /> PDF
                       </button>
                       <button type="button" onClick={() => void handleOpenVersions(r)} className="px-2.5 py-1.5 rounded-lg bg-[#0B0F17] border border-[#2F3336] text-white text-[11px] flex items-center gap-1 cursor-pointer">
@@ -219,7 +219,7 @@ export const CommercialReportsRegistry: React.FC<{
       </div>
 
       {versionsFor && (
-        <div className="bg-[#0B0F17] border border-[#FFC500]/40 rounded-2xl p-4 space-y-2.5">
+        <div className="bg-[#0B0F17] border border-[#E5B800]/40 rounded-2xl p-4 space-y-2.5">
           <div className="flex items-center justify-between">
             <h4 className="text-xs font-black text-white">تاريخ إصدارات التقرير: {versionsFor.report_number} — {versionsFor.title}</h4>
             <button type="button" onClick={() => setVersionsFor(null)} className="text-[11px] text-zinc-400 hover:text-white cursor-pointer">إغلاق</button>
@@ -228,10 +228,10 @@ export const CommercialReportsRegistry: React.FC<{
             {versions.map((v) => (
               <div key={v.id} className="p-2.5 rounded-xl bg-black border border-[#2F3336] flex flex-wrap items-center justify-between gap-2 text-[11px]">
                 <div>
-                  <span className="font-black text-[#FFC500]">v{v.version_number}</span> • <span className="text-white">{v.change_summary || 'إصدار'}</span>
+                  <span className="font-black text-[#E5B800]">v{v.version_number}</span> • <span className="text-white">{v.change_summary || 'إصدار'}</span>
                   <div className="text-[10px] text-zinc-400">{new Date(v.created_at).toLocaleString('ar-YE')} • الحالة: {READINESS_META[(v.readiness_status as ReadinessStatus) || 'needs_more_data']?.label || v.readiness_status}</div>
                 </div>
-                <button type="button" onClick={() => void handleDownloadPdf(v.pdf_storage_path, v.report_payload, v.report_number, v.version_number)} className="px-2.5 py-1 rounded-lg bg-[#FFC500]/15 text-[#FFC500] font-bold flex items-center gap-1 cursor-pointer">
+                <button type="button" onClick={() => void handleDownloadPdf(v.pdf_storage_path, v.report_payload, v.report_number, v.version_number)} className="px-2.5 py-1 rounded-lg bg-[#E5B800]/15 text-[#E5B800] font-bold flex items-center gap-1 cursor-pointer">
                   <Download size={12} /> تنزيل v{v.version_number}
                 </button>
               </div>

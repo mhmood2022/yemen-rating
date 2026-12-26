@@ -8,8 +8,8 @@ interface BadgeIconProps {
 
 const BADGE_COLORS: Record<string, { fill: string; check: string }> = {
   blue: { fill: '#1D9BF0', check: '#FFFFFF' },
-  gold: { fill: '#FFC500', check: '#FFFFFF' },
-  yellow: { fill: '#FFC500', check: '#FFFFFF' },
+  gold: { fill: '#E5B800', check: '#FFFFFF' },
+  yellow: { fill: '#E5B800', check: '#FFFFFF' },
   gray: { fill: '#9CA3AF', check: '#FFFFFF' },
 };
 

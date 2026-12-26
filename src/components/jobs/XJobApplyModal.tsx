@@ -4,6 +4,7 @@ import { supabase } from '../../lib/supabase';
 import { YRSelect } from '../common/YRSelect';
 import { YEMEN_GOV_FORM_OPTIONS, XMarketItem, toWaLink, toArabicMarketError } from '../common/XMarketUI';
 import { getMyBusinessPage } from '../../services/businessPageService';
+import { getSavedIdentityScope } from '../../services/identityService';
 
 interface Props { job: any | null; jobItem?: XMarketItem | null; commissionText: string; onClose: () => void; onSuccess: (msg: string) => void; }
 
@@ -29,11 +30,12 @@ export const XJobApplyModal: React.FC<Props> = ({ job, jobItem, commissionText, 
         supabase.from('profiles').select('full_name, phone').eq('id', uid).maybeSingle(),
         getMyBusinessPage(uid),
       ]);
-      const autoName = (p?.full_name || biz?.name || meta.full_name || meta.name || '').trim();
-      const autoPhone = String(p?.phone || biz?.phone || meta.phone || '').replace(/\D/g, '').slice(-9);
+      const isBiz = getSavedIdentityScope() === 'business' && Boolean(biz);
+      const autoName = (isBiz ? (biz?.name || p?.full_name) : (p?.full_name || meta.full_name || meta.name) || '').trim();
+      const autoPhone = String((isBiz ? (biz?.phone || p?.phone) : (p?.phone || meta.phone)) || '').replace(/\D/g, '').slice(-9);
       if (autoName) setName((prev) => prev || autoName);
       if (autoPhone) setPhone((prev) => prev || autoPhone);
-      if (biz?.city) setCity(biz.city);
+      if (isBiz && biz?.city) setCity(biz.city);
     }).catch(() => {});
   }, [job?.id]);
 
@@ -93,7 +95,7 @@ export const XJobApplyModal: React.FC<Props> = ({ job, jobItem, commissionText, 
         <div className="w-10 h-1 rounded-full bg-[#2F3336] mx-auto mt-2.5 sm:hidden" />
         <div className="px-4 py-3 border-b border-[#2F3336] flex items-center gap-2">
           <button type="button" onClick={onClose} className="w-8 h-8 rounded-full hover:bg-white/10 flex items-center justify-center cursor-pointer"><X size={18} /></button>
-          <h3 className="text-[14px] font-black truncate flex items-center gap-1.5"><Briefcase size={15} className="text-[#FFC500] shrink-0" /><span>التقديم: {job.title}</span></h3>
+          <h3 className="text-[14px] font-black truncate flex items-center gap-1.5"><Briefcase size={15} className="text-[#E5B800] shrink-0" /><span>التقديم: {job.title}</span></h3>
         </div>
         <form onSubmit={handleSubmit} className="p-4 space-y-3 text-xs max-h-[78vh] overflow-y-auto">
           {errMsg && <div className="p-2.5 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-400 font-bold">{errMsg}</div>}
@@ -104,9 +106,9 @@ export const XJobApplyModal: React.FC<Props> = ({ job, jobItem, commissionText, 
           </div>
           <div><label className="text-[11px] text-[#71767B] font-bold block mb-1">المحافظة</label><YRSelect compact value={city} onChange={setCity} options={YEMEN_GOV_FORM_OPTIONS} /></div>
           <div><label className="text-[11px] text-[#71767B] font-bold block mb-1">المؤهلات والخبرات *</label><textarea rows={2} required value={qualifications} onChange={(e) => setQualifications(e.target.value)} placeholder="مثال: بكالوريوس محاسبة، خبرة 3 سنوات..." className="w-full bg-black border border-[#2F3336] focus:border-white caret-white rounded-xl p-2.5 text-white outline-none resize-none" /></div>
-          <label className="w-full flex items-center justify-center gap-2 p-3 rounded-xl bg-black border border-dashed border-[#2F3336] hover:border-white cursor-pointer transition"><Upload size={15} className="text-[#FFC500]" /><span className="text-xs font-bold text-white/80 truncate">{cvFile ? cvFile.name : 'إرفاق السيرة الذاتية (PDF / Word - اختياري)'}</span><input type="file" accept=".pdf,.doc,.docx" onChange={(e) => setCvFile(e.target.files?.[0] || null)} className="hidden" /></label>
-          <label className="flex items-start gap-2 p-2.5 rounded-xl bg-white/[0.03] border border-[#2F3336] cursor-pointer"><input type="checkbox" required checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-0.5 accent-[#FFC500]" /><span className="text-[10.5px] text-slate-300 leading-relaxed">أقر بالتزامي بسداد عمولة التوظيف للمنصة (<strong className="text-[#FFC500]">{commissionText}</strong>) عند قبول ترشيحي ومباشرة العمل.</span></label>
-          <button type="submit" disabled={submitting} className="w-full py-2.5 rounded-full bg-[#FFC500] hover:bg-[#e6b100] text-black font-black text-sm flex items-center justify-center gap-1.5 cursor-pointer"><CheckCircle2 size={15} /><span>{submitting ? 'جاري الإرسال...' : 'إرسال طلب التقديم'}</span></button>
+          <label className="w-full flex items-center justify-center gap-2 p-3 rounded-xl bg-black border border-dashed border-[#2F3336] hover:border-white cursor-pointer transition"><Upload size={15} className="text-[#E5B800]" /><span className="text-xs font-bold text-white/80 truncate">{cvFile ? cvFile.name : 'إرفاق السيرة الذاتية (PDF / Word - اختياري)'}</span><input type="file" accept=".pdf,.doc,.docx" onChange={(e) => setCvFile(e.target.files?.[0] || null)} className="hidden" /></label>
+          <label className="flex items-start gap-2 p-2.5 rounded-xl bg-white/[0.03] border border-[#2F3336] cursor-pointer"><input type="checkbox" required checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-0.5 accent-[#E5B800]" /><span className="text-[10.5px] text-slate-300 leading-relaxed">أقر بالتزامي بسداد عمولة التوظيف للمنصة (<strong className="text-[#E5B800]">{commissionText}</strong>) عند قبول ترشيحي ومباشرة العمل.</span></label>
+          <button type="submit" disabled={submitting} className="w-full py-2.5 rounded-full bg-[#E5B800] hover:bg-[#E5B800] text-black font-black text-sm flex items-center justify-center gap-1.5 cursor-pointer"><CheckCircle2 size={15} /><span>{submitting ? 'جاري الإرسال...' : 'إرسال طلب التقديم'}</span></button>
         </form>
       </div>
     </div>

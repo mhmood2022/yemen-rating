@@ -232,7 +232,7 @@ export const TabFormsBuilderPanel: React.FC<TabFormsBuilderPanelProps> = ({
             notice.type === 'success'
               ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
               : notice.type === 'warning'
-              ? 'bg-[#FFC500]/10 border-[#FFC500]/30 text-[#FFC500]'
+              ? 'bg-[#E5B800]/10 border-[#E5B800]/30 text-[#E5B800]'
               : 'bg-red-500/10 border-red-500/30 text-red-300'
           }`}
         >
@@ -249,7 +249,7 @@ export const TabFormsBuilderPanel: React.FC<TabFormsBuilderPanelProps> = ({
           <button
             type="button"
             onClick={openAddField}
-            className="px-3.5 py-1.5 rounded-full bg-[#FFC500] hover:bg-[#e6b100] text-black text-xs font-black flex items-center gap-1 cursor-pointer"
+            className="px-3.5 py-1.5 rounded-full bg-[#E5B800] hover:bg-[#E5B800] text-black text-xs font-black flex items-center gap-1 cursor-pointer"
           >
             <Plus size={14} />
             <span>إضافة حقل جديد</span>
@@ -267,7 +267,7 @@ export const TabFormsBuilderPanel: React.FC<TabFormsBuilderPanelProps> = ({
               }}
               className={`px-3 py-1.5 rounded-full text-xs font-bold border transition cursor-pointer ${
                 selectedSectionId === sec.id
-                  ? 'bg-[#FFC500] text-black border-[#FFC500]'
+                  ? 'bg-[#E5B800] text-black border-[#E5B800]'
                   : 'bg-black text-zinc-300 border-[#2F3336] hover:border-white/50'
               }`}
             >
@@ -294,7 +294,7 @@ export const TabFormsBuilderPanel: React.FC<TabFormsBuilderPanelProps> = ({
               <div
                 key={field.id}
                 className={`bg-[#0B0B0B] border rounded-lg p-3 flex items-center justify-between gap-2 transition ${
-                  selectedFieldId === field.id ? 'border-[#FFC500]' : 'border-[#2F3336]'
+                  selectedFieldId === field.id ? 'border-[#E5B800]' : 'border-[#2F3336]'
                 } ${!field.is_active ? 'opacity-60' : ''}`}
               >
                 <div className="min-w-0 flex-1 space-y-1">
@@ -334,8 +334,8 @@ export const TabFormsBuilderPanel: React.FC<TabFormsBuilderPanelProps> = ({
                       onClick={() => setSelectedFieldId(selectedFieldId === field.id ? null : field.id)}
                       className={`px-2.5 py-1 rounded-lg text-[10px] font-bold flex items-center gap-1 border cursor-pointer ${
                         selectedFieldId === field.id
-                          ? 'bg-[#FFC500] text-black border-[#FFC500]'
-                          : 'bg-black text-[#FFC500] border-[#FFC500]/30 hover:bg-[#FFC500]/10'
+                          ? 'bg-[#E5B800] text-black border-[#E5B800]'
+                          : 'bg-black text-[#E5B800] border-[#E5B800]/30 hover:bg-[#E5B800]/10'
                       }`}
                     >
                       <ListChecks size={12} />
@@ -364,7 +364,7 @@ export const TabFormsBuilderPanel: React.FC<TabFormsBuilderPanelProps> = ({
                   <button
                     type="button"
                     onClick={() => openEditField(field)}
-                    className="p-1.5 rounded-lg bg-black border border-[#2F3336] text-zinc-300 hover:text-[#FFC500] cursor-pointer"
+                    className="p-1.5 rounded-lg bg-black border border-[#2F3336] text-zinc-300 hover:text-[#E5B800] cursor-pointer"
                     title="تعديل الحقل"
                   >
                     <Pencil size={12} />
@@ -385,7 +385,7 @@ export const TabFormsBuilderPanel: React.FC<TabFormsBuilderPanelProps> = ({
 
         {/* إدارة خيارات القائمة المنسدلة */}
         {selectedSelectField && (
-          <div className="lg:col-span-5 bg-[#0B0B0B] border border-[#FFC500]/40 rounded-lg p-4 space-y-3 h-fit">
+          <div className="lg:col-span-5 bg-[#0B0B0B] border border-[#E5B800]/40 rounded-lg p-4 space-y-3 h-fit">
             <div className="flex items-center justify-between border-b border-[#2F3336] pb-2">
               <div>
                 <h4 className="text-xs font-black text-white">خيارات القائمة: {selectedSelectField.label}</h4>
@@ -410,7 +410,7 @@ export const TabFormsBuilderPanel: React.FC<TabFormsBuilderPanelProps> = ({
               />
               <button
                 type="submit"
-                className="px-3 py-2 rounded-lg bg-[#FFC500] text-black text-xs font-black cursor-pointer shrink-0"
+                className="px-3 py-2 rounded-lg bg-[#E5B800] text-black text-xs font-black cursor-pointer shrink-0"
               >
                 {editingOpt ? 'حفظ' : 'إضافة'}
               </button>
@@ -470,7 +470,7 @@ export const TabFormsBuilderPanel: React.FC<TabFormsBuilderPanelProps> = ({
                         setNewOptLabel(opt.option_label);
                         setNewOptValue(opt.option_value);
                       }}
-                      className="p-1 text-zinc-400 hover:text-[#FFC500] cursor-pointer"
+                      className="p-1 text-zinc-400 hover:text-[#E5B800] cursor-pointer"
                     >
                       <Pencil size={11} />
                     </button>
@@ -564,11 +564,11 @@ export const TabFormsBuilderPanel: React.FC<TabFormsBuilderPanelProps> = ({
                     type="button"
                     onClick={() => opt.set(!opt.val)}
                     className={`px-3 py-2 rounded-lg border text-xs font-bold flex items-center justify-between cursor-pointer ${
-                      opt.val ? 'border-[#FFC500]/50 bg-[#FFC500]/10 text-white' : 'border-[#2F3336] text-[#71767B]'
+                      opt.val ? 'border-[#E5B800]/50 bg-[#E5B800]/10 text-white' : 'border-[#2F3336] text-[#71767B]'
                     }`}
                   >
                     <span>{opt.label}</span>
-                    {opt.val && <Check size={13} className="text-[#FFC500]" />}
+                    {opt.val && <Check size={13} className="text-[#E5B800]" />}
                   </button>
                 ))}
               </div>
@@ -583,7 +583,7 @@ export const TabFormsBuilderPanel: React.FC<TabFormsBuilderPanelProps> = ({
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-full bg-[#FFC500] text-black text-xs font-black cursor-pointer"
+                  className="px-5 py-2 rounded-full bg-[#E5B800] text-black text-xs font-black cursor-pointer"
                 >
                   حفظ الحقل
                 </button>

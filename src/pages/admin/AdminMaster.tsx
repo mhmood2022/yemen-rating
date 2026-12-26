@@ -160,7 +160,7 @@ export const AdminMaster: React.FC = () => {
         return <Briefcase className="text-[#38BDF8] shrink-0" size={16} />;
       case 'claim':
       case 'verification':
-        return <ShieldCheck className="text-[#FFC500] shrink-0" size={16} />;
+        return <ShieldCheck className="text-[#E5B800] shrink-0" size={16} />;
       case 'report':
       case 'dispute':
         return <AlertTriangle className="text-[#EF4444] shrink-0" size={16} />;
@@ -249,7 +249,7 @@ export const AdminMaster: React.FC = () => {
 
   if (checking) {
     return (
-      <div className="min-h-screen bg-[#000000] flex items-center justify-center text-white font-['Cairo']">
+      <div className="yr-admin-light min-h-screen bg-[#F2F3F5] flex items-center justify-center text-white font-['Cairo']">
         جارٍ التحقق من الصلاحيات...
       </div>
     );
@@ -260,7 +260,7 @@ export const AdminMaster: React.FC = () => {
   }
 
   return (
-    <div dir="rtl" className="min-h-screen bg-[#000000] text-white flex font-['Cairo',sans-serif]">
+    <div dir="rtl" className="yr-admin-light min-h-screen bg-[#F2F3F5] text-white flex font-['Cairo',sans-serif]">
       {/* القائمة الجانبية */}
       <AdminSidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
 
@@ -277,7 +277,7 @@ export const AdminMaster: React.FC = () => {
             </button>
 
             <div className="flex items-center gap-2 text-xs font-semibold text-[#9CA3AF]">
-              <ShieldAlert size={16} className="text-[#FFC500]" />
+              <ShieldAlert size={16} className="text-[#E5B800]" />
               <span className="hidden sm:inline">لوحة التحكم والإدارة — Yemen Rating</span>
             </div>
           </div>
@@ -315,14 +315,14 @@ export const AdminMaster: React.FC = () => {
                       <div className="flex items-center gap-2">
                         <span className="w-2 h-2 rounded-full bg-[#10B981] animate-pulse"></span>
                         <span className="text-xs font-bold text-white flex items-center gap-1.5">
-                          <Bell size={15} className="text-[#FFC500]" /> مركز تنبيهات المنصة
+                          <Bell size={15} className="text-[#E5B800]" /> مركز تنبيهات المنصة
                         </span>
                       </div>
                       {unreadCount > 0 && (
                         <button
                           type="button"
                           onClick={handleMarkAllAsRead}
-                          className="text-[11px] text-[#FFC500] hover:text-[#fde047] font-bold flex items-center gap-1 bg-[#FFC500]/10 hover:bg-[#FFC500]/20 px-2 py-0.5 rounded-md transition cursor-pointer"
+                          className="text-[11px] text-[#E5B800] hover:text-[#fde047] font-bold flex items-center gap-1 bg-[#E5B800]/10 hover:bg-[#E5B800]/20 px-2 py-0.5 rounded-md transition cursor-pointer"
                         >
                           <CheckCheck size={13} /> تحديد الكل كمقروء
                         </button>
@@ -396,7 +396,7 @@ export const AdminMaster: React.FC = () => {
                               className={`p-2.5 rounded-xl transition cursor-pointer border text-right group relative ${
                                 item.is_read
                                   ? 'bg-[#111622]/60 border-[#2F3336]/40 hover:bg-[#000000]'
-                                  : 'bg-[#161F30] border-[#2563EB]/40 hover:border-[#FFC500]/60 shadow-md'
+                                  : 'bg-[#161F30] border-[#2563EB]/40 hover:border-[#E5B800]/60 shadow-md'
                               }`}
                             >
                               <div className="flex items-start gap-2.5">
@@ -405,7 +405,7 @@ export const AdminMaster: React.FC = () => {
                                 </div>
                                 <div className="flex-1 min-w-0">
                                   <div className="flex justify-between items-center text-[11px] mb-0.5">
-                                    <span className="font-bold text-white group-hover:text-[#FFC500] transition truncate flex items-center gap-1.5">
+                                    <span className="font-bold text-white group-hover:text-[#E5B800] transition truncate flex items-center gap-1.5">
   {item.title}
   {item.is_read ? (
     <span className="text-[9px] text-emerald-400 bg-emerald-500/10 px-1.5 py-0.2 rounded font-normal">تمت المراجعة ✔️</span>
@@ -450,7 +450,7 @@ export const AdminMaster: React.FC = () => {
             {/* زر العودة إلى الموقع */}
             <a
               href="/"
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#FFC500]/10 text-[#FFC500] hover:bg-[#FFC500]/20 text-xs font-bold transition-colors cursor-pointer"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#E5B800]/10 text-[#E5B800] hover:bg-[#E5B800]/20 text-xs font-bold transition-colors cursor-pointer"
               title="العودة إلى الموقع"
             >
               <ExternalLink size={15} />
@@ -487,7 +487,7 @@ export const AdminMaster: React.FC = () => {
             dir="rtl"
           >
             <div className="flex items-center justify-between pb-3 border-b border-[#2F3336]">
-              <div className="flex items-center gap-2 text-sm font-bold text-[#FFC500]">
+              <div className="flex items-center gap-2 text-sm font-bold text-[#E5B800]">
                 {getNotificationIcon(selectedNotification.type)}
                 <span>{selectedNotification.title}</span>
               </div>
@@ -527,7 +527,7 @@ export const AdminMaster: React.FC = () => {
                     setSelectedNotification(null);
                     if (link) navigate(link);
                   }}
-                  className="flex-1 py-2.5 rounded-xl bg-[#FFC500] text-black font-black text-xs hover:bg-[#FFC500]/90 transition flex items-center justify-center gap-1.5 cursor-pointer shadow-sm"
+                  className="flex-1 py-2.5 rounded-xl bg-[#E5B800] text-black font-black text-xs hover:bg-[#E5B800]/90 transition flex items-center justify-center gap-1.5 cursor-pointer shadow-sm"
                 >
                   <span>الانتقال للمعاينة والإجراء</span>
                   <ArrowRight size={14} className="rtl:rotate-180" />

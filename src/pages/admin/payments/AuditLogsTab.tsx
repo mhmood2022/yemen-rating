@@ -22,10 +22,10 @@ const ACTION_META: Record<string, { label: string; icon: any; color: string; bg:
   'approve_payment': { label: 'قبول دفعة', icon: CheckCircle2, color: '#22C55E', bg: 'rgba(34,197,94,0.1)' },
   'reject_payment': { label: 'رفض دفعة', icon: XCircle, color: '#EF4444', bg: 'rgba(239,68,68,0.1)' },
   'create_payment_method': { label: 'إضافة طريقة دفع', icon: DollarSign, color: '#1D9BF0', bg: 'rgba(29,155,240,0.1)' },
-  'update_payment_method': { label: 'تعديل طريقة دفع', icon: DollarSign, color: '#FFC500', bg: 'rgba(255,197,0,0.1)' },
+  'update_payment_method': { label: 'تعديل طريقة دفع', icon: DollarSign, color: '#E5B800', bg: 'rgba(255,197,0,0.1)' },
   'delete_payment_method': { label: 'حذف طريقة دفع', icon: XCircle, color: '#EF4444', bg: 'rgba(239,68,68,0.1)' },
-  'toggle_payment_method': { label: 'تفعيل/إخفاء طريقة دفع', icon: Eye, color: '#FFC500', bg: 'rgba(255,197,0,0.1)' },
-  'update_commission_rule': { label: 'تعديل قاعدة عمولة', icon: DollarSign, color: '#FFC500', bg: 'rgba(255,197,0,0.1)' },
+  'toggle_payment_method': { label: 'تفعيل/إخفاء طريقة دفع', icon: Eye, color: '#E5B800', bg: 'rgba(255,197,0,0.1)' },
+  'update_commission_rule': { label: 'تعديل قاعدة عمولة', icon: DollarSign, color: '#E5B800', bg: 'rgba(255,197,0,0.1)' },
   'grant_subscription': { label: 'منح اشتراك', icon: Shield, color: '#1D9BF0', bg: 'rgba(29,155,240,0.1)' },
   'approve_subscription': { label: 'قبول اشتراك', icon: CheckCircle2, color: '#22C55E', bg: 'rgba(34,197,94,0.1)' },
   'verify_payment': { label: 'التحقق من دفعة', icon: Shield, color: '#1D9BF0', bg: 'rgba(29,155,240,0.1)' },
@@ -124,7 +124,7 @@ export const AuditLogsTab: React.FC = () => {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4">
         <div>
           <h2 className="text-lg font-bold flex items-center gap-2 text-white">
-            <FileText className="w-5 h-5 text-[#FFC500]" /> سجل التدقيق المالي
+            <FileText className="w-5 h-5 text-[#E5B800]" /> سجل التدقيق المالي
           </h2>
           <p className="text-xs text-zinc-500 mt-1">تتبع كل الإجراءات المالية والإدارية على النظام</p>
         </div>
@@ -143,7 +143,7 @@ export const AuditLogsTab: React.FC = () => {
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           placeholder="ابحث باسم المدير، أو الإجراء، أو التفاصيل..."
-          className="w-full bg-black border border-[#2A2B30] rounded-xl pr-10 pl-3 py-2.5 text-sm text-white focus:border-[#FFC500] outline-none"
+          className="w-full bg-black border border-[#2A2B30] rounded-xl pr-10 pl-3 py-2.5 text-sm text-white focus:border-[#E5B800] outline-none"
         />
       </div>
 
@@ -153,7 +153,7 @@ export const AuditLogsTab: React.FC = () => {
           onClick={() => setFilterAction('all')}
           className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition ${
             filterAction === 'all' 
-              ? 'bg-[#FFC500] text-black' 
+              ? 'bg-[#E5B800] text-black' 
               : 'bg-[#111] text-zinc-400 border border-[#2A2B30] hover:text-white'
           }`}
         >

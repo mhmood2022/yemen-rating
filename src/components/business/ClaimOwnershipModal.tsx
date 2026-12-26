@@ -132,7 +132,7 @@ export const ClaimOwnershipModal: React.FC<Props> = ({
             </div>
             <div>
               <h3 className="font-bold text-white text-sm">طلب إثبات ملكية المنشأة</h3>
-              <p className="text-[10px] text-zinc-400 font-bold text-[#FFD000]">{businessName}</p>
+              <p className="text-[10px] text-zinc-400 font-bold text-[#E5B800]">{businessName}</p>
             </div>
           </div>
           <button onClick={onClose} className="text-zinc-400 hover:text-white p-1">
@@ -162,7 +162,7 @@ export const ClaimOwnershipModal: React.FC<Props> = ({
               value={name}
               onChange={e => setName(e.target.value)}
               placeholder="الاسم الرباعي كما في الهوية"
-              className="w-full bg-[#161D2B] border border-zinc-800 rounded-xl px-3 py-2 text-white placeholder-zinc-500 focus:outline-none focus:border-[#FFD000]"
+              className="w-full bg-[#161D2B] border border-zinc-800 rounded-xl px-3 py-2 text-white placeholder-zinc-500 focus:outline-none focus:border-[#E5B800]"
               required
             />
           </div>
@@ -176,7 +176,7 @@ export const ClaimOwnershipModal: React.FC<Props> = ({
               value={role}
               onChange={e => setRole(e.target.value)}
               placeholder="مثال: المالك، المدير العام، المفوض القانوني"
-              className="w-full bg-[#161D2B] border border-zinc-800 rounded-xl px-3 py-2 text-white placeholder-zinc-500 focus:outline-none focus:border-[#FFD000]"
+              className="w-full bg-[#161D2B] border border-zinc-800 rounded-xl px-3 py-2 text-white placeholder-zinc-500 focus:outline-none focus:border-[#E5B800]"
               required
             />
           </div>
@@ -191,7 +191,7 @@ export const ClaimOwnershipModal: React.FC<Props> = ({
                 value={phone}
                 onChange={e => setPhone(e.target.value)}
                 placeholder="770000000"
-                className="w-full bg-[#161D2B] border border-zinc-800 rounded-xl px-3 py-2 text-white font-mono placeholder-zinc-500 focus:outline-none focus:border-[#FFD000] text-left"
+                className="w-full bg-[#161D2B] border border-zinc-800 rounded-xl px-3 py-2 text-white font-mono placeholder-zinc-500 focus:outline-none focus:border-[#E5B800] text-left"
                 dir="ltr"
                 required
               />
@@ -208,7 +208,7 @@ export const ClaimOwnershipModal: React.FC<Props> = ({
               value={commercialId}
               onChange={e => setCommercialId(e.target.value)}
               placeholder="اكتب رقم السجل التجاري للتحقق السريع..."
-              className="w-full bg-[#161D2B] border border-zinc-800 rounded-xl px-3 py-2 text-white placeholder-zinc-500 focus:outline-none focus:border-[#FFD000]"
+              className="w-full bg-[#161D2B] border border-zinc-800 rounded-xl px-3 py-2 text-white placeholder-zinc-500 focus:outline-none focus:border-[#E5B800]"
             />
           </div>
 

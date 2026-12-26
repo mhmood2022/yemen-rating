@@ -69,7 +69,7 @@ export const HelpCenterManager: React.FC = () => {
       <div className="flex items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-black flex items-center gap-2">
-            <HelpCircle className="text-[#FFC500]" size={22} />
+            <HelpCircle className="text-[#E5B800]" size={22} />
             <span>إدارة مركز المساعدة والأسئلة الشائعة</span>
           </h1>
           <p className="text-xs text-[#71767B] mt-0.5">إضافة وتعديل مقالات المساعدة المعروضة للمستخدمين</p>
@@ -77,7 +77,7 @@ export const HelpCenterManager: React.FC = () => {
         <button
           type="button"
           onClick={() => setEditing({ category: 'إنشاء الحساب وإدارته', title: '', summary: '', content: '', is_published: true, sort_order: articles.length + 1, faq_items: [] })}
-          className="px-3.5 py-2 rounded-xl bg-[#FFC500] text-black font-black text-xs flex items-center gap-1.5"
+          className="px-3.5 py-2 rounded-xl bg-[#E5B800] text-black font-black text-xs flex items-center gap-1.5"
         >
           <Plus size={15} />
           <span>مقال جديد</span>
@@ -93,7 +93,7 @@ export const HelpCenterManager: React.FC = () => {
       {editing && (
         <form onSubmit={handleSave} className="p-4 rounded-xl bg-[#0B0B0B] border border-[#2F3336] space-y-3 text-xs">
           <div className="flex items-center justify-between">
-            <span className="font-black text-[#FFC500]">{editing.id ? 'تعديل مقال' : 'إضافة مقال جديد'}</span>
+            <span className="font-black text-[#E5B800]">{editing.id ? 'تعديل مقال' : 'إضافة مقال جديد'}</span>
             <button type="button" onClick={() => setEditing(null)} className="text-zinc-400 hover:text-white"><X size={16} /></button>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -107,7 +107,7 @@ export const HelpCenterManager: React.FC = () => {
               <input type="checkbox" checked={editing.is_published !== false} onChange={(e) => setEditing({ ...editing, is_published: e.target.checked })} />
               <span>منشور للعامة</span>
             </label>
-            <button type="submit" disabled={saving} className="px-4 py-2 rounded-xl bg-[#FFC500] text-black font-black flex items-center gap-1.5">
+            <button type="submit" disabled={saving} className="px-4 py-2 rounded-xl bg-[#E5B800] text-black font-black flex items-center gap-1.5">
               <Save size={14} />
               <span>{saving ? 'جاري الحفظ...' : 'حفظ'}</span>
             </button>
@@ -122,11 +122,11 @@ export const HelpCenterManager: React.FC = () => {
           {articles.map((art) => (
             <div key={art.id} className="p-3.5 rounded-xl bg-[#0B0B0B] border border-[#2F3336] flex items-center justify-between gap-3 text-xs">
               <div className="min-w-0">
-                <div className="text-[11px] text-[#FFC500] font-bold">{art.category}</div>
+                <div className="text-[11px] text-[#E5B800] font-bold">{art.category}</div>
                 <div className="font-black text-white truncate">{art.title}</div>
               </div>
               <div className="flex items-center gap-1.5 shrink-0">
-                <button type="button" onClick={() => setEditing(art)} className="p-2 rounded bg-[#16181C] text-white hover:text-[#FFC500]"><Edit3 size={14} /></button>
+                <button type="button" onClick={() => setEditing(art)} className="p-2 rounded bg-[#16181C] text-white hover:text-[#E5B800]"><Edit3 size={14} /></button>
                 <button type="button" onClick={() => handleDelete(art.id)} className="p-2 rounded bg-rose-500/10 text-rose-400"><Trash2 size={14} /></button>
               </div>
             </div>

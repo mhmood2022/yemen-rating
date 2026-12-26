@@ -3,7 +3,9 @@ import {
   LayoutDashboard,
   Building2,
   BarChart3,
+  Trophy,
   Star,
+  Store,
   Megaphone,
   Bell,
   Crown,
@@ -14,7 +16,7 @@ import {
   X,
 } from 'lucide-react';
 
-export type OwnerTab = 'overview' | 'stats' | 'reviews' | 'ads';
+export type OwnerTab = 'overview' | 'stats' | 'reviews' | 'products' | 'competitors' | 'ads';
 
 interface Props {
   activeTab: string;
@@ -37,6 +39,8 @@ const MENU_ITEMS: { id: OwnerTab; label: string; icon: React.ElementType }[] = [
   { id: 'overview', label: 'الملخص والإحصائيات', icon: LayoutDashboard },
   { id: 'stats', label: 'التحليلات والرسوم', icon: BarChart3 },
   { id: 'reviews', label: 'التقييمات والردود', icon: Star },
+  { id: 'products', label: 'منتجاتي وخدماتي', icon: Store },
+  { id: 'competitors', label: 'أدائي والمنافسون', icon: Trophy },
   { id: 'ads', label: 'الاشتراك بالإعلانات', icon: Megaphone },
 ];
 
@@ -89,7 +93,7 @@ export const OwnerSidebar: React.FC<Props> = ({
                 className="w-10 h-10 rounded-full object-cover border border-[#2F3336] shrink-0"
               />
             ) : (
-              <div className="w-10 h-10 rounded-full bg-[#16181C] border border-[#2F3336] text-[#FFC500] flex items-center justify-center font-black shrink-0">
+              <div className="w-10 h-10 rounded-full bg-[#16181C] border border-[#2F3336] text-[#E5B800] flex items-center justify-center font-black shrink-0">
                 {(businessName || 'م').charAt(0)}
               </div>
             )}
@@ -121,7 +125,7 @@ export const OwnerSidebar: React.FC<Props> = ({
                 }}
                 className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-full text-sm font-bold text-right transition ${
                   isActive
-                    ? 'bg-[#FFC500] text-black font-black'
+                    ? 'bg-[#E5B800] text-black font-black'
                     : 'text-zinc-300 hover:bg-[#16181C]'
                 }`}
               >
@@ -144,7 +148,7 @@ export const OwnerSidebar: React.FC<Props> = ({
                 }}
                 className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-full text-sm font-bold text-right text-zinc-300 hover:bg-[#16181C] transition"
               >
-                <Icon size={17} className="text-[#FFC500]" />
+                <Icon size={17} className="text-[#E5B800]" />
                 <span>{act.label}</span>
               </button>
             );
@@ -159,7 +163,7 @@ export const OwnerSidebar: React.FC<Props> = ({
             }}
             className="w-full py-2.5 px-4 rounded-full border border-[#2F3336] hover:bg-[#16181C] text-white text-xs font-bold flex items-center justify-center gap-2 transition"
           >
-            <ExternalLink size={14} className="text-[#FFC500]" />
+            <ExternalLink size={14} className="text-[#E5B800]" />
             <span>فتح صفحة المنشأة</span>
           </button>
         </div>

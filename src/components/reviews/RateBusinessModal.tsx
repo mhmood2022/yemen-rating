@@ -77,24 +77,24 @@ export const RateBusinessModal: React.FC<RateBusinessModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-[350] bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
+      className="fixed inset-0 z-[350] bg-black/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
       onClick={onClose}
       dir="rtl"
     >
       <div
-        className="w-full sm:max-w-sm bg-black border-t sm:border border-[#2F3336] rounded-t-3xl sm:rounded-3xl overflow-hidden shadow-2xl"
+        className="w-full sm:max-w-sm bg-[#FFFFFF] border-t sm:border border-[#E5E7EB] rounded-t-3xl sm:rounded-3xl overflow-hidden shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="w-9 h-1 bg-zinc-700 rounded-full mx-auto mt-2.5 sm:hidden" />
+        <div className="w-9 h-1 bg-[#D1D5DB] rounded-full mx-auto mt-2.5 sm:hidden" />
 
         {/* هيدر علوي مدمج */}
-        <div className="flex items-center justify-between px-4 h-11 border-b border-white/[0.06]">
+        <div className="flex items-center justify-between px-4 h-11 border-b border-[#E5E7EB]">
           <span className="w-7" />
-          <h3 className="text-[13px] font-bold text-white">تقييم المنشأة</h3>
+          <h3 className="text-[13px] font-black text-[#171717]">تقييم المنشأة</h3>
           <button
             type="button"
             onClick={onClose}
-            className="w-7 h-7 rounded-full text-[#71767B] hover:text-white hover:bg-white/10 flex items-center justify-center transition cursor-pointer"
+            className="w-7 h-7 rounded-full text-[#6B7280] hover:text-[#171717] hover:bg-[#F3F4F6] flex items-center justify-center transition cursor-pointer"
             title="إغلاق"
           >
             <X size={16} />
@@ -104,14 +104,14 @@ export const RateBusinessModal: React.FC<RateBusinessModalProps> = ({
         <form onSubmit={handleFormSubmit} className="p-4 space-y-3.5">
           {/* هوية المنشأة مرتبة في المنتصف */}
           <div className="flex flex-col items-center text-center gap-1.5">
-            <div className="w-10 h-10 rounded-full bg-zinc-900 overflow-hidden flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-full bg-[#FFF1F2] border border-[#FECDD3] overflow-hidden flex items-center justify-center shrink-0">
               {businessAvatar ? (
                 <img src={businessAvatar} alt={businessName} className="w-full h-full object-cover" />
               ) : (
-                <span className="text-sm font-bold text-white">{businessName?.[0] || 'م'}</span>
+                <span className="text-sm font-black text-[#C8102E]">{businessName?.[0] || 'م'}</span>
               )}
             </div>
-            <p className="text-[13px] font-bold text-white truncate max-w-[250px]">{businessName}</p>
+            <p className="text-[13px] font-extrabold text-[#171717] truncate max-w-[250px]">{businessName}</p>
           </div>
 
           {/* 5 نجوم مدمجة مصمتة بدون حدود مزعجة */}
@@ -137,15 +137,15 @@ export const RateBusinessModal: React.FC<RateBusinessModalProps> = ({
                       strokeWidth={0}
                       className={
                         isActive
-                          ? 'text-[#FFC500] fill-[#FFC500] transition-colors'
-                          : 'text-[#2F3336] fill-[#2F3336] transition-colors'
+                          ? 'text-[#C8102E] fill-[#C8102E] transition-colors'
+                          : 'text-[#E5E7EB] fill-[#E5E7EB] transition-colors'
                       }
                     />
                   </button>
                 );
               })}
             </div>
-            <p className={`text-[11px] min-h-[16px] ${activeStars > 0 ? 'text-[#FFC500] font-bold' : 'text-[#71767B]'}`}>
+            <p className={`text-[11px] min-h-[16px] ${activeStars > 0 ? 'text-[#C8102E] font-bold' : 'text-[#6B7280]'}`}>
               {activeStars > 0 ? ratingLabel : 'اختر تقييمك'}
             </p>
           </div>
@@ -160,7 +160,7 @@ export const RateBusinessModal: React.FC<RateBusinessModalProps> = ({
                 if (errorMsg) setErrorMsg(null);
               }}
               placeholder="اكتب تجربتك باختصار..."
-              className="w-full bg-white/[0.03] text-white text-[13px] px-3 py-2 rounded-xl border border-white/[0.1] focus:border-[#FFC500] outline-none caret-[#FFC500] placeholder-[#71767B] resize-none transition"
+              className="w-full bg-[#F9FAFB] text-[#171717] text-[13px] px-3 py-2 rounded-xl border border-[#E5E7EB] focus:border-[#C8102E] focus:bg-white outline-none caret-[#C8102E] placeholder-[#6B7280] resize-none transition"
             />
           </div>
 
@@ -172,7 +172,7 @@ export const RateBusinessModal: React.FC<RateBusinessModalProps> = ({
           <button
             type="submit"
             disabled={submitting}
-            className={`w-full h-9 rounded-full bg-[#FFC500] text-black text-[13px] font-bold hover:opacity-90 transition cursor-pointer disabled:opacity-50 ${
+            className={`w-full h-9 rounded-full bg-[#C8102E] text-white text-[13px] font-extrabold hover:bg-[#A30B24] hover:opacity-90 transition cursor-pointer disabled:opacity-50 ${
               stars === 0 ? 'opacity-60' : ''
             }`}
           >

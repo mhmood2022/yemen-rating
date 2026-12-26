@@ -286,8 +286,8 @@ export const AdminFeedbackProvider: React.FC<{ children: React.ReactNode }> = ({
                     }
                   : item.type === 'warning'
                     ? {
-                        wrap: 'bg-[#272112] border-[#FFC500]/60 text-[#FEF3C7]',
-                        icon: <AlertTriangle size={17} className="text-[#FFC500] shrink-0" />,
+                        wrap: 'bg-[#272112] border-[#E5B800]/60 text-[#FEF3C7]',
+                        icon: <AlertTriangle size={17} className="text-[#E5B800] shrink-0" />,
                       }
                     : {
                         wrap: 'bg-[#17212B] border-[#38BDF8]/50 text-[#E0F2FE]',
@@ -375,10 +375,10 @@ export const AdminButton: React.FC<AdminButtonProps> = ({
 }) => {
   const sizeCls = size === 'sm' ? 'h-9 px-3 text-xs' : 'h-10 px-4 text-xs';
   const variantCls: Record<AdminButtonVariant, string> = {
-    primary: 'bg-[#FFC500] hover:bg-[#eab308] text-black font-black border border-[#FFC500]',
+    primary: 'bg-[#E5B800] hover:bg-[#E5B800] text-black font-black border border-[#E5B800]',
     secondary: 'bg-[#0B0B0B] hover:bg-[#141414] text-white font-bold border border-[#2F3336]',
     danger: 'bg-[#35181C] hover:bg-[#491F25] text-[#FCA5A5] font-bold border border-[#EF4444]/40',
-    warning: 'bg-[#2B2413] hover:bg-[#3A3018] text-[#FFC500] font-bold border border-[#FFC500]/40',
+    warning: 'bg-[#2B2413] hover:bg-[#3A3018] text-[#E5B800] font-bold border border-[#E5B800]/40',
     ghost: 'bg-transparent hover:bg-white/[0.06] text-[#CBD5E1] font-bold border border-transparent',
   };
 
@@ -494,13 +494,13 @@ export const AdminSelect: React.FC<AdminSelectProps> = ({
                 }}
                 className={`w-full min-h-[44px] px-3.5 py-2.5 text-right text-xs flex items-center justify-between gap-2 transition cursor-pointer ${
                   isSel
-                    ? 'bg-[#FFC500]/15 text-[#FFC500] font-black'
+                    ? 'bg-[#E5B800]/15 text-[#E5B800] font-black'
                     : 'text-[#E5E7EB] hover:bg-[#141414] font-semibold'
                 }`}
               >
                 <div className="flex items-center gap-2.5 min-w-0">
                   {opt.avatarUrl !== undefined && (
-                    <div className="w-7 h-7 rounded bg-[#14171C] border border-[#2F3336] overflow-hidden flex items-center justify-center text-[11px] font-black text-[#FFC500] shrink-0">
+                    <div className="w-7 h-7 rounded bg-[#14171C] border border-[#2F3336] overflow-hidden flex items-center justify-center text-[11px] font-black text-[#E5B800] shrink-0">
                       {opt.avatarUrl ? <img src={opt.avatarUrl} alt="" className="w-full h-full object-cover" /> : (opt.label?.[0] || '؟')}
                     </div>
                   )}
@@ -509,7 +509,7 @@ export const AdminSelect: React.FC<AdminSelectProps> = ({
                     {opt.hint && <div className="text-[10px] text-[#8B919A] truncate mt-0.5">{opt.hint}</div>}
                   </div>
                 </div>
-                {isSel && <Check size={15} className="text-[#FFC500] shrink-0" />}
+                {isSel && <Check size={15} className="text-[#E5B800] shrink-0" />}
               </button>
             );
           })
@@ -713,7 +713,7 @@ export const AdminConfirmDialog: React.FC<AdminConfirmDialogProps> = ({
         <div className="w-10 h-1 bg-[#3A404B] rounded-full mx-auto -mt-1 sm:hidden" />
         <div className="flex items-center justify-between border-b border-[#2F3336] pb-3">
           <div className="flex items-center gap-2">
-            <AlertTriangle size={18} className={isDanger ? 'text-[#EF4444]' : 'text-[#FFC500]'} />
+            <AlertTriangle size={18} className={isDanger ? 'text-[#EF4444]' : 'text-[#E5B800]'} />
             <h3 className="text-sm font-black text-white">{title}</h3>
           </div>
           <button type="button" onClick={onCancel} className="p-1 text-[#8B919A] hover:text-white cursor-pointer">

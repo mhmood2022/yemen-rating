@@ -27,7 +27,7 @@ export const BusinessCard: React.FC<Props> = ({
     else if (onNavigate) onNavigate(business.id);
   };
 
-  const badgeColor = business.badge_type === 'gold' ? '#FFB800' : business.badge_type === 'blue' ? '#29A6FF' : '#8E8E93';
+  const badgeColor = business.badge_type === 'gold' ? '#E5B800' : business.badge_type === 'blue' ? '#29A6FF' : '#8E8E93';
 
   // استخراج ميزات القطاع المفعلة فقط دون أي قيم وهمية
   const activeFeatures = useMemo(() => {

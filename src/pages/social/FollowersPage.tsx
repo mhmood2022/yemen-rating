@@ -169,8 +169,8 @@ export default function FollowersPage() {
   };
 
   return (
-    <div className="min-h-screen bg-black text-[#E7E9EA] font-['Cairo',sans-serif] pb-20" dir="rtl">
-      <div className="sticky top-0 z-10 bg-black  border-b border-[#2F3336]">
+    <div className="min-h-screen bg-[#FFFFFF] text-[#374151] font-['Cairo',sans-serif] pb-20" dir="rtl">
+      <div className="sticky top-0 z-10 bg-[#FFFFFF]  border-b border-[#E5E7EB]">
         <div className="px-4 py-2 flex items-center gap-6">
           <button 
             onClick={() => navigate(-1)} 
@@ -180,7 +180,7 @@ export default function FollowersPage() {
           </button>
           <div className="flex-1">
             <h1 className="font-bold text-lg leading-tight">{targetName || username}</h1>
-            <p className="text-xs text-[#71767B]">{followersCount + followingCount} متابع</p>
+            <p className="text-xs text-[#6B7280]">{followersCount + followingCount} متابع</p>
           </div>
         </div>
 
@@ -188,36 +188,36 @@ export default function FollowersPage() {
           <button
             onClick={() => setActiveTab('followers')}
             className={`flex-1 py-4 text-sm font-bold transition relative ${
-              activeTab === 'followers' ? 'text-white' : 'text-[#71767B] hover:bg-[#181818]'
+              activeTab === 'followers' ? 'text-[#171717]' : 'text-[#6B7280] hover:bg-[#181818]'
             }`}
           >
             المتابعون
-            <span className="text-[#71767B] font-normal mr-1">{followersCount}</span>
+            <span className="text-[#6B7280] font-normal mr-1">{followersCount}</span>
             {activeTab === 'followers' && (
-              <div className="absolute bottom-0 right-1/4 left-1/4 h-1 bg-[#FFC500] rounded-full" />
+              <div className="absolute bottom-0 right-1/4 left-1/4 h-1 bg-[#C8102E] rounded-full" />
             )}
           </button>
           <button
             onClick={() => setActiveTab('following')}
             className={`flex-1 py-4 text-sm font-bold transition relative ${
-              activeTab === 'following' ? 'text-white' : 'text-[#71767B] hover:bg-[#181818]'
+              activeTab === 'following' ? 'text-[#171717]' : 'text-[#6B7280] hover:bg-[#181818]'
             }`}
           >
             المتابَعون
-            <span className="text-[#71767B] font-normal mr-1">{followingCount}</span>
+            <span className="text-[#6B7280] font-normal mr-1">{followingCount}</span>
             {activeTab === 'following' && (
-              <div className="absolute bottom-0 right-1/4 left-1/4 h-1 bg-[#FFC500] rounded-full" />
+              <div className="absolute bottom-0 right-1/4 left-1/4 h-1 bg-[#C8102E] rounded-full" />
             )}
           </button>
         </div>
       </div>
 
       {loading ? (
-        <div className="text-center py-20 text-[#71767B]">جاري التحميل...</div>
+        <div className="text-center py-20 text-[#6B7280]">جاري التحميل...</div>
       ) : users.length === 0 ? (
         <div className="text-center py-20 px-4">
-          <h2 className="text-[#E7E9EA] text-2xl font-black mb-2">لا يوجد أحد بعد</h2>
-          <p className="text-[#71767B] text-sm">
+          <h2 className="text-[#374151] text-2xl font-black mb-2">لا يوجد أحد بعد</h2>
+          <p className="text-[#6B7280] text-sm">
             {activeTab === 'followers' 
               ? `عندما يتابعك أحد، سيظهر هنا.` 
               : `عندما تتابع أحداً، سيظهر هنا.`}
@@ -228,14 +228,14 @@ export default function FollowersPage() {
           {users.map(u => (
             <div
               key={u.id}
-              className="flex items-start gap-3 px-4 py-3 hover:bg-[#080808] transition border-b border-[#2F3336] cursor-pointer"
+              className="flex items-start gap-3 px-4 py-3 hover:bg-[#080808] transition border-b border-[#E5E7EB] cursor-pointer"
               onClick={() => navigate(`/u/${u.username}`)}
             >
-              <div className="w-12 h-12 rounded-full overflow-hidden bg-[#FFC500] flex-shrink-0">
+              <div className="w-12 h-12 rounded-full overflow-hidden bg-[#C8102E] flex-shrink-0">
                 {u.avatar_url ? (
                   <img src={u.avatar_url} alt={u.full_name} className="w-full h-full object-cover" />
                 ) : (
-                  <span className="flex items-center justify-center w-full h-full text-white font-bold text-lg">
+                  <span className="flex items-center justify-center w-full h-full text-[#171717] font-bold text-lg">
                     {u.full_name?.[0] || '؟'}
                   </span>
                 )}
@@ -243,7 +243,7 @@ export default function FollowersPage() {
 
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-1">
-                  <span className="font-bold text-[15px] text-white truncate">
+                  <span className="font-bold text-[15px] text-[#171717] truncate">
                     {u.full_name}
                   </span>
                   {(u.verification_type || u.is_verified) && (
@@ -253,12 +253,12 @@ export default function FollowersPage() {
                     />
                   )}
                 </div>
-                <div className="text-[15px] text-[#71767B] truncate">@{u.username}</div>
+                <div className="text-[15px] text-[#6B7280] truncate">@{u.username}</div>
                 {u.bio && (
-                  <p className="text-[15px] text-[#E7E9EA] mt-0.5 line-clamp-2">{u.bio}</p>
+                  <p className="text-[15px] text-[#374151] mt-0.5 line-clamp-2">{u.bio}</p>
                 )}
                 {u.follows_me && (
-                  <div className="inline-flex items-center gap-1 mt-1 px-1.5 py-0.5 bg-[#16181C] rounded text-[11px] text-[#71767B]">
+                  <div className="inline-flex items-center gap-1 mt-1 px-1.5 py-0.5 bg-[#16181C] rounded text-[11px] text-[#6B7280]">
                     <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 24 24">
                       <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
                     </svg>
@@ -275,8 +275,8 @@ export default function FollowersPage() {
                   }}
                   className={`px-4 py-1.5 rounded-full text-sm font-bold transition flex-shrink-0 ${
                     u.is_following
-                      ? 'bg-black border border-white text-white hover:bg-white/10'
-                      : 'bg-white text-black hover:bg-[#E7E9EA]'
+                      ? 'bg-[#FFF1F2] border border-[#C8102E] text-[#A30B24] hover:bg-[#F3F4F6]'
+                      : 'bg-[#C8102E] text-white hover:bg-[#E7E9EA]'
                   }`}
                 >
                   {u.is_following ? 'متابَع' : 'متابعة'}
@@ -293,19 +293,19 @@ export default function FollowersPage() {
           onClick={() => setConfirmUnfollow(null)}
         >
           <div
-            className="w-full max-w-md rounded-2xl bg-[#16181C] border border-[#2F3336] p-6 text-center"
+            className="w-full max-w-md rounded-2xl bg-[#16181C] border border-[#E5E7EB] p-6 text-center"
             onClick={(e) => e.stopPropagation()}
           >
-            <h3 className="text-xl font-bold text-white mb-3">
+            <h3 className="text-xl font-bold text-[#171717] mb-3">
               هل تريد إلغاء متابعة {confirmUnfollow.name}؟
             </h3>
-            <p className="text-[15px] text-[#71767B] mb-6 leading-relaxed">
+            <p className="text-[15px] text-[#6B7280] mb-6 leading-relaxed">
               لن تظهر منشوراته بعد الآن في صفحتك الرئيسية. سيظل بإمكانك مشاهدة ملفه الشخصي ما لم تكن منشوراته محمية.
             </p>
             <div className="flex justify-end gap-3">
               <button
                 onClick={() => setConfirmUnfollow(null)}
-                className="px-5 py-2 rounded-full text-sm font-bold text-white bg-transparent border border-[#536471] hover:bg-white/10 transition"
+                className="px-5 py-2 rounded-full text-sm font-bold text-[#171717] bg-transparent border border-[#E5E7EB] hover:bg-[#F3F4F6] transition"
               >
                 إلغاء
               </button>

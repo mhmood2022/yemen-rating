@@ -48,7 +48,7 @@ export const QuoteModal: React.FC<QuoteModalProps> = ({ business, isOpen, onClos
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black p-4">
       <div className="w-full max-w-lg rounded-xl border border-gray-800 bg-gray-900 p-6 text-white shadow-2xl dir-rtl">
         <div className="flex items-center justify-between border-b border-gray-800 pb-4">
-          <h3 className="text-xl font-bold text-yellow-400">طلب عرض سعر - {business.name}</h3>
+          <h3 className="text-xl font-bold text-[#E5B800]">طلب عرض سعر - {business.name}</h3>
           <button onClick={onClose} className="text-gray-400 hover:text-white">
             <i className="fa-solid fa-xmark text-xl"></i>
           </button>
@@ -69,7 +69,7 @@ export const QuoteModal: React.FC<QuoteModalProps> = ({ business, isOpen, onClos
                 value={service}
                 onChange={(e) => setService(e.target.value)}
                 placeholder="مثال: تركيب نظام كاميرات، صيانة كهربائية..."
-                className="w-full rounded-lg border border-gray-700 bg-gray-800 p-2.5 text-sm text-white focus:border-yellow-400 focus:outline-none"
+                className="w-full rounded-lg border border-gray-700 bg-gray-800 p-2.5 text-sm text-white focus:border-[#E5B800] focus:outline-none"
               />
             </div>
 
@@ -81,7 +81,7 @@ export const QuoteModal: React.FC<QuoteModalProps> = ({ business, isOpen, onClos
                 value={details}
                 onChange={(e) => setDetails(e.target.value)}
                 placeholder="اشرح المواصفات أو التفاصيل التي تحتاجها..."
-                className="w-full rounded-lg border border-gray-700 bg-gray-800 p-2.5 text-sm text-white focus:border-yellow-400 focus:outline-none"
+                className="w-full rounded-lg border border-gray-700 bg-gray-800 p-2.5 text-sm text-white focus:border-[#E5B800] focus:outline-none"
               ></textarea>
             </div>
 
@@ -92,7 +92,7 @@ export const QuoteModal: React.FC<QuoteModalProps> = ({ business, isOpen, onClos
                 value={budget}
                 onChange={(e) => setBudget(e.target.value)}
                 placeholder="مثال: 500$ - 1000$"
-                className="w-full rounded-lg border border-gray-700 bg-gray-800 p-2.5 text-sm text-white focus:border-yellow-400 focus:outline-none"
+                className="w-full rounded-lg border border-gray-700 bg-gray-800 p-2.5 text-sm text-white focus:border-[#E5B800] focus:outline-none"
               />
             </div>
 
@@ -101,7 +101,7 @@ export const QuoteModal: React.FC<QuoteModalProps> = ({ business, isOpen, onClos
               <select
                 value={contactMethod}
                 onChange={(e) => setContactMethod(e.target.value as any)}
-                className="w-full rounded-lg border border-gray-700 bg-gray-800 p-2.5 text-sm text-white focus:border-yellow-400 focus:outline-none"
+                className="w-full rounded-lg border border-gray-700 bg-gray-800 p-2.5 text-sm text-white focus:border-[#E5B800] focus:outline-none"
               >
                 <option value="whatsapp">واتساب (مفضل)</option>
                 <option value="phone">اتصال هاتفي</option>
@@ -113,7 +113,7 @@ export const QuoteModal: React.FC<QuoteModalProps> = ({ business, isOpen, onClos
               <button
                 type="submit"
                 disabled={loading}
-                className="flex-1 rounded-lg bg-yellow-400 py-2.5 font-bold text-black hover:bg-yellow-500 disabled:opacity-50"
+                className="flex-1 rounded-lg bg-[#E5B800] py-2.5 font-bold text-black hover:bg-[#E5B800] disabled:opacity-50"
               >
                 {loading ? 'جاري الإرسال...' : 'إرسال الطلب'}
               </button>

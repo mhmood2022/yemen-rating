@@ -246,7 +246,7 @@ export const AdPricingManagerTab: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h2 className="text-lg font-black text-white flex items-center gap-2">
-            <Tag className="w-5 h-5 text-[#FFC500]" />
+            <Tag className="w-5 h-5 text-[#E5B800]" />
             <span>إدارة أسعار وباقات الإعلانات</span>
           </h2>
           <p className="text-xs text-zinc-400 mt-0.5">
@@ -279,7 +279,7 @@ export const AdPricingManagerTab: React.FC = () => {
                 sort_order: visiblePackages.length + 1,
               })
             }
-            className="px-4 py-2 rounded-xl bg-[#FFC500] hover:bg-[#e6b100] text-black text-xs font-black flex items-center gap-1.5 self-start sm:self-auto"
+            className="px-4 py-2 rounded-xl bg-[#E5B800] hover:bg-[#E5B800] text-black text-xs font-black flex items-center gap-1.5 self-start sm:self-auto"
           >
             <Plus className="w-4 h-4" />
             <span>إضافة باقة جديدة</span>
@@ -323,7 +323,7 @@ export const AdPricingManagerTab: React.FC = () => {
                 className="p-3.5 rounded-xl bg-[#0B0B0B] border border-[#2F3336] text-xs space-y-1.5"
               >
                 <div className="flex items-center justify-between flex-wrap gap-2">
-                  <span className="font-bold text-[#FFC500]">
+                  <span className="font-bold text-[#E5B800]">
                     {log.admin_name || 'مسؤول'} · {log.action} ({log.target_table})
                   </span>
                   <span className="text-[11px] text-zinc-500">
@@ -389,7 +389,7 @@ export const AdPricingManagerTab: React.FC = () => {
                   </div>
 
                   <div className="text-left shrink-0" dir="ltr">
-                    <p className="text-lg font-black text-[#FFC500]">
+                    <p className="text-lg font-black text-[#E5B800]">
                       {pkg.is_free ? '0 YER' : `${pkg.default_price_yer.toLocaleString()} YER`}
                     </p>
                     <p className="text-[11px] text-zinc-400">
@@ -418,7 +418,7 @@ export const AdPricingManagerTab: React.FC = () => {
                     </>
                   )}
                   {(pkg.discount_percent > 0 || pkg.discount_amount_yer > 0) && (
-                    <span className="px-2.5 py-1 rounded-lg bg-[#FFC500]/15 text-[#FFC500] font-bold flex items-center gap-1">
+                    <span className="px-2.5 py-1 rounded-lg bg-[#E5B800]/15 text-[#E5B800] font-bold flex items-center gap-1">
                       <Percent className="w-3 h-3" />
                       خصم {pkg.discount_percent > 0 ? `${pkg.discount_percent}%` : `${pkg.discount_amount_yer} ر.ي`}
                     </span>
@@ -432,7 +432,7 @@ export const AdPricingManagerTab: React.FC = () => {
 
                 {overrides.length > 0 && (
                   <div className="p-2.5 rounded-xl bg-black border border-[#222] space-y-1">
-                    <p className="text-[10px] font-bold text-[#FFC500]">
+                    <p className="text-[10px] font-bold text-[#E5B800]">
                       أسعار مخصصة للأقسام ({overrides.length}):
                     </p>
                     <div className="flex flex-wrap gap-1.5">
@@ -455,7 +455,7 @@ export const AdPricingManagerTab: React.FC = () => {
                     onClick={() => setEditingPkg({ ...pkg })}
                     className="px-2.5 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-xs font-bold text-white flex items-center justify-center gap-1"
                   >
-                    <Edit2 className="w-3.5 h-3.5 text-[#FFC500]" />
+                    <Edit2 className="w-3.5 h-3.5 text-[#E5B800]" />
                     <span>تعديل</span>
                   </button>
                   <button
@@ -907,7 +907,7 @@ export const AdPricingManagerTab: React.FC = () => {
                         <p className="font-bold text-white">
                           {getDynamicSectionLabel(sp.section_id, sections)} · {sp.slot_key}
                         </p>
-                        <p className="text-[11px] text-[#FFC500]">
+                        <p className="text-[11px] text-[#E5B800]">
                           {sp.is_free ? 'مجاني (0)' : `${sp.price_yer.toLocaleString()} ر.ي / $${sp.price_usd}`}
                           {sp.discount_percent > 0 ? ` · خصم ${sp.discount_percent}%` : ''}
                         </p>

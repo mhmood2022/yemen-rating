@@ -145,7 +145,7 @@ export const PendingRequestsTab: React.FC = () => {
       
       <div className="flex items-center justify-between mb-4">
         <h2 className="text-lg font-bold">طلبات الاشتراك المعلقة</h2>
-        <span className="text-xs bg-[#FFC500]/20 text-[#FFC500] px-2 py-1 rounded-full font-bold">{requests.length} طلب</span>
+        <span className="text-xs bg-[#E5B800]/20 text-[#E5B800] px-2 py-1 rounded-full font-bold">{requests.length} طلب</span>
       </div>
 
       {loading ? (
@@ -157,13 +157,13 @@ export const PendingRequestsTab: React.FC = () => {
           <div key={req.id} className="p-4 rounded-xl border border-[#2A2B30] bg-black">
             <div className="flex items-center justify-between mb-3">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-[#FFC500]/20 flex items-center justify-center font-bold text-[#FFC500] overflow-hidden">
+                <div className="w-10 h-10 rounded-full bg-[#E5B800]/20 flex items-center justify-center font-bold text-[#E5B800] overflow-hidden">
                   {req.user_avatar ? <img src={req.user_avatar} alt="" className="w-full h-full object-cover" /> : req.user_name[0]}
                 </div>
                 <div>
                   <div className="flex items-center gap-2">
                     <span className="font-bold text-white">{req.user_name}</span>
-                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${req.scope === 'business' ? 'bg-[#FFC500]/15 text-[#FFC500]' : 'bg-sky-500/15 text-sky-400'}`}>{req.scope === 'business' ? 'صفحة منشأة' : 'حساب شخصي'}</span>
+                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${req.scope === 'business' ? 'bg-[#E5B800]/15 text-[#E5B800]' : 'bg-sky-500/15 text-sky-400'}`}>{req.scope === 'business' ? 'صفحة منشأة' : 'حساب شخصي'}</span>
                     <VerifiedBadge type={req.plan_badge as any} size={16} />
                   </div>
                   <span className="text-xs text-zinc-500 flex items-center gap-1"><Clock className="w-3 h-3" /> {new Date(req.created_at).toLocaleDateString('ar-YE')}</span>
@@ -172,7 +172,7 @@ export const PendingRequestsTab: React.FC = () => {
             </div>
             <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 border-t border-[#2A2B30] pt-3">
               <div>
-                <p className="text-sm text-white">الباقة: <span className="font-bold text-[#FFC500]">{req.plan_name}</span></p>
+                <p className="text-sm text-white">الباقة: <span className="font-bold text-[#E5B800]">{req.plan_name}</span></p>
                 <p className="text-xs text-zinc-400">السعر: {req.plan_price} {req.plan_currency} لمدة {req.plan_duration} يوم</p>
               </div>
               <div className="flex gap-2 w-full md:w-auto">

@@ -32,7 +32,7 @@ export const TabAnalyticsPanel: React.FC<TabAnalyticsPanelProps> = ({ sections }
     <div className="space-y-4">
       <div className="bg-[#0B0B0B] border border-[#2F3336] rounded p-3 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-xs font-black text-white">
-          <BarChart3 size={16} className="text-[#FFC500]" />
+          <BarChart3 size={16} className="text-[#E5B800]" />
           <span>إحصائيات التبويبات الفعلية (بيانات حية من القاعدة)</span>
         </div>
 
@@ -63,7 +63,7 @@ export const TabAnalyticsPanel: React.FC<TabAnalyticsPanelProps> = ({ sections }
             {[
               { label: 'إجمالي المنشورات', val: analytics.totalPosts, icon: Layers, cls: 'text-white' },
               { label: 'المنشورات المجانية', val: analytics.freePosts, icon: MessageSquare, cls: 'text-sky-400' },
-              { label: 'إعلانات متخصصة', val: analytics.specializedPosts, icon: Sparkles, cls: 'text-[#FFC500]' },
+              { label: 'إعلانات متخصصة', val: analytics.specializedPosts, icon: Sparkles, cls: 'text-[#E5B800]' },
               { label: 'المشاهدات', val: analytics.totalViews, icon: Eye, cls: 'text-emerald-400' },
               { label: 'التفاعلات', val: analytics.totalInteractions, icon: Heart, cls: 'text-rose-400' },
               { label: 'الإعلانات النشطة', val: analytics.activeAdsCount, icon: Megaphone, cls: 'text-amber-300' },
@@ -101,7 +101,7 @@ export const TabAnalyticsPanel: React.FC<TabAnalyticsPanelProps> = ({ sections }
                     <td className="py-2.5 px-3 font-bold">{row.label}</td>
                     <td className="py-2.5 px-3 text-center font-mono">{row.totalPosts.toLocaleString()}</td>
                     <td className="py-2.5 px-3 text-center font-mono text-sky-400">{row.freePosts.toLocaleString()}</td>
-                    <td className="py-2.5 px-3 text-center font-mono text-[#FFC500]">{row.specializedPosts.toLocaleString()}</td>
+                    <td className="py-2.5 px-3 text-center font-mono text-[#E5B800]">{row.specializedPosts.toLocaleString()}</td>
                     <td className="py-2.5 px-3 text-center font-mono text-emerald-400">{row.views.toLocaleString()}</td>
                     <td className="py-2.5 px-3 text-center font-mono text-rose-400">{row.interactions.toLocaleString()}</td>
                     <td className="py-2.5 px-3 text-center font-mono text-amber-300">{row.activeAds.toLocaleString()}</td>

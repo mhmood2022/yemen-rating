@@ -111,7 +111,7 @@ export const BusinessTabs: React.FC<BusinessTabsProps> = ({ business, onNavigate
                       <span className="text-right font-bold text-[#000000] dark:text-white">
                         {r.code}
                       </span>
-                      <span className="font-black text-[#16A34A] dark:text-[#22C55E]">
+                      <span className="font-black text-[#C8102E] dark:text-[#22C55E]">
                         {r.buy.toLocaleString()}
                       </span>
                       <span className="font-black text-[#000000] dark:text-white">
@@ -148,7 +148,7 @@ export const BusinessTabs: React.FC<BusinessTabsProps> = ({ business, onNavigate
                   key={idx}
                   className="px-3 py-1.5 rounded-[8px] bg-[#F7F8FA] dark:bg-[#0A0A0A] border border-[#E2E8F0] dark:border-[#222222] text-xs font-bold text-[#000000] dark:text-white flex items-center gap-1.5"
                 >
-                  <CheckCircle2 size={13} className="text-[#16A34A] dark:text-[#22C55E]" />
+                  <CheckCircle2 size={13} className="text-[#C8102E] dark:text-[#22C55E]" />
                   <span>{srv}</span>
                 </span>
               ))}

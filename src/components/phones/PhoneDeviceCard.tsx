@@ -19,7 +19,7 @@ export const PhoneDeviceCard: React.FC<PhoneDeviceCardProps> = ({ device, onNavi
       className="overflow-hidden rounded-[14px] bg-white dark:bg-[#111111] border border-[#E2E8F0] dark:border-[#222222] cursor-pointer flex flex-col justify-between transition-all duration-200 hover:-translate-y-0.5 shadow-sm"
     >
       {/* Device Image Cover */}
-      <div className="relative h-[130px] sm:h-[150px] w-full overflow-hidden bg-[#F7F8FA] dark:bg-[#181818]">
+      <div className="relative h-[130px] sm:h-[150px] w-full overflow-hidden bg-[#F7F8FA] dark:bg-[#171717]">
         <img
           src={device.imageUrl}
           alt={device.name}

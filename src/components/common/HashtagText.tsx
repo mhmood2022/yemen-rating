@@ -13,8 +13,8 @@ export const HashtagText = ({
   text,
   className = "",
   expandable = true,
-  maxLength = 260,
-  maxLines = 5,
+  maxLength = 280,
+  maxLines = 6,
 }: HashtagTextProps) => {
   const [expanded, setExpanded] = useState(false);
 
@@ -43,7 +43,7 @@ export const HashtagText = ({
           <Link
             key={i}
             to={`/search?q=${encodeURIComponent(part)}`}
-            className="text-[#FFC500] hover:underline"
+            className="text-[#E5B800] hover:underline"
             onClick={(e) => e.stopPropagation()}
           >
             {part}
@@ -61,7 +61,7 @@ export const HashtagText = ({
               e.stopPropagation();
               setExpanded(true);
             }}
-            className="text-[#FFC500] hover:underline font-medium inline cursor-pointer"
+            className="text-[#E5B800] hover:underline font-medium inline cursor-pointer"
           >
             عرض المزيد
           </button>

@@ -59,10 +59,10 @@ const CustomDarkSelect: React.FC<{
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className="w-full flex items-center justify-between px-2.5 py-2 bg-[#111111] border border-[#2F3336] hover:border-[#FFD000]/60 rounded-xl text-xs text-white outline-none transition-all"
+        className="w-full flex items-center justify-between px-2.5 py-2 bg-[#111111] border border-[#2F3336] hover:border-[#E5B800]/60 rounded-xl text-xs text-white outline-none transition-all"
       >
         <span className="truncate">{selectedOption?.label || placeholder || value}</span>
-        <ChevronDown className={`w-3.5 h-3.5 text-slate-400 transition-transform ${isOpen ? 'rotate-180 text-[#FFD000]' : ''}`} />
+        <ChevronDown className={`w-3.5 h-3.5 text-slate-400 transition-transform ${isOpen ? 'rotate-180 text-[#E5B800]' : ''}`} />
       </button>
 
       {isOpen && (
@@ -77,7 +77,7 @@ const CustomDarkSelect: React.FC<{
               }}
               className={`w-full text-right px-2.5 py-1.5 rounded-lg text-xs font-bold transition-colors ${
                 opt.value === value
-                  ? 'bg-[#FFD000] text-black font-black'
+                  ? 'bg-[#E5B800] text-black font-black'
                   : 'text-slate-300 hover:bg-[#111111] hover:text-white'
               }`}
             >
@@ -410,7 +410,7 @@ export const UsersRolesManager: React.FC = () => {
   const getShortRoleBadge = (role: string) => {
     switch(role) {
       case 'super_admin': return { label: 'المشرف العام', color: 'bg-rose-500/15 text-rose-400 border-rose-500/30' };
-      case 'admin': return { label: 'مسؤول إدارة', color: 'bg-amber-500/15 text-[#FFD000] border-amber-500/30' };
+      case 'admin': return { label: 'مسؤول إدارة', color: 'bg-amber-500/15 text-[#E5B800] border-amber-500/30' };
       case 'staff': return { label: 'موظف إشراف', color: 'bg-blue-500/15 text-blue-400 border-blue-500/30' };
       case 'owner': return { label: 'مالك منشأة', color: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30' };
       default: return { label: 'زائر', color: 'bg-slate-500/15 text-slate-300 border-slate-500/30' };
@@ -466,7 +466,7 @@ export const UsersRolesManager: React.FC = () => {
       {/* الترويسة الرئيسية المصغرة المتناسقة مع الهاتف */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#2F3336] pb-3">
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-xl bg-[#111111] border border-[#2F3336] flex items-center justify-center text-[#FFD000] shrink-0">
+          <div className="w-8 h-8 rounded-xl bg-[#111111] border border-[#2F3336] flex items-center justify-center text-[#E5B800] shrink-0">
             <Users className="w-4 h-4" />
           </div>
           <div>
@@ -485,7 +485,7 @@ export const UsersRolesManager: React.FC = () => {
             <button
               onClick={() => setActiveTab('users')}
               className={`py-1.5 px-3 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
-                activeTab === 'users' ? 'bg-[#FFD000] text-black font-black shadow-sm' : 'text-slate-400 hover:text-white'
+                activeTab === 'users' ? 'bg-[#E5B800] text-black font-black shadow-sm' : 'text-slate-400 hover:text-white'
               }`}
             >
               <Users className="w-3.5 h-3.5" />
@@ -494,7 +494,7 @@ export const UsersRolesManager: React.FC = () => {
             <button
               onClick={() => setActiveTab('roles')}
               className={`py-1.5 px-3 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
-                activeTab === 'roles' ? 'bg-[#FFD000] text-black font-black shadow-sm' : 'text-slate-400 hover:text-white'
+                activeTab === 'roles' ? 'bg-[#E5B800] text-black font-black shadow-sm' : 'text-slate-400 hover:text-white'
               }`}
             >
               <Shield className="w-3.5 h-3.5" />
@@ -508,7 +508,7 @@ export const UsersRolesManager: React.FC = () => {
             className="p-2 bg-[#111111] hover:bg-slate-700 text-slate-300 rounded-xl border border-[#2F3336] transition-all"
             title="تحديث"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-[#FFD000]' : ''}`} />
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-[#E5B800]' : ''}`} />
           </button>
         </div>
       </div>
@@ -530,7 +530,7 @@ export const UsersRolesManager: React.FC = () => {
                   placeholder="ابحث بالاسم، البريد، الهاتف..."
                   value={searchTerm}
                   onChange={e => { setSearchTerm(e.target.value); setCurrentPage(1); }}
-                  className="w-full pr-8 pl-3 py-2 bg-[#111111] border border-[#2F3336] rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-[#FFD000]"
+                  className="w-full pr-8 pl-3 py-2 bg-[#111111] border border-[#2F3336] rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-[#E5B800]"
                 />
               </div>
 
@@ -617,9 +617,9 @@ export const UsersRolesManager: React.FC = () => {
                           {/* المستخدم */}
                           <td className="py-2.5 px-3">
                             <div className="flex items-center gap-2">
-                              <div className="w-7 h-7 rounded-lg bg-[#111111] border border-[#2F3336] flex items-center justify-center text-[#FFD000] font-black text-xs shrink-0">
+                              <div className="w-7 h-7 rounded-lg bg-[#111111] border border-[#2F3336] flex items-center justify-center text-[#E5B800] font-black text-xs shrink-0">
                                 {isMainAdmin ? (
-                                  <Crown className="w-4 h-4 text-[#FFD000]" />
+                                  <Crown className="w-4 h-4 text-[#E5B800]" />
                                 ) : (
                                   u.avatar_url ? <img src={u.avatar_url} alt="" className="w-full h-full rounded-lg object-cover" /> : (u.full_name?.charAt(0) || u.email?.charAt(0) || 'م').toUpperCase()
                                 )}
@@ -630,7 +630,7 @@ export const UsersRolesManager: React.FC = () => {
                                     {u.full_name || 'مستخدم مسجل'}
                                   </strong>
                                   {isMainAdmin && (
-                                    <span className="bg-[#FFD000]/15 text-[#FFD000] border border-[#FFD000]/30 text-[9px] font-bold px-1 rounded whitespace-nowrap">
+                                    <span className="bg-[#E5B800]/15 text-[#E5B800] border border-[#E5B800]/30 text-[9px] font-bold px-1 rounded whitespace-nowrap">
                                       المدير
                                     </span>
                                   )}
@@ -644,7 +644,7 @@ export const UsersRolesManager: React.FC = () => {
                           <td className="py-2.5 px-2 text-center">
                             <span className={`whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold border ${
                               accountType === 'owner' 
-                                ? 'bg-[#FFD000]/10 text-[#FFD000] border-[#FFD000]/30' 
+                                ? 'bg-[#E5B800]/10 text-[#E5B800] border-[#E5B800]/30' 
                                 : 'bg-[#111111] text-slate-300 border-slate-700'
                             }`}>
                               {accountType === 'owner' ? 'مالك' : 'زائر'}
@@ -664,7 +664,7 @@ export const UsersRolesManager: React.FC = () => {
                               u.status === 'active' 
                                 ? 'bg-emerald-500/15 text-[#10b981] border border-emerald-500/30' 
                                 : u.status === 'suspended'
-                                ? 'bg-amber-500/15 text-[#FFD000] border border-amber-500/30'
+                                ? 'bg-amber-500/15 text-[#E5B800] border border-amber-500/30'
                                 : 'bg-rose-500/15 text-[#EF4444] border border-rose-500/30'
                             }`}>
                               {u.status === 'active' ? 'نشط' : u.status === 'suspended' ? 'معلق' : 'معطل'}
@@ -682,7 +682,7 @@ export const UsersRolesManager: React.FC = () => {
                           <td className="py-2.5 px-2 text-center" onClick={e => e.stopPropagation()}>
                             <button
                               onClick={() => handleOpenUser(u)}
-                              className="px-2 py-1 bg-[#111111] hover:bg-[#FFD000] hover:text-black text-slate-200 border border-[#2F3336] rounded text-[11px] font-bold transition-all whitespace-nowrap"
+                              className="px-2 py-1 bg-[#111111] hover:bg-[#E5B800] hover:text-black text-slate-200 border border-[#2F3336] rounded text-[11px] font-bold transition-all whitespace-nowrap"
                             >
                               إدارة ←
                             </button>
@@ -731,13 +731,13 @@ export const UsersRolesManager: React.FC = () => {
           <div className="bg-black border border-[#2F3336] p-3 rounded-xl space-y-3 shadow-md">
             <div className="flex justify-between items-center border-b border-[#2F3336] pb-2">
               <h2 className="text-xs sm:text-sm font-black text-white flex items-center gap-1.5">
-                <Shield className="w-4 h-4 text-[#FFD000]" />
+                <Shield className="w-4 h-4 text-[#E5B800]" />
                 <span>محرر الصلاحيات المركزي</span>
               </h2>
 
               <button
                 onClick={readOnlyRoles}
-                className="bg-[#FFD000] text-black font-black py-1.5 px-3 rounded-lg text-[11px] flex items-center gap-1"
+                className="bg-[#E5B800] text-black font-black py-1.5 px-3 rounded-lg text-[11px] flex items-center gap-1"
               >
                 <Plus className="w-3.5 h-3.5 stroke-[3]" />
                 <span>دور جديد</span>
@@ -758,7 +758,7 @@ export const UsersRolesManager: React.FC = () => {
                     onClick={() => setSelectedRoleKey(rKey)}
                     className={`p-2 rounded-xl border text-right transition-all shrink-0 w-36 space-y-1 ${
                       isSelected
-                        ? 'bg-[#111111] border-[#FFD000]'
+                        ? 'bg-[#111111] border-[#E5B800]'
                         : 'bg-black border-[#2F3336] text-slate-400'
                     }`}
                   >
@@ -805,7 +805,7 @@ export const UsersRolesManager: React.FC = () => {
                   type="button"
                   disabled={isSavingRolePerms}
                   onClick={handleSaveRolePermissions}
-                  className="px-3 py-1 bg-[#FFD000] text-black rounded text-[11px] font-black flex items-center gap-1"
+                  className="px-3 py-1 bg-[#E5B800] text-black rounded text-[11px] font-black flex items-center gap-1"
                 >
                   <Save className="w-3 h-3" />
                   <span>حفظ الصلاحيات</span>
@@ -823,7 +823,7 @@ export const UsersRolesManager: React.FC = () => {
               ].map(sec => (
                 <div key={sec.domain} className="bg-[#111111] border border-[#2F3336] rounded-xl p-3 space-y-2">
                   <h3 className="text-xs font-bold text-white flex items-center gap-1.5 border-b border-[#2F3336] pb-1.5">
-                    <sec.icon className="w-3.5 h-3.5 text-[#FFD000]" />
+                    <sec.icon className="w-3.5 h-3.5 text-[#E5B800]" />
                     <span>{sec.title}</span>
                   </h3>
                   <div className="space-y-1.5">
@@ -892,7 +892,7 @@ export const UsersRolesManager: React.FC = () => {
                 />
               </div>
               <div className="flex gap-2 pt-1">
-                <button type="submit" className="flex-1 bg-[#FFD000] text-black font-black py-2 rounded-lg text-xs">إنشاء الدور</button>
+                <button type="submit" className="flex-1 bg-[#E5B800] text-black font-black py-2 rounded-lg text-xs">إنشاء الدور</button>
                 <button type="button" onClick={() => setIsNewRoleModalOpen(false)} className="px-3 bg-[#111111] text-slate-300 rounded-lg text-xs">إلغاء</button>
               </div>
             </form>
@@ -913,8 +913,8 @@ export const UsersRolesManager: React.FC = () => {
             {/* الترويسة */}
             <div className="flex items-center justify-between border-b border-[#2F3336] pb-2.5">
               <div className="flex items-center gap-2">
-                <div className="w-9 h-9 rounded-lg bg-[#111111] border border-[#2F3336] flex items-center justify-center text-[#FFD000] font-black text-xs shrink-0">
-                  {selectedUser.role === 'super_admin' ? <Crown className="w-5 h-5 text-[#FFD000]" /> : (editName?.charAt(0) || 'م')}
+                <div className="w-9 h-9 rounded-lg bg-[#111111] border border-[#2F3336] flex items-center justify-center text-[#E5B800] font-black text-xs shrink-0">
+                  {selectedUser.role === 'super_admin' ? <Crown className="w-5 h-5 text-[#E5B800]" /> : (editName?.charAt(0) || 'م')}
                 </div>
                 <div className="min-w-0">
                   <h3 className="text-xs font-bold text-white truncate">{editName || 'مستخدم'}</h3>
@@ -926,15 +926,15 @@ export const UsersRolesManager: React.FC = () => {
 
             {/* تمييز حساب المدير العام */}
             {selectedUser.role === 'super_admin' && (
-              <div className="bg-amber-500/10 border border-[#FFD000]/40 p-2 rounded-xl flex items-center justify-between gap-2">
+              <div className="bg-amber-500/10 border border-[#E5B800]/40 p-2 rounded-xl flex items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5">
-                  <Crown className="w-4 h-4 text-[#FFD000]" />
+                  <Crown className="w-4 h-4 text-[#E5B800]" />
                   <span className="text-[11px] font-bold text-white">حساب المدير العام</span>
                 </div>
                 <button
                   type="button"
                   onClick={handleQuickSuperAdmin}
-                  className="bg-[#FFD000] text-black font-black px-2.5 py-1 rounded text-[10px]"
+                  className="bg-[#E5B800] text-black font-black px-2.5 py-1 rounded text-[10px]"
                 >
                   تعيين كمشرف عام
                 </button>
@@ -992,7 +992,7 @@ export const UsersRolesManager: React.FC = () => {
                 <div className="grid grid-cols-3 gap-1 text-[10px]">
                   {[
                     { key: 'active', label: 'نشط', color: 'border-emerald-500 text-emerald-400' },
-                    { key: 'suspended', label: 'معلق', color: 'border-amber-500 text-[#FFD000]' },
+                    { key: 'suspended', label: 'معلق', color: 'border-amber-500 text-[#E5B800]' },
                     { key: 'disabled', label: 'معطل', color: 'border-rose-500 text-rose-400' },
                   ].map(st => (
                     <button
@@ -1031,7 +1031,7 @@ export const UsersRolesManager: React.FC = () => {
                 type="button"
                 disabled={isUpdating}
                 onClick={handleSaveUserChanges}
-                className="flex-1 bg-[#FFD000] text-black font-black py-2 rounded-xl text-xs flex items-center justify-center gap-1 shadow-md"
+                className="flex-1 bg-[#E5B800] text-black font-black py-2 rounded-xl text-xs flex items-center justify-center gap-1 shadow-md"
               >
                 {isUpdating ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <CheckCircle2 className="w-3.5 h-3.5" />}
                 <span>حفظ في السيرفر</span>

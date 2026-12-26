@@ -40,7 +40,7 @@ export const ReplyBar: React.FC<ReplyBarProps> = ({
   const maxLen = 280;
 
   return (
-    <div className="border-t border-[#2F3336]/60 bg-black px-3 py-2 shrink-0 transition-all select-none">
+    <div className="border-t border-[#E5E7EB] bg-[#FFFFFF] px-3 py-2 shrink-0 transition-all select-none">
       <form onSubmit={onSubmit} className="w-full">
         {!showExpanded ? (
           /* الحالة 1: الشريط مغلق */
@@ -123,12 +123,12 @@ export const ReplyBar: React.FC<ReplyBarProps> = ({
                   placeholder="نشر ردّك"
                   maxLength={maxLen}
                   rows={2}
-                  className="w-full bg-transparent text-[#E7E9EA] text-[15px] placeholder-[#71767B] focus:outline-none focus:ring-0 focus:border-none border-none outline-none caret-[#FFC500] animate-pulse-caret resize-none pt-1.5 leading-snug"
+                  className="w-full bg-transparent text-[#171717] text-[15px] placeholder-[#6B7280] focus:outline-none focus:ring-0 focus:border-none border-none outline-none caret-[#E01923] animate-pulse-caret resize-none pt-1.5 leading-snug"
                 />
               </div>
             </div>
 
-            <div className="flex items-center justify-between mt-2 pt-2 border-t border-[#2F3336]/40">
+            <div className="flex items-center justify-between mt-2 pt-2 border-t border-[#E5E7EB]">
               {/* أيقونات الوسائط بلون رمادي متساوي ومربوط بالاستوديو */}
               <div className="flex items-center gap-2 text-[#71767B]">
                 <button 
@@ -166,7 +166,7 @@ export const ReplyBar: React.FC<ReplyBarProps> = ({
               <button
                 type="submit"
                 disabled={!value.trim() || value.length > maxLen || isSubmitting}
-                className="px-5 py-1.5 bg-[#FFC500] text-black font-black text-[13px] rounded-full hover:bg-[#E5B200] transition disabled:opacity-40 shrink-0 shadow-md"
+                className="px-5 py-1.5 bg-[#E01923] text-black font-black text-[13px] rounded-full hover:bg-[#E01923] transition disabled:opacity-40 shrink-0 shadow-md"
               >
                 {isSubmitting ? '...' : 'الردّ'}
               </button>

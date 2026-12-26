@@ -44,7 +44,7 @@ export const WalletFeesSection: React.FC<{ business: BusinessItem }> = ({ busine
                   {fee.limits && <span className="text-[#64748B] dark:text-[#71717A] text-[11px]">{fee.limits}</span>}
                 </div>
                 <div className="text-left sm:text-right">
-                  <span className="font-black text-[#16A34A] dark:text-[#22C55E] text-sm block">
+                  <span className="font-black text-[#C8102E] dark:text-[#22C55E] text-sm block">
                     {fee.feeAmount}
                   </span>
                 </div>

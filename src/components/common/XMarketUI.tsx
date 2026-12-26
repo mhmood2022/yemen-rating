@@ -112,7 +112,8 @@ export const XSearchFilterBar: React.FC<{
   trackingCategory?: string;
   trackingGovernorate?: string;
   trackingResultsCount?: number;
-}> = ({ searchQuery, onSearchChange, placeholder, activeFiltersCount, onOpenFilter, sectionIcon, trackingSection, trackingCategory, trackingGovernorate, trackingResultsCount }) => {
+  theme?: 'dark' | 'light';
+}> = ({ searchQuery, onSearchChange, placeholder, activeFiltersCount, onOpenFilter, sectionIcon, trackingSection, trackingCategory, trackingGovernorate, trackingResultsCount, theme = 'light' }) => {
   const userInteractedRef = useRef(false);
   const latestRef = useRef({ searchQuery, trackingSection, trackingCategory, trackingGovernorate, trackingResultsCount });
   latestRef.current = { searchQuery, trackingSection, trackingCategory, trackingGovernorate, trackingResultsCount };
@@ -147,18 +148,18 @@ export const XSearchFilterBar: React.FC<{
         {sectionIcon}
       </div>
     )}
-    <div className="flex-1 max-w-[82%] mx-auto flex items-center bg-black border border-[#2F3336] focus-within:border-white rounded-full px-3 py-1.5 transition-colors">
-      <Search size={14} className="text-[#71767B] ml-2 shrink-0" />
+    <div className={`flex-1 max-w-[82%] mx-auto flex items-center border rounded-full px-3 py-1.5 transition-colors ${theme === 'light' ? 'bg-white border-[#E5E7EB] focus-within:border-[#C8102E]' : 'bg-black border-[#2F3336] focus-within:border-white'}`}>
+      <Search size={14} className={`ml-2 shrink-0 ${theme === 'light' ? 'text-[#6B7280]' : 'text-[#71767B]'}`} />
       <input
         type="text"
         value={searchQuery}
         onChange={(e) => { userInteractedRef.current = true; onSearchChange(e.target.value); }}
         onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); submitTrack(); } }}
         placeholder={placeholder}
-        className="flex-1 min-w-0 bg-transparent text-[12.5px] text-white placeholder-[#71767B] outline-none caret-white"
+        className={`flex-1 min-w-0 bg-transparent text-[12.5px] outline-none ${theme === 'light' ? 'text-[#171717] placeholder-[#6B7280] caret-[#C8102E]' : 'text-white placeholder-[#71767B] caret-white'}`}
       />
       {searchQuery && (
-        <button type="button" onClick={() => onSearchChange('')} className="text-[#71767B] hover:text-white cursor-pointer">
+        <button type="button" onClick={() => onSearchChange('')} className={`cursor-pointer ${theme === 'light' ? 'text-[#6B7280] hover:text-[#171717]' : 'text-[#71767B] hover:text-white'}`}>
           <X size={13} />
         </button>
       )}
@@ -168,14 +169,12 @@ export const XSearchFilterBar: React.FC<{
       onClick={onOpenFilter}
       aria-label="فلترة النتائج"
       className={`relative p-1.5 flex items-center justify-center shrink-0 transition-colors cursor-pointer ${
-        activeFiltersCount > 0
-          ? 'text-[#FFC500]'
-          : 'text-[#E7E9EA] hover:text-white'
+        theme === 'light' ? (activeFiltersCount > 0 ? 'text-[#C8102E]' : 'text-[#171717] hover:text-[#C8102E]') : (activeFiltersCount > 0 ? 'text-[#E5B800]' : 'text-[#E7E9EA] hover:text-white')
       }`}
     >
       <SlidersHorizontal size={18} />
       {activeFiltersCount > 0 && (
-        <span className="absolute -top-0.5 -right-0.5 min-w-[15px] h-[15px] px-1 rounded-full bg-[#FFC500] text-black text-[9px] font-black flex items-center justify-center leading-none">
+        <span className={`absolute -top-0.5 -right-0.5 min-w-[15px] h-[15px] px-1 rounded-full text-[9px] font-black flex items-center justify-center leading-none ${theme === 'light' ? 'bg-[#C8102E] text-white' : 'bg-[#E5B800] text-black'}`}>
           {activeFiltersCount}
         </span>
       )}
@@ -191,35 +190,75 @@ export const XFilterModal: React.FC<{
   activeFiltersCount: number;
   onReset: () => void;
   resultsCount: number;
+  theme?: 'light' | 'dark';
   fields: { label: string; value: string; options: YRSelectOption[]; onChange: (v: string) => void }[];
-}> = ({ isOpen, onClose, title, activeFiltersCount, onReset, resultsCount, fields }) => {
+}> = ({ isOpen, onClose, title, activeFiltersCount, onReset, resultsCount, theme = 'dark', fields }) => {
   if (!isOpen) return null;
+  const isLight = theme === 'light';
   const orderedFields = [...fields].sort((a, b) => b.options.length - a.options.length);
   return (
-    <div data-no-tab-swipe="true" className="fixed inset-0 z-[9999] bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center overscroll-contain" onClick={onClose}>
-      <div dir="rtl" onClick={(e) => e.stopPropagation()} className="w-full sm:max-w-lg min-h-[72vh] sm:min-h-[500px] max-h-[90vh] flex flex-col bg-black border-t sm:border border-[#2F3336] rounded-t-3xl sm:rounded-2xl shadow-2xl">
-        <div className="w-12 h-1 rounded-full bg-[#2F3336] mx-auto mt-3 sm:hidden shrink-0" />
-        <div className="px-5 py-3.5 border-b border-[#2F3336] flex items-center justify-between shrink-0">
+    <div
+      data-no-tab-swipe="true"
+      className={`fixed inset-0 z-[9999] ${isLight ? 'bg-black/45' : 'bg-black/75'} backdrop-blur-sm flex items-end sm:items-center justify-center overscroll-contain`}
+      onClick={onClose}
+    >
+      <div
+        dir="rtl"
+        onClick={(e) => e.stopPropagation()}
+        className={`w-full sm:max-w-lg min-h-[65vh] sm:min-h-[460px] max-h-[90vh] flex flex-col ${
+          isLight
+            ? 'bg-white border-t sm:border border-[#E5E7EB] text-[#111827]'
+            : 'bg-black border-t sm:border border-[#2F3336] text-white'
+        } rounded-t-3xl sm:rounded-2xl shadow-2xl`}
+      >
+        <div className={`w-12 h-1 rounded-full ${isLight ? 'bg-gray-300' : 'bg-[#2F3336]'} mx-auto mt-3 sm:hidden shrink-0`} />
+        <div className={`px-5 py-3.5 border-b ${isLight ? 'border-[#E5E7EB]' : 'border-[#2F3336]'} flex items-center justify-between shrink-0`}>
           <div className="flex items-center gap-2.5">
-            <button type="button" onClick={onClose} aria-label="إغلاق" className="w-9 h-9 rounded-full hover:bg-white/10 text-white flex items-center justify-center cursor-pointer">
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="إغلاق"
+              className={`w-9 h-9 rounded-full ${isLight ? 'hover:bg-gray-100 text-[#111827]' : 'hover:bg-white/10 text-white'} flex items-center justify-center cursor-pointer`}
+            >
               <X size={19} />
             </button>
-            <h3 className="text-base font-black text-white">{title}</h3>
+            <h3 className={`text-base font-black ${isLight ? 'text-[#111827]' : 'text-white'}`}>{title}</h3>
           </div>
-          <button type="button" onClick={onReset} disabled={activeFiltersCount === 0} className={`text-xs font-bold ${activeFiltersCount > 0 ? 'text-white hover:text-white/80 cursor-pointer' : 'text-[#71767B]/50 cursor-default'}`}>
+          <button
+            type="button"
+            onClick={onReset}
+            disabled={activeFiltersCount === 0}
+            className={`text-xs font-bold ${
+              activeFiltersCount > 0
+                ? isLight
+                  ? 'text-[#E01923] hover:text-[#C4141D] cursor-pointer'
+                  : 'text-white hover:text-white/80 cursor-pointer'
+                : isLight
+                  ? 'text-gray-400 cursor-default'
+                  : 'text-[#71767B]/50 cursor-default'
+            }`}
+          >
             إعادة ضبط
           </button>
         </div>
-        <div className="flex-1 p-5 space-y-4">
+        <div className="flex-1 overflow-y-auto p-5 space-y-4">
           {orderedFields.map((f) => (
             <div key={f.label}>
-              <label className="text-[13px] font-bold text-[#71767B] block mb-2">{f.label}</label>
+              <label className={`text-[13px] font-bold ${isLight ? 'text-[#374151]' : 'text-[#71767B]'} block mb-2`}>{f.label}</label>
               <YRSelect value={f.value} onChange={f.onChange} options={f.options} />
             </div>
           ))}
         </div>
-        <div className="px-5 py-3.5 border-t border-[#2F3336] bg-black rounded-b-2xl shrink-0">
-          <button type="button" onClick={onClose} className="w-full py-3 rounded-full bg-white hover:bg-white/90 text-black font-black text-sm transition-all cursor-pointer">
+        <div className={`px-5 py-3.5 border-t ${isLight ? 'border-[#E5E7EB] bg-white' : 'border-[#2F3336] bg-black'} rounded-b-2xl shrink-0`}>
+          <button
+            type="button"
+            onClick={onClose}
+            className={`w-full py-3 rounded-full font-black text-sm transition-all cursor-pointer ${
+              isLight
+                ? 'bg-[#E01923] hover:bg-[#C4141D] text-white'
+                : 'bg-white hover:bg-white/90 text-black'
+            }`}
+          >
             عرض النتائج ({resultsCount})
           </button>
         </div>
@@ -295,7 +334,7 @@ export const XMarketTweetCard: React.FC<{
           <div className="mt-0.5 space-y-1">
             <div className="text-[14px] leading-[20px] font-bold text-white flex items-center gap-1.5 flex-wrap">
               <span>{item.title}</span>
-              {item.priceText && <><span className="text-[#71767B] font-normal">·</span><span className="text-[#FFC500] font-mono text-[13px]">{item.priceText}</span></>}
+              {item.priceText && <><span className="text-[#71767B] font-normal">·</span><span className="text-[#E5B800] font-mono text-[13px]">{item.priceText}</span></>}
             </div>
             {(() => {
               const cleanSpecs = (item.specPairs || []).filter((sp) => sp.value && !['غير موجود', 'غير محدد', 'لا ينطبق'].includes(sp.value.trim()));
@@ -323,7 +362,7 @@ export const XMarketTweetCard: React.FC<{
                     <button
                       type="button"
                       onClick={(e) => { e.stopPropagation(); setExpanded((p) => !p); }}
-                      className="text-[#FFC500] text-[12px] font-bold hover:underline cursor-pointer inline-block pt-0.5"
+                      className="text-[#E5B800] text-[12px] font-bold hover:underline cursor-pointer inline-block pt-0.5"
                     >
                       {expanded ? 'عرض أقل' : 'عرض المزيد'}
                     </button>
@@ -356,7 +395,7 @@ export const XMarketTweetCard: React.FC<{
               </a>
             ) : <span className="flex items-center gap-1.5 opacity-40 py-1 text-[11.5px]"><MessageCircle size={14.5} /> واتساب</span>}
             {item.phone ? (
-              <a href={`tel:${item.phone}`} onClick={() => { void trackMarketEvent({ eventType: "contact_click", sectionSlug: resolveSectionSlug(item.tagLabel), entityType: "listing", entityId: item.id, productKey: item.title, governorate: item.city || null, source: "market_card", dedupWindow: "hour", metadata: { channel: "phone" } }); }} className="flex items-center gap-1.5 hover:text-[#FFC500] transition-colors py-1">
+              <a href={`tel:${item.phone}`} onClick={() => { void trackMarketEvent({ eventType: "contact_click", sectionSlug: resolveSectionSlug(item.tagLabel), entityType: "listing", entityId: item.id, productKey: item.title, governorate: item.city || null, source: "market_card", dedupWindow: "hour", metadata: { channel: "phone" } }); }} className="flex items-center gap-1.5 hover:text-[#E5B800] transition-colors py-1">
                 <Phone size={14} /><span className="text-[11.5px] font-medium">اتصال</span>
               </a>
             ) : <span className="flex items-center gap-1.5 opacity-40 py-1 text-[11.5px]"><Phone size={14} /> اتصال</span>}
@@ -480,7 +519,7 @@ export const XMarketDetailView: React.FC<{
                     <h1 className="text-[15.5px] font-bold text-white leading-snug truncate">{item.title}</h1>
                   </div>
                   {item.priceText && (
-                    <span className="shrink-0 text-[13px] font-bold text-[#FFC500] font-mono whitespace-nowrap">
+                    <span className="shrink-0 text-[13px] font-bold text-[#E5B800] font-mono whitespace-nowrap">
                       {item.priceText}
                     </span>
                   )}
@@ -493,7 +532,7 @@ export const XMarketDetailView: React.FC<{
                       key={idx}
                       type="button"
                       onClick={() => onChangeImageIndex(idx)}
-                      className={`h-1 rounded-none transition-all cursor-pointer ${activeImageIndex === idx ? 'w-5 bg-[#FFC500]' : 'w-1.5 bg-[#2F3336]'}`}
+                      className={`h-1 rounded-none transition-all cursor-pointer ${activeImageIndex === idx ? 'w-5 bg-[#E5B800]' : 'w-1.5 bg-[#2F3336]'}`}
                     />
                   ))}
                 </div>
@@ -506,7 +545,7 @@ export const XMarketDetailView: React.FC<{
                 <h1 className="text-[15.5px] font-bold text-white leading-snug truncate">{item.title}</h1>
               </div>
               {item.priceText && (
-                <span className="shrink-0 text-[13px] font-bold text-[#FFC500] font-mono whitespace-nowrap">
+                <span className="shrink-0 text-[13px] font-bold text-[#E5B800] font-mono whitespace-nowrap">
                   {item.priceText}
                 </span>
               )}
@@ -541,7 +580,7 @@ export const XMarketDetailView: React.FC<{
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-none border border-[#2F3336]/80 bg-transparent text-[11.5px] text-[#E7E9EA] hover:border-white/50 transition"
                 >
-                  <MapPin size={12.5} className="text-[#FFC500]" />
+                  <MapPin size={12.5} className="text-[#E5B800]" />
                   <span>الموقع على الخريطة</span>
                 </a>
               )}
@@ -729,7 +768,7 @@ export function toArabicMarketError(err: any, fallback = 'حدث خطأ غير �
   if (low.includes('not-null constraint') || low.includes('null value in column'))
     return 'يرجى تعبئة كافة الحقول الإلزامية المطلوبة';
   if (low.includes('schema cache') || low.includes('could not find the') || low.includes('does not exist'))
-    return 'حدث عدم تطابق في بيانات الحقول، يرجى تحديث الصفحة والمحاولة';
+    return `حدث عدم تطابق في بيانات الحقول (${msg}) — يرجى تنفيذ التحديث في قاعدة البيانات`;
   if (low.includes('duplicate key') || low.includes('already exists') || low.includes('23505'))
     return 'هذا السجل مسجل مسبقاً';
   if (low.includes('check constraint'))

@@ -1,10 +1,16 @@
+import { Store as YrMarketStoreIcon } from 'lucide-react';
+import { getEffectivePrice } from '../services/marketplaceService';
+import type { MarketListing } from '../types/marketplace';
+import { MarketListingCard } from '../components/market/MarketListingCard';
+import { BusinessProductsSection } from '../components/market/BusinessProductsSection';
+import { fetchBusinessMarketListings } from '../services/marketplaceService';
+import { XBottomSheet } from '../components/ui/XBottomSheet';
 import { ReplyBar } from '../components/community/ReplyBar';
 import { RatingStars } from '../components/common/RatingStars';
 import { DAYS_AR, WorkingSchedule, createDefaultSchedule, formatTimeAr, summarizeSchedule, getLiveOpenStatus } from '../utils/workingHours';
 import { XSpinner } from '../components/ui/LoadingSpinner';
 import { XActionBar } from '../components/feed/XActionBar';
 import { XVideoPlayer } from '../components/feed/XVideoPlayer';
-import { SupportModal } from '../components/support/SupportModal';
 import { toggleBookmarkItem } from '../services/bookmarksService';
 
 'use client';
@@ -21,9 +27,10 @@ import { XImagePlayer } from '../components/feed/XImagePlayer';
 import { useNavigate, useSearchParams, useLocation, useParams } from 'react-router-dom';
 import { supabase } from "../lib/supabase";
 import { yrToast } from "../components/ui/Toast";
-import { trackMarketEvent } from "../services/marketIntelligenceTracker";
+import { getAnonymousSessionHash, trackMarketEvent } from "../services/marketIntelligenceTracker";
 import { getAccess } from "../lib/access";
-import { getUserProfile, updateUserProfile, getUserPosts, createPost, deletePost, togglePostLike, toggleFollow, checkIsFollowing, toggleBlockUser, checkIsBlocked, uploadSocialImage, checkUserActionAllowed, Profile, PostItem } from "../services/socialService";
+import { loadActiveIdentityProfile, setSavedIdentityScope } from "../services/identityService";
+import { getUserProfile, updateUserProfile, getUserPosts, createPost, deletePost, togglePostLike, syncPostLikeToggle, toggleFollow, checkIsFollowing, toggleBlockUser, checkIsBlocked, toggleBlockBusiness, checkIsBusinessBlocked, uploadSocialImage, checkUserActionAllowed, Profile, PostItem } from "../services/socialService";
 import { Star, ArrowRight, ArrowLeft, BarChart2,
   RotateCw,
   MoreHorizontal,
@@ -61,7 +68,7 @@ import { Star, ArrowRight, ArrowLeft, BarChart2,
   Flag,
   Globe,
   Video,
-  CreditCard, Building2, Briefcase, Clock } from 'lucide-react';
+  CreditCard, Building2, Briefcase, Clock , Sparkles, Info} from 'lucide-react';
 import { AuthModal } from '../components/auth/AuthModal';
 import { ReportPage } from '../components/community/ReportPage';
 import { RateBusinessModal } from '../components/reviews/RateBusinessModal';
@@ -79,6 +86,7 @@ import {
 } from '../services/businessPageService';
 
 interface Post {
+  is_pinned?: boolean;
   id: string;
   authorId: string;
   authorName: string;
@@ -182,7 +190,7 @@ const VerifiedBadge: React.FC<{ type?: string | boolean; size?: number }> = ({ t
   // 2. خريطة الألوان الصحيحة
   const colors: Record<string, string> = { 
     blue: "#1D9BF0", 
-    gold: "#EAB308", 
+    gold: "#E5B800", 
     gray: "#9CA3AF", 
     silver: "#9CA3AF" 
   };
@@ -255,11 +263,48 @@ export const BusinessPage: React.FC = () => {
   const navState = (routerLocation.state as any) || {};
   const targetIdParam = searchParams.get('id');
 
-  const [loading, setLoading] = useState(() => {
+  const initialBiz = React.useMemo<BusinessPageRecord | null>(() => {
+    const candidate = (navState?.businessCache || (navState?.id && navState?.name ? navState : null)) as BusinessPageRecord | null;
+    if (candidate?.id && (!routeBusinessId || candidate.id === routeBusinessId)) {
+      return candidate;
+    }
     try {
-      return !localStorage.getItem("yr_my_profile_cache");
-    } catch { return true; }
-  });
+      const raw = localStorage.getItem('yr_my_business_cache');
+      if (raw) {
+        const cached = JSON.parse(raw) as BusinessPageRecord;
+        if (cached?.id && (!routeBusinessId || cached.id === routeBusinessId)) {
+          return cached;
+        }
+      }
+    } catch {}
+    try {
+      const idRaw = localStorage.getItem('yr_active_identity_cache');
+      if (idRaw) {
+        const idObj = JSON.parse(idRaw);
+        const bp = idObj?.businessPage;
+        if (bp?.id && (!routeBusinessId || bp.id === routeBusinessId)) {
+          return {
+            id: bp.id,
+            ownerId: idObj.userId || '',
+            name: bp.name || idObj.name || '',
+            username: bp.username || 'business',
+            avatarUrl: bp.avatarUrl || idObj.avatarUrl || '',
+            coverUrl: bp.coverUrl || '',
+            description: bp.description || '',
+            city: bp.city || '',
+            phone: bp.phone || '',
+            rating: Number(bp.rating || 0),
+            reviewCount: Number(bp.reviewCount || 0),
+            followersCount: Number(bp.followersCount || 0),
+            verificationType: bp.verificationType || 'none',
+          } as BusinessPageRecord;
+        }
+      }
+    } catch {}
+    return null;
+  }, []);
+
+  const [loading, setLoading] = useState(() => !initialBiz);
   const [showMySentToast, setShowMySentToast] = useState(false);
   const [showCommunitySwitchModal, setShowCommunitySwitchModal] = useState(false);
   const [selectedCommunityIdentity, setSelectedCommunityIdentity] = useState<'business' | 'personal'>('business');
@@ -282,15 +327,19 @@ export const BusinessPage: React.FC = () => {
   
 
   const [ownedBusinessId, setOwnedBusinessId] = useState<string | null>(null);
-  const [businessPage, setBusinessPage] = useState<BusinessPageRecord | null>(null);
-  const [bizRating, setBizRating] = useState<number>(0);
-  const [bizReviewCount, setBizReviewCount] = useState<number>(0);
+  const [businessPage, setBusinessPage] = useState<BusinessPageRecord | null>(initialBiz);
+  const [bizRating, setBizRating] = useState<number>(Number(initialBiz?.rating || 0));
+  const [bizReviewCount, setBizReviewCount] = useState<number>(Number(initialBiz?.reviewCount || 0));
   const [bizReviews, setBizReviews] = useState<BusinessReviewRecord[]>([]);
   const [isRateModalOpen, setIsRateModalOpen] = useState(false);
   const [debugInfo, setDebugInfo] = useState<string>('بدء...');
   const [sessionUser, setSessionUser] = useState<any>(null);
   const [authModalOpen, setAuthModalOpen] = useState(false);
-  const [isOwner, setIsOwner] = useState(true);
+  const [isOwner, setIsOwner] = useState(() => {
+    if (searchParams.get('visitor') === '1') return false;
+    if (typeof navState?.isOwner === 'boolean') return navState.isOwner;
+    return true;
+  });
   const [isAdminPreviewMode, setIsAdminPreviewMode] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
@@ -300,6 +349,26 @@ export const BusinessPage: React.FC = () => {
     if (!postObj) return;
     if (!currentUserId) { setAuthModalOpen(true); return; }
     const targetId = String(postObj.originalId || postObj.id || '').replace(/^repost-/, '');
+    const wasBookmarked = Boolean(postObj.isBookmarked);
+    const optimisticSaved = !wasBookmarked;
+
+    const patchBookmark = (val: boolean) => {
+      const matches = (item: any) => {
+        if (!item) return false;
+        if (item.id === postObj.id) return true;
+        const tid = String(item.originalId || item.id || '').replace(/^repost-/, '');
+        return Boolean(targetId && tid === targetId && !(item.isRepost && item.quote_text));
+      };
+      setUserPosts((prev: any[]) => prev.map((p: any) => (matches(p) ? { ...p, isBookmarked: val } : p)));
+      setViewingDetailPost((prev: any) => (prev && matches(prev) ? { ...prev, isBookmarked: val } : prev));
+      setParentTweets((prev: any) => {
+        if (!prev[postObj.id]) return prev;
+        return { ...prev, [postObj.id]: { ...prev[postObj.id], isBookmarked: val } };
+      });
+    };
+
+    patchBookmark(optimisticSaved);
+
     const res = await toggleBookmarkItem({
       userId: currentUserId,
       itemType: 'post',
@@ -308,29 +377,35 @@ export const BusinessPage: React.FC = () => {
       snapshot: {
         id: targetId,
         originalId: targetId,
+        authorId: postObj.authorId,
         authorName: postObj.original?.authorName || postObj.authorName,
         authorUsername: postObj.original?.authorUsername || postObj.authorUsername,
         authorAvatar: postObj.original?.authorAvatar || postObj.authorAvatar,
+        authorBadge: postObj.original?.authorBadge || postObj.badgeType,
         text: postObj.original?.text || postObj.text,
         image: postObj.original?.image || postObj.image,
         createdAt: postObj.createdAt,
       },
     });
-    if (res.error) yrToast.error(res.error);
-    else yrToast.bookmark(res.saved);
+    if (res.error) {
+      patchBookmark(wasBookmarked);
+      yrToast.error(res.error);
+    } else {
+      patchBookmark(res.saved);
+      yrToast.bookmark(res.saved);
+    }
   };
-  const [isSupportOpen, setIsSupportOpen] = useState(false);
 
   // بيانات الحساب المعروض الحقيقي
   const [profileId, setProfileId] = useState<string>('');
   const [currentUserId, setCurrentUserId] = useState<string>('');
   const [myName, setMyName] = useState<string>('مستخدم');
   const [myAvatar, setMyAvatar] = useState<string>('');
-  const [name, setName] = useState('');
+  const [name, setName] = useState(initialBiz?.name || '');
   const [email, setEmail] = useState('');
-  const [phone, setPhone] = useState('');
-  const [username, setUsername] = useState('');
-  const [bio, setBio] = useState('');
+  const [phone, setPhone] = useState(initialBiz?.phone || '');
+  const [username, setUsername] = useState(initialBiz?.username || '');
+  const [bio, setBio] = useState(initialBiz?.description || '');
   const [isScrolled, setIsScrolled] = useState(false);
   const [isAvatarBehind, setIsAvatarBehind] = useState(false);
   const lastScrollY = useRef(0);
@@ -338,10 +413,10 @@ export const BusinessPage: React.FC = () => {
   const avatarRef = useRef<HTMLDivElement>(null);
   const avatarRowRef = useRef<HTMLDivElement>(null);
   const tabsRef = useRef<HTMLDivElement>(null);
-  const [location, setLocation] = useState('');
+  const [location, setLocation] = useState(initialBiz?.city || '');
   const [birthDate, setBirthDate] = useState('');
   const [joinDate, setJoinDate] = useState('');
-  const [avatarUrl, setAvatarUrl] = useState<string>('');
+  const [avatarUrl, setAvatarUrl] = useState<string>(initialBiz?.avatarUrl || '');
   const [cropImage, setCropImage] = useState<string | null>(null);
   const [cropTarget, setCropTarget] = useState<'avatar' | 'cover' | null>(null);
   const [viewingProfileImage, setViewingProfileImage] = useState<{ src: string; filename: string } | null>(null);
@@ -363,7 +438,7 @@ export const BusinessPage: React.FC = () => {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
     
-  const [coverUrl, setCoverUrl] = useState<string>('');
+  const [coverUrl, setCoverUrl] = useState<string>(initialBiz?.coverUrl || '');
   const [pullY, setPullY] = useState(0);
   const [isPullRefreshing, setIsPullRefreshing] = useState(false);
   const [coverBaseHeight, setCoverBaseHeight] = useState(130);
@@ -461,17 +536,19 @@ export const BusinessPage: React.FC = () => {
 
   // أرقام المتابعة الحقيقية
   const [followingCount, setFollowingCount] = useState(0);
-  const [followersCount, setFollowersCount] = useState(0);
+  const [followersCount, setFollowersCount] = useState(Number(initialBiz?.followersCount || 0));
   const [isFollowing, setIsFollowing] = useState(false);
   const [confirmUnfollowModal, setConfirmUnfollowModal] = useState(false);
-  const [verificationType, setVerificationType] = useState<string>("none");
+  const [verificationType, setVerificationType] = useState<string>(initialBiz?.verificationType || "none");
   const [isBlocked, setIsBlocked] = useState(false);
   const [isDmOpen, setIsDmOpen] = useState(false);
-  const [confirmModal, setConfirmModal] = useState<{ open: boolean; title: string; desc: string; onConfirm: () => void } | null>(null);
+  const [confirmModal, setConfirmModal] = useState<{ open: boolean; title: string; desc: string; confirmLabel?: string; onConfirm: () => void } | null>(null);
   const [dmContent, setDmContent] = useState("");
 
   // المنشورات
-  const [activeTab, setActiveTab] = useState<'posts' | 'replies' | 'reposts' | 'media' | 'reviews' | 'likes'>('posts');
+  const [activeTab, setActiveTab] = useState<'posts' | 'replies' | 'reposts' | 'media' | 'reviews' | 'products' | 'offers' | 'services' | 'about' | 'likes'>('products');
+  const [bizMarketListings, setBizMarketListings] = useState<MarketListing[]>([]);
+  const [isMarketStoreHidden, setIsMarketStoreHidden] = useState(false);
 
   const [touchStart, setTouchStart] = useState<number | null>(null);
   const [touchEnd, setTouchEnd] = useState<number | null>(null);
@@ -490,10 +567,10 @@ export const BusinessPage: React.FC = () => {
     const distance = touchStart - touchEnd;
     const isLeftSwipe = distance > 50;
     const isRightSwipe = distance < -50;
-    const tabs: ('posts' | 'replies' | 'reposts' | 'media' | 'reviews')[] = ['posts', 'replies', 'reposts', 'media', 'reviews'];
+    const tabs: ('products' | 'offers' | 'services' | 'reviews' | 'posts' | 'replies' | 'reposts' | 'media' | 'about')[] = ['products', 'offers', 'services', 'reviews', 'posts', 'replies', 'reposts', 'media', 'about'];
     const currentIndex = tabs.indexOf(activeTab as any);
-    if (isLeftSwipe && currentIndex < tabs.length - 1) setActiveTab(tabs[currentIndex + 1]);
-    if (isRightSwipe && currentIndex > 0) setActiveTab(tabs[currentIndex - 1]);
+    if (isRightSwipe && currentIndex < tabs.length - 1) setActiveTab(tabs[currentIndex + 1]);
+    if (isLeftSwipe && currentIndex > 0) setActiveTab(tabs[currentIndex - 1]);
   };
 
 
@@ -516,7 +593,8 @@ export const BusinessPage: React.FC = () => {
 
         if (cancelled) return;
         if (biz) {
-          const { data: vis } = await supabase.from('businesses').select('is_hidden, status, owner_id').eq('id', biz.id).maybeSingle();
+          setProfileId(biz.ownerId || uid);
+          const { data: vis } = await supabase.from('businesses').select('is_hidden, market_store_hidden, status, owner_id').eq('id', biz.id).maybeSingle();
           if (cancelled) return;
           if (vis?.is_hidden || String(vis?.status || '').toLowerCase() === 'hidden') {
             let ok = Boolean(uid && vis?.owner_id === uid);
@@ -528,16 +606,11 @@ export const BusinessPage: React.FC = () => {
             if (!ok) { setIsHiddenFromPublic(true); return; }
           }
           setBusinessPage(biz);
-          void trackMarketEvent({
-            eventType: 'business_view',
-            sectionSlug: 'businesses',
-            entityType: 'business',
-            entityId: biz.id,
-            productKey: biz.name,
-            governorate: biz.city || null,
-            source: 'business_page',
-            dedupWindow: 'hour',
-          });
+          void supabase.rpc('record_qualified_business_view', {
+            p_business_id: biz.id,
+            p_session_hash: getAnonymousSessionHash(),
+            p_section_slug: 'businesses',
+          }).then(() => {}, () => {});
           setName(biz.name);
           setUsername(biz.username);
           setAvatarUrl(biz.avatarUrl);
@@ -561,16 +634,31 @@ export const BusinessPage: React.FC = () => {
           const isVisitorPreview = searchParams.get('visitor') === '1';
           setIsAdminPreviewMode((!directOwner && adminAllowed) || isVisitorPreview);
           setIsOwner((directOwner || adminAllowed) && !isVisitorPreview);
+          if (directOwner) {
+            try { localStorage.setItem('yr_my_business_cache', JSON.stringify(biz)); } catch {}
+          }
+          if (uid && biz.ownerId && uid !== biz.ownerId) {
+            checkIsBusinessBlocked(uid, biz.id, { scope: 'account' }).then((b) => { if (!cancelled) setIsBlocked(b); }).catch(() => {});
+          }
 
-          const [posts, revs, following] = await Promise.all([
+          const storeHiddenByAdmin = Boolean((vis as any)?.market_store_hidden);
+          setIsMarketStoreHidden(storeHiddenByAdmin);
+          const canManageStore = Boolean((uid && biz.ownerId === uid) || adminAllowed);
+          const [posts, revs, following, marketList] = await Promise.all([
             getBusinessPosts(biz.id, uid || undefined),
             getBusinessReviews(biz.id),
             uid && biz.ownerId !== uid ? checkIsFollowingBusiness(uid, biz.id) : Promise.resolve(false),
+            (!storeHiddenByAdmin || canManageStore) ? fetchBusinessMarketListings(biz.id).catch(() => []) : Promise.resolve([]),
           ]);
           if (cancelled) return;
           setUserPosts(posts);
           setBizReviews(revs);
           setIsFollowing(following);
+          setBizMarketListings(
+            canManageStore
+              ? marketList
+              : marketList.filter((m) => m.publish_status === "published" && !m.is_banned)
+          );
           if (revs.length > 0 && !biz.reviewCount) {
             const avg = Number((revs.reduce((a, r) => a + r.stars, 0) / revs.length).toFixed(1));
             setBizRating(avg);
@@ -585,7 +673,7 @@ export const BusinessPage: React.FC = () => {
     };
     loadBusinessFromCloud();
     return () => { cancelled = true; };
-  }, [routeBusinessId, searchParams.get('preview'), searchParams.get('edit')]);
+  }, [routeBusinessId, searchParams.get('preview'), searchParams.get('edit'), searchParams.get('visitor')]);
 
   useEffect(() => {
     if (activeTab === 'replies' && userPosts.length > 0) {
@@ -653,6 +741,13 @@ export const BusinessPage: React.FC = () => {
     if (activeTab === 'reposts') return post.isRepost && !post.quote_text; // إعادات النشر الصافية فقط مثل X
     if (activeTab === 'media') return post.image || post.video || post.video_url; // الفيديوهات والصور
     return (!post.isRepost || !!post.quote_text) && !post.parent_id && (!post.text || !post.text.startsWith('@')); // المنشورات والاقتباسات مثل X
+  }).sort((a, b) => {
+    if (activeTab !== 'replies' && activeTab !== 'reposts' && activeTab !== 'media') {
+      const ap = Boolean(a.is_pinned || a.isPinned);
+      const bp = Boolean(b.is_pinned || b.isPinned);
+      if (ap !== bp) return ap ? -1 : 1;
+    }
+    return 0;
   });
 
 
@@ -713,7 +808,7 @@ const [activeMenuPost, setActiveMenuPost] = useState<Post | null>(null);
   const [editingPost, setEditingPost] = useState<Post | null>(null);
   const [editPostText, setEditPostText] = useState('');
     const [reportingItem, setReportingItem] = useState<{
-    type: 'post' | 'image' | 'account';
+    type: 'post' | 'image' | 'account' | 'business';
     targetId: string;
     targetName: string;
     targetAuthorId: string;
@@ -776,7 +871,7 @@ const [activeMenuPost, setActiveMenuPost] = useState<Post | null>(null);
   const [loadingComments, setLoadingComments] = useState(false);
 
   // المودالات
-  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [isEditModalOpen, setIsEditModalOpen] = useState(() => (searchParams.get('edit') === '1' || Boolean(navState?.openEdit)) && searchParams.get('visitor') !== '1' && Boolean(initialBiz?.id));
   const [isPostModalOpen, setIsPostModalOpen] = useState(false);
 
   // حقول التعديل
@@ -951,6 +1046,7 @@ const [activeMenuPost, setActiveMenuPost] = useState<Post | null>(null);
 
 
   // 🔄 Realtime للتغريدات في صفحة الحساب
+  const bizRecentLikeRef = useRef<Record<string, number>>({});
   useEffect(() => {
     if (!profileId || profileId === 'guest') return;
     
@@ -994,13 +1090,17 @@ const [activeMenuPost, setActiveMenuPost] = useState<Post | null>(null);
       })
       .on('postgres_changes', {
         event: '*', schema: 'public', table: 'post_likes',
-      }, async () => {
+      }, async (payload: any) => {
         try {
+          const pId = payload?.new?.post_id || payload?.old?.post_id;
+          if (pId && Date.now() - (bizRecentLikeRef.current[pId] || 0) < 4000) return;
           const dbPosts: any = await getUserPosts(profileId, sessionUser?.id);
           if (Array.isArray(dbPosts)) {
             setUserPosts((prev: any) => prev.map((p: any) => {
+              const realP = String((p.isRepost ? (p.originalId || p.original?.id) : p.id) || '').replace(/^repost-/, '');
+              if (realP && Date.now() - (bizRecentLikeRef.current[realP] || 0) < 4000) return p;
               const fresh = dbPosts.find((dp: any) => dp.id === p.id);
-              return fresh ? { ...p, likes: fresh.likes_count || 0, isLiked: fresh.isLiked } : p;
+              return fresh ? { ...p, likes: fresh.likes_count || 0, isLiked: fresh.isLiked, likedBy: fresh.likedBy || p.likedBy } : p;
             }));
           }
         } catch (_) {}
@@ -1025,7 +1125,7 @@ const [activeMenuPost, setActiveMenuPost] = useState<Post | null>(null);
   return (
           <span
             key={i}
-            className="text-[#FFC500] hover:underline cursor-pointer"
+            className="text-[#E5B800] hover:underline cursor-pointer"
             onClick={(e) => {
               e.stopPropagation();
               navigate(`/search?q=${encodeURIComponent(part)}`);
@@ -1196,6 +1296,20 @@ const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>, target: 'avat
       setIsFollowing(nowFollowing);
       setFollowersCount((prev) => Math.max(0, prev + (nowFollowing ? 1 : -1)));
       showToast(nowFollowing ? `تابعت ${name} بنجاح` : `ألغيت متابعة ${name}`);
+      if (nowFollowing && businessPage?.ownerId && businessPage.ownerId !== sessionUser.id) {
+        const actor = await loadActiveIdentityProfile(sessionUser.id).catch(() => null);
+        const actorName = actor?.name || sessionUser?.user_metadata?.full_name || 'مستخدم';
+        const actorAv = actor?.avatarUrl || sessionUser?.user_metadata?.avatar_url || '';
+        void supabase.rpc('create_interaction_notification', {
+          p_target_user_id: businessPage.ownerId,
+          p_type: 'follow',
+          p_title: `[BIZ:${activeBizId}] متابع جديد لصفحة المنشأة`,
+          p_message: `تابع ${actorName} صفحة المنشأة`,
+          p_post_id: null,
+          p_actor_name: actorName,
+          p_actor_avatar: actorAv,
+        });
+      }
     } catch {
       showToast('فشل تحديث المتابعة');
     }
@@ -1451,27 +1565,49 @@ const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>, target: 'avat
       }
       
       const userIds = [...new Set(comments.map((c: any) => c.user_id))];
-      const { data: profiles } = await supabase
-        .from('profiles')
-        .select('id, full_name, username, avatar_url')
-        .in('id', userIds);
-      
-      const profileMap = new Map((profiles || []).map((p: any) => [p.id, p]));
-      
+      const [profilesRes, bizRepliesRes] = await Promise.all([
+        supabase
+          .from('profiles')
+          .select('id, full_name, username, avatar_url')
+          .in('id', userIds),
+        supabase
+          .from('posts')
+          .select('user_id, business_id, content')
+          .eq('parent_id', postId)
+          .not('business_id', 'is', null),
+      ]);
+
+      const profileMap = new Map((profilesRes.data || []).map((p: any) => [p.id, p]));
+      const replyBizIds = [...new Set((bizRepliesRes.data || []).map((r: any) => r.business_id).filter(Boolean))];
+      const replyBizMap = new Map<string, any>();
+      if (replyBizIds.length > 0) {
+        const { data: bizRows } = await supabase
+          .from('businesses')
+          .select('id, name, slug, logo_url')
+          .in('id', replyBizIds);
+        (bizRows || []).forEach((b: any) => replyBizMap.set(b.id, b));
+      }
+      const bizReplyLookup = new Map<string, any>();
+      (bizRepliesRes.data || []).forEach((r: any) => {
+        const biz = replyBizMap.get(r.business_id);
+        if (biz) bizReplyLookup.set(`${r.user_id}::${String(r.content || '').trim()}`, biz);
+      });
+
       const mapped = comments.map((c: any) => {
         const profile = profileMap.get(c.user_id);
+        const biz = bizReplyLookup.get(`${c.user_id}::${String(c.content || '').trim()}`);
         return {
           id: c.id,
           userId: c.user_id,
-          userName: profile?.full_name || 'مستخدم',
-          userUsername: profile?.username || 'user',
-          userAvatar: profile?.avatar_url || '',
+          userName: biz ? biz.name : (profile?.full_name || 'مستخدم'),
+          userUsername: biz ? (biz.slug || 'business') : (profile?.username || 'user'),
+          userAvatar: biz ? (biz.logo_url || '') : (profile?.avatar_url || ''),
           content: c.content,
           createdAt: c.created_at,
           createdAtDisplay: new Date(c.created_at).toLocaleTimeString('ar-YE', { hour: '2-digit', minute: '2-digit' }),
         };
       });
-      
+
       setPostComments(mapped);
     } catch (e) {
       console.error('loadComments error:', e);
@@ -1562,7 +1698,10 @@ const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>, target: 'avat
       const rawAuthor = (targetPost as any)?.user_id || (targetPost as any)?.authorId;
       const targetOwnerId = (rawAuthor && rawAuthor !== businessPage?.id ? rawAuthor : null) || businessPage?.ownerId;
       if (targetOwnerId && targetOwnerId !== sessionUser.id) {
-        const msgTxt = `علّق على منشور صفحة المنشأة: "${replyText.slice(0, 60)}"`;
+        const actor = await loadActiveIdentityProfile(sessionUser.id).catch(() => null);
+        const actorName = actor?.name || sessionUser?.user_metadata?.full_name || sessionUser?.email?.split('@')[0] || 'مستخدم';
+        const actorAv = actor?.avatarUrl || sessionUser?.user_metadata?.avatar_url || '';
+        const msgTxt = `علّق ${actorName} على منشور صفحة المنشأة: "${replyText.slice(0, 60)}"`;
         const cleanUuid = /^[0-9a-f-]{36}$/i.test(postIdToUse) ? postIdToUse : null;
         void supabase.rpc('create_interaction_notification', {
           p_target_user_id: targetOwnerId,
@@ -1570,8 +1709,8 @@ const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>, target: 'avat
           p_title: activeBizId ? `[BIZ:${activeBizId}] رد جديد لصفحة المنشأة` : 'رد جديد',
           p_message: msgTxt,
           p_post_id: cleanUuid,
-          p_actor_name: (sessionUser?.user_metadata?.full_name || sessionUser?.email?.split('@')[0] || 'مستخدم'),
-          p_actor_avatar: (sessionUser?.user_metadata?.avatar_url || ''),
+          p_actor_name: actorName,
+          p_actor_avatar: actorAv,
         });
       }
       yrToast.success('تمّ إرسال الردّ');
@@ -1640,22 +1779,26 @@ const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>, target: 'avat
           .insert({ post_id: cleanId, user_id: sessionUser.id, business_id: repostBizId });
         if (insErr) throw insErr;
 
-        if (activeBizId) {
+        if (activeBizId) { fetchBusinessMarketListings(activeBizId).then(setBizMarketListings).catch(() => {}); }
+    if (activeBizId) {
           const fresh = await getBusinessPosts(activeBizId, sessionUser.id);
           setUserPosts(fresh);
         }
         const rawRpAuthor = (rpTarget as any)?.user_id || (rpTarget as any)?.authorId;
         const rpOwnerId = (rawRpAuthor && rawRpAuthor !== businessPage?.id ? rawRpAuthor : null) || businessPage?.ownerId;
         if (rpOwnerId && rpOwnerId !== sessionUser.id) {
+          const actor = await loadActiveIdentityProfile(sessionUser.id).catch(() => null);
+          const actorName = actor?.name || sessionUser?.user_metadata?.full_name || sessionUser?.email?.split('@')[0] || 'مستخدم';
+          const actorAv = actor?.avatarUrl || sessionUser?.user_metadata?.avatar_url || '';
           const cleanUuid = /^[0-9a-f-]{36}$/i.test(cleanId) ? cleanId : null;
           void supabase.rpc('create_interaction_notification', {
             p_target_user_id: rpOwnerId,
             p_type: 'repost',
             p_title: activeBizId ? `[BIZ:${activeBizId}] إعادة نشر لصفحة المنشأة` : 'إعادة نشر',
-            p_message: 'أعاد نشر منشور لصفحة المنشأة',
+            p_message: `أعاد ${actorName} نشر منشور لصفحة المنشأة`,
             p_post_id: cleanUuid,
-            p_actor_name: (sessionUser?.user_metadata?.full_name || sessionUser?.email?.split('@')[0] || 'مستخدم'),
-            p_actor_avatar: (sessionUser?.user_metadata?.avatar_url || ''),
+            p_actor_name: actorName,
+            p_actor_avatar: actorAv,
           });
         }
         yrToast.success('تمّت إعادة النشر');
@@ -1678,10 +1821,10 @@ const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>, target: 'avat
     const likedTargetPost = userPosts.find((p) => p.id === postId);
     const wasLikedBefore = Boolean((likedTargetPost?.likedBy || []).includes(myId));
     if (sessionUser?.id) {
-      const realLikePostId =
-        likedTargetPost && likedTargetPost.id.startsWith('repost-') && likedTargetPost.original?.id
-          ? String(likedTargetPost.original.id)
-          : postId.replace(/^repost-/, '');
+      const isQuote = Boolean(likedTargetPost?.isRepost && (likedTargetPost as any)?.quote_text);
+      const realLikePostId = isQuote
+        ? ''
+        : String((likedTargetPost?.isRepost ? (likedTargetPost.originalId || likedTargetPost.original?.id) : null) || postId).replace(/^repost-/, '');
       if (/^[0-9a-f-]{36}$/i.test(realLikePostId)) {
         void togglePostLike(realLikePostId, sessionUser.id);
       }
@@ -1690,15 +1833,18 @@ const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>, target: 'avat
         const rawLikeAuthor = (likedTargetPost as any)?.user_id || (likedTargetPost as any)?.authorId;
         const likeOwnerId = (rawLikeAuthor && rawLikeAuthor !== businessPage?.id ? rawLikeAuthor : null) || businessPage?.ownerId;
         if (likeOwnerId && likeOwnerId !== sessionUser.id) {
+          const actor = await loadActiveIdentityProfile(sessionUser.id).catch(() => null);
+          const actorName = actor?.name || sessionUser?.user_metadata?.full_name || sessionUser?.email?.split('@')[0] || 'مستخدم';
+          const actorAv = actor?.avatarUrl || sessionUser?.user_metadata?.avatar_url || '';
           const cleanUuid = /^[0-9a-f-]{36}$/i.test(realLikePostId) ? realLikePostId : null;
           void supabase.rpc('create_interaction_notification', {
             p_target_user_id: likeOwnerId,
             p_type: 'like',
             p_title: likeBizId ? `[BIZ:${likeBizId}] إعجاب جديد لصفحة المنشأة` : 'إعجاب جديد',
-            p_message: 'أُعجب بمنشور لصفحة المنشأة',
+            p_message: `أُعجب ${actorName} بمنشور لصفحة المنشأة`,
             p_post_id: cleanUuid,
-            p_actor_name: (sessionUser?.user_metadata?.full_name || sessionUser?.email?.split('@')[0] || 'مستخدم'),
-            p_actor_avatar: (sessionUser?.user_metadata?.avatar_url || ''),
+            p_actor_name: actorName,
+            p_actor_avatar: actorAv,
           });
         }
       }
@@ -1706,12 +1852,16 @@ const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>, target: 'avat
     const updated = userPosts.map(p => {
       if (p.id === postId) {
         const likedBy = p.likedBy || [];
-        const isCurrentlyLiked = likedBy.includes(myId);
-        const nextLikedBy = isCurrentlyLiked ? likedBy.filter(id => id !== myId) : [...likedBy, myId];
+        const isCurrentlyLiked = Boolean((p as any).isLiked || likedBy.includes(myId));
+        const nextIsLiked = !isCurrentlyLiked;
+        const nextLikedBy = nextIsLiked
+          ? Array.from(new Set([...likedBy, myId]))
+          : likedBy.filter(id => id !== myId);
+        const nextLikes = Math.max(0, Number(p.likes ?? 0) + (nextIsLiked ? 1 : -1));
         return {
           ...p,
-          isLiked: !isCurrentlyLiked,
-          likes: nextLikedBy.length,
+          isLiked: nextIsLiked,
+          likes: nextLikes,
           likedBy: nextLikedBy,
         };
       }
@@ -1751,14 +1901,39 @@ const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>, target: 'avat
   };
 
   const handleDeletePost = (postId: string) => {
-    if (window.confirm('هل تريد حذف هذا المنشور؟')) {
-      const updated = userPosts.filter(p => p.id !== postId);
-      setUserPosts(updated);
+    setConfirmModal({
+      open: true,
+      title: 'حذف المنشور؟',
+      desc: 'لا يمكن التراجع عن هذا الإجراء وسيتم حذف المنشور نهائياً.',
+      confirmLabel: 'حذف',
+      onConfirm: () => {
+        setUserPosts(prev => prev.filter(p => p.id !== postId));
+        const globalFeed: Post[] = JSON.parse(localStorage.getItem(GLOBAL_FEED_KEY) || '[]');
+        localStorage.setItem(GLOBAL_FEED_KEY, JSON.stringify(globalFeed.filter(t => t.id !== postId)));
+        supabase.from("posts").delete().eq("id", postId).then(() => {});
+        showToast("تم حذف المنشور");
+      },
+    });
+  };
 
-      const globalFeed: Post[] = JSON.parse(localStorage.getItem(GLOBAL_FEED_KEY) || '[]');
-      localStorage.setItem(GLOBAL_FEED_KEY, JSON.stringify(globalFeed.filter(t => t.id !== postId)));
-      supabase.from("posts").delete().eq("id", postId).then(() => {});
-      showToast("تم حذف المنشور");
+  const handleTogglePinPost = async (post: any) => {
+    if (!post?.id || !isOwner) return;
+    const nextPinned = !Boolean(post.is_pinned || post.isPinned);
+    setUserPosts(prev => prev.map(p => ({
+      ...p,
+      is_pinned: p.id === post.id ? nextPinned : false,
+      isPinned: p.id === post.id ? nextPinned : false,
+    })));
+    try {
+      if (businessPage?.id) {
+        await supabase.from('posts').update({ is_pinned: false, pinned_at: null }).eq('business_id', businessPage.id).eq('is_pinned', true);
+      }
+      if (nextPinned) {
+        await supabase.from('posts').update({ is_pinned: true, pinned_at: new Date().toISOString() }).eq('id', post.id);
+      }
+      showToast(nextPinned ? 'تم تثبيت المنشور في الأعلى' : 'تم إلغاء تثبيت المنشور');
+    } catch {
+      showToast('تعذر تحديث حالة التثبيت');
     }
   };
 
@@ -1775,12 +1950,14 @@ const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>, target: 'avat
     const willBlock = !isBlocked;
     setConfirmModal({
       open: true,
-      title: willBlock ? "حظر @" + (username || name) : "إلغاء حظر @" + (username || name),
-      desc: willBlock ? "لن يتمكن هذا الحساب من متابعتك أو رؤية منشوراتك." : "ستتمكن من رؤية منشوراته والتفاعل معه مجدداً.",
+      title: willBlock ? "حظر " + (businessPage?.name || name || '@' + username) : "إلغاء حظر " + (businessPage?.name || name || '@' + username),
+      desc: willBlock ? "لن تظهر لك منشورات وتقييمات هذه المنشأة، ولن يؤثر ذلك على الحساب الشخصي لصاحبها." : "ستتمكن من رؤية منشورات وتقييمات هذه المنشأة والتفاعل معها مجدداً.",
       onConfirm: async () => {
-        const res = await toggleBlockUser(sessionUser.id, profileId);
+        const res = businessPage?.id
+          ? await toggleBlockBusiness(sessionUser.id, businessPage.id, { scope: 'account' })
+          : await toggleBlockUser(sessionUser.id, profileId, { scope: 'account' });
         setIsBlocked(res);
-        showToast(res ? "تم حظر الحساب" : "تم إلغاء الحظر");
+        showToast(res ? "تم حظر المنشأة" : "تم إلغاء حظر المنشأة");
       }
     });
   };
@@ -1848,7 +2025,7 @@ if (loading) {
 
   return (
       <div className="min-h-screen bg-black text-white flex flex-col items-center justify-center p-6 text-center font-['Tahoma',sans-serif]" dir="rtl">
-        <div className="w-14 h-14 rounded-3xl bg-[#141E30] border border-[#2F3336] flex items-center justify-center mb-5 text-[#FFC500] shadow-2xl">
+        <div className="w-14 h-14 rounded-3xl bg-[#141E30] border border-[#2F3336] flex items-center justify-center mb-5 text-[#E5B800] shadow-2xl">
           <Lock size={36} />
         </div>
         <h2 className="text-xl font-black mb-2">تسجيل الدخول إلى حسابك</h2>
@@ -1857,7 +2034,7 @@ if (loading) {
         </p>
         <button
           onClick={() => setAuthModalOpen(true)}
-          className="w-full max-w-xs py-3.5 rounded-full bg-[#FFC500] hover:bg-[#E5B200] active:scale-95 text-white font-black text-sm transition shadow-[0_8px_25px_rgba(29,155,240,0.4)]"
+          className="w-full max-w-xs py-3.5 rounded-full bg-[#E5B800] hover:bg-[#C4141D] active:scale-95 text-white font-black text-sm transition shadow-[0_8px_25px_rgba(29,155,240,0.4)]"
         >
           تسجيل الدخول / إنشاء حساب
         </button>
@@ -1925,7 +2102,7 @@ if (loading) {
   };
 
   return (
-    <div onTouchStart={onPageTouchStart} onTouchMove={onPageTouchMove} onTouchEnd={onPageTouchEnd} onTouchCancel={onPageTouchEnd} className="min-h-screen bg-black text-[#E7E9EA] font-['Tahoma',sans-serif] selection:bg-[#FFC500] selection:text-white pb-32" dir="rtl">
+    <div onTouchStart={onPageTouchStart} onTouchMove={onPageTouchMove} onTouchEnd={onPageTouchEnd} onTouchCancel={onPageTouchEnd} className="yr-commercial-light min-h-screen bg-[#F2F3F5] text-[#171717] font-['Cairo','Tahoma',sans-serif] selection:bg-[#E01923] selection:text-white pb-32" dir="rtl">
       {/* 1. الغلاف بنمط أبو شرواني */}
       <div
         ref={setCoverRef}
@@ -2065,10 +2242,7 @@ if (loading) {
               <MoreHorizontal size={22} className="text-white" />
             </button>
 
-            {isMenuOpen && createPortal(
-              <>
-                <div className="fixed inset-0 z-[9998]" onClick={() => setIsMenuOpen(false)} />
-                <div className="fixed top-[60px] left-3 w-44 bg-black/95 backdrop-blur-2xl border border-[#2F3336] rounded-2xl shadow-[0_16px_50px_rgba(0,0,0,0.95)] p-1.5 z-[9999] text-xs animate-fade-in divide-y divide-[#2F3336]/60">
+            <XBottomSheet isOpen={isMenuOpen} onClose={() => setIsMenuOpen(false)}>
                   {isOwner ? (
                     <div className="space-y-1">
                       <button
@@ -2076,24 +2250,88 @@ if (loading) {
                           setEditName(name); setEditPhone(phone); setEditUsername(username); setEditBio(bio); setEditLocation(location); setEditBirthDate(birthDate);
                           setIsEditModalOpen(true); setIsMenuOpen(false);
                         }}
-                        className="w-full px-3 py-2.5 text-right hover:bg-white/10 active:bg-white/15 flex items-center gap-3 text-white font-bold transition rounded-xl"
+                        className="w-full px-4 py-3.5 rounded-xl text-right hover:bg-[#F3F4F6] active:bg-[#E5E7EB] flex items-center gap-3 text-[#111827] font-bold transition rounded-xl"
                       >
-                        <Edit3 size={16} className="text-[#FFC500] flex-shrink-0" />
-                        <span className="text-white text-sm">تعديل</span>
+                        <Edit3 size={16} className="text-[#6B7280] flex-shrink-0" />
+                        <span className="text-[#111827] text-sm">تعديل</span>
                       </button>
                       <button
-                        onClick={() => { setIsSupportOpen(true); setIsMenuOpen(false); }}
-                        className="w-full px-3 py-2.5 text-right hover:bg-white/10 active:bg-white/15 flex items-center gap-3 text-white font-bold transition rounded-xl"
+                        onClick={() => {
+                          setIsMenuOpen(false);
+                          navigate(businessPage?.id ? `/owner?id=${businessPage.id}&tab=products` : '/owner?tab=products', { state: { businessCache: businessPage } });
+                        }}
+                        className="w-full px-4 py-3.5 rounded-xl text-right hover:bg-[#F3F4F6] active:bg-[#E5E7EB] flex items-center gap-3 text-[#E01923] font-bold transition"
                       >
-                        <MessageCircle size={16} className="text-[#FFC500] flex-shrink-0" />
-                        <span className="text-white text-sm">الدعم الفني</span>
+                        <YrMarketStoreIcon size={16} className="text-[#E01923] flex-shrink-0" />
+                        <span className="text-sm">إضافة منتج / خدمة</span>
+                      </button>
+                      <button
+                        onClick={() => {
+      setIsMenuOpen(false);
+      if (businessPage?.id) {
+        navigate(
+          `/support?scope=business&businessId=${businessPage.id}&businessName=${encodeURIComponent(businessPage.name || '')}`,
+          {
+            state: {
+              supportContext: {
+                scope: 'business',
+                userId: currentUserId || '',
+                businessId: businessPage.id,
+                name: businessPage.name || name || 'المنشأة',
+                avatarUrl: avatarUrl || businessPage.avatarUrl || '',
+              },
+            },
+          }
+        );
+      } else {
+        navigate('/support?scope=account', {
+          state: {
+            supportContext: {
+              scope: 'account',
+              userId: currentUserId || '',
+              name: myName || 'الحساب الشخصي',
+              avatarUrl: myAvatar || '',
+            },
+          },
+        });
+      }
+    }}
+                        className="w-full px-4 py-3.5 rounded-xl text-right hover:bg-[#F3F4F6] active:bg-[#E5E7EB] flex items-center gap-3 text-[#111827] font-bold transition rounded-xl"
+                      >
+                        <MessageCircle size={16} className="text-[#6B7280] flex-shrink-0" />
+                        <span className="text-[#111827] text-sm">الدعم الفني</span>
+                      </button>
+                      <button
+                        onClick={() => {
+                          setIsMenuOpen(false);
+                          navigate(
+                            businessPage?.id
+                              ? `/reports?scope=business&businessId=${businessPage.id}&businessName=${encodeURIComponent(businessPage.name || '')}`
+                              : '/reports?scope=business',
+                            {
+                              state: {
+                                reportsContext: {
+                                  scope: 'business',
+                                  userId: currentUserId || '',
+                                  businessId: businessPage?.id || null,
+                                  name: businessPage?.name || name || 'المنشأة',
+                                  avatarUrl: avatarUrl || businessPage?.avatarUrl || '',
+                                },
+                              },
+                            }
+                          );
+                        }}
+                        className="w-full px-4 py-3.5 rounded-xl text-right hover:bg-[#F3F4F6] active:bg-[#E5E7EB] flex items-center gap-3 text-[#111827] font-bold transition rounded-xl"
+                      >
+                        <AlertTriangle size={16} className="text-[#6B7280] flex-shrink-0" />
+                        <span className="text-[#111827] text-sm">البلاغات والحظر</span>
                       </button>
                       <button
                         onClick={() => { setIsMenuOpen(false); navigate('/account'); }}
-                        className="w-full px-3 py-2.5 text-right hover:bg-white/10 active:bg-white/15 flex items-center gap-3 text-white font-bold transition rounded-xl"
+                        className="w-full px-4 py-3.5 rounded-xl text-right hover:bg-[#F3F4F6] active:bg-[#E5E7EB] flex items-center gap-3 text-[#111827] font-bold transition rounded-xl"
                       >
-                        <UserCheck size={16} className="text-[#FFC500] flex-shrink-0" />
-                        <span className="text-white text-sm">الحساب الشخصي</span>
+                        <UserCheck size={16} className="text-[#6B7280] flex-shrink-0" />
+                        <span className="text-[#111827] text-sm">الحساب الشخصي</span>
                       </button>
                       <button
                         onClick={() => {
@@ -2101,18 +2339,18 @@ if (loading) {
                           setIsMenuOpen(false);
                           showToast('تم نسخ رابط صفحة المنشأة!');
                         }}
-                        className="w-full px-3 py-2.5 text-right hover:bg-white/10 active:bg-white/15 flex items-center gap-3 text-white font-bold transition rounded-xl"
+                        className="w-full px-4 py-3.5 rounded-xl text-right hover:bg-[#F3F4F6] active:bg-[#E5E7EB] flex items-center gap-3 text-[#111827] font-bold transition rounded-xl"
                       >
-                        <Share2 size={16} className="text-[#FFC500] flex-shrink-0" />
-                        <span className="text-white text-sm">مشاركة الصفحة</span>
+                        <Share2 size={16} className="text-[#6B7280] flex-shrink-0" />
+                        <span className="text-[#111827] text-sm">مشاركة الصفحة</span>
                       </button>
 
                       <button
                         onClick={handleLogout}
-                        className="w-full px-3 py-2.5 text-right hover:bg-rose-500/15 active:bg-rose-500/20 flex items-center gap-3 text-white font-bold transition rounded-xl"
+                        className="w-full px-4 py-3.5 rounded-xl text-right hover:bg-rose-500/15 active:bg-rose-500/20 flex items-center gap-3 text-[#111827] font-bold transition rounded-xl"
                       >
                         <LogOut size={16} className="text-rose-500 flex-shrink-0" />
-                        <span className="text-white text-sm">خروج</span>
+                        <span className="text-[#111827] text-sm">خروج</span>
                       </button>
                     </div>
                   ) : (
@@ -2123,48 +2361,75 @@ if (loading) {
                           setIsMenuOpen(false);
                           showToast("تم نسخ الرابط");
                         }}
-                        className="w-full px-3 py-2.5 text-right hover:bg-white/10 active:bg-white/15 flex items-center gap-3 text-white font-bold transition rounded-xl"
+                        className="w-full px-4 py-3.5 rounded-xl text-right hover:bg-[#F3F4F6] active:bg-[#E5E7EB] flex items-center gap-3 text-[#111827] font-bold transition rounded-xl"
                       >
-                        <Share2 size={16} className="text-[#FFC500] flex-shrink-0" />
-                        <span className="text-white text-sm">مشاركة</span>
+                        <Share2 size={16} className="text-[#6B7280] flex-shrink-0" />
+                        <span className="text-[#111827] text-sm">مشاركة</span>
                       </button>
                       <button
                         onClick={() => {
                           setReportingItem({
-                            type: 'account',
-                            targetId: profileId || '',
-                            targetName: name || 'مستخدم',
-                            targetAuthorId: profileId || ''
-                          });
+                          type: businessPage?.id ? 'business' : 'account',
+                          targetId: businessPage?.id || profileId || '',
+                          targetName: businessPage?.name || name || 'منشأة',
+                          targetAuthorId: businessPage?.ownerId || profileId || ''
+                        });
                           setIsMenuOpen(false);
                         }}
-                        className="w-full px-3 py-2.5 text-right hover:bg-white/10 active:bg-white/15 flex items-center gap-3 text-white font-bold transition rounded-xl"
+                        className="w-full px-4 py-3.5 rounded-xl text-right hover:bg-[#F3F4F6] active:bg-[#E5E7EB] flex items-center gap-3 text-[#111827] font-bold transition rounded-xl"
                       >
-                        <AlertTriangle size={16} className="text-[#FFC500] flex-shrink-0" />
-                        <span className="text-white text-sm">إبلاغ عن @{username}</span>
+                        <AlertTriangle size={16} className="text-[#6B7280] flex-shrink-0" />
+                        <span className="text-[#111827] text-sm">إبلاغ عن @{username}</span>
                       </button>
                       <button
-                        onClick={() => { setIsSupportOpen(true); setIsMenuOpen(false); }}
-                        className="w-full px-3 py-2.5 text-right hover:bg-white/10 active:bg-white/15 flex items-center gap-3 text-white font-bold transition rounded-xl"
+                        onClick={() => {
+      setIsMenuOpen(false);
+      if (businessPage?.id) {
+        navigate(
+          `/support?scope=business&businessId=${businessPage.id}&businessName=${encodeURIComponent(businessPage.name || '')}`,
+          {
+            state: {
+              supportContext: {
+                scope: 'business',
+                userId: currentUserId || '',
+                businessId: businessPage.id,
+                name: businessPage.name || name || 'المنشأة',
+                avatarUrl: avatarUrl || businessPage.avatarUrl || '',
+              },
+            },
+          }
+        );
+      } else {
+        navigate('/support?scope=account', {
+          state: {
+            supportContext: {
+              scope: 'account',
+              userId: currentUserId || '',
+              name: myName || 'الحساب الشخصي',
+              avatarUrl: myAvatar || '',
+            },
+          },
+        });
+      }
+    }}
+                        className="w-full px-4 py-3.5 rounded-xl text-right hover:bg-[#F3F4F6] active:bg-[#E5E7EB] flex items-center gap-3 text-[#111827] font-bold transition rounded-xl"
                       >
-                        <MessageCircle size={16} className="text-[#FFC500] flex-shrink-0" />
-                        <span className="text-white text-sm">الدعم الفني</span>
+                        <MessageCircle size={16} className="text-[#6B7280] flex-shrink-0" />
+                        <span className="text-[#111827] text-sm">الدعم الفني</span>
                       </button>
                       <div className="pt-1">
                         <button
                           onClick={handleToggleBlock}
-                          className="w-full px-3.5 py-2.5 text-right hover:bg-white/10 active:bg-white/15 flex items-center gap-3 text-white font-bold transition rounded-xl"
+                          className="w-full px-4 py-3.5 rounded-xl text-right hover:bg-[#F3F4F6] active:bg-[#E5E7EB] flex items-center gap-3 text-[#111827] font-bold transition rounded-xl"
                         >
-                          <Lock size={16} className="text-[#FFC500] flex-shrink-0" />
-                          <span className="text-white text-sm">{isBlocked ? `إلغاء حظر @${username}` : `حظر @${username}`}</span>
+                          <Lock size={16} className="text-[#6B7280] flex-shrink-0" />
+                          <span className="text-[#111827] text-sm">{isBlocked ? `إلغاء حظر @${username}` : `حظر @${username}`}</span>
                         </button>
                       </div>
                     </div>
                   )}
-                </div>
-              </>,
-              document.body
-            )}
+                
+                </XBottomSheet>
           </div>
         </div>
       </div>
@@ -2174,11 +2439,11 @@ if (loading) {
         <div className="flex justify-between items-end -mt-[28px] sm:-mt-[41px] mb-3">
           {/* الصورة الشخصية */}
           <div ref={avatarRef} className={`relative group origin-bottom will-change-transform ${isAvatarBehind ? 'z-10 pointer-events-none' : 'z-[45]'}`}>
-            <div className="w-[84px] h-[84px] sm:w-[124px] sm:h-[124px] rounded-full border-4 border-black bg-zinc-950 overflow-hidden shadow-xl flex items-center justify-center">
+            <div className="w-[84px] h-[84px] sm:w-[124px] sm:h-[124px] rounded-full border-2 border-[#F2F3F5] bg-white overflow-hidden shadow-md flex items-center justify-center">
               {avatarUrl ? (
                 <img src={avatarUrl} alt={name} onClick={() => setViewingProfileImage({ src: avatarUrl, filename: 'avatar.jpg' })} className="w-full h-full object-cover cursor-pointer" />
               ) : (
-                <div className="w-full h-full bg-[#182338] text-white flex items-center justify-center text-2xl font-black">
+                <div className="w-full h-full bg-[#182338] text-[#A30B24] flex items-center justify-center text-2xl font-black">
                   {name ? name[0] : '؟'}
                 </div>
               )}
@@ -2192,7 +2457,7 @@ if (loading) {
             {isOwner ? (
               <button
                 onClick={() => navigate(`/premium?scope=business&businessId=${businessPage?.id || ''}&businessName=${encodeURIComponent(businessPage?.name || '')}`)}
-                className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-zinc-700 bg-black/60 hover:bg-white/10 active:scale-95 text-white text-xs font-bold transition"
+                className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-[#E5E7EB] bg-white hover:bg-[#F9FAFB] active:scale-95 text-[#E01923] shadow-xs text-xs font-bold transition"
               >
                 <VerifiedBadge 
                   type={(verificationType && verificationType !== 'none') ? verificationType as any : 'blue'} 
@@ -2221,7 +2486,7 @@ if (loading) {
                       ]);
                       window.open(href, '_blank', 'noopener,noreferrer');
                     }}
-                    className="p-1 text-white/90 hover:text-[#FFC500] active:scale-95 transition"
+                    className="p-1 w-8 h-8 rounded-full bg-white border border-[#E5E7EB] text-[#E01923] hover:bg-[#F9FAFB] flex items-center justify-center active:scale-95 transition shadow-xs"
                     title="الموقع الإلكتروني"
                   >
                     <Globe size={17} />
@@ -2243,11 +2508,12 @@ if (loading) {
                       ]);
                       window.location.href = `tel:${rawPhone}`;
                     }}
-                    className="p-1 text-white/90 hover:text-[#FFC500] active:scale-95 transition"
+                    className="p-1 w-8 h-8 rounded-full bg-white border border-[#E5E7EB] text-[#E01923] hover:bg-[#F9FAFB] flex items-center justify-center active:scale-95 transition shadow-xs"
                     title="اتصال"
                   >
                     <Phone size={17} />
                   </button>
+                  {(Boolean((businessPage as any)?.isVerified || (businessPage as any)?.is_verified || ((businessPage as any)?.badgeType && (businessPage as any)?.badgeType !== 'none') || ((businessPage as any)?.verificationType && (businessPage as any)?.verificationType !== 'none'))) ? (
                   <button
                     type="button"
                     onClick={async () => {
@@ -2267,15 +2533,25 @@ if (loading) {
                       ]);
                       window.open(`https://wa.me/${waNum}`, '_blank', 'noopener,noreferrer');
                     }}
-                    className="p-1 text-white/90 hover:text-[#FFC500] active:scale-95 transition"
+                    className="p-1 w-8 h-8 rounded-full bg-white border border-[#E5E7EB] text-[#E01923] hover:bg-[#F9FAFB] flex items-center justify-center active:scale-95 transition shadow-xs"
                     title="واتساب"
                   >
                     <i className="fa-brands fa-whatsapp text-[18px] leading-none" aria-hidden="true" />
                   </button>
+                  ) : isOwner ? (
                   <button
                     type="button"
-                    onClick={() => { void trackMarketEvent({ eventType: "contact_click", sectionSlug: "businesses", entityType: "business", entityId: businessPage?.id || null, productKey: businessPage?.name || null, governorate: (businessPage as any)?.city || null, source: "business_page", dedupWindow: "hour", metadata: { channel: "dm" } }); if (!sessionUser) { showToast('يرجى تسجيل الدخول للمراسلة'); setAuthModalOpen(true); return; } setIsDmOpen(true); }}
-                    className="p-1 text-white/90 hover:text-[#FFC500] active:scale-95 transition"
+                    onClick={() => navigate('/subscriptions')}
+                    className="px-2.5 h-8 rounded-full bg-[#F9FAFB] border border-[#E5E7EB] hover:border-[#E01923] text-[10.5px] font-bold text-[#6B7280] hover:text-[#E01923] flex items-center gap-1 transition"
+                    title="يتطلب اشتراكاً فعالاً لإظهار زر واتساب للزوار"
+                  >
+                    <span>تفعيل واتساب</span>
+                  </button>
+                  ) : null}
+                  <button
+                    type="button"
+                    onClick={() => { void trackMarketEvent({ eventType: "contact_click", sectionSlug: "businesses", entityType: "business", entityId: businessPage?.id || null, productKey: businessPage?.name || null, governorate: (businessPage as any)?.city || null, source: "business_page", dedupWindow: "hour", metadata: { channel: "dm" } }); if (!sessionUser) { showToast('يرجى تسجيل الدخول للمراسلة'); setAuthModalOpen(true); return; } if (isBlocked) { showToast('قمت بحظر هذه المنشأة، قم بإلغاء الحظر أولاً'); return; } setIsDmOpen(true); }}
+                    className="p-1 w-8 h-8 rounded-full bg-white border border-[#E5E7EB] text-[#E01923] hover:bg-[#F9FAFB] flex items-center justify-center active:scale-95 transition shadow-xs"
                     title="مراسلة خاصة"
                   >
                     <Mail size={17} />
@@ -2285,8 +2561,8 @@ if (loading) {
                   onClick={handleToggleFollow}
                   className={`px-5 py-1.5 rounded-full text-sm font-bold transition active:scale-95 ${
                     isFollowing
-                      ? 'bg-black border border-white text-white hover:bg-white/10'
-                      : 'bg-white text-black hover:bg-zinc-200'
+                      ? 'bg-[#FFF1F2] border border-[#E01923] text-[#A30B24] hover:bg-[#FFF1F2]'
+                      : 'bg-[#E01923] !text-white hover:bg-[#C4141D]'
                   }`}
                 >
                   {isFollowing ? 'مُتابَع' : 'تابِع'}
@@ -2300,14 +2576,25 @@ if (loading) {
         <div className="mt-1 relative z-10">
           <div className="flex items-center flex-nowrap min-w-0 w-full  gap-1.5 min-w-0 flex-1 flex-nowrap overflow-hidden" dir="rtl">
             <h1
-              className="text-white select-text"
+              className="text-[#171717] select-text truncate min-w-0"
               style={{ fontSize: '16px', fontWeight: 700, lineHeight: '1.3' }}
             >
               {name || "مستخدم يمن ريتنج"}
             </h1>
-            <VerifiedBadge type={verificationType} size={16} />
+            {verificationType && verificationType !== 'none' ? (
+              <VerifiedBadge type={verificationType as any} size={16} />
+            ) : isOwner ? (
+              <button
+                type="button"
+                onClick={() => navigate(`/premium?scope=business&businessId=${businessPage?.id || ''}&businessName=${encodeURIComponent(businessPage?.name || '')}`)}
+                className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border border-[#FECDD3] bg-[#FFF1F2] hover:bg-[#FFF1F2] active:scale-95 text-[#A30B24] text-[12px] font-bold transition shrink-0"
+              >
+                <VerifiedBadge type="blue" size={14} />
+                <span>وثّق حسابك</span>
+              </button>
+            ) : null}
           </div>
-          <p className="text-[15px] text-[#71767B] font-normal mt-0.5 select-text truncate shrink max-w-[80px] sm:max-w-[100px]" dir="ltr" style={{ textAlign: 'right', lineHeight: '1.3' }}>
+          <p className="text-[15px] text-[#6B7280] font-normal mt-0.5 select-text truncate shrink max-w-[80px] sm:max-w-[100px]" dir="ltr" style={{ textAlign: 'right', lineHeight: '1.3' }}>
             @{username || 'business'}
           </p>
           <button
@@ -2315,37 +2602,45 @@ if (loading) {
             onClick={() => setActiveTab('reviews')}
             className="mt-1.5 inline-flex items-center gap-1.5 text-xs hover:opacity-85 transition"
           >
-            <RatingStars rating={bizRating} size={13} />
-            <span className="font-bold text-white">{bizRating > 0 ? bizRating.toFixed(1) : '0.0'}</span>
-            <span className="text-[#71767B]">({bizReviewCount.toLocaleString('ar-EG')} تقييم)</span>
+            <div className="flex items-center gap-0.5" aria-label="تقييم المنشأة">
+            {[1, 2, 3, 4, 5].map((st) => (
+              <Star
+                key={st}
+                size={13}
+                className={st <= Math.round(bizRating) ? 'fill-[#E01923] text-[#E01923]' : 'text-[#E01923]/35'}
+              />
+            ))}
+          </div>
+            <span className="font-extrabold text-[#171717]">{bizRating > 0 ? bizRating.toFixed(1) : '0.0'}</span>
+            <span className="text-[#6B7280]">({bizReviewCount.toLocaleString('ar-EG')} تقييم)</span>
           </button>
         </div>
 
         {/* 4. النبذة التعريفية */}
         {bio ? (
           <p
-            className="mt-2.5 text-[#E7E9EA] whitespace-pre-wrap"
+            className="mt-2.5 text-[#374151] whitespace-pre-wrap"
             style={{ fontSize: '12px', fontWeight: 400, lineHeight: '1.4' }}
           >
             {renderBioText(bio)}
           </p>
         ) : isOwner ? (
-          <p className="mt-2 text-xs text-zinc-600 italic cursor-pointer hover:text-zinc-400" onClick={() => setIsEditModalOpen(true)}>
+          <p className="mt-2 text-xs text-[#6B7280] italic cursor-pointer hover:text-[#E01923]" onClick={() => setIsEditModalOpen(true)}>
             + أضف نبذة تعريفية عنك (Bio)
           </p>
         ) : null}
 
         {/* 5. البيانات (أيقونات رمادية هادئة) */}
-        <div className="flex flex-wrap items-center gap-y-1 gap-x-3 mt-2.5 text-[11px] text-[#71767B]">
+        <div className="flex flex-wrap items-center gap-y-1 gap-x-3 mt-2.5 text-[11.5px] text-[#4B5563]">
           {(location || businessPage?.city) && (
             <div className="flex items-center gap-1">
-              <MapPin size={15} className="text-[#FFC500] shrink-0" />
+              <MapPin size={15} className="text-[#E01923] shrink-0" />
               <span>{location || businessPage?.city}</span>
             </div>
           )}
           {(businessPage?.categoryShortName || businessPage?.categoryName || formatBusinessCategory(businessPage?.businessType)) && (
             <div className="flex items-center gap-1">
-              <Briefcase size={15} className="text-[#FFC500] shrink-0" />
+              <Briefcase size={15} className="text-[#E01923] shrink-0" />
               <span>{businessPage?.categoryShortName || businessPage?.categoryName || formatBusinessCategory(businessPage?.businessType)}</span>
             </div>
           )}
@@ -2358,9 +2653,9 @@ if (loading) {
               }
               setInfoModalKind('branches');
             }}
-            className="flex items-center gap-1 hover:text-white active:scale-95 transition"
+            className="flex items-center gap-1 hover:text-[#E01923] active:scale-95 transition"
           >
-            <svg viewBox="0 0 24 24" className="w-[15px] h-[15px] text-[#FFC500] shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <svg viewBox="0 0 24 24" className="w-[15px] h-[15px] text-[#E01923] shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21" />
               <line x1="9" y1="3" x2="9" y2="18" />
               <line x1="15" y1="6" x2="15" y2="21" />
@@ -2373,9 +2668,9 @@ if (loading) {
               <button type="button" onClick={() => {
                 if (!st.hasHours && !businessPage?.workingHours) { showToast('ساعات العمل غير محددة بعد'); return; }
                 setInfoModalKind('hours');
-              }} className="flex items-center gap-1 hover:text-white active:scale-95 transition">
-                <Clock size={15} className="text-[#FFC500] shrink-0" />
-                <span className={st.hasHours ? (st.isOpen ? 'text-emerald-400 font-bold' : 'text-rose-500 font-bold') : ''}>{st.text}</span>
+              }} className="flex items-center gap-1 hover:text-[#E01923] active:scale-95 transition">
+                <Clock size={15} className="text-[#E01923] shrink-0" />
+                <span className={st.hasHours ? (st.isOpen ? 'text-[#E01923] font-bold' : 'text-rose-600 font-bold') : ''}>{st.text}</span>
               </button>
             );
           })()}
@@ -2405,33 +2700,33 @@ if (loading) {
             onClick={() => navigate(`/u/${username}?tab=following`)}
             className="hover:underline cursor-pointer flex items-center gap-1"
           >
-            <span className="font-bold text-white truncate shrink max-w-[130px] sm:max-w-[150px]">{Number(followingCount || 0).toLocaleString('ar-EG')}</span>
-            <span className="text-[#71767B]">متابَعاً</span>
+            <span className="font-extrabold text-[#171717] truncate shrink max-w-[130px] sm:max-w-[150px]">{Number(followingCount || 0).toLocaleString('en-US')}</span>
+            <span className="text-[#6B7280]">متابَعاً</span>
           </div>
           <div 
             onClick={() => navigate(`/u/${username}?tab=followers`)}
             className="hover:underline cursor-pointer flex items-center gap-1"
           >
-            <span className="font-bold text-white truncate shrink max-w-[130px] sm:max-w-[150px]">{Number(followersCount || 0).toLocaleString('ar-EG')}</span>
-            <span className="text-[#71767B]">متابِعاً</span>
+            <span className="font-extrabold text-[#171717] truncate shrink max-w-[130px] sm:max-w-[150px]">{Number(followersCount || 0).toLocaleString('en-US')}</span>
+            <span className="text-[#6B7280]">متابِعاً</span>
           </div>
         </div>
 
         {/* 7. أزرار الإجراء في الأسفل */}
-        <div className="grid grid-cols-2 gap-3 mt-4">
+        <div className="grid grid-cols-2 gap-2.5 mt-4 pb-3">
           {isOwner ? (
             <button
-              onClick={() => navigate(businessPage?.id ? `/owner?id=${businessPage.id}` : '/owner')}
-              className="w-full py-2 px-4 rounded-full bg-white hover:bg-gray-200 active:scale-[0.98] text-black text-sm font-black transition flex items-center justify-center gap-1.5"
+              onClick={() => navigate(businessPage?.id ? `/owner?id=${businessPage.id}` : '/owner', { state: { businessCache: businessPage } })}
+              className="w-full py-2 px-4 rounded-full bg-[#E01923] hover:bg-[#C4141D] active:scale-[0.98] !text-white text-sm font-black transition flex items-center justify-center gap-1.5 shadow-sm"
             >
-              <BarChart2 size={15} className="text-black shrink-0" />
+              <BarChart2 size={15} className="!text-white shrink-0" />
               <span>إدارة الصفحة</span>
             </button>
           ) : (
             <button
               onClick={handleToggleFollow}
               className={`w-full py-2 px-4 rounded-full font-bold text-sm transition flex items-center justify-center gap-1.5 ${
-                isFollowing ? 'bg-black border border-white text-white hover:bg-white/10' : 'bg-white text-black hover:bg-gray-200'
+                isFollowing ? 'bg-[#FFF1F2] border border-[#E01923] text-[#A30B24] hover:bg-[#FFF1F2]' : 'bg-[#E01923] !text-white hover:bg-[#C4141D]'
               }`}
             >
               <span>{isFollowing ? 'مُتابَع' : 'تابِع'}</span>
@@ -2441,88 +2736,157 @@ if (loading) {
           {isOwner ? (
             <button
               onClick={() => navigate('/account')}
-              className="w-full py-2 px-4 rounded-full border border-[#536471] hover:bg-white/10 active:scale-[0.98] text-white text-sm font-bold transition flex items-center justify-center gap-1.5"
+              className="w-full py-2 px-4 rounded-full bg-[#FFFFFF] border border-[#E5E7EB] hover:border-[#E01923] active:scale-[0.98] text-[#111827] text-sm font-bold transition flex items-center justify-center gap-1.5"
             >
-              <UserCheck size={14} className="text-[#FFC500] shrink-0" />
+              <UserCheck size={14} className="text-[#E01923] shrink-0" />
               <span>الحساب الشخصي</span>
             </button>
           ) : (
             <button
-              onClick={() => setIsRateModalOpen(true)}
-              className="w-full py-2 px-4 rounded-full bg-[#FFC500] hover:bg-[#e6b100] active:scale-[0.98] text-black text-sm font-bold transition flex items-center justify-center gap-1.5"
+              onClick={() => { if (isBlocked) { showToast('قمت بحظر هذه المنشأة، قم بإلغاء الحظر أولاً'); return; } setIsRateModalOpen(true); }}
+              className="w-full py-2 px-4 rounded-full bg-[#FFFFFF] border border-[#E5E7EB] hover:border-[#E01923] active:scale-[0.98] text-[#111827] text-sm font-extrabold transition flex items-center justify-center gap-1.5"
             >
-              <Star size={14} className="text-black fill-black shrink-0" />
+              <Star size={14} className="text-[#E01923] fill-[#E01923] shrink-0" />
               <span>قيّم الصفحة</span>
             </button>
           )}
         </div>
         {isAdminPreviewMode && (
-          <p className="mt-2 text-center text-[11px] font-bold text-[#FFC500]">
+          <p className="mt-2 text-center text-[11px] font-bold text-[#E01923]">
             وضع معاينة المالك (إشراف إداري — بدون تغيير مالك الصفحة)
           </p>
         )}
       </div>
 
-      {/* 8. التبويبات (نمط X) */}
-      <div className="sticky z-[35] bg-black border-b border-[#2F3336]/40 flex items-center justify-around text-[14px]" style={{ top: '71px' }} ref={tabsRef}>
-        {/* المنشورات */}
-        <button onClick={() => setActiveTab('posts')} className={`flex-1 py-3.5 flex items-center justify-center relative transition ${activeTab === 'posts' ? 'text-white font-bold' : 'text-[#71767B]'}`}>
-          <div className="flex flex-row items-center gap-1.5 whitespace-nowrap">
-            <svg viewBox="0 0 24 24" aria-hidden="true" className="w-4 h-4 fill-current"><g><path d="M3 4.5C3 3.12 4.12 2 5.5 2h13C19.88 2 21 3.12 21 4.5v15c0 1.38-1.12 2.5-2.5 2.5h-13C4.12 22 3 20.88 3 19.5v-15zM5.5 4c-.28 0-.5.22-.5.5v15c0 .28.22.5.5.5h13c.28 0 .5-.22.5-.5v-15c0-.28-.22-.5-.5-.5h-13zM16 10H8V8h8v2zm-8 2h8v2H8v-2z"></path></g></svg>
-            {activeTab === 'posts' && <span>المنشورات</span>}
-            {activeTab === 'posts' && <svg viewBox="0 0 24 24" fill="none" stroke="#FFC500" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className="w-3 h-3"><polyline points="6 9 12 15 18 9"></polyline></svg>}
-          </div>
-          {activeTab === 'posts' && <div className="absolute bottom-0 left-0 right-0 h-[3px] bg-white rounded-t-full" />}
-        </button>
-
-        {/* الردود */}
-        <button onClick={() => setActiveTab('replies')} className={`flex-1 py-3.5 flex items-center justify-center relative transition ${activeTab === 'replies' ? 'text-white font-bold' : 'text-[#71767B]'}`}>
-          <div className="flex flex-row items-center gap-1.5 whitespace-nowrap">
-            <svg viewBox="0 0 24 24" aria-hidden="true" className="w-4 h-4 fill-current"><g><path d="M1.751 10c0-4.42 3.584-8 8.005-8h4.366c4.49 0 8.129 3.64 8.129 8.13 0 2.96-1.607 5.68-4.196 7.11l-8.054 4.46v-3.69h-.067c-4.49.1-8.133-3.544-8.133-8.01zm8.005-6c-3.317 0-6.005 2.69-6.005 6 0 3.312 2.688 6 6.005 6h2.067v2.31l5.854-3.24c1.876-1.04 3.034-2.99 3.034-5.03 0-3.316-2.689-6-6.129-6H9.756z"></path></g></svg>
-            {activeTab === 'replies' && <span>الردود</span>}
-            {activeTab === 'replies' && <svg viewBox="0 0 24 24" fill="none" stroke="#FFC500" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className="w-3 h-3"><polyline points="6 9 12 15 18 9"></polyline></svg>}
-          </div>
-          {activeTab === 'replies' && <div className="absolute bottom-0 left-0 right-0 h-[3px] bg-white rounded-t-full" />}
-        </button>
-
-        {/* إعادة النشر */}
-        <button onClick={() => setActiveTab('reposts')} className={`flex-1 py-3.5 flex items-center justify-center relative transition ${activeTab === 'reposts' ? 'text-white font-bold' : 'text-[#71767B]'}`}>
-          <div className="flex flex-row items-center gap-1.5 whitespace-nowrap">
-            <svg viewBox="0 0 24 24" aria-hidden="true" className="w-4 h-4 fill-current"><g><path d="M4.5 3.88l4.432 4.14-1.364 1.46L5.5 7.55V16c0 1.1.896 2 2 2H13v2H7.5c-2.209 0-4-1.79-4-4V7.55L1.432 9.48.068 8.02 4.5 3.88zM16.5 6H11V4h5.5c2.209 0 4 1.79 4 4v8.45l2.068-1.93 1.364 1.46-4.432 4.14-4.432-4.14 1.364-1.46 2.068 1.93V8c0-1.1-.896-2-2-2z"></path></g></svg>
-            {activeTab === 'reposts' && <span>إعادة النشر</span>}
-            {activeTab === 'reposts' && <svg viewBox="0 0 24 24" fill="none" stroke="#FFC500" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className="w-3 h-3"><polyline points="6 9 12 15 18 9"></polyline></svg>}
-          </div>
-          {activeTab === 'reposts' && <div className="absolute bottom-0 left-0 right-0 h-[3px] bg-white rounded-t-full" />}
-        </button>
-
-        {/* الفيديوهات */}
-        <button onClick={() => setActiveTab('media')} className={`flex-1 py-3.5 flex items-center justify-center relative transition ${activeTab === 'media' ? 'text-white font-bold' : 'text-[#71767B]'}`}>
-          <div className="flex flex-row items-center gap-1.5 whitespace-nowrap">
-            <svg viewBox="0 0 24 24" aria-hidden="true" className="w-4 h-4 fill-current"><g><path d="M3 5.5C3 4.119 4.119 3 5.5 3h13C19.881 3 21 4.119 21 5.5v13c0 1.381-1.119 2.5-2.5 2.5h-13C4.119 21 3 19.881 3 18.5v-13zM5.5 5c-.276 0-.5.224-.5.5v13c0 .276.224.5.5.5h13c.276 0 .5-.224.5-.5v-13c0-.276-.224-.5-.5-.5h-13zM9 9l7 3-7 3V9z"></path></g></svg>
-            {activeTab === 'media' && <span>الفيديوهات</span>}
-            {activeTab === 'media' && <svg viewBox="0 0 24 24" fill="none" stroke="#FFC500" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className="w-3 h-3"><polyline points="6 9 12 15 18 9"></polyline></svg>}
-          </div>
-          {activeTab === 'media' && <div className="absolute bottom-0 left-0 right-0 h-[3px] bg-white rounded-t-full" />}
-        </button>
-      
-        {/* التقييمات */}
-        <button onClick={() => setActiveTab('reviews')} className={`flex-1 py-3.5 flex items-center justify-center relative transition ${activeTab === 'reviews' ? 'text-white font-bold' : 'text-[#71767B]'}`}>
-          <div className="flex flex-row items-center gap-1.5 whitespace-nowrap">
-            <Star className="w-4 h-4" />
-            {activeTab === 'reviews' && <span>التقييمات</span>}
-            {activeTab === 'reviews' && <svg viewBox="0 0 24 24" fill="none" stroke="#FFC500" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className="w-3 h-3"><polyline points="6 9 12 15 18 9"></polyline></svg>}
-          </div>
-          {activeTab === 'reviews' && <div className="absolute bottom-0 left-0 right-0 h-[3px] bg-white rounded-t-full" />}
-        </button>
+      {/* 8. التبويبات المنظمة (المنتجات أولاً ثم التقييمات والمجتمع) */}
+      <div className="sticky z-[35] bg-[#FFFFFF] border-b border-[#E5E7EB] flex items-center justify-start gap-0.5 px-1.5 text-[13px] overflow-x-auto touch-pan-x no-scrollbar" style={{ top: '71px' }} ref={tabsRef}>
+        {[
+          { id: 'products' as const, label: 'المنتجات', icon: <YrMarketStoreIcon className="w-4 h-4 text-[#E01923]" /> },
+          { id: 'offers' as const, label: 'العروض', icon: <Sparkles className="w-4 h-4 text-[#E01923]" /> },
+          { id: 'services' as const, label: 'الخدمات', icon: <Briefcase className="w-4 h-4 text-[#E01923]" /> },
+          { id: 'reviews' as const, label: 'التقييم', icon: <Star className="w-4 h-4 text-[#E01923]" /> },
+          { id: 'posts' as const, label: 'المنشورات', icon: <svg viewBox="0 0 24 24" aria-hidden="true" className="w-4 h-4 fill-current text-[#E01923]"><path d="M3 4.5C3 3.12 4.12 2 5.5 2h13C19.88 2 21 3.12 21 4.5v15c0 1.38-1.12 2.5-2.5 2.5h-13C4.12 22 3 20.88 3 19.5v-15zM5.5 4c-.28 0-.5.22-.5.5v15c0 .28.22.5.5.5h13c.28 0 .5-.22.5-.5v-15c0-.28-.22-.5-.5-.5h-13zM16 10H8V8h8v2zm-8 2h8v2H8v-2z" /></svg> },
+          { id: 'replies' as const, label: 'الردود', icon: <svg viewBox="0 0 24 24" aria-hidden="true" className="w-4 h-4 fill-current text-[#E01923]"><path d="M1.751 10c0-4.42 3.584-8 8.005-8h4.366c4.49 0 8.129 3.64 8.129 8.13 0 2.96-1.607 5.68-4.196 7.11l-8.054 4.46v-3.69h-.067c-4.49.1-8.133-3.544-8.133-8.01zm8.005-6c-3.317 0-6.005 2.69-6.005 6 0 3.312 2.688 6 6.005 6h2.067v2.31l5.854-3.24c1.876-1.04 3.034-2.99 3.034-5.03 0-3.316-2.689-6-6.129-6H9.756z" /></svg> },
+          { id: 'reposts' as const, label: 'إعادة النشر', icon: <svg viewBox="0 0 24 24" aria-hidden="true" className="w-4 h-4 fill-current text-[#E01923]"><path d="M4.5 3.88l4.432 4.14-1.364 1.46L5.5 7.55V16c0 1.1.896 2 2 2H13v2H7.5c-2.209 0-4-1.79-4-4V7.55L1.432 9.48.068 8.02 4.5 3.88zM16.5 6H11V4h5.5c2.209 0 4 1.79 4 4v8.45l2.068-1.93 1.364 1.46-4.432 4.14-4.432-4.14 1.364-1.46 2.068 1.93V8c0-1.1-.896-2-2-2z" /></svg> },
+          { id: 'media' as const, label: 'الفيديوهات', icon: <svg viewBox="0 0 24 24" aria-hidden="true" className="w-4 h-4 fill-current text-[#E01923]"><path d="M3 5.5C3 4.119 4.119 3 5.5 3h13C19.881 3 21 4.119 21 5.5v13c0 1.381-1.119 2.5-2.5 2.5h-13C4.119 21 3 19.881 3 18.5v-13zM5.5 5c-.276 0-.5.224-.5.5v13c0 .276.224.5.5.5h13c.276 0 .5-.224.5-.5v-13c0-.276-.224-.5-.5-.5h-13zM9 9l7 3-7 3V9z" /></svg> },
+          { id: 'about' as const, label: 'عنا', icon: <Info className="w-4 h-4 text-[#E01923]" /> },
+        ].map((tab) => {
+          const isActive = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setActiveTab(tab.id)}
+              className={`shrink-0 px-3 py-2 flex items-center justify-center relative transition ${isActive ? 'text-[#E01923] font-extrabold' : 'text-[#6B7280] hover:text-[#171717]'}`}
+            >
+              <div className="flex flex-row items-center gap-1.5 whitespace-nowrap">
+                {tab.icon}
+                <span className="text-[12px] sm:text-[13px]">{tab.label}</span>
+              </div>
+              {isActive && <div className="absolute bottom-0 left-2 right-2 h-[2.5px] rounded-full bg-[#E01923]" />}
+            </button>
+          );
+        })}
       </div>
-      <div onTouchStart={handleTouchStart} onTouchMove={handleTouchMove} onTouchEnd={handleTouchEnd} className="divide-y divide-[#2F3336]/40 min-h-[calc(100vh-120px)]">
-        {activeTab === 'reviews' ? (
-          <div className="divide-y divide-[#2F3336]/40">
+      <div onTouchStart={handleTouchStart} onTouchMove={handleTouchMove} onTouchEnd={handleTouchEnd} className="divide-y divide-[#E5E7EB] min-h-[calc(100vh-120px)]">
+        {isBlocked && !isOwner ? (
+          <div className="py-14 px-5 text-center space-y-3">
+            <div className="w-12 h-12 rounded-full bg-rose-500/10 border border-rose-500/25 flex items-center justify-center mx-auto">
+              <Lock size={20} className="text-rose-400" />
+            </div>
+            <h3 className="text-sm font-black text-[#171717]">قمت بحظر {businessPage?.name || name}</h3>
+            <p className="text-xs text-[#71767B] max-w-xs mx-auto leading-relaxed">
+              لن تظهر لك منشورات أو تقييمات هذه المنشأة، ولن يؤثر هذا الحظر على الحساب الشخصي لصاحبها.
+            </p>
+            <button
+              type="button"
+              onClick={handleToggleBlock}
+              className="h-9 px-6 rounded-full bg-white hover:bg-zinc-200 text-black text-xs font-black transition cursor-pointer"
+            >
+              إلغاء الحظر
+            </button>
+          </div>
+        ) : activeTab === 'products' ? (
+          <div>
+            <BusinessProductsSection
+              listings={bizMarketListings}
+              isOwner={isOwner}
+              isMarketStoreHidden={isMarketStoreHidden}
+              
+            />
+          </div>
+        ) : activeTab === 'offers' ? (
+          <div className="p-3 space-y-3 bg-[#FFFFFF]">
+
+            {(() => {
+              const offerItems = bizMarketListings.filter((l) => Boolean(l.active_offer) || getEffectivePrice(l).hasActiveOffer);
+              if (offerItems.length === 0) {
+                return <div className="py-12 text-center text-xs text-[#6B7280]">لا توجد عروض نشطة لهذه المنشأة حالياً</div>;
+              }
+              return (
+                <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+                  {offerItems.map((item) => <MarketListingCard key={item.id} listing={item} />)}
+                </div>
+              );
+            })()}
+          </div>
+        ) : activeTab === 'services' ? (
+          <div className="p-3 space-y-3 bg-[#FFFFFF]">
+
+            {(() => {
+              const serviceItems = bizMarketListings.filter((l) => l.listing_kind === 'service');
+              if (serviceItems.length === 0) {
+                return <div className="py-12 text-center text-xs text-[#6B7280]">لا توجد خدمات منشورة لهذه المنشأة حالياً</div>;
+              }
+              return (
+                <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+                  {serviceItems.map((item) => <MarketListingCard key={item.id} listing={item} />)}
+                </div>
+              );
+            })()}
+          </div>
+        ) : activeTab === 'about' ? (
+          <div className="p-3.5 space-y-3 bg-[#FFFFFF] text-[#171717]">
+            <div className="rounded-2xl border border-[#E5E7EB] bg-[#F9FAFB] p-4 space-y-2.5">
+              <h3 className="text-sm font-black text-[#171717]">نبذة عن {businessPage?.name || name}</h3>
+              <p className="text-xs text-[#4B5563] leading-relaxed whitespace-pre-line">
+                {bio || businessPage?.description || 'منشأة تجارية مسجلة في منصة يمن ريتنج.'}
+              </p>
+            </div>
+            <div className="rounded-2xl border border-[#E5E7EB] bg-white p-4 space-y-2 text-xs">
+              {(location || businessPage?.city) && (
+                <div className="flex items-center justify-between py-1 border-b border-[#F3F4F6]">
+                  <span className="text-[#6B7280]">الموقع والمدينة</span>
+                  <span className="font-bold text-[#171717]">{location || businessPage?.city}</span>
+                </div>
+              )}
+              {(businessPage?.categoryShortName || businessPage?.categoryName) && (
+                <div className="flex items-center justify-between py-1 border-b border-[#F3F4F6]">
+                  <span className="text-[#6B7280]">النشاط التجاري</span>
+                  <span className="font-bold text-[#E01923]">{businessPage?.categoryShortName || businessPage?.categoryName}</span>
+                </div>
+              )}
+              {businessPage?.workingHours && (
+                <div className="flex items-center justify-between py-1 border-b border-[#F3F4F6]">
+                  <span className="text-[#6B7280]">ساعات العمل</span>
+                  <span className="font-bold text-[#171717]">{businessPage.workingHours}</span>
+                </div>
+              )}
+              {phone && (
+                <div className="flex items-center justify-between py-1">
+                  <span className="text-[#6B7280]">رقم الهاتف</span>
+                  <span className="font-bold text-[#171717]" dir="ltr">{phone}</span>
+                </div>
+              )}
+            </div>
+          </div>
+        ) : activeTab === 'reviews' ? (
+          <div className="divide-y divide-[#E5E7EB]">
             {!isOwner && (
               <div className="p-3 flex justify-end">
                 <button
                   onClick={() => setIsRateModalOpen(true)}
-                  className="px-4 py-2 rounded-full bg-[#FFC500] text-black text-xs font-bold flex items-center gap-1.5"
+                  className="px-4 py-2 rounded-full bg-[#E01923] text-white text-xs font-bold flex items-center gap-1.5"
                 >
                   <Star size={14} />
                   <span>قيّم المنشأة</span>
@@ -2535,34 +2899,49 @@ if (loading) {
               </div>
             ) : (
               bizReviews.map((rev) => (
-                <div key={rev.id} className="p-3 space-y-2">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2.5">
-                      <div className="w-9 h-9 rounded-full bg-zinc-900 border border-[#2F3336] overflow-hidden flex items-center justify-center text-xs font-bold">
+                <div key={rev.id} className="px-3.5 py-2.5 space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <button
+                      type="button"
+                      onClick={() => rev.userId && navigate(`/account?id=${rev.userId}`)}
+                      className="flex items-center gap-2 text-right hover:opacity-85 transition cursor-pointer min-w-0"
+                    >
+                      <div className="w-8 h-8 rounded-full bg-[#F9FAFB] border border-[#E5E7EB] overflow-hidden flex items-center justify-center text-[11px] font-bold shrink-0">
                         {rev.authorAvatar ? (
                           <img src={rev.authorAvatar} alt={rev.authorName} className="w-full h-full object-cover" />
                         ) : (
                           <span>{rev.authorName?.[0] || 'م'}</span>
                         )}
                       </div>
-                      <div>
-                        <p className="text-xs font-bold text-white">{rev.authorName}</p>
+                      <div className="min-w-0">
+                        <p className="text-xs font-bold text-[#171717] truncate">{rev.authorName}</p>
                         {rev.authorUsername && (
-                          <p className="text-[11px] text-[#71767B]" dir="ltr">@{rev.authorUsername}</p>
+                          <p className="text-[10.5px] text-[#7A828A] truncate" dir="ltr">@{rev.authorUsername}</p>
                         )}
                       </div>
-                    </div>
-                    <span className="text-[11px] text-[#71767B]">{rev.createdAt}</span>
+                    </button>
+                    <span className="text-[10.5px] text-[#71767B] shrink-0">{rev.createdAt}</span>
                   </div>
-                  <RatingStars rating={rev.stars} size={13} />
-                  <p className="text-[13.5px] leading-[20px] text-[#D6D9DB] whitespace-pre-wrap">{rev.comment}</p>
+                  <RatingStars rating={rev.stars} size={11} />
+                  <p className="text-xs leading-relaxed text-[#111827] font-medium whitespace-pre-wrap">{rev.comment}</p>
+                  {rev.ownerReply && (
+                    <div className="mt-1.5 mr-2 pr-2.5 border-r-2 border-emerald-500/40 space-y-0.5">
+                      <div className="flex items-center gap-1.5 text-[10.5px] font-extrabold text-emerald-700">
+                        <span>رد {businessPage?.name || name || 'المنشأة'}</span>
+                        {rev.ownerReplyAt && (
+                          <span className="text-[#71767B] font-normal">· {rev.ownerReplyAt}</span>
+                        )}
+                      </div>
+                      <p className="text-xs text-[#111827] font-medium leading-relaxed whitespace-pre-wrap">{rev.ownerReply}</p>
+                    </div>
+                  )}
                 </div>
               ))
             )}
           </div>
         ) : filteredPosts.length === 0 ? (
           <div className="text-center min-h-[50vh] flex flex-col items-center justify-center px-4">
-            <h3 className="text-sm font-bold text-white mb-1 truncate shrink max-w-[130px] sm:max-w-[150px]">
+            <h3 className="text-sm font-bold text-[#171717] mb-1 truncate shrink max-w-[130px] sm:max-w-[150px]">
               {activeTab === 'posts' ? (isOwner ? 'لم تقم بنشر أي منشور بعد' : `لا توجد منشورات لـ ${name}`)
                : activeTab === 'replies' ? 'لا توجد ردود'
                : activeTab === 'reposts' ? 'لا توجد إعادات نشر'
@@ -2572,7 +2951,7 @@ if (loading) {
             {isOwner && activeTab === 'posts' && (
               <button
                 onClick={() => setIsPostModalOpen(true)}
-                className="yr-fab px-5 py-2.5 rounded-full bg-[#FFC500] text-white text-xs font-bold hover:bg-[#E5B200] transition shadow-lg"
+                className="yr-fab px-5 py-2.5 rounded-full bg-[#E01923] text-white text-xs font-bold hover:bg-[#C4141D] transition shadow-lg"
               >
                 اكتب تغريدة جديدة
               </button>
@@ -2584,7 +2963,7 @@ if (loading) {
             return (
             <article
               key={post.id}
-              className="p-3 border-b border-[#2F3336]/40 hover:bg-white/[0.03] transition cursor-pointer"
+              className="px-3.5 pt-2.5 pb-2 border-b border-[#2F3336]/40  transition cursor-pointer"
               onClick={(e) => {
                 const target = e.target as HTMLElement;
                 if (!target.closest('button') && !target.closest('a')) {
@@ -2592,8 +2971,15 @@ if (loading) {
                 }
               }}
             >
+              {(post.is_pinned || post.isPinned) && activeTab !== 'replies' && activeTab !== 'reposts' && activeTab !== 'media' && (
+                <div className="flex items-center gap-2 text-[#7A828A] text-[12px] font-bold mb-1.5 pr-[36px] select-none">
+                  <svg viewBox="0 0 24 24" aria-hidden="true" className="w-3.5 h-3.5 fill-current shrink-0"><path d="M7 4.5C7 3.12 8.12 2 9.5 2h5C15.88 2 17 3.12 17 4.5v5.26L20.12 16H13v5l-1 2-1-2v-5H3.88L7 9.76V4.5z"/></svg>
+                  <span>مُثبّت</span>
+                </div>
+              )}
+
               {post.isRepost && !post.quote_text && (
-                <div className="flex items-center gap-2 text-[#71767B] text-[12px] font-bold mb-1.5 pr-[42px] select-none">
+                <div className="flex items-center gap-2 text-[#7A828A] text-[12px] font-bold mb-1.5 pr-[36px] select-none">
                   <svg viewBox="0 0 24 24" aria-hidden="true" className="w-3.5 h-3.5 fill-current shrink-0"><g><path d="M4.5 3.88l4.432 4.14-1.364 1.46L5.5 7.55V16c0 1.1.896 2 2 2H13v2H7.5c-2.209 0-4-1.79-4-4V7.55L1.432 9.48.068 8.02 4.5 3.88zM16.5 6H11V4h5.5c2.209 0 4 1.79 4 4v8.45l2.068-1.93 1.364 1.46-4.432 4.14-4.432-4.14 1.364-1.46 2.068 1.93V8c0-1.1-.896-2-2-2z"></path></g></svg>
                   <span>{isOwner ? 'أعاد أنت النشر' : `أعاد ${post.reposterName || name} النشر`}</span>
                 </div>
@@ -2620,7 +3006,7 @@ if (loading) {
                           username: parentTweet.authorUsername,
                         });
                       }}
-                      className="w-12 h-12 rounded-full bg-zinc-900 border border-[#2F3336] flex items-center justify-center shrink-0 overflow-hidden font-bold text-white text-lg cursor-pointer hover:opacity-80 transition"
+                      className="w-10 h-10 rounded-full bg-zinc-900 border-0 flex items-center justify-center shrink-0 overflow-hidden font-bold text-white text-lg cursor-pointer hover:opacity-80 transition"
                     >
                       {parentTweet.authorAvatar ? (
                         <img src={parentTweet.authorAvatar} alt={parentTweet.authorName} className="w-full h-full object-cover" />
@@ -2652,7 +3038,7 @@ if (loading) {
                             className="w-[14.5px] h-[14.5px] flex-shrink-0"
                             viewBox="0 0 24 24"
                             fill="currentColor"
-                            style={{ color: parentTweet.authorBadge === "blue" ? "#1D9BF0" : parentTweet.authorBadge === "gold" ? "#FFD700" : "#71767B" }}
+                            style={{ color: parentTweet.authorBadge === "blue" ? "#1D9BF0" : parentTweet.authorBadge === "gold" ? "#E5B800" : "#71767B" }}
                           >
                             <path d="M22.5 12.5c0-1.58-.875-2.95-2.148-3.6.154-.435.238-.905.238-1.4 0-2.21-1.71-3.998-3.918-3.998-.47 0-.92.084-1.336.25C14.818 2.415 13.51 1.5 12 1.5s-2.816.917-3.337 2.25c-.416-.165-.866-.25-1.336-.25-2.21 0-3.918 1.79-3.918 4 0 .495.084.965.238 1.4-1.273.65-2.148 2.02-2.148 3.6 0 1.46.755 2.73 1.882 3.475-.038.2-.058.406-.058.617 0 2.21 1.71 4 3.918 4 .47 0 .92-.085 1.336-.25.52 1.335 1.828 2.25 3.337 2.25s2.816-.917 3.337-2.25c.416.165.866.25 1.336.25 2.21 0 3.918-1.79 3.918-4 0-.21-.02-.417-.058-.617C21.745 15.23 22.5 13.96 22.5 12.5z" />
                             <path fill="#000000" d="M10.825 16.583l-3.66-3.66a.75.75 0 111.06-1.061l2.6 2.6 5.405-5.405a.75.75 0 111.06 1.061l-5.935 5.935a.75.75 0 01-1.06 0z" />
@@ -2661,7 +3047,7 @@ if (loading) {
                         <span className="text-[#71767B] text-[11.5px] truncate shrink max-w-[80px] sm:max-w-[100px]" dir="ltr">
                           @{parentTweet.authorUsername}
                         </span>
-                        <span className="text-[#71767B] text-[10.5px] mx-0.5">·</span>
+                        <span className="text-[#7A828A] text-[12.5px] mx-0.5">·</span>
                         <span className="text-[#71767B] text-[10.5px] whitespace-nowrap shrink-0">
                           {formatTimeAgo(parentTweet.createdAt).relative}
                         </span>
@@ -2672,14 +3058,14 @@ if (loading) {
                           e.stopPropagation();
                           setActiveMenuPost(parentTweet);
                         }}
-                        className="text-[#71767B] hover:text-[#FFC500] p-1.5 rounded-full hover:bg-[#FFC500]/10 transition shrink-0"
+                        className="text-[#7A828A] hover:text-[#E5B800] p-0.5 rounded-full hover:bg-[#C4141D]/10 transition shrink-0"
                         title="المزيد"
                       >
-                        <MoreHorizontal size={14} className="rotate-90 text-[#71767B] hover:text-[#FFC500] transition" />
+                        <MoreHorizontal size={14} className="rotate-90 text-[#7A828A] hover:text-[#E5B800] transition" />
                       </button>
                     </div>
 
-                    <p className="-mt-1 text-[13.5px] leading-[20px] text-[#D6D9DB] whitespace-pre-wrap pr-0 -ml-8 pl-3 break-words font-normal select-text">
+                    <p className="mt-0.5 text-[13.5px] leading-[19.5px] text-[#E7E9EA] whitespace-pre-wrap break-words font-normal select-text">
                       <HashtagText text={parentTweet.text} />
                     </p>
 
@@ -2737,7 +3123,7 @@ if (loading) {
               )}
 
               <div className={`flex gap-3 ${parentTweet ? 'pt-1' : ''}`}>
-                <div className="w-12 h-12 rounded-full bg-zinc-900 border border-[#2F3336] flex items-center justify-center shrink-0 overflow-hidden font-bold text-white text-lg truncate shrink max-w-[130px] sm:max-w-[150px]">
+                <div className="w-10 h-10 rounded-full bg-zinc-900 border-0 flex items-center justify-center shrink-0 overflow-hidden font-bold text-white text-lg truncate shrink max-w-[130px] sm:max-w-[150px]">
                   <div onClick={(e) => { e.stopPropagation(); openAuthorProfile(post.authorId, { name: post.authorName || name, avatarUrl: post.authorAvatar, username: post.authorUsername }); }} className="w-full h-full cursor-pointer hover:opacity-80 transition">
                   {post.authorAvatar ? (
                     <img src={post.authorAvatar} alt={post.authorName || name} className="w-full h-full object-cover" />
@@ -2750,17 +3136,17 @@ if (loading) {
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-1.5 flex-wrap">
-                      <span onClick={(e) => { e.stopPropagation(); openAuthorProfile(post.authorId, { name: post.authorName || name, avatarUrl: post.authorAvatar, username: post.authorUsername }); }} className="font-bold text-white text-[12.5px] hover:underline cursor-pointer truncate truncate shrink max-w-[130px] sm:max-w-[150px]">{post.authorName || name}</span>
+                      <span onClick={(e) => { e.stopPropagation(); openAuthorProfile(post.authorId, { name: post.authorName || name, avatarUrl: post.authorAvatar, username: post.authorUsername }); }} className="font-bold text-[#E7E9EA] text-[13.5px] hover:underline cursor-pointer truncate shrink max-w-[150px] sm:max-w-[200px]">{post.authorName || name}</span>
                       {post.authorBadge && post.authorBadge !== "none" && (
                         <svg className="w-[14.5px] h-[14.5px] flex-shrink-0" viewBox="0 0 24 24" fill="currentColor"
-                          style={{color: post.authorBadge === "blue" ? "#1D9BF0" : post.authorBadge === "gold" ? "#FFD700" : "#71767B"}}>
+                          style={{color: post.authorBadge === "blue" ? "#1D9BF0" : post.authorBadge === "gold" ? "#E5B800" : "#71767B"}}>
                           <path d="M22.5 12.5c0-1.58-.875-2.95-2.148-3.6.154-.435.238-.905.238-1.4 0-2.21-1.71-3.998-3.918-3.998-.47 0-.92.084-1.336.25C14.818 2.415 13.51 1.5 12 1.5s-2.816.917-3.337 2.25c-.416-.165-.866-.25-1.336-.25-2.21 0-3.918 1.79-3.918 4 0 .495.084.965.238 1.4-1.273.65-2.148 2.02-2.148 3.6 0 1.46.755 2.73 1.882 3.475-.038.2-.058.406-.058.617 0 2.21 1.71 4 3.918 4 .47 0 .92-.085 1.336-.25.52 1.335 1.828 2.25 3.337 2.25s2.816-.917 3.337-2.25c.416.165.866.25 1.336.25 2.21 0 3.918-1.79 3.918-4 0-.21-.02-.417-.058-.617C21.745 15.23 22.5 13.96 22.5 12.5z"/>
                           <path fill="#000000" d="M10.825 16.583l-3.66-3.66a.75.75 0 111.06-1.061l2.6 2.6 5.405-5.405a.75.75 0 111.06 1.061l-5.935 5.935a.75.75 0 01-1.06 0z"/>
                         </svg>
                       )}
-                      <span className="text-[#71767B] text-[11.5px] truncate truncate shrink max-w-[80px] sm:max-w-[100px]" dir="ltr">@{post.authorUsername || username}</span>
-                      <span className="text-[#71767B] text-[10.5px] mx-0.5">·</span>
-                      <span className="text-[#71767B] text-[10.5px] hover:underline cursor-pointer whitespace-nowrap shrink-0 whitespace-nowrap"  title={post.createdAtDisplay || post.createdAt}>
+                      <span className="text-[#7A828A] text-[12.5px] truncate min-w-0 shrink" dir="ltr">@{post.authorUsername || username}</span>
+                      <span className="text-[#7A828A] text-[12.5px] mx-0.5">·</span>
+                      <span className="text-[#7A828A] text-[12.5px] hover:underline cursor-pointer whitespace-nowrap shrink-0 whitespace-nowrap"  title={post.createdAtDisplay || post.createdAt}>
 {formatTimeAgo(post.createdAt).relative}
                       </span>
                     </div>
@@ -2770,17 +3156,17 @@ if (loading) {
                         e.stopPropagation();
                         setActiveMenuPost(post);
                       }}
-                      className="text-[#71767B] hover:text-[#FFC500] p-1.5 rounded-full hover:bg-[#FFC500]/10 transition shrink-0"
+                      className="text-[#7A828A] hover:text-[#E5B800] p-0.5 rounded-full hover:bg-[#C4141D]/10 transition shrink-0"
                       title="المزيد"
                     >
-                      <MoreHorizontal size={14} className="rotate-90 text-[#71767B] hover:text-[#FFC500] transition" />
+                      <MoreHorizontal size={14} className="rotate-90 text-[#7A828A] hover:text-[#E5B800] transition" />
                     </button>
                   </div>
 
                   {/* اقتباس — نص + بطاقة */}
                   {post.isRepost && post.quote_text ? (
                     <div className="mt-2">
-                      <p className="-mt-1 text-[13.5px] leading-[20px] text-[#D6D9DB] whitespace-pre-wrap pr-0 -ml-8 pl-3 break-words font-normal select-text">
+                      <p className="mt-0.5 text-[13.5px] leading-[19.5px] text-[#E7E9EA] whitespace-pre-wrap break-words font-normal select-text">
                         <HashtagText text={post.quote_text} />
                       </p>
                       {(post.original || post.quote_text) && (
@@ -2794,7 +3180,7 @@ if (loading) {
                                   e.stopPropagation();
                                   navigate(`/tweet/${post.original.id}`);
                                 }}
-                                className="mt-2.5 rounded-[12px] border border-white/[0.08] hover:bg-white/[0.02] transition cursor-pointer p-2.5 select-none overflow-hidden"
+                                className="mt-2.5 rounded-[12px] border border-white/[0.08]  transition cursor-pointer p-2.5 select-none overflow-hidden"
                               >
                                 {/* رأس الاقتباس: أفاتار 20px + اسم + معرف + نقطة ووقت في سطر واحد */}
                                 <div className="flex items-center flex-nowrap min-w-0 w-full  gap-1.5 text-xs mb-1.5 overflow-hidden" dir="rtl">
@@ -2811,7 +3197,7 @@ if (loading) {
                                       <VerifiedBadge type={((post.original as any).badgeType || (post.original as any).authorBadge || (post.original as any).verification_type) as any} size={14} />
                                     )}
                                   </div>
-                                  <span className="text-[#71767B] truncate text-[12px] truncate shrink max-w-[80px] sm:max-w-[100px]" dir="ltr">@{post.original.authorUsername}</span>
+                                  <span className="text-[#7A828A] truncate text-[12px] truncate shrink max-w-[80px] sm:max-w-[100px]" dir="ltr">@{post.original.authorUsername}</span>
                                   {post.original.createdAt && (
                                     <>
                                       <span className="text-[#71767B] text-[11px] shrink-0">·</span>
@@ -2837,7 +3223,7 @@ if (loading) {
                         )}
                     </div>
                   ) : (
-                    <p className="-mt-1 text-[13.5px] leading-[20px] text-[#D6D9DB] whitespace-pre-wrap pr-0 -ml-8 pl-3 break-words font-normal select-text">
+                    <p className="mt-0.5 text-[13.5px] leading-[19.5px] text-[#E7E9EA] whitespace-pre-wrap break-words font-normal select-text">
                       <HashtagText text={post.text} />
                     </p>
                   )}
@@ -2901,39 +3287,39 @@ if (loading) {
       {/* مودال تعديل صفحة المنشأة (مطابق لتصميم المستخدم بنكهة X) */}
       {isEditModalOpen && (
         <div
-          className="yr-x-edit-modal fixed inset-0 z-[100] bg-black flex flex-col overflow-y-auto"
+          className="yr-x-edit-modal fixed inset-0 z-[100] bg-white flex flex-col overflow-y-auto"
           dir="rtl"
           onClick={() => { if (openTimePicker) setOpenTimePicker(null); }}
         >
           {/* هيدر X العلوي: إلغاء | تعديل الصفحة | تمّ */}
-          <div className="sticky top-0 z-50 bg-black/95 backdrop-blur-md flex items-center justify-between px-4 h-12 border-b border-white/[0.08] shrink-0">
+          <div className="sticky top-0 z-50 bg-white/95 backdrop-blur-md flex items-center justify-between px-4 h-12 border-b border-[#E5E7EB] shrink-0">
             <button
               type="button"
               onClick={() => setIsEditModalOpen(false)}
-              className="text-white text-[13.5px] font-normal hover:opacity-75 transition cursor-pointer min-w-[44px] text-right"
+              className="text-[#171717] text-[13.5px] font-normal hover:opacity-75 transition cursor-pointer min-w-[44px] text-right"
             >
               إلغاء
             </button>
-            <h2 className="text-white font-bold text-[14.5px] truncate">تعديل الصفحة</h2>
+            <h2 className="text-[#E01923] font-bold text-[14.5px] truncate">تعديل الصفحة</h2>
             <button
               type="button"
               onClick={(e) => { e.preventDefault(); handleSaveProfile(e); }}
               disabled={savingProfile}
-              className="text-white font-bold text-[13.5px] hover:opacity-75 transition disabled:opacity-50 cursor-pointer min-w-[44px] text-left"
+              className="text-[#E01923] font-bold text-[13.5px] hover:opacity-75 transition disabled:opacity-50 cursor-pointer min-w-[44px] text-left"
             >
               {savingProfile ? '...' : 'تمّ'}
             </button>
           </div>
 
-          <div className="flex-1 bg-black pb-20">
+          <div className="flex-1 bg-white pb-20">
             {/* الغلاف مع أيقونة X (كاميرا +) */}
-            <div className="relative w-full aspect-[3/1] max-h-[200px] bg-black border-b border-white/[0.06]">
+            <div className="relative w-full aspect-[3/1] max-h-[200px] bg-white border-b border-[#E5E7EB]">
               {coverUrl && <img src={coverUrl} alt="غلاف" className="w-full h-full object-cover opacity-85" />}
               <label
-                className="absolute inset-0 flex items-center justify-center bg-black/25 hover:bg-black/35 cursor-pointer transition overflow-hidden"
+                className="absolute inset-0 flex items-center justify-center bg-black/20 hover:bg-black/30 cursor-pointer transition overflow-hidden"
                 title="تغيير صورة الغلاف"
               >
-                <div className="w-11 h-11 rounded-full bg-black/45 flex items-center justify-center text-white">
+                <div className="w-11 h-11 rounded-full bg-black/40 flex items-center justify-center text-white">
                   <svg viewBox="0 0 24 24" className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3" />
                     <circle cx="12" cy="13" r="3.2" />
@@ -2952,7 +3338,7 @@ if (loading) {
 
             {/* الشعار مع أيقونة X (كاميرا +) */}
             <div className="px-4">
-              <div className="relative w-20 h-20 sm:w-24 sm:h-24 -mt-10 sm:-mt-12 rounded-full border-[3.5px] border-black bg-black overflow-hidden">
+              <div className="relative w-20 h-20 sm:w-24 sm:h-24 -mt-10 sm:-mt-12 rounded-full border-[3.5px] border-white bg-white overflow-hidden">
                 {avatarUrl ? (
                   <img src={avatarUrl} alt="صورة" className="w-full h-full object-cover opacity-80" />
                 ) : (
@@ -2961,7 +3347,7 @@ if (loading) {
                   </div>
                 )}
                 <label
-                  className="absolute inset-0 bg-black/35 hover:bg-black/45 flex items-center justify-center text-white transition cursor-pointer overflow-hidden"
+                  className="absolute inset-0 bg-black/30 hover:bg-black/40 flex items-center justify-center text-white transition cursor-pointer overflow-hidden"
                   title="تغيير الصورة"
                 >
                   <svg viewBox="0 0 24 24" className="w-6 h-6 drop-shadow" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
@@ -2981,26 +3367,26 @@ if (loading) {
             </div>
 
             {/* قائمة الحقول على خلفية سوداء صافية بمحاذاة موحدة من اليمين */}
-            <div className="mt-4 border-t border-white/[0.06] bg-black">
+            <div className="mt-4 border-t border-[#E5E7EB] bg-white">
               {/* الاسم */}
-              <div className="flex items-center gap-3 px-4 py-2.5 border-b border-white/[0.06]">
-                <label className="w-[96px] shrink-0 text-[12.5px] font-bold text-[#E7E9EA]">الاسم</label>
+              <div className="flex items-center gap-3 px-4 py-2.5 border-b border-[#E5E7EB]">
+                <label className="w-[96px] shrink-0 text-[12.5px] font-bold text-[#171717]">الاسم</label>
                 <input
                   type="text"
                   value={editName}
                   onChange={(e) => setEditName(e.target.value)}
                   onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault(); }}
                   maxLength={50}
-                  className="flex-1 min-w-0 bg-transparent text-[#FFC500] text-[12px] font-medium outline-none placeholder-[#536471]"
+                  className="flex-1 min-w-0 bg-transparent text-[#E01923] text-[12px] font-medium outline-none placeholder-[#6B7280]"
                   placeholder="أضف اسم المنشأة"
                   required
                 />
-                <span className="text-[9.5px] text-[#536471] tabular-nums shrink-0">{editName.length}/50</span>
+                <span className="text-[9.5px] text-[#6B7280] tabular-nums shrink-0">{editName.length}/50</span>
               </div>
 
               {/* النبذة */}
-              <div className="flex items-start gap-3 px-4 py-2.5 border-b border-white/[0.06]">
-                <label className="w-[96px] shrink-0 text-[12.5px] font-bold text-[#E7E9EA] pt-0.5">النبذة</label>
+              <div className="flex items-start gap-3 px-4 py-2.5 border-b border-[#E5E7EB]">
+                <label className="w-[96px] shrink-0 text-[12.5px] font-bold text-[#171717] pt-0.5">النبذة</label>
                 <div className="flex-1 min-w-0">
                   <textarea
                     value={editBio}
@@ -3008,37 +3394,37 @@ if (loading) {
                     onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault(); }}
                     maxLength={160}
                     rows={2}
-                    className="w-full bg-transparent text-[#FFC500] text-[12px] font-medium leading-snug outline-none resize-none placeholder-[#536471]"
+                    className="w-full bg-transparent text-[#E01923] text-[12px] font-medium leading-snug outline-none resize-none placeholder-[#6B7280]"
                     placeholder="أضف نبذة تعريفية عن نشاطك..."
                   />
-                  <div className="text-left text-[9.5px] text-[#536471] tabular-nums">{editBio.length}/160</div>
+                  <div className="text-left text-[9.5px] text-[#6B7280] tabular-nums">{editBio.length}/160</div>
                 </div>
               </div>
 
               {/* الموقع الجغرافي */}
-              <div className="flex items-center gap-3 px-4 py-2.5 border-b border-white/[0.06]">
-                <label className="w-[96px] shrink-0 text-[12.5px] font-bold text-[#E7E9EA]">الموقع</label>
+              <div className="flex items-center gap-3 px-4 py-2.5 border-b border-[#E5E7EB]">
+                <label className="w-[96px] shrink-0 text-[12.5px] font-bold text-[#171717]">الموقع</label>
                 <input
                   type="text"
                   value={editLocation}
                   onChange={(e) => setEditLocation(e.target.value)}
-                  className="flex-1 min-w-0 bg-transparent text-[#FFC500] text-[12px] font-medium outline-none placeholder-[#536471]"
+                  className="flex-1 min-w-0 bg-transparent text-[#E01923] text-[12px] font-medium outline-none placeholder-[#6B7280]"
                   placeholder="أضف المدينة أو العنوان"
                 />
               </div>
 
               {/* المعرّف (رمادي باهت وملاصق لخط البداية تماماً) */}
-              <label className="flex items-center gap-3 px-4 py-2.5 border-b border-white/[0.06] cursor-text">
-                <span className="w-[96px] shrink-0 text-[12.5px] font-bold text-[#E7E9EA]">المعرّف</span>
+              <label className="flex items-center gap-3 px-4 py-2.5 border-b border-[#E5E7EB] cursor-text">
+                <span className="w-[96px] shrink-0 text-[12.5px] font-bold text-[#171717]">المعرّف</span>
                 <span className="flex-1 min-w-0 flex items-center justify-start">
-                  <span className="inline-flex items-center max-w-full text-[#71767B]" dir="ltr">
-                    <span className="text-[11.5px] text-[#71767B] select-none">@</span>
+                  <span className="inline-flex items-center max-w-full text-[#6B7280]" dir="ltr">
+                    <span className="text-[11.5px] text-[#6B7280] select-none">@</span>
                     <input
                       type="text"
                       value={editUsername}
                       onChange={(e) => setEditUsername(e.target.value)}
                       style={{ width: `${editUsername ? Math.max(editUsername.length, 1) + 0.4 : 8}ch` }}
-                      className="yr-muted-username bg-transparent text-[#71767B] text-[12px] outline-none placeholder-[#536471] max-w-full"
+                      className="yr-muted-username bg-transparent text-[#6B7280] text-[12px] outline-none placeholder-[#6B7280] max-w-full"
                       placeholder="username"
                     />
                   </span>
@@ -3046,69 +3432,69 @@ if (loading) {
               </label>
 
               {/* رقم الهاتف (+967 ثابت في اليسار مثل العداد وبدايته على نفس الخط) */}
-              <div className="flex items-center gap-3 px-4 py-2.5 border-b border-white/[0.06]">
-                <label className="w-[96px] shrink-0 text-[12.5px] font-bold text-[#E7E9EA]">رقم الهاتف</label>
+              <div className="flex items-center gap-3 px-4 py-2.5 border-b border-[#E5E7EB]">
+                <label className="w-[96px] shrink-0 text-[12.5px] font-bold text-[#171717]">رقم الهاتف</label>
                 <input
                   type="tel"
                   value={editPhone}
                   onChange={(e) => setEditPhone(e.target.value)}
                   onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault(); }}
-                  className="flex-1 min-w-0 bg-transparent text-[#FFC500] text-[12px] text-right font-mono outline-none placeholder-[#536471] placeholder:font-sans caret-white"
+                  className="flex-1 min-w-0 bg-transparent text-[#E01923] text-[12px] text-right font-mono outline-none placeholder-[#6B7280] placeholder:font-sans caret-[#E01923]"
                   placeholder="أضف رقم الهاتف"
                   dir="ltr"
                 />
-                <span className="text-[9.5px] text-[#536471] font-mono tabular-nums shrink-0" dir="ltr">+967</span>
+                <span className="text-[9.5px] text-[#6B7280] font-mono tabular-nums shrink-0" dir="ltr">+967</span>
               </div>
 
               {/* رقم الواتساب (+967 ثابت في اليسار مثل العداد وبدايته على نفس الخط) */}
-              <div className="flex items-center gap-3 px-4 py-2.5 border-b border-white/[0.06]">
-                <label className="w-[96px] shrink-0 text-[12.5px] font-bold text-[#E7E9EA]">رقم الواتساب</label>
+              <div className="flex items-center gap-3 px-4 py-2.5 border-b border-[#E5E7EB]">
+                <label className="w-[96px] shrink-0 text-[12.5px] font-bold text-[#171717]">رقم الواتساب</label>
                 <input
                   type="tel"
                   value={editWhatsapp}
                   onChange={(e) => setEditWhatsapp(e.target.value)}
                   onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault(); }}
-                  className="flex-1 min-w-0 bg-transparent text-[#FFC500] text-[12px] text-right font-mono outline-none placeholder-[#536471] placeholder:font-sans caret-white"
+                  className="flex-1 min-w-0 bg-transparent text-[#E01923] text-[12px] text-right font-mono outline-none placeholder-[#6B7280] placeholder:font-sans caret-[#E01923]"
                   placeholder="أضف رقم الواتساب"
                   dir="ltr"
                 />
-                <span className="text-[9.5px] text-[#536471] font-mono tabular-nums shrink-0" dir="ltr">+967</span>
+                <span className="text-[9.5px] text-[#6B7280] font-mono tabular-nums shrink-0" dir="ltr">+967</span>
               </div>
 
               {/* البريد الإلكتروني */}
-              <div className="flex items-center gap-3 px-4 py-2.5 border-b border-white/[0.06]">
-                <label className="w-[96px] shrink-0 text-[12.5px] font-bold text-[#E7E9EA]">البريد الإلكتروني</label>
+              <div className="flex items-center gap-3 px-4 py-2.5 border-b border-[#E5E7EB]">
+                <label className="w-[96px] shrink-0 text-[12.5px] font-bold text-[#171717]">البريد الإلكتروني</label>
                 <input
                   type="email"
                   value={editEmail}
                   onChange={(e) => setEditEmail(e.target.value)}
                   onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault(); }}
-                  className="flex-1 min-w-0 bg-transparent text-[#FFC500] text-[12px] text-right outline-none placeholder-[#536471] caret-white"
+                  className="flex-1 min-w-0 bg-transparent text-[#E01923] text-[12px] text-right outline-none placeholder-[#6B7280] caret-[#E01923]"
                   placeholder="أضف البريد الإلكتروني"
                   dir="ltr"
                 />
-                <span className="text-[9.5px] text-[#536471] font-mono shrink-0" dir="ltr">@gmail</span>
+                <span className="text-[9.5px] text-[#6B7280] font-mono shrink-0" dir="ltr">@gmail</span>
               </div>
 
               {/* الموقع الإلكتروني */}
-              <div className="flex items-center gap-3 px-4 py-2.5 border-b border-white/[0.06]">
-                <label className="w-[96px] shrink-0 text-[12.5px] font-bold text-[#E7E9EA]">الموقع الإلكتروني</label>
+              <div className="flex items-center gap-3 px-4 py-2.5 border-b border-[#E5E7EB]">
+                <label className="w-[96px] shrink-0 text-[12.5px] font-bold text-[#171717]">الموقع الإلكتروني</label>
                 <input
                   type="url"
                   value={editWebsite}
                   onChange={(e) => setEditWebsite(e.target.value)}
                   onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault(); }}
-                  className="flex-1 min-w-0 bg-transparent text-[#FFC500] text-[12px] text-right outline-none placeholder-[#536471] caret-white"
+                  className="flex-1 min-w-0 bg-transparent text-[#E01923] text-[12px] text-right outline-none placeholder-[#6B7280] caret-[#E01923]"
                   placeholder="أضف موقعك الإلكتروني"
                   dir="ltr"
                 />
-                <span className="text-[9.5px] text-[#536471] font-mono shrink-0" dir="ltr">http://</span>
+                <span className="text-[9.5px] text-[#6B7280] font-mono shrink-0" dir="ltr">http://</span>
               </div>
 
               {/* الفروع: + أضف فرع على أقصى اليسار */}
-              <div className="bg-black border-b border-white/[0.06]">
+              <div className="bg-white border-b border-[#E5E7EB]">
                 <div className="flex items-center justify-between px-4 py-2.5 border-b border-white/[0.04]">
-                  <span className="text-[12.5px] font-bold text-[#E7E9EA]">الموقع على الخريطة والفروع</span>
+                  <span className="text-[12.5px] font-bold text-[#171717]">الموقع على الخريطة والفروع</span>
                   <button
                     type="button"
                     onClick={() => {
@@ -3117,23 +3503,23 @@ if (loading) {
                       setDraftBranchName('');
                       setDraftBranchMapUrl('');
                     }}
-                    className="inline-flex items-center gap-1 text-[10.5px] font-medium text-[#536471] hover:text-[#71767B] transition cursor-pointer shrink-0"
+                    className="inline-flex items-center gap-1 text-[10.5px] font-medium text-[#6B7280] hover:text-[#6B7280] transition cursor-pointer shrink-0"
                   >
-                    <Plus size={12} className="text-[#536471]" />
+                    <Plus size={12} className="text-[#6B7280]" />
                     <span>أضف فرع</span>
                   </button>
                 </div>
 
                 {/* سطر إضافة فرع جديد */}
                 {isAddingBranch && (
-                  <div className="flex items-center gap-2 px-4 py-2.5 border-b border-white/[0.06] bg-black">
+                  <div className="flex items-center gap-2 px-4 py-2.5 border-b border-[#E5E7EB] bg-white">
                     <input
                       type="text"
                       value={draftBranchName}
                       onChange={(e) => setDraftBranchName(e.target.value)}
                       placeholder="اسم الفرع"
                       autoFocus
-                      className="w-[38%] bg-transparent text-[#FFC500] text-[12px] py-1 outline-none placeholder-[#536471] caret-white border-b border-white/15 focus:border-white/50"
+                      className="w-[38%] bg-transparent text-[#E01923] text-[12px] py-1 outline-none placeholder-[#6B7280] caret-[#E01923] border-b border-[#E5E7EB] focus:border-white/50"
                     />
                     <input
                       type="url"
@@ -3141,7 +3527,7 @@ if (loading) {
                       onChange={(e) => setDraftBranchMapUrl(e.target.value)}
                       placeholder="رابط الفرع على الخريطة"
                       dir="ltr"
-                      className="flex-1 min-w-0 bg-transparent text-[#FFC500] text-[11.5px] text-right py-1 outline-none placeholder-[#536471] caret-white border-b border-white/15 focus:border-white/50"
+                      className="flex-1 min-w-0 bg-transparent text-[#E01923] text-[11.5px] text-right py-1 outline-none placeholder-[#6B7280] caret-[#E01923] border-b border-[#E5E7EB] focus:border-white/50"
                     />
                     <button
                       type="button"
@@ -3169,7 +3555,7 @@ if (loading) {
                         setDraftBranchName('');
                         setDraftBranchMapUrl('');
                       }}
-                      className="w-6 h-6 rounded-full text-[#71767B] hover:text-white flex items-center justify-center transition shrink-0 cursor-pointer"
+                      className="w-6 h-6 rounded-full text-[#6B7280] hover:text-white flex items-center justify-center transition shrink-0 cursor-pointer"
                       title="إلغاء"
                     >
                       <X size={12} />
@@ -3179,7 +3565,7 @@ if (loading) {
 
                 {/* الفروع المغلفة: متراصة بدون فراغات والسهم ملاصق للاسم */}
                 {editBranches.length > 0 && (
-                  <div className="flex flex-wrap items-center gap-x-5 gap-y-2 px-4 py-2.5 bg-black">
+                  <div className="flex flex-wrap items-center gap-x-5 gap-y-2 px-4 py-2.5 bg-white">
                     {editBranches.map((br, idx) => (
                       <button
                         key={idx}
@@ -3187,12 +3573,12 @@ if (loading) {
                         onClick={() => setExpandedBranchIdx(expandedBranchIdx === idx ? null : idx)}
                         className="inline-flex items-center gap-1 text-right py-0.5 hover:opacity-80 transition cursor-pointer"
                       >
-                        <span className="text-[12px] font-medium text-[#FFC500]">
+                        <span className="text-[12px] font-medium text-[#E01923]">
                           {br.name || `فرع ${idx + 1}`}
                         </span>
                         <ChevronDown
                           size={12}
-                          className={`text-[#71767B] shrink-0 transition-transform ${expandedBranchIdx === idx ? 'rotate-180 text-white' : ''}`}
+                          className={`text-[#6B7280] shrink-0 transition-transform ${expandedBranchIdx === idx ? 'rotate-180 text-white' : ''}`}
                         />
                       </button>
                     ))}
@@ -3201,13 +3587,13 @@ if (loading) {
 
                 {/* نافذة تحرير الفرع المختار عند فتح علامة ⌄ */}
                 {expandedBranchIdx !== null && editBranches[expandedBranchIdx] && (
-                  <div className="flex items-center gap-2 px-4 py-2.5 border-t border-white/[0.06] bg-black">
+                  <div className="flex items-center gap-2 px-4 py-2.5 border-t border-[#E5E7EB] bg-white">
                     <input
                       type="text"
                       value={editBranches[expandedBranchIdx].name}
                       onChange={(e) => setEditBranches((prev) => prev.map((x, i) => i === expandedBranchIdx ? { ...x, name: e.target.value } : x))}
                       placeholder="اسم الفرع"
-                      className="w-[38%] bg-transparent text-[#FFC500] text-[12px] py-1 outline-none placeholder-[#536471] caret-white border-b border-white/15 focus:border-white/50"
+                      className="w-[38%] bg-transparent text-[#E01923] text-[12px] py-1 outline-none placeholder-[#6B7280] caret-[#E01923] border-b border-[#E5E7EB] focus:border-white/50"
                     />
                     <input
                       type="url"
@@ -3215,7 +3601,7 @@ if (loading) {
                       onChange={(e) => setEditBranches((prev) => prev.map((x, i) => i === expandedBranchIdx ? { ...x, map_url: e.target.value } : x))}
                       placeholder="رابط الفرع على الخريطة"
                       dir="ltr"
-                      className="flex-1 min-w-0 bg-transparent text-[#FFC500] text-[11.5px] text-right py-1 outline-none placeholder-[#536471] caret-white border-b border-white/15 focus:border-white/50"
+                      className="flex-1 min-w-0 bg-transparent text-[#E01923] text-[11.5px] text-right py-1 outline-none placeholder-[#6B7280] caret-[#E01923] border-b border-[#E5E7EB] focus:border-white/50"
                     />
                     <button
                       type="button"
@@ -3231,7 +3617,7 @@ if (loading) {
                         setEditBranches((prev) => prev.filter((_, i) => i !== expandedBranchIdx));
                         setExpandedBranchIdx(null);
                       }}
-                      className="w-6 h-6 rounded-full text-[#71767B] hover:text-rose-400 flex items-center justify-center transition shrink-0 cursor-pointer"
+                      className="w-6 h-6 rounded-full text-[#6B7280] hover:text-rose-400 flex items-center justify-center transition shrink-0 cursor-pointer"
                       title="حذف الفرع"
                     >
                       <Trash2 size={12} />
@@ -3241,9 +3627,9 @@ if (loading) {
               </div>
 
               {/* ساعات العمل: زر تعميم في رأس الساعات + قوائم أوقات سوداء مخصصة بالكامل */}
-              <div className="bg-black border-b border-white/[0.06]">
-                <div className="flex items-center gap-3 px-4 py-2.5 border-b border-white/[0.05]">
-                  <span className="w-[96px] shrink-0 text-[12.5px] font-bold text-[#E7E9EA]">ساعات العمل</span>
+              <div className="bg-white border-b border-[#E5E7EB]">
+                <div className="flex items-center gap-3 px-4 py-2.5 border-b border-[#F3F4F6]">
+                  <span className="w-[96px] shrink-0 text-[12.5px] font-bold text-[#171717]">ساعات العمل</span>
                   <div className="flex items-center gap-3 text-[11.5px] flex-1 min-w-0">
                     {[
                       { id: 'custom' as const, label: 'تحديد الأيام' },
@@ -3256,8 +3642,8 @@ if (loading) {
                         onClick={() => setEditSchedule({ ...editSchedule, mode: m.id })}
                         className={`pb-0.5 transition cursor-pointer whitespace-nowrap ${
                           editSchedule.mode === m.id
-                            ? 'text-white font-bold border-b border-white'
-                            : 'text-[#71767B] hover:text-white/80'
+                            ? 'text-[#E01923] font-bold border-b border-white'
+                            : 'text-[#6B7280] hover:text-white/80'
                         }`}
                       >
                         {m.label}
@@ -3278,7 +3664,7 @@ if (loading) {
                           setEditSchedule({ ...editSchedule, days: nextDays });
                           yrToast.success('تم تعميم ساعات السبت على كل الأيام المفتوحة');
                         }}
-                        className="mr-auto text-[10.5px] text-[#71767B] hover:text-[#FFC500] border border-white/15 rounded-full px-2 py-0.5 transition shrink-0 cursor-pointer"
+                        className="mr-auto text-[10.5px] text-[#6B7280] hover:text-[#E01923] border border-[#E5E7EB] rounded-full px-2 py-0.5 transition shrink-0 cursor-pointer"
                         title="تعميم ساعات السبت على بقية الأيام المفتوحة"
                       >
                         تعميم
@@ -3288,7 +3674,7 @@ if (loading) {
                 </div>
 
                 {editSchedule.mode === 'custom' && (
-                  <div className="bg-black">
+                  <div className="bg-white">
                     {DAYS_AR.map((d) => {
                       const dayVal = editSchedule.days[d.key];
                       const fromOptions = TIME_SLOTS_30.includes(dayVal.from) ? TIME_SLOTS_30 : [dayVal.from, ...TIME_SLOTS_30];
@@ -3297,7 +3683,7 @@ if (loading) {
                       const isToOpen = openTimePicker?.dayKey === d.key && openTimePicker?.field === 'to';
 
                       return (
-                        <div key={d.key} className="flex items-center gap-2 px-4 py-2 border-b border-white/[0.05] last:border-b-0 text-[12px] bg-black">
+                        <div key={d.key} className="flex items-center gap-2 px-4 py-2 border-b border-[#F3F4F6] last:border-b-0 text-[12px] bg-white">
                           <label className="w-[82px] shrink-0 flex items-center gap-2 cursor-pointer">
                             <input
                               type="checkbox"
@@ -3305,29 +3691,29 @@ if (loading) {
                               onChange={(e) => setEditSchedule({ ...editSchedule, days: { ...editSchedule.days, [d.key]: { ...dayVal, open: e.target.checked } } })}
                               className="accent-white w-3.5 h-3.5"
                             />
-                            <span className={dayVal.open ? 'text-white font-bold text-[12px]' : 'text-[#71767B] text-[12px]'}>{d.label}</span>
+                            <span className={dayVal.open ? 'text-[#E01923] font-bold text-[12px]' : 'text-[#6B7280] text-[12px]'}>{d.label}</span>
                           </label>
 
                           {dayVal.open ? (
                             <div className="flex items-center justify-between flex-1 min-w-0 pr-6 sm:pr-10">
                               {/* من */}
                               <div className="relative inline-flex items-center gap-1">
-                                <span className="text-[10.5px] text-[#71767B]">من</span>
+                                <span className="text-[10.5px] text-[#6B7280]">من</span>
                                 <button
                                   type="button"
                                   onClick={(e) => {
                                     e.stopPropagation();
                                     setOpenTimePicker(isFromOpen ? null : { dayKey: d.key, field: 'from' });
                                   }}
-                                  className="inline-flex items-center justify-between gap-1 min-w-[68px] bg-black text-[#FFC500] text-[11px] font-medium border border-white/[0.14] hover:border-white/35 rounded-full px-2.5 py-0.5 cursor-pointer transition"
+                                  className="inline-flex items-center justify-between gap-1 min-w-[68px] bg-white text-[#E01923] text-[11px] font-medium border border-[#E5E7EB] hover:border-white/35 rounded-full px-2.5 py-0.5 cursor-pointer transition"
                                 >
                                   <span>{formatSlotLabelAr(dayVal.from)}</span>
-                                  <ChevronDown size={10} className="text-[#71767B]" />
+                                  <ChevronDown size={10} className="text-[#6B7280]" />
                                 </button>
                                 {isFromOpen && (
                                   <div
                                     onClick={(e) => e.stopPropagation()}
-                                    className="absolute top-full right-0 mt-1 z-[160] w-28 max-h-48 overflow-y-auto bg-black border border-[#2F3336] rounded-xl shadow-2xl py-1"
+                                    className="absolute top-full right-0 mt-1 z-[160] w-28 max-h-48 overflow-y-auto bg-white border border-[#E5E7EB] rounded-xl shadow-2xl py-1"
                                   >
                                     {fromOptions.map((t) => (
                                       <button
@@ -3339,7 +3725,7 @@ if (loading) {
                                         }}
                                         className={`w-full text-right px-2.5 py-1.5 text-[11px] transition cursor-pointer ${
                                           dayVal.from === t
-                                            ? 'bg-white/10 text-[#FFC500] font-bold'
+                                            ? 'bg-[#FFF1F2] text-[#E01923] font-bold'
                                             : 'text-white hover:bg-white/5'
                                         }`}
                                       >
@@ -3352,22 +3738,22 @@ if (loading) {
 
                               {/* إلى */}
                               <div className="relative inline-flex items-center gap-1">
-                                <span className="text-[10.5px] text-[#71767B]">إلى</span>
+                                <span className="text-[10.5px] text-[#6B7280]">إلى</span>
                                 <button
                                   type="button"
                                   onClick={(e) => {
                                     e.stopPropagation();
                                     setOpenTimePicker(isToOpen ? null : { dayKey: d.key, field: 'to' });
                                   }}
-                                  className="inline-flex items-center justify-between gap-1 min-w-[68px] bg-black text-[#FFC500] text-[11px] font-medium border border-white/[0.14] hover:border-white/35 rounded-full px-2.5 py-0.5 cursor-pointer transition"
+                                  className="inline-flex items-center justify-between gap-1 min-w-[68px] bg-white text-[#E01923] text-[11px] font-medium border border-[#E5E7EB] hover:border-white/35 rounded-full px-2.5 py-0.5 cursor-pointer transition"
                                 >
                                   <span>{formatSlotLabelAr(dayVal.to)}</span>
-                                  <ChevronDown size={10} className="text-[#71767B]" />
+                                  <ChevronDown size={10} className="text-[#6B7280]" />
                                 </button>
                                 {isToOpen && (
                                   <div
                                     onClick={(e) => e.stopPropagation()}
-                                    className="absolute top-full right-0 mt-1 z-[160] w-28 max-h-48 overflow-y-auto bg-black border border-[#2F3336] rounded-xl shadow-2xl py-1"
+                                    className="absolute top-full right-0 mt-1 z-[160] w-28 max-h-48 overflow-y-auto bg-white border border-[#E5E7EB] rounded-xl shadow-2xl py-1"
                                   >
                                     {toOptions.map((t) => (
                                       <button
@@ -3379,7 +3765,7 @@ if (loading) {
                                         }}
                                         className={`w-full text-right px-2.5 py-1.5 text-[11px] transition cursor-pointer ${
                                           dayVal.to === t
-                                            ? 'bg-white/10 text-[#FFC500] font-bold'
+                                            ? 'bg-[#FFF1F2] text-[#E01923] font-bold'
                                             : 'text-white hover:bg-white/5'
                                         }`}
                                       >
@@ -3407,14 +3793,14 @@ if (loading) {
       {/* مودال منشور جديد (تصميم منصة X المتوافق مع الكيبورد) */}
       
       {infoModalKind && businessPage && (
-        <div className="fixed inset-0 z-[120] bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4" dir="rtl" onClick={() => setInfoModalKind(null)}>
-          <div className="w-full sm:max-w-md bg-black border-t sm:border border-[#2F3336] rounded-t-3xl sm:rounded-3xl p-5 space-y-4" onClick={(e) => e.stopPropagation()}>
-            <div className="w-10 h-1 bg-zinc-700 rounded-full mx-auto -mt-1 sm:hidden" />
+        <div className="fixed inset-0 z-[120] bg-black/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4" dir="rtl" onClick={() => setInfoModalKind(null)}>
+          <div className="w-full sm:max-w-md bg-[#FFFFFF] text-[#171717] border-t sm:border border-[#E5E7EB] shadow-2xl rounded-t-3xl sm:rounded-3xl p-5 space-y-4" onClick={(e) => e.stopPropagation()}>
+            <div className="w-10 h-1 bg-[#D1D5DB] rounded-full mx-auto -mt-1 sm:hidden" />
             {infoModalKind === 'branches' ? (
               <>
-                <div className="flex items-center justify-between pb-2.5 border-b border-[#2F3336]">
-                  <h3 className="text-white text-sm font-bold flex items-center gap-2"><MapPin size={16} className="text-red-500" /><span>الموقع والفروع</span></h3>
-                  <button type="button" onClick={() => setInfoModalKind(null)} className="text-[#71767B] hover:text-white"><X size={16} /></button>
+                <div className="flex items-center justify-between pb-2.5 border-b border-[#E5E7EB]">
+                  <h3 className="text-[#171717] text-sm font-bold flex items-center gap-2"><MapPin size={16} className="text-red-500" /><span>الموقع والفروع</span></h3>
+                  <button type="button" onClick={() => setInfoModalKind(null)} className="text-[#6B7280] hover:text-[#171717]"><X size={16} /></button>
                 </div>
                 <div className="grid grid-cols-2 gap-x-4 gap-y-3 py-1 text-[12px]">
                   {getMergedBranches().map((br, i) => {
@@ -3426,19 +3812,19 @@ if (loading) {
                         href={href}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="flex items-center justify-between gap-1.5 py-1 text-white hover:text-[#FFC500] transition min-w-0"
+                        className="flex items-center justify-between gap-1.5 py-1 text-[#171717] hover:text-[#E01923] transition min-w-0"
                       >
                         <div className="flex items-center gap-1.5 min-w-0">
                           <MapPin size={14} className="text-red-500 shrink-0" />
                           <span className="font-bold truncate">{br.name || `فرع ${i + 1}`}</span>
                         </div>
-                        <span className="text-[10px] font-medium text-[#FFC500] inline-flex items-center gap-0.5 shrink-0">
+                        <span className="text-[10px] font-medium text-[#E01923] inline-flex items-center gap-0.5 shrink-0">
                           <span>الخريطة</span>
                           <ExternalLink size={10} />
                         </span>
                       </a>
                     ) : (
-                      <div key={i} className="flex items-center gap-1.5 py-1 text-white min-w-0">
+                      <div key={i} className="flex items-center gap-1.5 py-1 text-[#171717] min-w-0">
                         <MapPin size={14} className="text-red-500 shrink-0" />
                         <span className="font-bold truncate">{br.name}</span>
                       </div>
@@ -3452,26 +3838,26 @@ if (loading) {
                 const sched = businessPage.workingSchedule;
                 return (
                   <div className="space-y-3">
-                    <div className="flex items-center justify-between pb-2.5 border-b border-[#2F3336]">
+                    <div className="flex items-center justify-between pb-2.5 border-b border-[#E5E7EB]">
                       <div className="flex items-center gap-2">
-                        <Clock size={16} className="text-[#FFC500] shrink-0" />
-                        <h3 className="text-white text-sm font-bold">الساعات</h3>
-                        <span className="text-[#71767B] text-xs">•</span>
-                        <span className={`text-xs font-bold ${st.isOpen ? 'text-emerald-400' : 'text-rose-500'}`}>{st.text}</span>
+                        <Clock size={16} className="text-[#E01923] shrink-0" />
+                        <h3 className="text-[#171717] text-sm font-bold">الساعات</h3>
+                        <span className="text-[#6B7280] text-xs">•</span>
+                        <span className={`text-xs font-bold ${st.isOpen ? 'text-[#E01923]' : 'text-rose-500'}`}>{st.text}</span>
                       </div>
-                      <button type="button" onClick={() => setInfoModalKind(null)} className="text-[#71767B] hover:text-white"><X size={16} /></button>
+                      <button type="button" onClick={() => setInfoModalKind(null)} className="text-[#6B7280] hover:text-[#171717]"><X size={16} /></button>
                     </div>
                     <div className="space-y-2.5 py-1">
                       {sched?.mode === '24h' ? (
-                        <div className="text-center text-sm font-bold text-emerald-400 py-2">مفتوح 24 ساعة طوال أيام الأسبوع</div>
+                        <div className="text-center text-sm font-bold text-[#E01923] py-2">مفتوح 24 ساعة طوال أيام الأسبوع</div>
                       ) : sched ? (
                         DAYS_AR.map((d) => {
                           const dv = sched.days[d.key];
                           return (
                             <div key={d.key} className="flex items-center justify-between gap-4 text-[13px] py-0.5">
-                              <span className="text-white font-bold">{d.label}</span>
+                              <span className="text-[#171717] font-bold">{d.label}</span>
                               {dv?.open ? (
-                                <span className="text-[#E7E9EA] tabular-nums">{formatTimeAr(dv.from)} - {formatTimeAr(dv.to)}</span>
+                                <span className="text-[#4B5563] tabular-nums">{formatTimeAr(dv.from)} - {formatTimeAr(dv.to)}</span>
                               ) : (
                                 <span className="text-rose-500 font-bold">عطلة</span>
                               )}
@@ -3479,7 +3865,7 @@ if (loading) {
                           );
                         })
                       ) : (
-                        <div className="text-sm text-white leading-relaxed">{businessPage.workingHours}</div>
+                        <div className="text-sm text-[#171717] leading-relaxed">{businessPage.workingHours}</div>
                       )}
                     </div>
                   </div>
@@ -3495,7 +3881,7 @@ if (loading) {
         <div className="fixed inset-0 z-[9999] bg-black/70 backdrop-blur-sm flex items-center flex-nowrap min-w-0 w-full  justify-center p-4" dir="rtl">
           <div className="bg-[#16181C] border border-[#2F3336] rounded-2xl w-full max-w-[280px] p-5 flex flex-col items-center text-center shadow-2xl">
             <h3 className="text-white text-[16px] font-bold mb-1">تسجيل الخروج</h3>
-            <p className="text-[#71767B] text-[13px] mb-5 leading-relaxed">هل أنت متأكد أنك تريد تسجيل الخروج من حسابك؟</p>
+            <p className="text-[#7A828A] text-[12.5px] mb-5 leading-relaxed">هل أنت متأكد أنك تريد تسجيل الخروج من حسابك؟</p>
             <div className="flex gap-2 w-full">
               <button 
                 onClick={confirmLogout}
@@ -3563,14 +3949,14 @@ if (loading) {
             </button>
 
             <div className="flex items-center gap-4">
-              <span className="text-[#FFC500] text-sm font-bold cursor-pointer hover:underline hidden sm:inline">
+              <span className="text-[#E5B800] text-sm font-bold cursor-pointer hover:underline hidden sm:inline">
                 المسوّدات
               </span>
 
               <button
                 onClick={handleCreatePost}
                 disabled={isPostingModal || (!newPostText.trim() && !newPostFile && !newPostImage) || newPostText.length > 280}
-                className="px-5 py-1.5 rounded-full bg-[#FFC500] hover:bg-[#E5B200] disabled:opacity-40 disabled:cursor-not-allowed active:scale-95 text-black font-black text-sm transition shadow-md flex items-center gap-1.5"
+                className="px-5 py-1.5 rounded-full bg-[#E5B800] hover:bg-[#C4141D] disabled:opacity-40 disabled:cursor-not-allowed active:scale-95 text-black font-black text-sm transition shadow-md flex items-center gap-1.5"
               >
                 {isPostingModal ? 'جاري النشر...' : 'نشر'}
               </button>
@@ -3582,7 +3968,7 @@ if (loading) {
             {replyToPost && (
               <div className="text-[#71767B] text-sm mb-2 flex items-center gap-2" dir="rtl">
                 <span>رداً على</span>
-                <span className="text-[#FFC500]">@{replyToPost.authorUsername || 'user'}</span>
+                <span className="text-[#71767B]">@{replyToPost.authorUsername || 'user'}</span>
                 <button onClick={() => setReplyToPost(null)} className="text-rose-500 mr-auto hover:underline text-xs">إلغاء الرد</button>
               </div>
             )}
@@ -3610,7 +3996,7 @@ if (loading) {
                     <div className="flex items-center gap-1.5 text-xs mb-1.5 overflow-hidden">
                        <img src={quoteOriginal.authorAvatar} className="w-[18px] h-[18px] rounded-full object-cover shrink-0" />
                        <span className="font-bold text-[#E7E9EA] truncate text-[13px]">{quoteOriginal.authorName}</span>
-                       <span className="text-[#71767B] truncate text-[12px] shrink max-w-[80px]" dir="ltr">@{quoteOriginal.authorUsername}</span>
+                       <span className="text-[#7A828A] truncate text-[12px] shrink max-w-[80px]" dir="ltr">@{quoteOriginal.authorUsername}</span>
                     </div>
                     <p className="text-[13px] text-[#E7E9EA] leading-[1.38] whitespace-pre-wrap line-clamp-3">
                        <HashtagText text={quoteOriginal.text} />
@@ -3645,13 +4031,13 @@ if (loading) {
 
           {/* الشريط السفلي: خط نحيل باهت والأيقونات الصفراء ترتفع فوق لوحة المفاتيح مباشرة */}
           <div className="shrink-0 bg-black border-t border-zinc-800/60 pb-2">
-            <div className="flex items-center gap-1.5 text-[13px] font-bold text-[#FFC500] px-4 py-2">
+            <div className="flex items-center gap-1.5 text-[13px] font-bold text-[#E5B800] px-4 py-2">
               <Globe size={15} />
               <span>يمكن للجميع الرد</span>
             </div>
 
             <div className="flex items-center justify-between px-3 pt-1">
-              <div className="flex items-center gap-3 sm:gap-4 text-[#FFC500]">
+              <div className="flex items-center gap-3 sm:gap-4 text-[#E5B800]">
                 {/* معرض الصور */}
                 <button
                   type="button"
@@ -3661,7 +4047,7 @@ if (loading) {
                       postImageInputRef.current.click();
                     }
                   }}
-                  className="p-1.5 hover:bg-[#FFC500]/10 rounded-full transition active:scale-90"
+                  className="p-1.5 hover:bg-[#C4141D]/10 rounded-full transition active:scale-90"
                   title="صور"
                 >
                   <ImageIcon size={21} />
@@ -3676,7 +4062,7 @@ if (loading) {
                       postImageInputRef.current.click();
                     }
                   }}
-                  className="p-1.5 hover:bg-[#FFC500]/10 rounded-full transition active:scale-90"
+                  className="p-1.5 hover:bg-[#C4141D]/10 rounded-full transition active:scale-90"
                   title="فيديو"
                 >
                   <Video size={21} />
@@ -3684,8 +4070,8 @@ if (loading) {
               </div>
 
               {/* عداد الحروف (280) */}
-              <div className="flex items-center gap-1.5 text-xs font-mono select-none px-2 text-[#71767B] truncate shrink max-w-[80px] sm:max-w-[100px]" dir="ltr">
-                <span className={newPostText.length > 280 ? "text-rose-500 font-bold" : newPostText.length >= 260 ? "text-[#FFC500] font-bold" : "text-zinc-500"}>
+              <div className="flex items-center gap-1.5 text-xs font-mono select-none px-2 text-[#7A828A] truncate shrink max-w-[80px] sm:max-w-[100px]" dir="ltr">
+                <span className={newPostText.length > 280 ? "text-rose-500 font-bold" : newPostText.length >= 260 ? "text-[#E5B800] font-bold" : "text-zinc-500"}>
                   {newPostText.length}
                 </span>
                 <span>/ 280</span>
@@ -3713,14 +4099,14 @@ if (loading) {
 
       {/* نافذة تأكيد الإجراءات الفاخرة بنمط إكس */}
       {confirmModal?.open && (
-        <div className="fixed inset-0 z-[200] bg-black  flex items-center justify-center p-4 animate-fade-in">
+        <div className="fixed inset-0 z-[200] bg-black/60 flex items-center justify-center p-4 animate-fade-in">
           <div className="w-full max-w-xs bg-black border border-[#2F3336] rounded-3xl p-5 shadow-2xl text-center animate-scale-up" dir="rtl">
             <h3 className="text-base font-black text-white mb-1.5">{confirmModal.title}</h3>
             <p className="text-xs text-zinc-400 mb-5 leading-relaxed">{confirmModal.desc}</p>
             <div className="flex gap-2">
               <button
                 onClick={() => setConfirmModal(null)}
-                className="flex-1 py-2.5 rounded-full text-xs font-bold bg-zinc-800 hover:bg-zinc-700 text-white transition active:scale-95 truncate shrink max-w-[130px] sm:max-w-[150px]"
+                className="flex-1 py-2.5 rounded-full text-xs font-bold bg-black border border-[#2F3336] hover:bg-zinc-900 text-white transition active:scale-95 truncate shrink max-w-[130px] sm:max-w-[150px]"
               >
                 إلغاء
               </button>
@@ -3729,9 +4115,9 @@ if (loading) {
                   confirmModal.onConfirm();
                   setConfirmModal(null);
                 }}
-                className="flex-1 py-2.5 rounded-full text-xs font-black bg-[#FFC500] hover:bg-[#E5B200] text-white transition active:scale-95 shadow-md shadow-blue-900/30"
+                className="flex-1 py-2.5 rounded-full text-xs font-black bg-white hover:bg-zinc-200 text-black transition active:scale-95"
               >
-                تأكيد
+                {confirmModal.confirmLabel || 'تأكيد'}
               </button>
             </div>
           </div>
@@ -3739,18 +4125,28 @@ if (loading) {
       )}
 
     
-      {activeMenuPost && (
-        <div className="fixed inset-0 z-[100] bg-black/80 backdrop-blur-sm flex items-end justify-center p-2" onClick={() => setActiveMenuPost(null)}>
-          <div className="w-full max-w-xs bg-black rounded-2xl overflow-hidden mb-16 shadow-2xl border border-[#2F3336]" onClick={(e) => e.stopPropagation()}>
-            
+      <XBottomSheet isOpen={Boolean(activeMenuPost)} onClose={() => setActiveMenuPost(null)}>
+          {activeMenuPost && (
+            <>
+          {/* تثبيت في الأعلى (يظهر فقط للمالك وعلى منشوراته الأصلية) */}
+            {isOwner && !activeMenuPost.isRepost && !activeMenuPost.parent_id && (
+              <button onClick={() => {
+                handleTogglePinPost(activeMenuPost);
+                setActiveMenuPost(null);
+              }} className="w-full px-4 py-3.5 rounded-xl text-right text-white font-bold hover:bg-white/5 transition flex items-center gap-3 text-sm">
+                <svg className="w-5 h-5 text-[#7A828A]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"/></svg>
+                <span>{(activeMenuPost.is_pinned || activeMenuPost.isPinned) ? 'إلغاء التثبيت من الأعلى' : 'تثبيت في الأعلى'}</span>
+              </button>
+            )}
+
             {/* تعديل (يظهر فقط إذا كان المالك) */}
             {isOwner && (
               <button onClick={() => {
                 setEditingPost(activeMenuPost);
                 setEditPostText(activeMenuPost.text);
                 setActiveMenuPost(null);
-              }} className="w-full p-4 text-right text-white font-bold hover:bg-white/5 transition border-b border-[#2F3336]/40 flex items-center gap-3 text-sm">
-                <svg className="w-5 h-5 text-[#FFC500]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+              }} className="w-full px-4 py-3.5 rounded-xl text-right text-white font-bold hover:bg-white/5 transition flex items-center gap-3 text-sm">
+                <svg className="w-5 h-5 text-[#7A828A]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
                 <span>تعديل</span>
               </button>
             )}
@@ -3760,8 +4156,8 @@ if (loading) {
               <button onClick={() => {
                 handleDeletePost(activeMenuPost.id);
                 setActiveMenuPost(null);
-              }} className="w-full p-4 text-right text-[#F4212E] font-bold hover:bg-white/5 transition border-b border-[#2F3336]/40 flex items-center gap-3 text-sm">
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+              }} className="w-full px-4 py-3.5 rounded-xl text-right text-white font-bold hover:bg-white/5 transition flex items-center gap-3 text-sm">
+                <svg className="w-5 h-5 text-[#7A828A]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
                 <span>حذف</span>
               </button>
             )}
@@ -3779,8 +4175,8 @@ if (loading) {
                 });
               }
               setActiveMenuPost(null);
-            }} className="w-full p-4 text-right text-white font-bold hover:bg-white/5 transition border-b border-[#2F3336]/40 flex items-center gap-3 text-sm">
-              <svg className="w-5 h-5 text-[#FFC500]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 21v-4m0 0V5a2 2 0 012-2h6.5l1 1H21l-3 6 3 6h-8.5l-1-1H5a2 2 0 00-2 2zm9-13.5V9"/></svg>
+            }} className="w-full px-4 py-3.5 rounded-xl text-right text-white font-bold hover:bg-white/5 transition flex items-center gap-3 text-sm">
+              <svg className="w-5 h-5 text-[#7A828A]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 21v-4m0 0V5a2 2 0 012-2h6.5l1 1H21l-3 6 3 6h-8.5l-1-1H5a2 2 0 00-2 2zm9-13.5V9"/></svg>
               <span>إبلاغ</span>
             </button>
 
@@ -3789,26 +4185,23 @@ if (loading) {
               navigator.clipboard?.writeText(window.location.origin + `/account?id=${activeMenuPost.authorId}`);
               showToast('تم نسخ الرابط!');
               setActiveMenuPost(null);
-            }} className="w-full p-4 text-right text-white font-bold hover:bg-white/5 transition border-b border-[#2F3336]/40 flex items-center gap-3 text-sm">
-              <svg className="w-5 h-5 text-[#FFC500]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"/></svg>
+            }} className="w-full px-4 py-3.5 rounded-xl text-right text-white font-bold hover:bg-white/5 transition flex items-center gap-3 text-sm">
+              <svg className="w-5 h-5 text-[#7A828A]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"/></svg>
               <span>نسخ الرابط</span>
             </button>
 
-            {/* إلغاء */}
-            <button onClick={() => setActiveMenuPost(null)} className="w-full p-4 text-center text-white/60 font-bold hover:bg-white/5 transition text-sm">
-              إلغاء
-            </button>
-          </div>
-        </div>
-      )}
+            
+        
+            </>
+          )}
+        </XBottomSheet>
 
-      
 
       {/* زر + (FAB) — دائم الظهور */}
       {isOwner && activeTab === 'posts' && (
               <button
                 onClick={() => setIsPostModalOpen(true)}
-          className="yr-fab fixed bottom-6 left-4 z-40 w-14 h-14 rounded-full bg-[#FFC500] hover:bg-[#E5B200] active:scale-95 text-white flex items-center justify-center shadow-lg shadow-black/60 transition"
+          className="yr-fab fixed bottom-6 left-4 z-40 w-14 h-14 rounded-full bg-[#E5B800] hover:bg-[#C4141D] active:scale-95 text-white flex items-center justify-center shadow-lg shadow-black/60 transition"
           title="تغريدة جديدة"
         >
           <Plus size={24} className="stroke-[2.2] text-black" />
@@ -3855,7 +4248,7 @@ if (loading) {
                 </div>
               </div>
 
-              <p className="-mt-1 text-[13.5px] leading-[20px] text-[#D6D9DB] whitespace-pre-wrap pr-0 -ml-8 pl-3 break-words font-normal select-text">
+              <p className="mt-0.5 text-[13.5px] leading-[19.5px] text-[#E7E9EA] whitespace-pre-wrap break-words font-normal select-text">
                 {viewingDetailPost.text}
               </p>
 
@@ -4023,7 +4416,7 @@ if (loading) {
                 }
               }}
               disabled={!quoteText.trim()}
-              className="px-4 py-1.5 bg-[#FFC500] text-white rounded-full font-bold text-sm disabled:opacity-50"
+              className="px-4 py-1.5 bg-[#E01923] text-white rounded-full font-bold text-sm disabled:opacity-50"
             >
               اقتباس
             </button>
@@ -4059,7 +4452,7 @@ if (loading) {
               console.log('📤 SENDING REPORT:', {
                   reporter_id: currentUserId || null,
                   reporter_name: myName || 'مستخدم',
-                  reported_item_type: reportingItem.type === 'account' ? 'user' : 'post',
+                  reported_item_type: reportingItem.type === 'business' ? 'business' : reportingItem.type === 'account' ? 'user' : 'post',
                   reported_item_id: reportingItem.targetId,
                   reported_user_id: reportingItem.targetAuthorId,
                   reason: reason,
@@ -4068,11 +4461,13 @@ if (loading) {
               const { error } = await supabase
                 .from('reports')
                 .insert({
-                  reported_item_type: reportingItem.type === 'account' ? 'user' : 'post',
+                  reported_item_type: reportingItem.type === 'business' ? 'business' : reportingItem.type === 'account' ? 'user' : 'post',
                   reported_item_id: reportingItem.targetId,
-                  reported_user_id: reportingItem.targetAuthorId,
+                  reported_user_id: reportingItem.type === 'business' ? null : reportingItem.targetAuthorId,
                   reporter_id: currentUserId || null,
                   reporter_name: myName || 'مستخدم',
+                  reporter_scope: 'account',
+                  reporter_business_id: null,
                   reason: reason,
                   details: null,
                   status: 'PENDING',
@@ -4094,7 +4489,7 @@ if (loading) {
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4" onClick={() => setConfirmUnfollowModal(false)}>
           <div className="w-full max-w-md rounded-2xl bg-[#16181C] border border-[#2F3336] p-6 text-center" onClick={(e) => e.stopPropagation()}>
             <h3 className="text-xl font-bold text-white mb-3 truncate shrink max-w-[130px] sm:max-w-[150px]">هل تريد إلغاء متابعة {name}؟</h3>
-            <p className="text-[15px] text-[#71767B] mb-6 leading-relaxed">لن تظهر منشوراته بعد الآن في صفحتك الرئيسية. سيظل بإمكانك مشاهدة ملفه الشخصي ما لم تكن منشوراته محمية.</p>
+            <p className="text-[15px] text-[#7A828A] mb-6 leading-relaxed">لن تظهر منشوراته بعد الآن في صفحتك الرئيسية. سيظل بإمكانك مشاهدة ملفه الشخصي ما لم تكن منشوراته محمية.</p>
             <div className="flex justify-end gap-3">
               <button onClick={() => setConfirmUnfollowModal(false)} className="px-5 py-2 rounded-full text-sm font-bold text-white bg-transparent border border-[#536471] hover:bg-white/10 transition truncate shrink max-w-[130px] sm:max-w-[150px]">إلغاء</button>
               <button onClick={performUnfollow} className="px-5 py-2 rounded-full text-sm font-bold text-black bg-white hover:bg-[#E7E9EA] transition">إلغاء المتابعة</button>
@@ -4107,7 +4502,7 @@ if (loading) {
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4" onClick={() => setConfirmUnfollowModal(false)}>
           <div className="w-full max-w-md rounded-2xl bg-[#16181C] border border-[#2F3336] p-6 text-center" onClick={(e) => e.stopPropagation()}>
             <h3 className="text-xl font-bold text-white mb-3 truncate shrink max-w-[130px] sm:max-w-[150px]">هل تريد إلغاء متابعة {name}؟</h3>
-            <p className="text-[15px] text-[#71767B] mb-6 leading-relaxed">لن تظهر منشوراته بعد الآن في صفحتك الرئيسية. سيظل بإمكانك مشاهدة ملفه الشخصي ما لم تكن منشوراته محمية.</p>
+            <p className="text-[15px] text-[#7A828A] mb-6 leading-relaxed">لن تظهر منشوراته بعد الآن في صفحتك الرئيسية. سيظل بإمكانك مشاهدة ملفه الشخصي ما لم تكن منشوراته محمية.</p>
             <div className="flex justify-end gap-3">
               <button onClick={() => setConfirmUnfollowModal(false)} className="px-5 py-2 rounded-full text-sm font-bold text-white bg-transparent border border-[#536471] hover:bg-white/10 transition truncate shrink max-w-[130px] sm:max-w-[150px]">إلغاء</button>
               <button onClick={performUnfollow} className="px-5 py-2 rounded-full text-sm font-bold text-black bg-white hover:bg-[#E7E9EA] transition">إلغاء المتابعة</button>
@@ -4117,12 +4512,6 @@ if (loading) {
       )}
 
 
-      <SupportModal
-        isOpen={isSupportOpen}
-        onClose={() => setIsSupportOpen(false)}
-        currentUser={currentUserId ? { id: currentUserId, name: myName } : null}
-        businessContext={businessPage?.id ? { id: businessPage.id, name: businessPage.name } : null}
-      />
 
       {/* 🖼️ مشغل الصور العالمي للحساب */}
       {viewingImagePost && (
@@ -4145,7 +4534,7 @@ if (loading) {
       {/* مودال تعديل التغريدة */}
       {editingPost && (
         <div className="fixed inset-0 z-[9999] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4" dir="rtl">
-          <div className="bg-black border border-[#2F3336] rounded-2xl w-full max-w-lg p-4 shadow-2xl">
+          <div className="bg-[#FFFFFF] border border-[#E5E7EB] rounded-2xl w-full max-w-lg p-4 shadow-2xl">
             <div className="flex justify-between items-center mb-4">
               <h2 className="text-white font-bold text-lg">تعديل التغريدة</h2>
               <button onClick={() => setEditingPost(null)} className="text-[#71767B] hover:text-white p-1 rounded-full hover:bg-white/10 transition">
@@ -4160,7 +4549,7 @@ if (loading) {
             />
             <div className="flex justify-end gap-2 mt-4 pt-4 border-t border-[#2F3336]">
               <button onClick={() => setEditingPost(null)} className="px-4 py-2 text-white font-bold rounded-full hover:bg-white/10 transition">إلغاء</button>
-              <button onClick={handleSaveEdit} disabled={!editPostText.trim()} className="px-5 py-2 bg-[#FFC500] text-black font-bold rounded-full hover:bg-[#E5B200] transition disabled:opacity-50">حفظ</button>
+              <button onClick={handleSaveEdit} disabled={!editPostText.trim()} className="px-5 py-2 bg-[#E01923] text-white font-bold rounded-full hover:bg-[#C4141D] transition disabled:opacity-50">حفظ</button>
             </div>
           </div>
         </div>
@@ -4217,7 +4606,7 @@ if (loading) {
                           prev.includes(u.id) ? prev.filter((id) => id !== u.id) : [...prev, u.id]
                         )
                       }
-                      className="w-full py-2.5 flex items-center justify-between gap-3 hover:bg-white/[0.03] transition text-right"
+                      className="w-full py-2.5 flex items-center justify-between gap-3  transition text-right"
                     >
                       <div className="flex items-center gap-3 min-w-0">
                         <div className="w-11 h-11 rounded-full bg-zinc-900 border border-[#2F3336] overflow-hidden shrink-0 flex items-center justify-center text-white font-bold">
@@ -4234,7 +4623,7 @@ if (loading) {
                               <VerifiedBadge type={(u.verification_type && u.verification_type !== 'none' ? u.verification_type : 'blue') as any} size={14} />
                             ) : null}
                           </div>
-                          <div className="text-[#71767B] text-[13px] truncate text-right" dir="ltr">
+                          <div className="text-[#7A828A] text-[12.5px] truncate text-right" dir="ltr">
                             @{u.username || 'user'}
                           </div>
                         </div>
@@ -4242,7 +4631,7 @@ if (loading) {
 
                       <div
                         className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 transition ${
-                          isSelected ? 'border-[#FFC500] bg-[#FFC500]' : 'border-[#536471]'
+                          isSelected ? 'border-white bg-white' : 'border-[#536471]'
                         }`}
                       >
                         {isSelected && (
@@ -4292,9 +4681,12 @@ ${url}` : url;
                       setIsSendingShareDm(false);
                     }
                   }}
-                  className="w-full py-2.5 rounded-full bg-[#FFC500] hover:bg-[#E5B200] text-black font-bold text-sm transition disabled:opacity-50"
+                  className="w-full py-2.5 rounded-full bg-white hover:bg-zinc-200 active:scale-[0.99] text-black font-bold text-sm transition disabled:opacity-50 flex items-center justify-center gap-2"
                 >
-                  {isSendingShareDm ? 'جاري الإرسال...' : `إرسال (${selectedShareUsers.length})`}
+                  <svg viewBox="0 0 24 24" className="w-[17px] h-[17px] fill-current shrink-0" style={{ transform: 'scaleX(-1)' }} aria-hidden="true">
+                    <path d="M3.4 20.4l17.45-7.48a1 1 0 000-1.84L3.4 3.6a.993.993 0 00-1.39.91L2 9.12c0 .5.37.93.87.99L17 12 2.87 13.88c-.5.07-.87.5-.87 1l.01 4.61c0 .71.73 1.2 1.39.91z" />
+                  </svg>
+                  <span>{isSendingShareDm ? 'جاري الإرسال...' : `إرسال (${selectedShareUsers.length})`}</span>
                 </button>
               </div>
             )}
@@ -4552,13 +4944,11 @@ ${url}` : url;
             <button
               type="button"
               onClick={() => {
-                try {
-                  localStorage.setItem('yr_community_identity', selectedCommunityIdentity);
-                } catch (_) {}
+                setSavedIdentityScope(selectedCommunityIdentity);
                 setShowCommunitySwitchModal(false);
                 navigate('/feed', { state: { communityIdentity: selectedCommunityIdentity } });
               }}
-              className="w-full py-2.5 rounded-full bg-[#FFC500] hover:bg-[#e6b100] active:scale-[0.99] text-black font-bold text-[12.5px] transition"
+              className="w-full py-2.5 rounded-full bg-white hover:bg-zinc-200 active:scale-[0.99] text-black font-black text-[12.5px] transition cursor-pointer"
             >
               {selectedCommunityIdentity === 'business'
                 ? 'المتابعة باسم المنشأة'

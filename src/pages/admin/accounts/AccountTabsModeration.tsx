@@ -59,7 +59,7 @@ export const AccountTabsModeration: React.FC<Props> = ({
         ) : ads.map((ad) => (
           <div key={`${ad.sourceTable}-${ad.id}`} className="p-3 rounded bg-[#0B0B0B] border border-[#2F3336] flex flex-wrap items-center justify-between gap-3 text-xs">
             <div className="space-y-1">
-              <div className="font-bold text-white">{ad.title} <span className="text-[#FFC500]">({ad.kind})</span></div>
+              <div className="font-bold text-white">{ad.title} <span className="text-[#E5B800]">({ad.kind})</span></div>
               <div className="text-[11px] text-[#71767B]">
                 الأماكن: {(ad.placements || []).join('، ') || '—'} • من {ad.start_date} إلى {ad.end_date}
               </div>
@@ -100,7 +100,7 @@ export const AccountTabsModeration: React.FC<Props> = ({
           <div key={r.id} className="p-3 rounded bg-black border border-[#2F3336] space-y-1.5 text-xs">
             <div className="flex justify-between gap-2">
               <span className="font-bold text-white">النوع: {r.reported_item_type} • السبب: {r.reason}</span>
-              <span className="text-[11px] text-[#FFC500]">{r.status}</span>
+              <span className="text-[11px] text-[#E5B800]">{r.status}</span>
             </div>
             {r.details && <p className="text-zinc-300 text-[11px]">{r.details}</p>}
             <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] text-[#71767B]">
@@ -138,7 +138,7 @@ export const AccountTabsModeration: React.FC<Props> = ({
         {supportTickets.length === 0 ? <p className="text-xs text-[#71767B]">لا توجد طلبات دعم لهذا الحساب.</p> : supportTickets.map((t) => (
           <div key={t.id} className="p-3.5 rounded bg-[#0B0B0B] border border-[#2F3336] space-y-2 text-xs">
             <div className="flex justify-between items-center">
-              <span className="font-bold text-[#FFC500]">{t.source === 'admin_requests' ? 'طلب نظام موحد' : 'رسالة دعم'}</span>
+              <span className="font-bold text-[#E5B800]">{t.source === 'admin_requests' ? 'طلب نظام موحد' : 'رسالة دعم'}</span>
               <span className="text-[11px] text-zinc-300">{t.status || 'pending'} • {formatDateTimeAr(t.created_at)}</span>
             </div>
             <p className="text-zinc-200 whitespace-pre-wrap">{t.message}</p>
@@ -169,7 +169,7 @@ export const AccountTabsModeration: React.FC<Props> = ({
                       setReplyDrafts((p) => ({ ...p, [t.id]: '' }));
                     }, 'تم إرسال الرد بنجاح');
                   }}
-                  className="px-3 py-1.5 rounded bg-[#FFC500] text-black font-black flex items-center gap-1 cursor-pointer"
+                  className="px-3 py-1.5 rounded bg-[#E5B800] text-black font-black flex items-center gap-1 cursor-pointer"
                 >
                   <Send size={13} /><span>رد</span>
                 </button>
@@ -216,7 +216,7 @@ export const AccountTabsModeration: React.FC<Props> = ({
     <div className="space-y-4">
       {canEdit && (
         <div className="bg-[#0B0B0B] border border-[#2F3336] rounded p-4 space-y-3">
-          <h4 className="text-xs font-black text-[#FFC500] flex items-center gap-1.5"><ShieldAlert size={15} /> أدوات الرقابة والإجراءات الإدارية</h4>
+          <h4 className="text-xs font-black text-[#E5B800] flex items-center gap-1.5"><ShieldAlert size={15} /> أدوات الرقابة والإجراءات الإدارية</h4>
           <div className="flex flex-wrap gap-2">
             {actBtn('توجيه تحذير', 'warn', 'توجيه تحذير إداري', 'سيُحفظ التحذير في سجل مخالفات الحساب.')}
             {actBtn('تقييد النشر', 'restrict_posting', 'تقييد النشر', 'سيُمنع الحساب من نشر منشورات جديدة.', true)}
@@ -234,7 +234,7 @@ export const AccountTabsModeration: React.FC<Props> = ({
         {moderationLogs.length === 0 ? <p className="text-xs text-[#71767B]">لا توجد إجراءات مسجلة لهذا الحساب.</p> : moderationLogs.map((log) => (
           <div key={log.id} className="p-3 rounded bg-black border border-[#2F3336] text-xs space-y-1">
             <div className="flex justify-between items-center">
-              <span className="font-bold text-[#FFC500]">{log.action_type}</span>
+              <span className="font-bold text-[#E5B800]">{log.action_type}</span>
               <span className="text-[10px] text-[#71767B]">{formatDateTimeAr(log.created_at)}</span>
             </div>
             <p className="text-zinc-200">السبب: {log.reason}</p>

@@ -10,6 +10,7 @@ export default defineConfig({
       injectRegister: null,
       includeAssets: ['pwa-192x192.png', 'pwa-512x512.png', 'apple-touch-icon.png', 'icon-solid.png'],
       workbox: {
+        mode: 'development',
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
         skipWaiting: true,
         clientsClaim: true,

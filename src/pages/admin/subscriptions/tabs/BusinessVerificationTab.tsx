@@ -30,7 +30,7 @@ export const BusinessVerificationTab: React.FC = () => {
           <button onClick={load} className="px-3 py-1.5 rounded-lg bg-[#111] border border-[#2A2B30] text-xs text-white flex items-center gap-1 cursor-pointer">
             <RefreshCw size={12} /> تحديث
           </button>
-          <Link to="/admin/operations?type=claim" className="px-3 py-1.5 rounded-lg bg-[#FFC500] text-black text-xs font-black">
+          <Link to="/admin/operations?type=claim" className="px-3 py-1.5 rounded-lg bg-[#E5B800] text-black text-xs font-black">
             مراجعة في مركز العمليات
           </Link>
         </div>
@@ -42,7 +42,7 @@ export const BusinessVerificationTab: React.FC = () => {
           {claims.map((c) => (
             <div key={c.id} className="p-3 rounded-xl bg-[#0B0F17] border border-[#2A2B30] flex items-center justify-between gap-3 text-xs">
               <div className="flex items-center gap-2.5 min-w-0">
-                <Building2 size={16} className="text-[#FFC500] shrink-0" />
+                <Building2 size={16} className="text-[#E5B800] shrink-0" />
                 <div className="min-w-0">
                   <div className="font-bold text-white truncate">{c.businesses?.name || 'منشأة تجارية'}</div>
                   <div className="text-[11px] text-zinc-400">{c.claimant_name || 'مقدم طلب'} • {c.claimant_phone || '—'}</div>

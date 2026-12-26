@@ -74,7 +74,7 @@ export default function PostEngagementsModal({ post, onClose }: { post: any, onC
         >
           <MessageCircle size={18} />
           الاقتباسات {quotes.length > 0 ? <span className="text-[#71767B] font-normal text-[13px]">{quotes.length}</span> : <span className="text-[#71767B] text-lg leading-none">.</span>}
-          {activeTab === 'quotes' && <div className="absolute bottom-0 left-0 right-0 h-1 bg-[#FFC500] rounded-full mx-auto w-16"></div>}
+          {activeTab === 'quotes' && <div className="absolute bottom-0 left-0 right-0 h-1 bg-[#E5B800] rounded-full mx-auto w-16"></div>}
         </button>
         <button
           onClick={() => setActiveTab('reposts')}
@@ -82,7 +82,7 @@ export default function PostEngagementsModal({ post, onClose }: { post: any, onC
         >
           <Repeat2 size={18} />
           أعيد النشر من قبل {reposts.length > 0 ? <span className="text-[#71767B] font-normal text-[13px]">{reposts.length}</span> : <span className="text-[#71767B] text-lg leading-none">.</span>}
-          {activeTab === 'reposts' && <div className="absolute bottom-0 left-0 right-0 h-1 bg-[#FFC500] rounded-full mx-auto w-16"></div>}
+          {activeTab === 'reposts' && <div className="absolute bottom-0 left-0 right-0 h-1 bg-[#E5B800] rounded-full mx-auto w-16"></div>}
         </button>
       </div>
 
@@ -117,7 +117,7 @@ export default function PostEngagementsModal({ post, onClose }: { post: any, onC
                   <div className="flex items-center gap-1">
                     <span className="text-white font-bold text-[15px] hover:underline">{item.profile?.full_name || 'مستخدم'}</span>
                     {(item.profile?.is_verified || item.profile?.verification_type) && (
-                      <BadgeCheck size={16} className="text-[#FFC500]" fill="currentColor" color="black" />
+                      <BadgeCheck size={16} className="text-[#E5B800]" fill="currentColor" color="black" />
                     )}
                   </div>
                   <span className="text-[#71767B] text-[14px]">@{item.profile?.username || 'user'}</span>

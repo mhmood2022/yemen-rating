@@ -30,7 +30,7 @@ export const MobileLogsTab: React.FC = () => {
         logs.map((log) => (
           <div key={log.id} className="rounded-2xl p-4 space-y-2 bg-black border border-[#2A2B30]">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] font-bold px-2 py-0.5 rounded-full text-[#FFC500] bg-[#FFC500]/10 border border-[#FFC500]/30">{log.action_type}</span>
+              <span className="text-[11px] font-bold px-2 py-0.5 rounded-full text-[#E5B800] bg-[#E5B800]/10 border border-[#E5B800]/30">{log.action_type}</span>
               <span className="text-[11px] text-[#9CA3AF]">{timeAgo(log.created_at)}</span>
             </div>
             <p className="text-sm text-white">{log.target_name ? `${log.target_name} — ` : ''}{log.reason || 'إجراء إداري'}</p>

@@ -201,8 +201,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   };
 
   const inputCls = (hasErr?: string, withIcons = false) =>
-    `w-full ${withIcons ? 'px-9 pr-9' : 'px-3.5'} py-2.5 rounded-xl bg-black border text-[12.5px] text-white placeholder-[#71767B] outline-none transition ${
-      hasErr ? 'border-[#F28B82] focus:border-[#F28B82]' : 'border-[#2F3336] focus:border-white'
+    `w-full ${withIcons ? 'px-9 pr-9' : 'px-3.5'} py-2.5 rounded-xl bg-[#FFFFFF] border text-[12.5px] text-[#171717] placeholder-[#6B7280] outline-none transition ${
+      hasErr ? 'border-[#F28B82] focus:border-[#F28B82]' : 'border-[#E5E7EB] focus:border-white'
     }`;
 
   const looksLikePhoneInput = isPhoneEntry(contact);
@@ -557,12 +557,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="relative w-full max-w-[350px] max-h-[90vh] overflow-y-auto bg-black border border-[#2F3336]/80 rounded-[24px] px-5 py-5 shadow-[0_12px_45px_rgba(0,0,0,0.9)] text-white"
+        className="relative w-full max-w-[350px] max-h-[90vh] overflow-y-auto bg-[#FFFFFF] border border-[#E5E7EB]/80 rounded-[24px] px-5 py-5 shadow-[0_12px_45px_rgba(0,0,0,0.9)] text-[#171717]"
       >
         <button
           onClick={onClose}
           type="button"
-          className="absolute top-3.5 left-3.5 text-zinc-400 hover:text-white transition-colors z-20 p-1"
+          className="absolute top-3.5 left-3.5 text-[#4B5563] hover:text-[#171717] transition-colors z-20 p-1"
           aria-label="إغلاق"
         >
           <X size={18} />
@@ -595,12 +595,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         {/* شاشة إنشاء حساب */}
         {authMode === 'register' && (
           <>
-            <h2 className="text-center text-[16.5px] font-black text-white mb-4">
+            <h2 className="text-center text-[16.5px] font-black text-[#171717] mb-4">
               أنشئ حسابك وابدأ المشاركة
             </h2>
             <form onSubmit={handleRegister} noValidate className="space-y-3 text-right">
               <div>
-                <label className="block text-[12px] font-bold text-[#E7E9EA] mb-1">الاسم الكامل</label>
+                <label className="block text-[12px] font-bold text-[#374151] mb-1">الاسم الكامل</label>
                 <input
                   type="text"
                   placeholder="الاسم"
@@ -615,7 +615,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               </div>
 
               <div>
-                <label className="block text-[12px] font-bold text-[#E7E9EA] mb-1">البريد الإلكتروني أو رقم الهاتف</label>
+                <label className="block text-[12px] font-bold text-[#374151] mb-1">البريد الإلكتروني أو رقم الهاتف</label>
                 <input
                   type="text"
                   dir="ltr"
@@ -629,7 +629,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 {renderFieldError(errors.contact)}
                 {looksLikePhoneInput && (
                   <div className="mt-1.5 p-2 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-200 text-[10.5px] leading-relaxed flex items-start gap-1.5">
-                    <ShieldAlert size={14} className="text-[#FFC500] shrink-0 mt-0.5" />
+                    <ShieldAlert size={14} className="text-[#C8102E] shrink-0 mt-0.5" />
                     <span>
                       تنبيه: تأكد من صحة رقم الهاتف وأنه ملكك. سيتم التحقق من الرقم، وإذا ثبت أنه غير صحيح أو لا يخصك فقد يتم إيقاف الحساب وإزالة الحساب المخالف وفق إجراءات التحقق. قد تفقد إمكانية الوصول إلى حسابك وبياناته.
                     </span>
@@ -638,7 +638,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               </div>
 
               <div>
-                <label className="block text-[12px] font-bold text-[#E7E9EA] mb-1">كلمة المرور</label>
+                <label className="block text-[12px] font-bold text-[#374151] mb-1">كلمة المرور</label>
                 <div className="relative">
                   <input
                     type={showPassword ? 'text' : 'password'}
@@ -650,11 +650,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     }}
                     className={inputCls(errors.password, true)}
                   />
-                  <Lock size={15} className="text-[#71767B] absolute right-3 top-3" />
+                  <Lock size={15} className="text-[#6B7280] absolute right-3 top-3" />
                   <button
                     type="button"
                     onClick={() => setShowPassword((v) => !v)}
-                    className="absolute left-3 top-3 text-[#71767B] hover:text-white"
+                    className="absolute left-3 top-3 text-[#6B7280] hover:text-[#171717]"
                     tabIndex={-1}
                   >
                     {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
@@ -664,7 +664,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               </div>
 
               <div>
-                <label className="block text-[12px] font-bold text-[#E7E9EA] mb-1">تأكيد كلمة المرور</label>
+                <label className="block text-[12px] font-bold text-[#374151] mb-1">تأكيد كلمة المرور</label>
                 <div className="relative">
                   <input
                     type={showConfirmPassword ? 'text' : 'password'}
@@ -676,11 +676,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     }}
                     className={inputCls(errors.confirmPassword, true)}
                   />
-                  <Lock size={15} className="text-[#71767B] absolute right-3 top-3" />
+                  <Lock size={15} className="text-[#6B7280] absolute right-3 top-3" />
                   <button
                     type="button"
                     onClick={() => setShowConfirmPassword((v) => !v)}
-                    className="absolute left-3 top-3 text-[#71767B] hover:text-white"
+                    className="absolute left-3 top-3 text-[#6B7280] hover:text-[#171717]"
                     tabIndex={-1}
                   >
                     {showConfirmPassword ? <EyeOff size={15} /> : <Eye size={15} />}
@@ -692,17 +692,17 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full mt-1 py-2.5 px-4 rounded-full bg-white hover:bg-zinc-200 text-black text-[14px] font-black transition disabled:opacity-60 flex items-center justify-center gap-2"
+                className="w-full mt-1 py-2.5 px-4 rounded-full bg-[#C8102E] hover:bg-[#A30B24] text-white text-[14px] font-black transition disabled:opacity-60 flex items-center justify-center gap-2"
               >
                 {loading ? <Loader2 size={17} className="animate-spin text-black" /> : <span>إنشاء حساب</span>}
               </button>
 
-              <div className="pt-1 text-center text-[12px] text-[#71767B]">
+              <div className="pt-1 text-center text-[12px] text-[#6B7280]">
                 <span>لديك حساب بالفعل؟ </span>
                 <button
                   type="button"
                   onClick={() => { setAuthMode('login'); clearErrors(); }}
-                  className="text-white font-bold hover:underline"
+                  className="text-[#171717] font-bold hover:underline"
                 >
                   تسجيل الدخول
                 </button>
@@ -714,17 +714,17 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         {/* شاشة حفظ كود الاسترداد فور التسجيل */}
         {authMode === 'registerSuccess' && signupRecoveryCode && (
           <div className="space-y-3 text-center">
-            <h2 className="text-[16px] font-black text-white">احفظ كود استرداد حسابك</h2>
+            <h2 className="text-[16px] font-black text-[#171717]">احفظ كود استرداد حسابك</h2>
             <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-200 text-[11px] leading-relaxed flex items-start gap-2 text-right">
-              <ShieldAlert size={15} className="text-[#FFC500] shrink-0 mt-0.5" />
+              <ShieldAlert size={15} className="text-[#C8102E] shrink-0 mt-0.5" />
               <span>
                 انسخ هذا الكود الثابت واحفظه في مكان آمن؛ فهو وسيلتك لاستعادة حسابك إذا نسيت كلمة المرور.
               </span>
             </div>
 
-            <div className="p-3 rounded-xl bg-[#111] border border-[#2F3336] space-y-1">
-              <p className="text-[11px] text-[#71767B] font-bold">كود الاسترداد الثابت</p>
-              <div className="text-[16px] font-black tracking-widest text-[#FFC500] select-all" dir="ltr">
+            <div className="p-3 rounded-xl bg-[#F9FAFB] border border-[#E5E7EB] space-y-1">
+              <p className="text-[11px] text-[#6B7280] font-bold">كود الاسترداد الثابت</p>
+              <div className="text-[16px] font-black tracking-widest text-[#C8102E] select-all" dir="ltr">
                 {signupRecoveryCode}
               </div>
             </div>
@@ -737,7 +737,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 setSuccessMsg('تم نسخ رمز الاسترداد بنجاح');
                 setTimeout(() => setCopiedCode(false), 2000);
               }}
-              className="w-full py-2.5 rounded-full bg-[#16181C] border border-[#2F3336] text-white font-bold text-xs flex items-center justify-center gap-1.5 hover:border-white transition"
+              className="w-full py-2.5 rounded-full bg-[#16181C] border border-[#E5E7EB] text-[#171717] font-bold text-xs flex items-center justify-center gap-1.5 hover:border-[#C8102E] transition"
             >
               {copiedCode ? <Check size={14} className="text-[#81C995]" /> : <Copy size={14} />}
               <span>{copiedCode ? 'تم نسخ الكود' : 'نسخ كود الاسترداد'}</span>
@@ -750,7 +750,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 navigate('/account');
                 window.location.reload();
               }}
-              className="w-full py-2.5 rounded-full bg-white hover:bg-zinc-200 text-black font-black text-[13.5px] transition"
+              className="w-full py-2.5 rounded-full bg-[#C8102E] hover:bg-[#A30B24] text-white font-black text-[13.5px] transition"
             >
               حفظت الكود، متابعة إلى حسابي
             </button>
@@ -760,12 +760,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         {/* شاشة تسجيل الدخول */}
         {authMode === 'login' && (
           <>
-            <h2 className="text-center text-[16.5px] font-black text-white mb-4">
+            <h2 className="text-center text-[16.5px] font-black text-[#171717] mb-4">
               مرحباً بك في منصة يمن ريتنج
             </h2>
             <form onSubmit={handleLogin} noValidate className="space-y-3 text-right">
               <div>
-                <label className="block text-[12px] font-bold text-[#E7E9EA] mb-1">البريد الإلكتروني أو رقم الهاتف</label>
+                <label className="block text-[12px] font-bold text-[#374151] mb-1">البريد الإلكتروني أو رقم الهاتف</label>
                 <input
                   type="text"
                   dir="ltr"
@@ -781,11 +781,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <label className="text-[12px] font-bold text-[#E7E9EA]">كلمة المرور</label>
+                  <label className="text-[12px] font-bold text-[#374151]">كلمة المرور</label>
                   <button
                     type="button"
                     onClick={() => { setAuthMode('recovery'); setRecoveryStep(1); clearErrors(); }}
-                    className="text-[11px] font-medium text-[#D6D9DB] hover:text-white hover:underline"
+                    className="text-[11px] font-medium text-[#374151] hover:text-[#171717] hover:underline"
                   >
                     نسيت كلمة المرور؟
                   </button>
@@ -801,11 +801,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     }}
                     className={inputCls(errors.password, true)}
                   />
-                  <Lock size={15} className="text-[#71767B] absolute right-3 top-3" />
+                  <Lock size={15} className="text-[#6B7280] absolute right-3 top-3" />
                   <button
                     type="button"
                     onClick={() => setShowPassword((v) => !v)}
-                    className="absolute left-3 top-3 text-[#71767B] hover:text-white"
+                    className="absolute left-3 top-3 text-[#6B7280] hover:text-[#171717]"
                     tabIndex={-1}
                   >
                     {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
@@ -817,7 +817,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full mt-1 py-2.5 px-4 rounded-full bg-white hover:bg-zinc-200 text-black text-[14px] font-black transition disabled:opacity-60 flex items-center justify-center gap-2"
+                className="w-full mt-1 py-2.5 px-4 rounded-full bg-[#C8102E] hover:bg-[#A30B24] text-white text-[14px] font-black transition disabled:opacity-60 flex items-center justify-center gap-2"
               >
                 {loading ? <Loader2 size={17} className="animate-spin text-black" /> : <span>تسجيل الدخول</span>}
               </button>
@@ -826,7 +826,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 <button
                   type="button"
                   onClick={handleGoogleAuth}
-                  className="inline-flex items-center gap-1.5 text-white hover:opacity-80 font-bold transition"
+                  className="inline-flex items-center gap-1.5 text-[#171717] hover:opacity-80 font-bold transition"
                 >
                   <span>المتابعة عبر حساب Google</span>
                   <svg className="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24">
@@ -839,17 +839,17 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
                 {bioSupported && (
                   <>
-                    <span className="text-[#71767B]">أو</span>
+                    <span className="text-[#6B7280]">أو</span>
                     <button
                       type="button"
                       onClick={handlePasskeyLogin}
                       disabled={bioLoading}
-                      className="inline-flex items-center gap-1 text-white hover:opacity-80 font-bold transition disabled:opacity-60"
+                      className="inline-flex items-center gap-1 text-[#171717] hover:opacity-80 font-bold transition disabled:opacity-60"
                     >
                       {bioLoading ? (
-                        <Loader2 size={15} className="animate-spin text-[#FFC500]" />
+                        <Loader2 size={15} className="animate-spin text-[#C8102E]" />
                       ) : (
-                        <Fingerprint size={15} className="text-[#FFC500]" />
+                        <Fingerprint size={15} className="text-[#C8102E]" />
                       )}
                       <span>الدخول بالبصمة</span>
                     </button>
@@ -857,12 +857,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 )}
               </div>
 
-              <div className="pt-1 text-center text-[12px] text-[#71767B]">
+              <div className="pt-1 text-center text-[12px] text-[#6B7280]">
                 <span>ليس لديك حساب؟ </span>
                 <button
                   type="button"
                   onClick={() => { setAuthMode('register'); clearErrors(); }}
-                  className="text-white font-bold hover:underline"
+                  className="text-[#171717] font-bold hover:underline"
                 >
                   إنشاء حساب
                 </button>
@@ -877,12 +877,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             {recoveryStep === 1 && (
               <form onSubmit={handleRecoveryStep1} noValidate className="space-y-3">
                 <div className="text-center space-y-1 mb-3">
-                  <h2 className="text-[16.5px] font-black text-white">إعادة تعيين كلمة المرور</h2>
-                  <p className="text-[12px] text-[#D6D9DB]">أدخل رقم هاتفك أو بريدك الإلكتروني المسجل</p>
+                  <h2 className="text-[16.5px] font-black text-[#171717]">إعادة تعيين كلمة المرور</h2>
+                  <p className="text-[12px] text-[#374151]">أدخل رقم هاتفك أو بريدك الإلكتروني المسجل</p>
                 </div>
 
                 <div>
-                  <label className="block text-[12px] font-bold text-[#E7E9EA] mb-1">البريد الإلكتروني أو رقم الهاتف</label>
+                  <label className="block text-[12px] font-bold text-[#374151] mb-1">البريد الإلكتروني أو رقم الهاتف</label>
                   <input
                     type="text"
                     dir="ltr"
@@ -899,7 +899,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full py-2.5 px-4 rounded-full bg-white hover:bg-zinc-200 text-black text-[14px] font-black transition disabled:opacity-60 flex items-center justify-center gap-2"
+                  className="w-full py-2.5 px-4 rounded-full bg-[#C8102E] hover:bg-[#A30B24] text-white text-[14px] font-black transition disabled:opacity-60 flex items-center justify-center gap-2"
                 >
                   {loading ? <Loader2 size={16} className="animate-spin text-black" /> : <span>إرسال</span>}
                 </button>
@@ -908,14 +908,14 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   <button
                     type="button"
                     onClick={() => { setAuthMode('viewRecoveryCode'); clearErrors(); }}
-                    className="text-[#FFC500] hover:underline font-bold"
+                    className="text-[#C8102E] hover:underline font-bold"
                   >
                     كود استرداد الحساب
                   </button>
                   <button
                     type="button"
                     onClick={() => { setAuthMode('login'); clearErrors(); }}
-                    className="text-white hover:underline font-bold inline-flex items-center gap-1"
+                    className="text-[#171717] hover:underline font-bold inline-flex items-center gap-1"
                   >
                     <ArrowRight size={13} />
                     <span>العودة للدخول</span>
@@ -926,12 +926,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
             {recoveryStep === 2 && (
               <div className="space-y-3 text-center">
-                <h2 className="text-[17px] font-black text-white">التحقق من هويتك</h2>
+                <h2 className="text-[17px] font-black text-[#171717]">التحقق من هويتك</h2>
 
                 {fetchedRecoveryCode ? (
                   <div className="space-y-2">
-                    <p className="text-[11px] text-[#71767B] font-bold">رمز التحقق / كود الاسترداد الخاص بك</p>
-                    <div className="text-[15px] font-black tracking-widest text-[#FFC500] select-all" dir="ltr">
+                    <p className="text-[11px] text-[#6B7280] font-bold">رمز التحقق / كود الاسترداد الخاص بك</p>
+                    <div className="text-[15px] font-black tracking-widest text-[#C8102E] select-all" dir="ltr">
                       {fetchedRecoveryCode}
                     </div>
                     <button
@@ -943,16 +943,16 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                         setSuccessMsg('تم نسخ رمز التحقق بنجاح');
                         setTimeout(() => setCopiedCode(false), 2000);
                       }}
-                      className="mx-auto px-3 py-1.5 rounded-lg bg-[#16181C] border border-[#2F3336] text-[11.5px] text-[#D6D9DB] hover:text-white inline-flex items-center gap-1.5 transition"
+                      className="mx-auto px-3 py-1.5 rounded-lg bg-[#16181C] border border-[#E5E7EB] text-[11.5px] text-[#374151] hover:text-[#171717] inline-flex items-center gap-1.5 transition"
                     >
                       {copiedCode ? <Check size={13} className="text-[#81C995]" /> : <Copy size={13} />}
                       <span>{copiedCode ? 'تم نسخ الرمز' : 'نسخ رمز التحقق'}</span>
                     </button>
                   </div>
                 ) : (
-                  <div className="p-3 rounded-xl bg-[#0B0B0B] border border-[#2F3336] space-y-2.5 text-right">
-                    <div className="flex items-start gap-2 text-[11px] text-[#D6D9DB] leading-relaxed">
-                      <ShieldAlert size={15} className="text-[#FFC500] shrink-0 mt-0.5" />
+                  <div className="p-3 rounded-xl bg-[#F9FAFB] border border-[#E5E7EB] space-y-2.5 text-right">
+                    <div className="flex items-start gap-2 text-[11px] text-[#374151] leading-relaxed">
+                      <ShieldAlert size={15} className="text-[#C8102E] shrink-0 mt-0.5" />
                       <span>
                         وفق سياسة الحماية، كود الاسترداد الثابت لا يُعرض دون تحقق آمن من هويتك. يمكنك كشفه عبر بصمة جهازك الموثق، أو إدخال الكود الذي حفظته مسبقًا في الخطوة التالية.
                       </span>
@@ -963,9 +963,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                         type="button"
                         onClick={handlePasskeyRevealInRecovery}
                         disabled={bioLoading}
-                        className="w-full py-2 px-3 rounded-xl bg-[#16181C] border border-[#FFC500]/50 hover:border-[#FFC500] text-white text-[11.5px] font-bold flex items-center justify-center gap-1.5 transition disabled:opacity-60"
+                        className="w-full py-2 px-3 rounded-xl bg-[#16181C] border border-[#C8102E]/50 hover:border-[#C8102E] text-[#171717] text-[11.5px] font-bold flex items-center justify-center gap-1.5 transition disabled:opacity-60"
                       >
-                        {bioLoading ? <Loader2 size={14} className="animate-spin text-[#FFC500]" /> : <Fingerprint size={15} className="text-[#FFC500]" />}
+                        {bioLoading ? <Loader2 size={14} className="animate-spin text-[#C8102E]" /> : <Fingerprint size={15} className="text-[#C8102E]" />}
                         <span>التحقق بالبصمة لإظهار رمز التحقق</span>
                       </button>
                     )}
@@ -977,7 +977,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                         setAuthMode('viewRecoveryCode');
                         clearErrors();
                       }}
-                      className="text-[11px] text-[#FFC500] font-bold hover:underline block"
+                      className="text-[11px] text-[#C8102E] font-bold hover:underline block"
                     >
                       أو التحقق بكلمة المرور لعرض كودي
                     </button>
@@ -985,8 +985,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 )}
 
                 <div className="pt-1 space-y-0.5">
-                  <p className="text-[12px] text-[#D6D9DB]">الوقت المتبقي لصلاحية الرمز</p>
-                  <div className="text-[15px] font-black text-white tabular-nums" dir="ltr">
+                  <p className="text-[12px] text-[#374151]">الوقت المتبقي لصلاحية الرمز</p>
+                  <div className="text-[15px] font-black text-[#171717] tabular-nums" dir="ltr">
                     {formatCountdown(countdownSec)}
                   </div>
                 </div>
@@ -995,7 +995,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   type="button"
                   disabled={countdownSec <= 0}
                   onClick={() => { clearErrors(); setRecoveryStep(3); }}
-                  className="w-full py-2.5 px-4 rounded-full bg-white hover:bg-zinc-200 text-black text-[14px] font-black transition disabled:opacity-50"
+                  className="w-full py-2.5 px-4 rounded-full bg-[#C8102E] hover:bg-[#A30B24] text-white text-[14px] font-black transition disabled:opacity-50"
                 >
                   استلمت رمز التحقق
                 </button>
@@ -1003,7 +1003,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 <button
                   type="button"
                   onClick={() => { setRecoveryStep(1); clearErrors(); }}
-                  className="text-[11.5px] text-[#71767B] hover:text-white font-bold inline-flex items-center gap-1"
+                  className="text-[11.5px] text-[#6B7280] hover:text-[#171717] font-bold inline-flex items-center gap-1"
                 >
                   <ArrowRight size={12} />
                   <span>تعديل رقم الهاتف</span>
@@ -1014,8 +1014,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             {recoveryStep === 3 && (
               <form onSubmit={handleRecoveryStep3} noValidate className="space-y-3.5 text-center">
                 <div className="space-y-1">
-                  <h2 className="text-[17px] font-black text-white">أدخل رمز التحقق</h2>
-                  <p className="text-[11.5px] text-[#D6D9DB]">أدخل الرمز الذي نسخته للتأكد من هويتك.</p>
+                  <h2 className="text-[17px] font-black text-[#171717]">أدخل رمز التحقق</h2>
+                  <p className="text-[11.5px] text-[#374151]">أدخل الرمز الذي نسخته للتأكد من هويتك.</p>
                 </div>
 
                 <div>
@@ -1028,21 +1028,21 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                       setRecoveryCode(e.target.value.toUpperCase());
                       if (errors.recoveryCode) setErrors((p) => ({ ...p, recoveryCode: undefined }));
                     }}
-                    className={`w-full px-3 py-2.5 bg-transparent border-b-2 text-center text-[15px] font-black tracking-[0.2em] text-white placeholder-[#71767B]/70 outline-none uppercase ${
-                      errors.recoveryCode ? 'border-[#F28B82]' : 'border-[#2F3336] focus:border-white'
+                    className={`w-full px-3 py-2.5 bg-transparent border-b-2 text-center text-[15px] font-black tracking-[0.2em] text-[#171717] placeholder-[#6B7280]/70 outline-none uppercase ${
+                      errors.recoveryCode ? 'border-[#F28B82]' : 'border-[#E5E7EB] focus:border-white'
                     }`}
                   />
                   <div className="flex justify-center">{renderFieldError(errors.recoveryCode)}</div>
                 </div>
 
-                <div className="text-[11px] text-[#71767B] tabular-nums" dir="ltr">
+                <div className="text-[11px] text-[#6B7280] tabular-nums" dir="ltr">
                   {formatCountdown(countdownSec)}
                 </div>
 
                 <button
                   type="submit"
                   disabled={countdownSec <= 0}
-                  className="w-full py-2.5 px-4 rounded-full bg-white hover:bg-zinc-200 text-black text-[14px] font-black transition disabled:opacity-50"
+                  className="w-full py-2.5 px-4 rounded-full bg-[#C8102E] hover:bg-[#A30B24] text-white text-[14px] font-black transition disabled:opacity-50"
                 >
                   تأكيد الرمز
                 </button>
@@ -1050,7 +1050,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 <button
                   type="button"
                   onClick={() => { setRecoveryStep(2); clearErrors(); }}
-                  className="text-[11.5px] text-[#71767B] hover:text-white font-bold inline-flex items-center gap-1"
+                  className="text-[11.5px] text-[#6B7280] hover:text-[#171717] font-bold inline-flex items-center gap-1"
                 >
                   <ArrowRight size={12} />
                   <span>رجوع</span>
@@ -1061,12 +1061,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             {recoveryStep === 4 && (
               <form onSubmit={handleRecoveryStep4} noValidate className="space-y-3 text-right">
                 <div className="text-center space-y-1 mb-2">
-                  <h2 className="text-[16.5px] font-black text-white">تعيين كلمة مرور جديدة</h2>
-                  <p className="text-[11.5px] text-[#D6D9DB]">أنشئ كلمة مرور جديدة لحماية حسابك.</p>
+                  <h2 className="text-[16.5px] font-black text-[#171717]">تعيين كلمة مرور جديدة</h2>
+                  <p className="text-[11.5px] text-[#374151]">أنشئ كلمة مرور جديدة لحماية حسابك.</p>
                 </div>
 
                 <div>
-                  <label className="block text-[12px] font-bold text-[#E7E9EA] mb-1">كلمة المرور الجديدة</label>
+                  <label className="block text-[12px] font-bold text-[#374151] mb-1">كلمة المرور الجديدة</label>
                   <div className="relative">
                     <input
                       type={showNewPassword ? 'text' : 'password'}
@@ -1078,11 +1078,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                       }}
                       className={inputCls(errors.newPassword, true)}
                     />
-                    <Lock size={15} className="text-[#71767B] absolute right-3 top-3" />
+                    <Lock size={15} className="text-[#6B7280] absolute right-3 top-3" />
                     <button
                       type="button"
                       onClick={() => setShowNewPassword((v) => !v)}
-                      className="absolute left-3 top-3 text-[#71767B] hover:text-white"
+                      className="absolute left-3 top-3 text-[#6B7280] hover:text-[#171717]"
                       tabIndex={-1}
                     >
                       {showNewPassword ? <EyeOff size={15} /> : <Eye size={15} />}
@@ -1092,7 +1092,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-[12px] font-bold text-[#E7E9EA] mb-1">تأكيد كلمة المرور</label>
+                  <label className="block text-[12px] font-bold text-[#374151] mb-1">تأكيد كلمة المرور</label>
                   <div className="relative">
                     <input
                       type={showConfirmNewPassword ? 'text' : 'password'}
@@ -1104,11 +1104,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                       }}
                       className={inputCls(errors.confirmNewPassword, true)}
                     />
-                    <Lock size={15} className="text-[#71767B] absolute right-3 top-3" />
+                    <Lock size={15} className="text-[#6B7280] absolute right-3 top-3" />
                     <button
                       type="button"
                       onClick={() => setShowConfirmNewPassword((v) => !v)}
-                      className="absolute left-3 top-3 text-[#71767B] hover:text-white"
+                      className="absolute left-3 top-3 text-[#6B7280] hover:text-[#171717]"
                       tabIndex={-1}
                     >
                       {showConfirmNewPassword ? <EyeOff size={15} /> : <Eye size={15} />}
@@ -1120,7 +1120,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full py-2.5 px-4 rounded-full bg-white hover:bg-zinc-200 text-black text-[14px] font-black transition disabled:opacity-60 flex items-center justify-center gap-2"
+                  className="w-full py-2.5 px-4 rounded-full bg-[#C8102E] hover:bg-[#A30B24] text-white text-[14px] font-black transition disabled:opacity-60 flex items-center justify-center gap-2"
                 >
                   {loading ? <Loader2 size={16} className="animate-spin text-black" /> : <span>حفظ كلمة المرور الجديدة</span>}
                 </button>
@@ -1129,7 +1129,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   <button
                     type="button"
                     onClick={() => { setRecoveryStep(3); clearErrors(); }}
-                    className="text-[11.5px] text-[#71767B] hover:text-white font-bold inline-flex items-center gap-1"
+                    className="text-[11.5px] text-[#6B7280] hover:text-[#171717] font-bold inline-flex items-center gap-1"
                   >
                     <ArrowRight size={12} />
                     <span>تعديل رمز التحقق</span>
@@ -1143,9 +1143,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         {/* شاشة عرض كود استرداد الحساب */}
         {authMode === 'viewRecoveryCode' && (
           <div className="space-y-3 text-right">
-            <h2 className="text-center text-[16px] font-black text-white">كود استرداد الحساب</h2>
+            <h2 className="text-center text-[16px] font-black text-[#171717]">كود استرداد الحساب</h2>
             <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-200 text-[11px] leading-relaxed flex items-start gap-2">
-              <ShieldAlert size={14} className="text-[#FFC500] shrink-0 mt-0.5" />
+              <ShieldAlert size={14} className="text-[#C8102E] shrink-0 mt-0.5" />
               <span>
                 كود الاسترداد ثابت وخاص بحسابك لاستعادة كلمة المرور. لا يُعرض إلا بعد التحقق من هويتك.
               </span>
@@ -1155,7 +1155,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               <form onSubmit={handleViewOwnRecoveryCode} noValidate className="space-y-2.5">
                 {!hasActiveSession && (
                   <div>
-                    <label className="block text-[11.5px] font-bold text-white mb-1">رقم الهاتف أو البريد الإلكتروني</label>
+                    <label className="block text-[11.5px] font-bold text-[#171717] mb-1">رقم الهاتف أو البريد الإلكتروني</label>
                     <input
                       type="text"
                       dir="ltr"
@@ -1170,7 +1170,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   </div>
                 )}
                 <div>
-                  <label className="block text-[11.5px] font-bold text-white mb-1">كلمة المرور الحالية</label>
+                  <label className="block text-[11.5px] font-bold text-[#171717] mb-1">كلمة المرور الحالية</label>
                   <input
                     type="password"
                     placeholder="أدخل كلمة المرور للتحقق"
@@ -1186,16 +1186,16 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full py-2.5 rounded-full bg-white hover:bg-zinc-200 text-black text-[13.5px] font-black flex items-center justify-center gap-2 disabled:opacity-60"
+                  className="w-full py-2.5 rounded-full bg-[#C8102E] hover:bg-[#A30B24] text-white text-[13.5px] font-black flex items-center justify-center gap-2 disabled:opacity-60"
                 >
                   {loading ? <Loader2 size={15} className="animate-spin" /> : 'تحقق وإظهار الكود'}
                 </button>
               </form>
             ) : (
               <div className="space-y-2.5">
-                <div className="p-3 rounded-xl bg-[#111] border border-[#2F3336] text-center space-y-1">
-                  <p className="text-[11px] text-[#71767B] font-bold">كود استرداد حسابك الثابت</p>
-                  <div className="text-base font-black tracking-widest text-[#FFC500] select-all" dir="ltr">
+                <div className="p-3 rounded-xl bg-[#F9FAFB] border border-[#E5E7EB] text-center space-y-1">
+                  <p className="text-[11px] text-[#6B7280] font-bold">كود استرداد حسابك الثابت</p>
+                  <div className="text-base font-black tracking-widest text-[#C8102E] select-all" dir="ltr">
                     {fetchedRecoveryCode}
                   </div>
                 </div>
@@ -1207,7 +1207,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     setSuccessMsg('تم نسخ رمز الاسترداد بنجاح');
                     setTimeout(() => setCopiedCode(false), 2000);
                   }}
-                  className="w-full py-2.5 rounded-full bg-white text-black font-black text-xs flex items-center justify-center gap-1.5 hover:bg-zinc-200 transition"
+                  className="w-full py-2.5 rounded-full bg-[#C8102E] text-white font-black text-xs flex items-center justify-center gap-1.5 hover:bg-[#A30B24] transition"
                 >
                   {copiedCode ? <Check size={14} className="text-emerald-600" /> : <Copy size={14} />}
                   <span>{copiedCode ? 'تم نسخ الكود' : 'نسخ كود الاسترداد'}</span>
@@ -1220,7 +1220,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     setRecoveryStep(recoveryPhone ? 2 : 1);
                     clearErrors();
                   }}
-                  className="w-full py-2.5 rounded-full bg-[#FFC500] text-black font-black text-xs hover:opacity-90 transition"
+                  className="w-full py-2.5 rounded-full bg-[#C8102E] text-white font-black text-xs hover:opacity-90 transition"
                 >
                   الانتقال إلى إعادة تعيين كلمة المرور
                 </button>
@@ -1231,14 +1231,14 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               <button
                 type="button"
                 onClick={() => { setAuthMode('recovery'); setRecoveryStep(1); clearErrors(); }}
-                className="text-[#FFC500] font-bold hover:underline"
+                className="text-[#C8102E] font-bold hover:underline"
               >
                 إعادة تعيين كلمة المرور بالكود
               </button>
               <button
                 type="button"
                 onClick={() => { setAuthMode('login'); clearErrors(); }}
-                className="text-white font-bold inline-flex items-center gap-1"
+                className="text-[#171717] font-bold inline-flex items-center gap-1"
               >
                 <ArrowRight size={12} />
                 <span>العودة للدخول</span>

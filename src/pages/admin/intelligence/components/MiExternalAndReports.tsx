@@ -187,7 +187,7 @@ export const MiExternalAndReports: React.FC<{
       <div className="bg-[#0B0F17] border border-[#2F3336] rounded-2xl p-4 space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h3 className="text-xs font-black text-white flex items-center gap-1.5"><FileText size={15} className="text-[#FFC500]" /> التقارير التجارية وتصدير PDF / Excel (CSV)</h3>
+            <h3 className="text-xs font-black text-white flex items-center gap-1.5"><FileText size={15} className="text-[#E5B800]" /> التقارير التجارية وتصدير PDF / Excel (CSV)</h3>
             <p className="text-[10px] text-[#9CA3AF] mt-0.5">التقرير: <strong className="text-white">{richReport.reportTitle}</strong> ({richReport.sections.length} جداول تحليلية للتجار)</p>
           </div>
           {can('intelligence.export') && (
@@ -195,7 +195,7 @@ export const MiExternalAndReports: React.FC<{
               <div className="w-48">
                 <YRSelect compact value={repType} onChange={setRepType} options={REPORT_TYPE_OPTIONS} />
               </div>
-              <button type="button" onClick={handleGenerateReport} disabled={busy} className="px-3 py-2 rounded-xl bg-[#FFC500] text-black text-xs font-black cursor-pointer">حفظ لقطة تقرير</button>
+              <button type="button" onClick={handleGenerateReport} disabled={busy} className="px-3 py-2 rounded-xl bg-[#E5B800] text-black text-xs font-black cursor-pointer">حفظ لقطة تقرير</button>
               <button
                 type="button"
                 onClick={() => marketIntelligenceService.exportExcelCsv(`yemen-mi-${repType}-${data.period_days}d.csv`, dataset.headers, dataset.rows, metaLine)}
@@ -244,7 +244,7 @@ export const MiExternalAndReports: React.FC<{
                       : undefined,
                   });
                 }}
-                className="w-full text-right p-2.5 rounded-xl bg-black border border-[#2F3336] hover:border-[#FFC500]/60 flex items-center justify-between text-xs cursor-pointer transition"
+                className="w-full text-right p-2.5 rounded-xl bg-black border border-[#2F3336] hover:border-[#E5B800]/60 flex items-center justify-between text-xs cursor-pointer transition"
               >
                 <span className="font-bold text-white truncate">{r.title}</span>
                 <span className="text-[10px] text-[#9CA3AF] flex items-center gap-1 shrink-0">{r.period_start} → {r.period_end} <ChevronLeft size={12} /></span>
@@ -364,7 +364,7 @@ export const MiExternalAndReports: React.FC<{
                   <div className="text-[10px] text-zinc-400">{p.duration_days} يوماً • حد التصدير: {p.max_exports_per_month}/شهر</div>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
-                  <span className="text-[#FFC500] font-black">{Number(p.price_yer).toLocaleString()} YER</span>
+                  <span className="text-[#E5B800] font-black">{Number(p.price_yer).toLocaleString()} YER</span>
                   {can('intelligence.manage') && (
                     <button
                       type="button"

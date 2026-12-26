@@ -40,7 +40,7 @@ export const SubscriptionsManager: React.FC = () => {
                 onClick={() => setActiveTab(tab.id as TabType)}
                 className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold transition whitespace-nowrap shrink-0 ${
                   isActive
-                    ? 'bg-[#FFC500] text-black shadow-lg'
+                    ? 'bg-[#E5B800] text-black shadow-lg'
                     : 'bg-black text-zinc-400 hover:text-white border border-[#2A2B30]'
                 }`}
               >

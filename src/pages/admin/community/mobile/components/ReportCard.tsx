@@ -25,7 +25,7 @@ const STATUS_LABEL: Record<string, string> = {
   pending: 'جديد', reviewing: 'قيد المراجعة', resolved: 'تم الحل', dismissed: 'مرفوض',
 };
 const STATUS_COLOR: Record<string, string> = {
-  pending: '#FFC500', reviewing: '#1D9BF0', resolved: '#22C55E', dismissed: '#9CA3AF',
+  pending: '#E5B800', reviewing: '#1D9BF0', resolved: '#22C55E', dismissed: '#9CA3AF',
 };
 
 export const ReportCard: React.FC<Props> = ({

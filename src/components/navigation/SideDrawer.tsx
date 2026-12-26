@@ -8,8 +8,20 @@ import {
   HelpCircle,
   Headphones,
   Building2,
+  Factory,
+  Wrench,
+  Truck,
+  Utensils,
+  Smartphone,
+  Car,
+  Zap,
   User as UserIcon,
+  Home,
+  Globe,
+  ShoppingBag,
+  Tag,
 } from 'lucide-react';
+import { fetchCommunitySections, getCachedCommunitySections, isCommunityVisible, isSectionVisible, SECTIONS_UPDATED_EVENT, type CommunitySection } from '../../services/sectionsService';
 import { supabase } from '../../lib/supabase';
 import {
   ActiveIdentityProfile,
@@ -55,6 +67,7 @@ export const SideDrawer: React.FC<SideDrawerProps> = ({ isOpen, onClose, onRequi
       void supabase.removeChannel(ch);
     };
   }, [identity?.userId, identity?.scope, identity?.businessId, isOpen]);
+
   const [dragOffsetX, setDragOffsetX] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
@@ -103,6 +116,7 @@ export const SideDrawer: React.FC<SideDrawerProps> = ({ isOpen, onClose, onRequi
     setIsDragging(false);
   };
 
+  // إغلاق القائمة بالسحب نحو اليمين (لأنها تفتح من اليمين إلى اليسار)
   const handleTouchMove = (e: React.TouchEvent) => {
     if (!isOpen || !touchStartRef.current) return;
     const dx = e.touches[0].clientX - touchStartRef.current.x;
@@ -162,7 +176,39 @@ export const SideDrawer: React.FC<SideDrawerProps> = ({ isOpen, onClose, onRequi
     setSavedIdentityScope(identity.scope === 'business' ? 'personal' : 'business');
   };
 
+  const [sectionsList, setSectionsList] = useState<CommunitySection[]>(() => getCachedCommunitySections());
+  useEffect(() => {
+    fetchCommunitySections().then(setSectionsList).catch(() => {});
+    const onSec = () => setSectionsList(getCachedCommunitySections());
+    window.addEventListener(SECTIONS_UPDATED_EVENT, onSec);
+    return () => window.removeEventListener(SECTIONS_UPDATED_EVENT, onSec);
+  }, []);
+  const marketVisible = isSectionVisible('market', sectionsList);
+  const offersVisible = isSectionVisible('offers', sectionsList);
+  const communityVisible = isCommunityVisible(sectionsList);
+  const weddingVisible = isSectionVisible('wedding_guide', sectionsList);
+  const factoriesVisible = isSectionVisible('factories', sectionsList);
+  const workshopsVisible = isSectionVisible('workshops', sectionsList);
+  const transportVisible = isSectionVisible('transport', sectionsList);
+  const restaurantsVisible = isSectionVisible('restaurants', sectionsList);
+  const phonesVisible = isSectionVisible('phones', sectionsList);
+  const carsVisible = isSectionVisible('cars', sectionsList);
+  const energyVisible = isSectionVisible('energy', sectionsList);
+
   const menuItems = [
+    { id: 'home', label: 'الرئيسية التجارية', icon: Home, path: '/', requiresUser: false },
+    ...(marketVisible ? [{ id: 'market', label: 'السوق المركزي', icon: ShoppingBag, path: '/market', requiresUser: false }] : []),
+    ...(offersVisible ? [{ id: 'offers', label: 'العروض والتخفيضات', icon: Tag, path: '/offers', requiresUser: false }] : []),
+    { id: 'businesses', label: 'دليل المنشآت', icon: Building2, path: '/businesses', requiresUser: false },
+    ...(factoriesVisible ? [{ id: 'factories', label: 'دليل المصانع', icon: Factory, path: '/factories', requiresUser: false }] : []),
+    ...(workshopsVisible ? [{ id: 'workshops', label: 'دليل الورش والخدمات', icon: Wrench, path: '/workshops', requiresUser: false }] : []),
+    ...(transportVisible ? [{ id: 'transport', label: 'دليل النقل', icon: Truck, path: '/transport', requiresUser: false }] : []),
+    ...(restaurantsVisible ? [{ id: 'restaurants', label: 'دليل المطاعم', icon: Utensils, path: '/restaurants', requiresUser: false }] : []),
+    ...(phonesVisible ? [{ id: 'phones', label: 'سوق الهاتف', icon: Smartphone, path: '/phones', requiresUser: false }] : []),
+    ...(carsVisible ? [{ id: 'cars', label: 'سوق السيارات', icon: Car, path: '/cars', requiresUser: false }] : []),
+    ...(energyVisible ? [{ id: 'energy', label: 'سوق الطاقة', icon: Zap, path: '/energy', requiresUser: false }] : []),
+    ...(weddingVisible ? [{ id: 'wedding_guide', label: 'دليل العرسان', icon: Globe, path: '/wedding-guide', requiresUser: false }] : []),
+    ...(communityVisible ? [{ id: 'community', label: 'المجتمع والمنشورات', icon: Globe, path: '/community', requiresUser: false }] : []),
     { id: 'subscriptions', label: 'العضوية والاشتراكات', icon: BadgeCheck, path: '/subscriptions', requiresUser: true },
     { id: 'messages', label: 'الرسائل الخاصة', icon: Mail, path: '/messages', requiresUser: true },
     { id: 'bookmarks', label: 'السجل', icon: Bookmark, path: '/bookmarks', requiresUser: true },
@@ -191,10 +237,11 @@ export const SideDrawer: React.FC<SideDrawerProps> = ({ isOpen, onClose, onRequi
     >
       <div
         style={{ opacity: backdropOpacity }}
-        className={`fixed inset-0 bg-black/70 backdrop-blur-[2px] ${(isDragging || isOpeningDrag) ? '' : 'transition-opacity duration-300'} ${visibleState ? 'pointer-events-auto visible' : 'pointer-events-none invisible'}`}
+        className={`fixed inset-0 bg-black/50 backdrop-blur-[2px] ${(isDragging || isOpeningDrag) ? '' : 'transition-opacity duration-300'} ${visibleState ? 'pointer-events-auto visible' : 'pointer-events-none invisible'}`}
         onClick={onClose}
       />
 
+      {/* تفتح منزلقة من اليمين إلى اليسار بخلفية ثلجية #F2F3F5 */}
       <aside
         role={isOpen ? 'dialog' : undefined}
         aria-modal={isOpen ? true : undefined}
@@ -207,17 +254,17 @@ export const SideDrawer: React.FC<SideDrawerProps> = ({ isOpen, onClose, onRequi
               ? `translateX(calc(100% - ${openDragPx}px))`
               : 'translateX(100%)',
         }}
-        className={`fixed top-0 bottom-0 right-0 w-[80vw] max-w-[300px] bg-black border-l border-[#2F3336]/75 shadow-2xl flex flex-col overflow-hidden will-change-transform ${(isDragging || isOpeningDrag) ? '' : 'transition-transform duration-300 ease-out'}`}
+        className={`fixed top-0 bottom-0 right-0 w-[80vw] max-w-[300px] bg-[#F2F3F5] border-l border-[#E5E7EB] shadow-2xl flex flex-col overflow-hidden will-change-transform ${(isDragging || isOpeningDrag) ? '' : 'transition-transform duration-300 ease-out'}`}
       >
         <div
           role="button"
           tabIndex={0}
           onClick={openActiveProfile}
           onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') openActiveProfile(); }}
-          className="px-5 pt-5 pb-4 cursor-pointer shrink-0 select-none"
+          className="m-2.5 px-4 py-4 rounded-2xl bg-[#FFFFFF] shadow-[0_2px_8px_rgba(15,23,42,0.04)] cursor-pointer shrink-0 select-none"
         >
           <div className="flex items-start justify-between gap-3">
-            <div className="w-14 h-14 rounded-full bg-[#111] border border-[#2F3336] overflow-hidden flex items-center justify-center shrink-0">
+            <div style={{ width: 48, height: 48 }} className="w-12 h-12 rounded-full bg-[#F2F3F5] border border-[#E5E7EB] overflow-hidden flex items-center justify-center shrink-0">
               {identity?.avatarUrl ? (
                 <img
                   src={identity.avatarUrl}
@@ -225,7 +272,7 @@ export const SideDrawer: React.FC<SideDrawerProps> = ({ isOpen, onClose, onRequi
                   className="w-full h-full object-cover"
                 />
               ) : (
-                <span className="text-lg font-black text-white">
+                <span className="text-lg font-black text-[#111827]">
                   {identity?.name ? identity.name[0] : 'ي'}
                 </span>
               )}
@@ -237,14 +284,22 @@ export const SideDrawer: React.FC<SideDrawerProps> = ({ isOpen, onClose, onRequi
                 onClick={toggleIdentity}
                 title={identity.scope === 'business' ? 'التبديل إلى الحساب الشخصي' : 'التبديل إلى النشاط التجاري'}
                 aria-label="تبديل الهوية"
-                className="w-8 h-8 rounded-full border border-[#2F3336] bg-[#0B0B0B] hover:border-white/50 overflow-hidden flex items-center justify-center text-[#E7E9EA] transition shrink-0"
+                className="px-2.5 h-8 rounded-full border border-[#E5E7EB] bg-[#F2F3F5] hover:border-[#E01923] overflow-hidden flex items-center gap-1.5 text-[#111827] transition shrink-0"
               >
                 {identity.scope === 'business' ? (
-                  <UserIcon size={15} />
-                ) : identity.businessPage?.avatarUrl ? (
-                  <img src={identity.businessPage.avatarUrl} alt="" className="w-full h-full object-cover" />
+                  <>
+                    <UserIcon size={14} className="text-[#E01923]" />
+                    <span className="text-[11px] font-bold">للشخصي</span>
+                  </>
                 ) : (
-                  <Building2 size={15} className="text-[#FFC500]" />
+                  <>
+                    {identity.businessPage?.avatarUrl ? (
+                      <img src={identity.businessPage.avatarUrl} alt="" className="w-4 h-4 rounded-full object-cover" />
+                    ) : (
+                      <Building2 size={14} className="text-[#E01923]" />
+                    )}
+                    <span className="text-[11px] font-bold">للمنشأة</span>
+                  </>
                 )}
               </button>
             )}
@@ -252,47 +307,50 @@ export const SideDrawer: React.FC<SideDrawerProps> = ({ isOpen, onClose, onRequi
 
           {loading ? (
             <div className="mt-3 space-y-2">
-              <div className="h-4 w-28 bg-zinc-900 rounded animate-pulse" />
-              <div className="h-3 w-20 bg-zinc-900 rounded animate-pulse" />
+              <div className="h-4 w-28 bg-[#F2F3F5] rounded animate-pulse" />
+              <div className="h-3 w-20 bg-[#F2F3F5] rounded animate-pulse" />
             </div>
           ) : identity ? (
             <>
               <div className="mt-2.5 flex items-center gap-1.5 min-w-0">
-                <span className="font-black text-[15px] leading-snug text-[#E7E9EA] truncate">
+                <span className="font-black text-[15px] leading-snug text-[#111827] truncate">
                   {identity.name}
                 </span>
                 {identity.verificationType && identity.verificationType !== 'none' && (
                   <VerifiedBadge type={identity.verificationType as any} size={15} />
                 )}
               </div>
-              <div className="text-[12.5px] text-[#71767B] truncate mt-0.5" dir="ltr" style={{ textAlign: 'right' }}>
-                @{identity.username}
+              <div className="flex items-center gap-2 mt-0.5">
+                <span className="text-[12px] text-[#6B7280] truncate" dir="ltr" style={{ textAlign: 'right' }}>
+                  @{identity.username}
+                </span>
+                <span className="px-2 py-0.5 rounded-full bg-[#F2F3F5] text-[10px] font-bold text-[#E01923] shrink-0">
+                  {identity.scope === 'business' ? 'هوية المنشأة' : 'الحساب الشخصي'}
+                </span>
               </div>
 
-              <div className="mt-3 flex items-center gap-4 text-[12.5px]">
+              <div className="mt-3 flex items-center gap-4 text-[12px]">
                 {identity.scope === 'personal' && (
                   <div className="flex items-center gap-1">
-                    <span className="font-bold text-[#E7E9EA] tabular-nums">{identity.followingCount}</span>
-                    <span className="text-[#71767B]">متابَعة</span>
+                    <span className="font-bold text-[#111827] tabular-nums">{identity.followingCount}</span>
+                    <span className="text-[#6B7280]">متابَعة</span>
                   </div>
                 )}
                 <div className="flex items-center gap-1">
-                  <span className="font-bold text-[#E7E9EA] tabular-nums">{identity.followersCount}</span>
-                  <span className="text-[#71767B]">متابِعاً</span>
+                  <span className="font-bold text-[#111827] tabular-nums">{identity.followersCount}</span>
+                  <span className="text-[#6B7280]">متابِعاً</span>
                 </div>
               </div>
             </>
           ) : (
             <div className="mt-3">
-              <p className="text-[15px] font-black text-[#E7E9EA]">زائر يمن ريتنج</p>
-              <p className="text-[12px] text-[#FFC500] mt-1 font-bold">اضغط لتسجيل الدخول أو إنشاء حساب</p>
+              <p className="text-[15px] font-black text-[#111827]">زائر يمن ريتنج</p>
+              <p className="text-[12px] text-[#E01923] mt-1 font-bold">اضغط لتسجيل الدخول أو إنشاء حساب</p>
             </div>
           )}
         </div>
 
-        <div className="mx-5 border-b border-[#2F3336]/70" />
-
-        <nav className="flex-1 overflow-y-auto py-2">
+        <nav className="flex-1 overflow-y-auto mx-2.5 mb-2.5 py-1.5 rounded-2xl bg-[#FFFFFF] shadow-[0_2px_8px_rgba(15,23,42,0.04)] divide-y divide-[#F2F3F5]">
           {menuItems.map((item) => {
             const Icon = item.icon;
             return (
@@ -300,17 +358,17 @@ export const SideDrawer: React.FC<SideDrawerProps> = ({ isOpen, onClose, onRequi
                 key={item.id}
                 type="button"
                 onClick={() => go(item.path, item.requiresUser)}
-                className="w-full px-5 py-3 flex items-center gap-4 text-right hover:bg-white/[0.04] active:bg-white/[0.08] transition"
+                className="w-full px-4 py-3 flex items-center gap-3.5 text-right hover:bg-[#F2F3F5] active:bg-[#E5E7EB]/60 transition"
               >
                 <div className="relative shrink-0">
-                  <Icon size={19} strokeWidth={1.8} className="text-[#E7E9EA]" />
+                  <Icon size={19} strokeWidth={2} className="text-[#E01923]" />
                   {item.id === 'messages' && unreadDmCount > 0 && (
-                    <span className="absolute -top-1.5 -right-2 min-w-[16px] h-[16px] rounded-full bg-[#DC2626] text-white text-[9px] font-semibold flex items-center justify-center px-1 animate-pulse">
+                    <span className="absolute -top-1.5 -right-2 min-w-[16px] h-[16px] rounded-full bg-[#E01923] text-white text-[9px] font-bold flex items-center justify-center px-1 animate-pulse">
                       {unreadDmCount > 99 ? '99+' : unreadDmCount}
                     </span>
                   )}
                 </div>
-                <span className="text-[14.5px] font-bold text-[#E7E9EA] truncate">{item.label}</span>
+                <span className="text-[13.5px] font-bold text-[#111827] truncate">{item.label}</span>
               </button>
             );
           })}

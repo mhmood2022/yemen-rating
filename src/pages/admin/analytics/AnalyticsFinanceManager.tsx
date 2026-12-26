@@ -155,7 +155,7 @@ export const AnalyticsFinanceManager: React.FC = () => {
     <div dir="rtl" className="space-y-5 font-['Cairo',sans-serif] max-w-full overflow-x-hidden">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#2F3336]">
         <div className="flex items-center gap-3">
-          <div className="w-11 h-11 rounded-2xl bg-[#FFC500]/10 border border-[#FFC500]/30 flex items-center justify-center text-[#FFC500] shrink-0">
+          <div className="w-11 h-11 rounded-2xl bg-[#E5B800]/10 border border-[#E5B800]/30 flex items-center justify-center text-[#E5B800] shrink-0">
             <BarChart3 size={22} />
           </div>
           <div>
@@ -167,7 +167,7 @@ export const AnalyticsFinanceManager: React.FC = () => {
           <button onClick={loadFinance} className="px-3 py-2 rounded-xl bg-[#0B0F17] border border-[#2F3336] text-xs font-bold text-white flex items-center gap-1.5 cursor-pointer">
             <RefreshCw size={14} className={loading ? 'animate-spin' : ''} /> تحديث
           </button>
-          <button onClick={exportCsv} disabled={filtered.length === 0} className="px-3.5 py-2 rounded-xl bg-[#FFC500] text-black text-xs font-black flex items-center gap-1.5 disabled:opacity-40 cursor-pointer">
+          <button onClick={exportCsv} disabled={filtered.length === 0} className="px-3.5 py-2 rounded-xl bg-[#E5B800] text-black text-xs font-black flex items-center gap-1.5 disabled:opacity-40 cursor-pointer">
             <Download size={14} /> تصدير CSV
           </button>
         </div>
@@ -176,11 +176,11 @@ export const AnalyticsFinanceManager: React.FC = () => {
       {/* مؤشرات المنصة الفعلية */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <div className="p-3.5 rounded-2xl bg-[#0B0F17] border border-[#2F3336]">
-          <div className="flex items-center justify-between text-xs text-[#9CA3AF]"><span>المستخدمون</span><Users size={15} className="text-[#FFC500]" /></div>
+          <div className="flex items-center justify-between text-xs text-[#9CA3AF]"><span>المستخدمون</span><Users size={15} className="text-[#E5B800]" /></div>
           <div className="text-xl font-black text-white mt-1">{counts.users}</div>
         </div>
         <div className="p-3.5 rounded-2xl bg-[#0B0F17] border border-[#2F3336]">
-          <div className="flex items-center justify-between text-xs text-[#9CA3AF]"><span>المنشآت (موثقة)</span><Building2 size={15} className="text-[#FFC500]" /></div>
+          <div className="flex items-center justify-between text-xs text-[#9CA3AF]"><span>المنشآت (موثقة)</span><Building2 size={15} className="text-[#E5B800]" /></div>
           <div className="text-xl font-black text-white mt-1">{counts.businesses} <span className="text-xs text-emerald-400">({counts.verifiedBiz})</span></div>
         </div>
         <div className="p-3.5 rounded-2xl bg-[#0B0F17] border border-[#2F3336]">
@@ -203,7 +203,7 @@ export const AnalyticsFinanceManager: React.FC = () => {
           currencySummary.map(([curr, val]) => (
             <div key={curr} className="p-4 rounded-2xl bg-[#0B0F17] border border-[#2F3336] space-y-1.5">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-black text-[#FFC500]">عملة {curr}</span>
+                <span className="text-xs font-black text-[#E5B800]">عملة {curr}</span>
                 <span className="text-[11px] text-[#9CA3AF]">{val.count} عملية</span>
               </div>
               <div className="text-lg font-black text-emerald-400">{val.approved.toLocaleString()} {curr} <span className="text-[10px] text-[#9CA3AF] font-normal">معتمد</span></div>
@@ -221,12 +221,12 @@ export const AnalyticsFinanceManager: React.FC = () => {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="بحث باسم العميل، المرجع، أو الوصف..."
-            className="w-full bg-black border border-[#2F3336] rounded-xl pr-9 pl-3 py-2 text-xs text-white focus:border-[#FFC500]"
+            className="w-full bg-black border border-[#2F3336] rounded-xl pr-9 pl-3 py-2 text-xs text-white focus:border-[#E5B800]"
           />
         </div>
         <div className="flex flex-wrap gap-2 text-xs">
           {([['today', 'اليوم'], ['week', 'أسبوع'], ['month', 'شهر'], ['all', 'الكل']] as const).map(([k, lbl]) => (
-            <button key={k} onClick={() => setRange(k)} className={`px-3 py-1.5 rounded-lg font-bold cursor-pointer ${range === k ? 'bg-[#FFC500] text-black' : 'bg-black border border-[#2F3336] text-gray-300'}`}>{lbl}</button>
+            <button key={k} onClick={() => setRange(k)} className={`px-3 py-1.5 rounded-lg font-bold cursor-pointer ${range === k ? 'bg-[#E5B800] text-black' : 'bg-black border border-[#2F3336] text-gray-300'}`}>{lbl}</button>
           ))}
           <span className="w-px bg-[#2F3336] mx-1 hidden sm:block" />
           {([['all', 'كل المصادر'], ['payment_proofs', 'الاشتراكات'], ['ad_orders', 'الإعلانات']] as const).map(([k, lbl]) => (
@@ -251,7 +251,7 @@ export const AnalyticsFinanceManager: React.FC = () => {
               <div key={r.id} className="p-3.5 rounded-2xl bg-[#0B0F17] border border-[#2F3336] space-y-2 text-xs">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-bold text-white truncate">{r.clientName}</span>
-                  <span className="font-black text-[#FFC500] shrink-0">{r.amount.toLocaleString()} {r.currency}</span>
+                  <span className="font-black text-[#E5B800] shrink-0">{r.amount.toLocaleString()} {r.currency}</span>
                 </div>
                 <div className="text-[11px] text-[#9CA3AF]">{r.sourceLabel} • {r.title}</div>
                 <div className="flex items-center justify-between text-[11px]">
@@ -280,7 +280,7 @@ export const AnalyticsFinanceManager: React.FC = () => {
                     <td className="py-3 px-4 font-bold">{r.clientName}</td>
                     <td className="py-3 px-4"><div className="font-semibold">{r.title}</div><div className="text-[10px] text-[#9CA3AF]">{r.sourceLabel}</div></td>
                     <td className="py-3 px-4 text-[#9CA3AF]">{r.methodName} • <span className="font-mono">{r.reference}</span></td>
-                    <td className="py-3 px-4 font-black text-[#FFC500]">{r.amount.toLocaleString()} {r.currency}</td>
+                    <td className="py-3 px-4 font-black text-[#E5B800]">{r.amount.toLocaleString()} {r.currency}</td>
                     <td className="py-3 px-4">
                       <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${r.status === 'approved' ? 'bg-emerald-500/15 text-emerald-400' : r.status === 'rejected' ? 'bg-rose-500/15 text-rose-400' : 'bg-amber-500/15 text-amber-400'}`}>
                         {r.status === 'approved' ? <CheckCircle2 size={11} /> : r.status === 'rejected' ? <XCircle size={11} /> : <Clock size={11} />}

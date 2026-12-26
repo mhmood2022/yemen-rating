@@ -18,7 +18,7 @@ export const BackButton: React.FC<BackButtonProps> = ({
     <button
       type="button"
       onClick={onClick}
-      className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-zinc-900 text-yellow-400 hover:text-yellow-300 hover:bg-zinc-800 border border-zinc-800 transition-all font-bold text-xs shadow-sm group cursor-pointer shrink-0 ${className}`}
+      className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-zinc-900 text-[#E5B800] hover:text-[#E5B800] hover:bg-zinc-800 border border-zinc-800 transition-all font-bold text-xs shadow-sm group cursor-pointer shrink-0 ${className}`}
       title={label}
       aria-label={label}
     >

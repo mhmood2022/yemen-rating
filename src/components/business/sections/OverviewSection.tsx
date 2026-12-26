@@ -31,7 +31,7 @@ export const OverviewSection: React.FC<{ business: BusinessItem }> = ({ business
                 key={idx}
                 className="p-2.5 rounded-[9px] bg-[#F7F8FA] dark:bg-[#0A0A0A] border border-[#E2E8F0] dark:border-[#222222] text-xs font-bold text-[#000000] dark:text-white flex items-center gap-2"
               >
-                <CheckCircle2 size={14} className="text-[#16A34A] dark:text-[#22C55E] shrink-0" />
+                <CheckCircle2 size={14} className="text-[#C8102E] dark:text-[#22C55E] shrink-0" />
                 <span>{srv}</span>
               </div>
             ))}

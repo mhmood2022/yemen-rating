@@ -65,7 +65,7 @@ export const JobCard: React.FC<JobCardProps> = ({ job }) => {
       <div className="space-y-2.5">
         <div className="flex items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border border-[#2F3336] text-[#E7E9EA] text-[11px] font-bold">
-            <Briefcase size={12} className="text-[#FFC500]" />
+            <Briefcase size={12} className="text-[#E5B800]" />
             <span>{jobType}</span>
           </span>
           <span className="text-[11px] text-[#71767B]">
@@ -76,7 +76,7 @@ export const JobCard: React.FC<JobCardProps> = ({ job }) => {
         <div className="text-[14.5px] leading-[21px] font-bold text-white flex items-center gap-1.5 flex-wrap">
           <span>{job.title}</span>
           <span className="text-[#71767B] font-normal">·</span>
-          <span className="text-[#FFC500] font-mono text-[13px]">
+          <span className="text-[#E5B800] font-mono text-[13px]">
             {formatSalary(salary)}
           </span>
         </div>
@@ -105,7 +105,7 @@ export const JobCard: React.FC<JobCardProps> = ({ job }) => {
           <button
             type="button"
             onClick={() => setExpanded((p) => !p)}
-            className="text-[#FFC500] text-[12px] font-bold hover:underline cursor-pointer"
+            className="text-[#E5B800] text-[12px] font-bold hover:underline cursor-pointer"
           >
             {expanded ? 'عرض أقل' : 'عرض المزيد'}
           </button>
@@ -129,7 +129,7 @@ export const JobCard: React.FC<JobCardProps> = ({ job }) => {
         </span>
         <Link
           to={`/jobs/${job.id}`}
-          className="inline-flex items-center gap-1.5 px-4 py-1.5 bg-[#FFC500] hover:bg-amber-400 text-black text-xs font-black rounded-full transition"
+          className="inline-flex items-center gap-1.5 px-4 py-1.5 bg-[#E5B800] hover:bg-amber-400 text-black text-xs font-black rounded-full transition"
         >
           <span>عرض الوظيفة</span>
           <ArrowLeft size={13} />

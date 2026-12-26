@@ -66,7 +66,7 @@ export const AccountDetailModal: React.FC<Props> = ({
             <button type="button" onClick={onClose} className="p-2 rounded bg-black/80 border border-[#2F3336] text-zinc-300 hover:text-white cursor-pointer" title="إغلاق"><X size={16} /></button>
           </div>
           <div className="absolute -bottom-6 right-5 flex items-end gap-3">
-            <div className="w-16 h-16 rounded border-2 border-black bg-[#111] overflow-hidden flex items-center justify-center font-black text-[#FFC500] text-xl">
+            <div className="w-16 h-16 rounded border-2 border-black bg-[#111] overflow-hidden flex items-center justify-center font-black text-[#E5B800] text-xl">
               {account.avatar_url ? <img src={account.avatar_url} alt="" className="w-full h-full object-cover" /> : account.full_name[0]}
             </div>
             <div className="pb-1">
@@ -82,7 +82,7 @@ export const AccountDetailModal: React.FC<Props> = ({
                   <button
                     type="button"
                     onClick={() => { setRecOpen(true); setRecReason(''); setRecCode(null); }}
-                    className="px-2 py-0.5 rounded bg-[#16181C] border border-[#FFC500]/40 hover:border-[#FFC500] text-[#FFC500] text-[10px] font-black inline-flex items-center gap-1 cursor-pointer"
+                    className="px-2 py-0.5 rounded bg-[#16181C] border border-[#E5B800]/40 hover:border-[#E5B800] text-[#E5B800] text-[10px] font-black inline-flex items-center gap-1 cursor-pointer"
                   >
                     <KeyRound size={11} />
                     <span>كود الاسترداد</span>
@@ -98,7 +98,7 @@ export const AccountDetailModal: React.FC<Props> = ({
             const active = activeTab === t.id;
             return (
               <button key={t.id} type="button" onClick={() => setActiveTab(t.id)}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-bold whitespace-nowrap cursor-pointer ${active ? 'bg-[#FFC500] text-black' : 'bg-[#111] text-zinc-400 hover:text-white'}`}>
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-bold whitespace-nowrap cursor-pointer ${active ? 'bg-[#E5B800] text-black' : 'bg-[#111] text-zinc-400 hover:text-white'}`}>
                 <Icon size={13} /><span>{t.label}</span>
               </button>
             );
@@ -122,7 +122,7 @@ export const AccountDetailModal: React.FC<Props> = ({
         <div className="fixed inset-0 z-[150] bg-black/80 flex items-center justify-center p-4" onClick={() => setRecOpen(false)}>
           <div onClick={(e) => e.stopPropagation()} className="w-full max-w-sm bg-black border border-[#2F3336] rounded-xl p-4 space-y-3 text-xs">
             <div className="flex items-center justify-between border-b border-[#2F3336] pb-2">
-              <span className="font-black text-[#FFC500]">كود الاسترداد للحساب: @{account.username}</span>
+              <span className="font-black text-[#E5B800]">كود الاسترداد للحساب: @{account.username}</span>
               <button type="button" onClick={() => setRecOpen(false)} className="text-zinc-400 hover:text-white"><X size={15} /></button>
             </div>
             {!recCode ? (
@@ -148,14 +148,14 @@ export const AccountDetailModal: React.FC<Props> = ({
                       setRecLoading(false);
                     }
                   }}
-                  className="w-full py-2 rounded bg-[#FFC500] text-black font-black disabled:opacity-50"
+                  className="w-full py-2 rounded bg-[#E5B800] text-black font-black disabled:opacity-50"
                 >
                   {recLoading ? 'جاري التحقق وفك التشفير...' : 'فك التشفير وعرض الكود'}
                 </button>
               </div>
             ) : (
               <div className="space-y-2.5">
-                <div className="p-3 rounded bg-[#0B0B0B] border border-[#2F3336] text-center font-black text-base text-[#FFC500] tracking-widest select-all" dir="ltr">
+                <div className="p-3 rounded bg-[#0B0B0B] border border-[#2F3336] text-center font-black text-base text-[#E5B800] tracking-widest select-all" dir="ltr">
                   {recCode}
                 </div>
                 <button

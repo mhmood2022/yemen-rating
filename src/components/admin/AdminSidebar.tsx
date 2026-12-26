@@ -33,6 +33,7 @@ const ADMIN_OPERATIONS: Array<{ id: string; label: string; icon: any; path: stri
   { id: 'accounts_mgmt', label: 'إدارة الحسابات', icon: Users, path: '/admin/accounts', permission: 'users.edit' },
   { id: 'pages_mgmt', label: 'إدارة الصفحات (X)', icon: Building2, path: '/admin/pages', permission: 'facilities.edit' },
   { id: 'all_companies', label: 'كافة المنشآت والأنشطة', icon: Building2, path: '/admin/companies', permission: 'facilities.view' },
+  { id: 'markets', label: 'السوق والكتالوج والعروض', icon: Store, path: '/admin/markets', permission: 'facilities.edit' },
   { id: 'subscriptions', label: 'إدارة التوثيق والاشتراكات', icon: CreditCard, path: '/admin/subscriptions', permission: 'payments.view' },
   { id: 'operations', label: 'مركز العمليات والإدارة', icon: Inbox, path: '/admin/operations', permission: 'facilities.edit' },
   { id: 'help_center', label: 'إدارة مركز المساعدة', icon: FileText, path: '/admin/help', permission: 'settings.view' },
@@ -152,7 +153,7 @@ export const AdminSidebar: React.FC<{ isOpen: boolean; onClose: () => void }> = 
         {/* الترويسة */}
         <div className="h-16 flex items-center justify-between px-5 border-b border-[#2F3336] bg-[#111111] shrink-0">
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg bg-[#FFC500] flex items-center justify-center font-black text-black text-base shadow-md">
+            <div className="w-8 h-8 rounded-lg bg-[#E5B800] flex items-center justify-center font-black text-black text-base shadow-md">
               YR
             </div>
             <div>
@@ -183,12 +184,12 @@ export const AdminSidebar: React.FC<{ isOpen: boolean; onClose: () => void }> = 
                     onClick={() => { if (window.innerWidth < 1024) onClose(); }}
                     className={`flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-bold transition-all duration-150 ${
                       isActive
-                        ? 'bg-[#FFC500] text-black shadow-md shadow-yellow-500/10'
+                        ? 'bg-[#E5B800] text-black shadow-md shadow-yellow-500/10'
                         : 'text-gray-300 hover:text-white hover:bg-[#111111]'
                     }`}
                   >
                     <div className="relative shrink-0">
-                      <Icon size={16} className={isActive ? 'text-black' : 'text-[#FFC500]'} />
+                      <Icon size={16} className={isActive ? 'text-black' : 'text-[#E5B800]'} />
                       {count > 0 && (
                         <span className="absolute -top-1.5 -right-1.5 w-2.5 h-2.5 rounded-full bg-red-600 ring-2 ring-black" />
                       )}
@@ -211,7 +212,7 @@ export const AdminSidebar: React.FC<{ isOpen: boolean; onClose: () => void }> = 
             <button
               type="button"
               onClick={() => setSectorsOpen(!sectorsOpen)}
-              className="w-full flex items-center justify-between px-3 py-1.5 text-[11px] font-black text-[#FFC500] hover:text-yellow-300"
+              className="w-full flex items-center justify-between px-3 py-1.5 text-[11px] font-black text-[#E5B800] hover:text-[#E5B800]"
             >
               <span>القطاعات والتصنيفات الرسمية (34)</span>
               {sectorsOpen ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
@@ -231,11 +232,11 @@ export const AdminSidebar: React.FC<{ isOpen: boolean; onClose: () => void }> = 
                       onClick={() => { if (window.innerWidth < 1024) onClose(); }}
                       className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold transition-all ${
                         active
-                          ? 'bg-[#FFC500] text-black font-bold shadow-md'
+                          ? 'bg-[#E5B800] text-black font-bold shadow-md'
                           : 'text-gray-300 hover:bg-[#111111] hover:text-white'
                       }`}
                     >
-                      <Icon size={15} className="shrink-0 text-[#FFC500]" />
+                      <Icon size={15} className="shrink-0 text-[#E5B800]" />
                       <span className={`truncate flex-1 ${location.pathname.includes(cat.slug) ? "text-black font-bold" : "text-gray-300"}`}>{cat.name}</span>
                     </NavLink>
                   );
@@ -248,7 +249,7 @@ export const AdminSidebar: React.FC<{ isOpen: boolean; onClose: () => void }> = 
         {/* تذييل القائمة */}
         <div className="p-3 border-t border-[#2F3336] bg-black shrink-0">
           <div className="flex items-center gap-3 p-2 rounded-lg bg-[#111111]">
-            <div className="w-2.5 h-2.5 rounded-full bg-[#16A34A] animate-pulse" />
+            <div className="w-2.5 h-2.5 rounded-full bg-[#C8102E] animate-pulse" />
             <div className="flex-1 min-w-0">
               <p className="text-white text-xs font-bold truncate">الوضع الآمن (RLS نشط)</p>
               <p className="text-[#9CA3AF] text-[10px]">11 Roles RBAC</p>

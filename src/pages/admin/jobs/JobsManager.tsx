@@ -451,7 +451,7 @@ export const JobsManager: React.FC = () => {
           <button
             type="button"
             onClick={() => setIsCommModalOpen(true)}
-            className="px-4 py-2.5 bg-[#161D2B] hover:bg-[#2F3336] text-[#FFC500] border border-[#FFC500]/30 hover:border-[#FFC500]/60 font-bold text-xs rounded-xl flex items-center gap-1.5 transition-colors cursor-pointer shadow"
+            className="px-4 py-2.5 bg-[#161D2B] hover:bg-[#2F3336] text-[#E5B800] border border-[#E5B800]/30 hover:border-[#E5B800]/60 font-bold text-xs rounded-xl flex items-center gap-1.5 transition-colors cursor-pointer shadow"
           >
             <DollarSign size={15} /> إعدادات عمولة الوساطة
           </button>
@@ -459,7 +459,7 @@ export const JobsManager: React.FC = () => {
           <button
             type="button"
             onClick={handleOpenAdd}
-            className="px-5 py-2.5 bg-[#FFC500] hover:bg-amber-400 text-black font-black text-xs rounded-xl flex items-center gap-1.5 shadow-lg cursor-pointer transition-colors"
+            className="px-5 py-2.5 bg-[#E5B800] hover:bg-amber-400 text-black font-black text-xs rounded-xl flex items-center gap-1.5 shadow-lg cursor-pointer transition-colors"
           >
             <Plus size={16} /> إضافة وظيفة شاغرة
           </button>
@@ -493,9 +493,9 @@ export const JobsManager: React.FC = () => {
               : "text-gray-400 hover:text-white"
           }`}
         >
-          <Users size={16} className="text-[#FFC500]" />
+          <Users size={16} className="text-[#E5B800]" />
           <span>طلبات التقديم (المتقدمين)</span>
-          <span className="px-2 py-0.5 text-[10px] bg-[#FFC500]/20 text-[#FFC500] font-black rounded-full animate-pulse">
+          <span className="px-2 py-0.5 text-[10px] bg-[#E5B800]/20 text-[#E5B800] font-black rounded-full animate-pulse">
             {applications.length}
           </span>
         </button>
@@ -532,7 +532,7 @@ export const JobsManager: React.FC = () => {
                           {jobAppsCount > 0 && (
                             <span 
                               onClick={() => handleTabChange("applications")}
-                              className="text-[11px] text-[#FFC500] font-black bg-[#FFC500]/10 hover:bg-[#FFC500]/20 px-2 py-0.5 rounded-full cursor-pointer flex items-center gap-1 transition"
+                              className="text-[11px] text-[#E5B800] font-black bg-[#E5B800]/10 hover:bg-[#E5B800]/20 px-2 py-0.5 rounded-full cursor-pointer flex items-center gap-1 transition"
                               title="عرض المتقدمين لهذه الوظيفة"
                             >
                               <Users size={11} /> {jobAppsCount} متقدم
@@ -553,7 +553,7 @@ export const JobsManager: React.FC = () => {
 
                       <h3 className="text-base font-black text-white">{job.title}</h3>
                       <p className="text-xs text-gray-400 flex items-center gap-2 mt-1">
-                        <MapPin size={13} className="text-[#FFC500]" /> {job.city || "صنعاء"}
+                        <MapPin size={13} className="text-[#E5B800]" /> {job.city || "صنعاء"}
                         {job.salary && <span>• {job.salary}</span>}
                       </p>
 
@@ -566,7 +566,7 @@ export const JobsManager: React.FC = () => {
                         return (
                           <div className="mt-3 p-3 bg-[#080C14] border border-[#1E293B] rounded-2xl space-y-2 text-xs">
                             <div className="flex items-center justify-between">
-                              <span className="text-[11px] font-black text-[#FFC500] flex items-center gap-1.5">
+                              <span className="text-[11px] font-black text-[#E5B800] flex items-center gap-1.5">
                                 🏢 جهة النشر (صاحب العمل):
                               </span>
                               {pub.company && (
@@ -765,7 +765,7 @@ export const JobsManager: React.FC = () => {
                         {hasAttachments && (
                           <div className="p-3.5 bg-[#0A0F1D] border border-amber-500/25 rounded-2xl space-y-3">
                             <div className="flex items-center justify-between border-b border-slate-800/80 pb-2">
-                              <span className="text-[11px] font-bold text-[#FFC500] flex items-center gap-1.5">
+                              <span className="text-[11px] font-bold text-[#E5B800] flex items-center gap-1.5">
                                 <FileText size={14} /> مرفقات ووثائق المتقدم:
                               </span>
 
@@ -773,7 +773,7 @@ export const JobsManager: React.FC = () => {
                               <button
                                 type="button"
                                 onClick={() => handleShareApplicant(app, effectiveCv, imageUrls)}
-                                className="inline-flex items-center gap-1.5 px-3 py-1 bg-amber-500/10 hover:bg-amber-500/20 text-[#FFC500] border border-amber-500/30 rounded-xl text-xs font-bold transition cursor-pointer"
+                                className="inline-flex items-center gap-1.5 px-3 py-1 bg-amber-500/10 hover:bg-amber-500/20 text-[#E5B800] border border-amber-500/30 rounded-xl text-xs font-bold transition cursor-pointer"
                                 title="مشاركة بيانات ومرفقات المتقدم"
                               >
                                 <Share2 size={13} />
@@ -820,7 +820,7 @@ export const JobsManager: React.FC = () => {
                                       href={imgUrl}
                                       target="_blank"
                                       rel="noreferrer"
-                                      className="group relative block aspect-video rounded-xl overflow-hidden border border-slate-700 bg-black hover:border-[#FFC500] transition"
+                                      className="group relative block aspect-video rounded-xl overflow-hidden border border-slate-700 bg-black hover:border-[#E5B800] transition"
                                     >
                                       <img
                                         src={imgUrl}
@@ -844,7 +844,7 @@ export const JobsManager: React.FC = () => {
                   {/* شريط التحكم في حالة الطلب وتاريخ التقديم */}
                   <div className="mt-3 flex flex-wrap justify-between items-center text-[11px] text-gray-400 gap-2">
                     <span className="flex items-center gap-1">
-                      <Clock size={12} className="text-[#FFC500]" />
+                      <Clock size={12} className="text-[#E5B800]" />
                       تاريخ التقديم: {new Date(app.created_at).toLocaleDateString("ar-YE", { day: "numeric", month: "long", year: "numeric" })}
                     </span>
 
@@ -853,7 +853,7 @@ export const JobsManager: React.FC = () => {
                       <select
                         value={app.status || "PENDING"}
                         onChange={(e) => handleUpdateAppStatus(app.id, e.target.value)}
-                        className="bg-[#161D2B] border border-[#2F3336] text-white text-xs rounded-lg px-2.5 py-1 outline-none cursor-pointer focus:border-[#FFC500]"
+                        className="bg-[#161D2B] border border-[#2F3336] text-white text-xs rounded-lg px-2.5 py-1 outline-none cursor-pointer focus:border-[#E5B800]"
                       >
                         <option value="PENDING">🟡 قيد المراجعة</option>
                         <option value="ACCEPTED">🟢 قبول للمقابلة</option>
@@ -880,7 +880,7 @@ export const JobsManager: React.FC = () => {
             <div className="flex justify-between items-center border-b border-slate-800 pb-3">
               <div>
                 <h3 className="text-base font-black text-white flex items-center gap-2">
-                  <span className="p-1.5 rounded-lg bg-[#FFC500]/10 text-[#FFC500]">
+                  <span className="p-1.5 rounded-lg bg-[#E5B800]/10 text-[#E5B800]">
                     <DollarSign size={18} />
                   </span>
                   إعدادات عمولة وساطة التوظيف
@@ -913,7 +913,7 @@ export const JobsManager: React.FC = () => {
                         ...commSettings,
                         employer: { ...commSettings.employer, is_free: e.target.checked }
                       })}
-                      className="w-4 h-4 accent-[#FFC500] rounded cursor-pointer"
+                      className="w-4 h-4 accent-[#E5B800] rounded cursor-pointer"
                     />
                     <span className="text-[11px] font-bold text-emerald-400">خدمة مجانية</span>
                   </label>
@@ -931,7 +931,7 @@ export const JobsManager: React.FC = () => {
                           ...commSettings,
                           employer: { ...commSettings.employer, amount: Number(e.target.value) || 0 }
                         })}
-                        className="w-full bg-[#111625] border border-slate-700/80 focus:border-[#FFC500] rounded-xl p-2 text-white font-mono text-left outline-none"
+                        className="w-full bg-[#111625] border border-slate-700/80 focus:border-[#E5B800] rounded-xl p-2 text-white font-mono text-left outline-none"
                       />
                     </div>
                     <div>
@@ -942,7 +942,7 @@ export const JobsManager: React.FC = () => {
                           ...commSettings,
                           employer: { ...commSettings.employer, currency: e.target.value }
                         })}
-                        className="w-full bg-[#111625] border border-slate-700/80 focus:border-[#FFC500] rounded-xl p-2 text-white outline-none cursor-pointer"
+                        className="w-full bg-[#111625] border border-slate-700/80 focus:border-[#E5B800] rounded-xl p-2 text-white outline-none cursor-pointer"
                       >
                         <option value="ريال يمني">ريال يمني (YER)</option>
                         <option value="دولار أمريكي">دولار أمريكي (USD)</option>
@@ -967,7 +967,7 @@ export const JobsManager: React.FC = () => {
                         ...commSettings,
                         applicant: { ...commSettings.applicant, is_free: e.target.checked }
                       })}
-                      className="w-4 h-4 accent-[#FFC500] rounded cursor-pointer"
+                      className="w-4 h-4 accent-[#E5B800] rounded cursor-pointer"
                     />
                     <span className="text-[11px] font-bold text-emerald-400">خدمة مجانية</span>
                   </label>
@@ -985,7 +985,7 @@ export const JobsManager: React.FC = () => {
                           ...commSettings,
                           applicant: { ...commSettings.applicant, amount: Number(e.target.value) || 0 }
                         })}
-                        className="w-full bg-[#111625] border border-slate-700/80 focus:border-[#FFC500] rounded-xl p-2 text-white font-mono text-left outline-none"
+                        className="w-full bg-[#111625] border border-slate-700/80 focus:border-[#E5B800] rounded-xl p-2 text-white font-mono text-left outline-none"
                       />
                     </div>
                     <div>
@@ -996,7 +996,7 @@ export const JobsManager: React.FC = () => {
                           ...commSettings,
                           applicant: { ...commSettings.applicant, currency: e.target.value }
                         })}
-                        className="w-full bg-[#111625] border border-slate-700/80 focus:border-[#FFC500] rounded-xl p-2 text-white outline-none cursor-pointer"
+                        className="w-full bg-[#111625] border border-slate-700/80 focus:border-[#E5B800] rounded-xl p-2 text-white outline-none cursor-pointer"
                       >
                         <option value="ريال يمني">ريال يمني (YER)</option>
                         <option value="دولار أمريكي">دولار أمريكي (USD)</option>
@@ -1020,7 +1020,7 @@ export const JobsManager: React.FC = () => {
               <button
                 type="button"
                 onClick={handleSaveCommissionSettings}
-                className="px-6 py-2 rounded-xl bg-[#FFC500] hover:bg-amber-400 text-black font-black text-xs transition-colors shadow-lg cursor-pointer"
+                className="px-6 py-2 rounded-xl bg-[#E5B800] hover:bg-amber-400 text-black font-black text-xs transition-colors shadow-lg cursor-pointer"
               >
                 حفظ إعدادات العمولات ✨
               </button>

@@ -32,7 +32,7 @@ export const MobileSupportTab: React.FC = () => {
     return (
       <div className="rounded-2xl p-4" style={{ background: '#000', border: '1px solid #EF4444' }}>
         <p style={{ color: '#EF4444' }}>خطأ: {error}</p>
-        <button onClick={reload} className="mt-2 px-4 py-2 rounded-lg text-sm font-bold" style={{ background: '#FFC500', color: '#000' }}>
+        <button onClick={reload} className="mt-2 px-4 py-2 rounded-lg text-sm font-bold" style={{ background: '#E5B800', color: '#000' }}>
           إعادة المحاولة
         </button>
       </div>
@@ -51,7 +51,7 @@ export const MobileSupportTab: React.FC = () => {
 
   return (
     <div className="space-y-3">
-      <div className="text-xs p-2 rounded-lg text-center" style={{ background: '#111', color: '#FFC500' }}>
+      <div className="text-xs p-2 rounded-lg text-center" style={{ background: '#111', color: '#E5B800' }}>
         عدد الرسائل: {messages.length}
       </div>
       
@@ -98,7 +98,7 @@ export const MobileSupportTab: React.FC = () => {
                 <button 
                   onClick={() => setReplyingTo(msg.id)} 
                   className="text-xs font-bold flex items-center gap-1 py-1"
-                  style={{ color: '#FFC500' }}
+                  style={{ color: '#E5B800' }}
                 >
                   <MessageCircle className="w-4 h-4" /> إضافة رد
                 </button>

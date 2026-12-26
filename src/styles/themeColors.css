@@ -1,33 +1,26 @@
 :root {
-  --bg-main: #0D0D0D;
-  --bg-card: #14141C;
-  --border-color: #2A2A2A;
-  --text-primary: #FFFFFF;
-  --text-secondary: #A1A1AA;
-  --accent-gold: #FFC107;
-  --success-emerald: #10B981;
+  --bg-main: #FFFFFF;
+  --bg-card: #FFFFFF;
+  --border-color: #E5E7EB;
+  --text-primary: #171717;
+  --text-secondary: #6B7280;
+  --accent-gold: #C8102E;
+  --success-emerald: #C8102E;
   --danger-red: #DC2626;
-  --whatsapp-green: #25D366;
+  --whatsapp-green: #C8102E;
 }
 
-
-
-
-
-/* ===== YEMEN RATING - CLEAN REFINED THEME ===== */
 html, body, #root, #__next, main {
-  background-color: #000000 !important;
-  color: #ffffff !important;
+  background-color: #FFFFFF !important;
+  color: #171717 !important;
 }
 
-/* شريط البحث الخارجي فقط بدون لمس الحقول التي بداخله */
 [class*="search-bar"], [class*="search-container"] {
-  background-color: #0a0e1a !important;
-  border: 1px solid #1a2538 !important;
+  background-color: #FFFFFF !important;
+  border: 1px solid #E5E7EB !important;
   border-radius: 14px;
 }
 
-/* منع تكرار البراويز على حقل الإدخال والقائمة المنسدلة داخل البحث */
 [class*="search"] input,
 [class*="search"] select,
 [class*="search"] [role="button"] {
@@ -37,8 +30,7 @@ html, body, #root, #__next, main {
   background-color: transparent !important;
 }
 
-/* بطاقات الخدمات (العيادات، المستشفيات...) فقط باللون المطلوب */
 .category-card, [class*="service-card"] {
-  background-color: #0a0e1a !important;
-  border: 1px solid #18233c !important;
+  background-color: #FFFFFF !important;
+  border: 1px solid #E5E7EB !important;
 }

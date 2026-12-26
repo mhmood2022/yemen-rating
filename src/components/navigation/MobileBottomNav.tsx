@@ -1,9 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { Home, Globe, Bell, User, Search } from 'lucide-react';
+import { Home, Globe, Bell, User, ShoppingBag, Tag } from 'lucide-react';
+import { getCachedCommunitySections, isCommunityVisible, SECTIONS_UPDATED_EVENT } from '../../services/sectionsService';
 import { supabase } from '../../lib/supabase';
+import { getSavedIdentityScope } from '../../services/identityService';
+import { getMyBusinessPage } from '../../services/businessPageService';
 
-export const MobileBottomNav: React.FC<{ onNavigate?: (path: string) => void }> = ({ onNavigate }) => {
+export const MobileBottomNav: React.FC<{ onNavigate?: (path: string) => void; variant?: 'dark' | 'light' }> = ({ onNavigate, variant = 'light' }) => {
   const [isVisible, setIsVisible] = useState(true);
   const [isNetworkBannerVisible, setIsNetworkBannerVisible] = useState<boolean>(() =>
     typeof document !== 'undefined' && document.body.classList.contains('network-banner-visible')
@@ -12,6 +15,12 @@ export const MobileBottomNav: React.FC<{ onNavigate?: (path: string) => void }> 
   const location = useLocation();
   const currentPath = location.pathname;
   const [unreadCount, setUnreadCount] = useState<number>(0);
+  const [communityOn, setCommunityOn] = useState<boolean>(() => isCommunityVisible(getCachedCommunitySections()));
+  useEffect(() => {
+    const onSec = () => setCommunityOn(isCommunityVisible(getCachedCommunitySections()));
+    window.addEventListener(SECTIONS_UPDATED_EVENT, onSec);
+    return () => window.removeEventListener(SECTIONS_UPDATED_EVENT, onSec);
+  }, []);
 
   useEffect(() => {
     setIsVisible(true);
@@ -59,34 +68,77 @@ export const MobileBottomNav: React.FC<{ onNavigate?: (path: string) => void }> 
     };
   }, []);
 
-  // 🔔 جلب عداد الإشعارات + Realtime
+  // 🔔 جلب عداد الإشعارات حسب الهوية النشطة + Realtime
   useEffect(() => {
+    let alive = true;
     const load = async () => {
       try {
         const { data: { user } } = await supabase.auth.getUser();
-        if (!user) { setUnreadCount(0); return; }
+        if (!user) { if (alive) setUnreadCount(0); return; }
 
-        const [{ data: unreadRows }, { data: unreadSupport }] = await Promise.all([
+        const preferredScope = getSavedIdentityScope();
+        const [biz, notifRes, supRes] = await Promise.all([
+          preferredScope === 'business' ? getMyBusinessPage(user.id) : Promise.resolve(null),
           supabase.from('notifications').select('id, title, message').eq('user_id', user.id).eq('read', false).limit(100),
-          supabase.from('user_support_messages').select('id, scope, metadata, message').eq('user_id', user.id).eq('unread_for_user', true).limit(50),
+          supabase.from('user_support_messages').select('id, scope, business_id, metadata, message').eq('user_id', user.id).eq('unread_for_user', true).limit(50),
         ]);
-        const accUnread = (unreadRows || []).filter((n: any) => !String(n.title || '').startsWith('[BIZ') && !String(n.message || '').includes('لصفحة المنشأة')).length;
-        const supUnread = (unreadSupport || []).filter((m: any) => m?.scope !== 'business' && m?.metadata?.scope !== 'business' && !String(m?.message || '').includes('لوحة المالك')).length;
-        setUnreadCount(accUnread + supUnread);
+
+        const isBizActive = preferredScope === 'business' && Boolean(biz);
+        const activeBizId = biz?.id || '';
+        const unreadRows = notifRes.data || [];
+        const unreadSupport = supRes.data || [];
+
+        const scopedNotifs = unreadRows.filter((n: any) => {
+          const title = String(n?.title || '');
+          const msg = String(n?.message || '');
+          const isBiz = title.startsWith('[BIZ') || msg.includes('لصفحة المنشأة');
+          if (isBizActive) {
+            if (!isBiz) return false;
+            if (activeBizId && title.includes('[BIZ:')) return title.includes(`[BIZ:${activeBizId}]`);
+            return true;
+          }
+          return !isBiz;
+        }).length;
+
+        const scopedSupport = unreadSupport.filter((m: any) => {
+          const mScope = m?.scope || m?.metadata?.scope;
+          const mBizId = m?.business_id || m?.metadata?.business_id;
+          const isBizSup =
+            mScope === 'business' ||
+            Boolean(mBizId) ||
+            String(m?.message || '').includes('لوحة المالك') ||
+            String(m?.message || '').includes('[دعم المنشأة');
+          if (isBizActive) {
+            if (!isBizSup) return false;
+            if (activeBizId && mBizId) return mBizId === activeBizId;
+            return true;
+          }
+          return !isBizSup;
+        }).length;
+
+        if (alive) setUnreadCount(scopedNotifs + scopedSupport);
       } catch (e) {
         console.warn('Nav notif count error:', e);
       }
     };
     load();
 
+    const onRefresh = () => { void load(); };
+    window.addEventListener('yr-identity-change', onRefresh);
+    window.addEventListener('yr-notifications-updated', onRefresh);
+
     const channel = supabase
       .channel('bottom-nav-notif')
-      .on('postgres_changes', {
-        event: '*', schema: 'public', table: 'notifications'
-      }, load)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'notifications' }, load)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'user_support_messages' }, load)
       .subscribe();
 
-    return () => { supabase.removeChannel(channel); };
+    return () => {
+      alive = false;
+      window.removeEventListener('yr-identity-change', onRefresh);
+      window.removeEventListener('yr-notifications-updated', onRefresh);
+      supabase.removeChannel(channel);
+    };
   }, []);
 
   const go = (path: string) => {
@@ -96,10 +148,12 @@ export const MobileBottomNav: React.FC<{ onNavigate?: (path: string) => void }> 
 
   const items = [
     { path: '/', label: 'الرئيسية', icon: Home },
-    { path: '/feed', label: 'المنشورات', icon: Globe },
-    { path: '/search', label: 'البحث', icon: Search },
+    { path: '/market', label: 'السوق', icon: ShoppingBag },
+    communityOn
+      ? { path: '/community', label: 'المجتمع', icon: Globe }
+      : { path: '/offers', label: 'العروض', icon: Tag },
     { path: '/notifications', label: 'التنبيهات', icon: Bell },
-    { path: '/account', label: 'الملف الشخصي', icon: User },
+    { path: '/account', label: 'حسابي', icon: User },
   ];
 
   return (
@@ -111,7 +165,7 @@ export const MobileBottomNav: React.FC<{ onNavigate?: (path: string) => void }> 
         paddingBottom: isNetworkBannerVisible ? '0px' : 'env(safe-area-inset-bottom, 0px)',
         transition: 'transform 0.28s ease-out, bottom 0.25s ease-out',
       }}
-      className="fixed left-0 right-0 z-50 bg-black border-t border-[#2F3336]/40"
+      className={`fixed left-0 right-0 z-50 ${variant === 'light' ? 'bg-white/95 backdrop-blur-md border-t border-[#E5E7EB]' : 'bg-black border-t border-[#2F3336]/40'}`}
       dir="rtl"
     >
       <div className="grid grid-cols-5 h-16 max-w-md mx-auto">
@@ -126,7 +180,7 @@ export const MobileBottomNav: React.FC<{ onNavigate?: (path: string) => void }> 
               key={item.path}
               onClick={() => go(item.path)}
               className={`flex flex-col items-center justify-center gap-0.5 transition-colors relative ${
-                isActive ? 'text-[#FFC500]' : 'text-[#71767B] hover:text-white'
+                variant === 'light' ? (isActive ? 'text-[#C8102E]' : 'text-[#6B7280] hover:text-[#171717]') : (isActive ? 'text-[#E5B800]' : 'text-[#71767B] hover:text-white')
               }`}
             >
               <div className="relative">

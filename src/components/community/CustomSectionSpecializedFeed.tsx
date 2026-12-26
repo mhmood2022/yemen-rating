@@ -314,8 +314,8 @@ export const CustomSectionSpecializedFeed: React.FC<CustomSectionSpecializedFeed
 
   if (isShowcaseMode) {
     return (
-      <div className="bg-black text-white pb-8" dir="rtl">
-        {toastMsg && <div className="fixed bottom-20 left-1/2 -translate-x-1/2 z-[180] px-4 py-2 rounded-full bg-zinc-900 border border-[#2F3336] text-xs font-bold text-white shadow-lg">{toastMsg}</div>}
+      <div className="bg-[#FFFFFF] text-[#171717] pb-8" dir="rtl">
+        {toastMsg && <div className="fixed bottom-20 left-1/2 -translate-x-1/2 z-[180] px-4 py-2 rounded-full bg-[#171717] border border-[#E5E7EB] text-xs font-bold text-white shadow-lg">{toastMsg}</div>}
 
         {loading ? (
           <div className="py-16 flex flex-col items-center justify-center gap-2"><XSpinner size={28} /></div>
@@ -326,15 +326,15 @@ export const CustomSectionSpecializedFeed: React.FC<CustomSectionSpecializedFeed
             if (matchedHidden) {
               return (
                 <div className="py-12 px-4 text-center space-y-1">
-                  <p className="text-sm font-bold text-zinc-300">هذه المنشأة غير متاحة للعرض حالياً</p>
-                  <p className="text-xs text-[#71767B]">تم إيقاف عرض هذه المنشأة مؤقتاً في الدليل ونتائج البحث، وقد تكون قيد المراجعة الإدارية.</p>
+                  <p className="text-sm font-bold text-[#4B5563]">هذه المنشأة غير متاحة للعرض حالياً</p>
+                  <p className="text-xs text-[#6B7280]">تم إيقاف عرض هذه المنشأة مؤقتاً في الدليل ونتائج البحث، وقد تكون قيد المراجعة الإدارية.</p>
                 </div>
               );
             }
-            return <div className="py-16 px-4 text-center text-xs text-[#71767B]">لا توجد منشآت مطابقة لخيارات الفرز الحالية</div>;
+            return <div className="py-16 px-4 text-center text-xs text-[#6B7280]">لا توجد منشآت مطابقة لخيارات الفرز الحالية</div>;
           })()
         ) : (
-          <div className="bg-black divide-y divide-[#2F3336]/40">
+          <div className="bg-[#FFFFFF] divide-y divide-[#E5E7EB]">
             {filteredBusinesses.map((b, idx) => {
               const showSlot1 = idx === 1 || (filteredBusinesses.length < 2 && idx === filteredBusinesses.length - 1);
               const showPromoNudge = idx === 2 || (filteredBusinesses.length === 2 && idx === 1);
@@ -373,49 +373,49 @@ export const CustomSectionSpecializedFeed: React.FC<CustomSectionSpecializedFeed
 
               return (
                 <React.Fragment key={b.id}>
-                  <article onClick={() => navigate(`/business-page/${b.id}`)} className="px-3 py-2.5 hover:bg-white/[0.03] transition cursor-pointer text-right">
+                  <article onClick={() => navigate(`/business-page/${b.id}`)} className="px-3 py-2.5  transition cursor-pointer text-right">
                     <div className="flex gap-2.5">
-                      <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-full bg-black border border-white/80 flex items-center justify-center shrink-0 overflow-hidden mt-0.5">
+                      <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-full bg-[#FFF1F2] border border-[#C8102E]/30 flex items-center justify-center shrink-0 overflow-hidden mt-0.5">
                         <svg viewBox="0 0 48 48" className="w-full h-full" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                          <path d="M24 3L41.5 9.8V22.5C41.5 33.2 33.7 41.8 24 45C14.3 41.8 6.5 33.2 6.5 22.5V9.8L24 3Z" fill="#FFFFFF"/>
-                          <path d="M24 7.5L37 12.6V22.5C37 30.8 31.2 37.6 24 40.3C16.8 37.6 11 30.8 11 22.5V12.6L24 7.5Z" stroke="#000000" strokeWidth="2.4"/>
+                          <path d="M24 3L41.5 9.8V22.5C41.5 33.2 33.7 41.8 24 45C14.3 41.8 6.5 33.2 6.5 22.5V9.8L24 3Z" fill="#C8102E"/>
+                          <path d="M24 7.5L37 12.6V22.5C37 30.8 31.2 37.6 24 40.3C16.8 37.6 11 30.8 11 22.5V12.6L24 7.5Z" stroke="#FFFFFF" strokeWidth="2.4"/>
                         </svg>
                       </div>
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center justify-between gap-2">
                           <div className="flex items-center flex-nowrap min-w-0 gap-1">
-                            <span className="font-bold text-[#E7E9EA] text-[12px] truncate">{section.label}</span>
+                            <span className="font-bold text-[#171717] text-[12px] truncate">{section.label}</span>
                             <VerifiedBadge type="gold" size={13.5} className="shrink-0" />
-                            <span className="text-[11px] text-[#71767B] truncate" dir="ltr">@directory</span>
-                            {isPromoted && <span className="px-1.5 py-0.5 rounded-full bg-[#FFC500]/15 text-[#FFC500] text-[9.5px] font-black inline-flex items-center gap-0.5 shrink-0"><Zap size={9} /> أولوية إعلانية</span>}
+                            <span className="text-[11px] text-[#6B7280] truncate" dir="ltr">@directory</span>
+                            {isPromoted && <span className="px-1.5 py-0.5 rounded-full bg-[#FFF1F2] text-[#C8102E] text-[9.5px] font-black inline-flex items-center gap-0.5 shrink-0"><Zap size={9} /> أولوية إعلانية</span>}
                           </div>
-                          <button type="button" onClick={(e) => { e.stopPropagation(); navigate(`/business-page/${b.id}`); }} className="text-[#71767B] hover:text-[#FFC500] p-1 rounded-full shrink-0"><MoreHorizontal size={14} className="rotate-90" /></button>
+                          <button type="button" onClick={(e) => { e.stopPropagation(); navigate(`/business-page/${b.id}`); }} className="text-[#6B7280] hover:text-[#C8102E] p-1 rounded-full shrink-0"><MoreHorizontal size={14} className="rotate-90" /></button>
                         </div>
-                        <div className="mt-1.5 rounded-2xl border border-[#2F3336]/75 overflow-hidden bg-[#050507] text-right">
-                          <div className="w-full h-24 sm:h-28 bg-zinc-900 overflow-hidden">
-                            {coverUrl ? <img src={coverUrl} alt={bName} className="w-full h-full object-cover" /> : <div className="w-full h-full bg-gradient-to-br from-zinc-900 to-black" />}
+                        <div className="mt-1.5 rounded-2xl border border-[#E5E7EB] overflow-hidden bg-[#FFFFFF] shadow-2xs text-right">
+                          <div className="w-full h-24 sm:h-28 bg-[#F9FAFB] overflow-hidden">
+                            {coverUrl ? <img src={coverUrl} alt={bName} className="w-full h-full object-cover" /> : <div className="w-full h-full bg-gradient-to-br from-[#FFF1F2] to-[#F9FAFB]" />}
                           </div>
                           <div className="px-3 pb-2.5">
                             <div className="flex justify-between items-start mb-1.5 gap-2">
-                              <div className="-mt-5 sm:-mt-6 w-11 h-11 sm:w-12 sm:h-12 rounded-full border-[3px] border-black bg-zinc-950 overflow-hidden flex items-center justify-center shrink-0">
-                                {avatarUrl ? <img src={avatarUrl} alt={bName} className="w-full h-full object-cover" /> : <span className="text-sm font-black text-white">{bName[0] || '؟'}</span>}
+                              <div className="-mt-5 sm:-mt-6 w-11 h-11 sm:w-12 sm:h-12 rounded-full border-[3px] border-white bg-[#F9FAFB] shadow-xs overflow-hidden flex items-center justify-center shrink-0">
+                                {avatarUrl ? <img src={avatarUrl} alt={bName} className="w-full h-full object-cover" /> : <span className="text-sm font-black text-[#C8102E]">{bName[0] || '؟'}</span>}
                               </div>
                               <div className="pt-1.5 flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
                                 <div className="flex items-center gap-0.5">
-                                  <button type="button" onClick={() => { const s = String(b.website || '').trim(); if (!s) return showToast('لم يتم إضافة موقع إلكتروني بعد'); window.open(s.startsWith('http') ? s : `https://${s}`, '_blank', 'noopener,noreferrer'); }} className="w-6 h-6 rounded-full flex items-center justify-center text-[#8B98A5] hover:text-[#FFC500] hover:bg-white/10 transition cursor-pointer"><Globe size={13} /></button>
-                                  <button type="button" onClick={() => { const p = String(b.phone || '').trim(); if (!p) return showToast('لم يتم إضافة رقم اتصال بعد'); void trackMarketEvent({ eventType: 'contact_click', sectionSlug: section.id, entityType: 'business', entityId: b.id, productKey: b.name, governorate: b.city || null, source: 'specialized_feed', dedupWindow: 'hour', metadata: { channel: 'phone' } }); window.location.href = `tel:${p}`; }} className="w-6 h-6 rounded-full flex items-center justify-center text-[#8B98A5] hover:text-[#FFC500] hover:bg-white/10 transition cursor-pointer"><Phone size={13} /></button>
-                                  <button type="button" onClick={() => { const d = String(b.whatsapp || b.phone || '').replace(/[^\d]/g, ''); if (!d) return showToast('لم يتم إضافة واتساب بعد'); void trackMarketEvent({ eventType: 'contact_click', sectionSlug: section.id, entityType: 'business', entityId: b.id, productKey: b.name, governorate: b.city || null, source: 'specialized_feed', dedupWindow: 'hour', metadata: { channel: 'whatsapp' } }); window.open(`https://wa.me/${d.length === 9 && d.startsWith('7') ? `967${d}` : d}`, '_blank', 'noopener,noreferrer'); }} className="w-6 h-6 rounded-full flex items-center justify-center text-[#8B98A5] hover:text-[#FFC500] hover:bg-white/10 transition cursor-pointer"><i className="fa-brands fa-whatsapp text-[13px] leading-none" aria-hidden="true" /></button>
-                                  <button type="button" onClick={() => navigate(`/business-page/${b.id}`)} className="w-6 h-6 rounded-full flex items-center justify-center text-[#8B98A5] hover:text-[#FFC500] hover:bg-white/10 transition cursor-pointer"><Mail size={13} /></button>
+                                  <button type="button" onClick={() => { const s = String(b.website || '').trim(); if (!s) return showToast('لم يتم إضافة موقع إلكتروني بعد'); window.open(s.startsWith('http') ? s : `https://${s}`, '_blank', 'noopener,noreferrer'); }} className="w-6 h-6 rounded-full flex items-center justify-center text-[#6B7280] hover:text-[#C8102E] hover:bg-[#FFF1F2] transition cursor-pointer"><Globe size={13} /></button>
+                                  <button type="button" onClick={() => { const p = String(b.phone || '').trim(); if (!p) return showToast('لم يتم إضافة رقم اتصال بعد'); void trackMarketEvent({ eventType: 'contact_click', sectionSlug: section.id, entityType: 'business', entityId: b.id, productKey: b.name, governorate: b.city || null, source: 'specialized_feed', dedupWindow: 'hour', metadata: { channel: 'phone' } }); window.location.href = `tel:${p}`; }} className="w-6 h-6 rounded-full flex items-center justify-center text-[#6B7280] hover:text-[#C8102E] hover:bg-[#FFF1F2] transition cursor-pointer"><Phone size={13} /></button>
+                                  {Boolean(b.is_verified || (b.badge_type && b.badge_type !== 'none') || (b.verification_type && b.verification_type !== 'none')) && <button type="button" onClick={() => { const d = String(b.whatsapp || b.phone || '').replace(/[^\d]/g, ''); if (!d) return showToast('لم يتم إضافة واتساب بعد'); void trackMarketEvent({ eventType: 'contact_click', sectionSlug: section.id, entityType: 'business', entityId: b.id, productKey: b.name, governorate: b.city || null, source: 'specialized_feed', dedupWindow: 'hour', metadata: { channel: 'whatsapp' } }); window.open(`https://wa.me/${d.length === 9 && d.startsWith('7') ? `967${d}` : d}`, '_blank', 'noopener,noreferrer'); }} className="w-6 h-6 rounded-full flex items-center justify-center text-[#6B7280] hover:text-[#C8102E] hover:bg-[#FFF1F2] transition cursor-pointer"><i className="fa-brands fa-whatsapp text-[13px] leading-none" aria-hidden="true" /></button>}
+                                  <button type="button" onClick={() => navigate(`/business-page/${b.id}`)} className="w-6 h-6 rounded-full flex items-center justify-center text-[#6B7280] hover:text-[#C8102E] hover:bg-[#FFF1F2] transition cursor-pointer"><Mail size={13} /></button>
                                 </div>
-                                <button type="button" onClick={() => navigate(`/business-page/${b.id}`)} className="px-2.5 py-1 rounded-full bg-white hover:bg-zinc-200 text-black text-[10.5px] font-bold leading-none cursor-pointer shrink-0">عرض</button>
+                                <button type="button" onClick={() => navigate(`/business-page/${b.id}`)} className="px-2.5 py-1 rounded-full bg-[#C8102E] hover:bg-[#A30B24] text-white text-[10.5px] font-bold leading-none cursor-pointer shrink-0">عرض</button>
                               </div>
                             </div>
                             <div className="flex items-center justify-start gap-1 flex-nowrap min-w-0">
-                              <h3 className="text-white text-[13.5px] sm:text-[14px] font-bold leading-snug truncate">{bName}</h3>
+                              <h3 className="text-[#171717] text-[13.5px] sm:text-[14px] font-bold leading-snug truncate">{bName}</h3>
                               {vType && vType !== 'none' && <VerifiedBadge type={vType as any} size={13} className="shrink-0" />}
                             </div>
                             {handle && (
-                              <p className="text-[11px] text-[#71767B] truncate leading-tight mt-0.5 text-right">
+                              <p className="text-[11px] text-[#6B7280] truncate leading-tight mt-0.5 text-right">
                                 <span dir={/[\u0600-\u06FF]/.test(handle) ? 'rtl' : 'ltr'} className="inline-block">@{handle}</span>
                               </p>
                             )}
@@ -423,30 +423,30 @@ export const CustomSectionSpecializedFeed: React.FC<CustomSectionSpecializedFeed
                               {avgRating > 0 && reviewCount > 0 ? (
                                 <>
                                   <RatingStars rating={avgRating} size={11.5} />
-                                  <span className="font-bold text-white text-[11.5px] tabular-nums">{avgRating.toFixed(1)}</span>
-                                  <span className="text-[10.5px] text-[#71767B]">({reviewCount.toLocaleString('ar-EG')} تقييم)</span>
+                                  <span className="font-bold text-[#171717] text-[11.5px] tabular-nums">{avgRating.toFixed(1)}</span>
+                                  <span className="text-[10.5px] text-[#6B7280]">({reviewCount.toLocaleString('en-US')} تقييم)</span>
                                 </>
                               ) : (
-                                <span className="text-[10.5px] text-[#71767B] flex items-center gap-1">
-                                  <Star size={11} className="text-[#71767B]" />
+                                <span className="text-[10.5px] text-[#6B7280] flex items-center gap-1">
+                                  <Star size={11} className="text-[#6B7280]" />
                                   <span>لا توجد تقييمات بعد</span>
                                 </span>
                               )}
                             </div>
-                            {bioText && <p className="mt-1.5 text-[#C8CCD0] text-[11.5px] leading-[1.5] whitespace-pre-wrap line-clamp-2 text-right">{bioText}</p>}
+                            {bioText && <p className="mt-1.5 text-[#4B5563] text-[11.5px] leading-[1.5] whitespace-pre-wrap line-clamp-2 text-right">{bioText}</p>}
                             <div className="flex flex-wrap items-center justify-start gap-y-1 gap-x-2.5 mt-2 text-[10.5px] text-[#8B98A5]">
-                              {locText && <span className="inline-flex items-center gap-1"><MapPin size={11} className="text-[#FFC500] shrink-0" />{locText}</span>}
-                              {catText && <span className="inline-flex items-center gap-1"><Briefcase size={11} className="text-[#FFC500] shrink-0" />{catText}</span>}
-                              {hasBranchesOrMap && <span className="inline-flex items-center gap-1"><MapPin size={11} className="text-[#FFC500] shrink-0" />الموقع والفروع{branchesLen > 0 ? ` (${branchesLen})` : ''}</span>}
-                              {(hoursSt.hasHours || b.working_hours || b.workingHours) && <span className="inline-flex items-center gap-1"><Clock size={11} className="text-[#FFC500] shrink-0" /><span className={hoursSt.hasHours ? (hoursSt.isOpen ? 'text-emerald-400 font-bold' : 'text-rose-500 font-bold') : ''}>{hoursSt.text}</span></span>}
+                              {locText && <span className="inline-flex items-center gap-1"><MapPin size={11} className="text-[#C8102E] shrink-0" />{locText}</span>}
+                              {catText && <span className="inline-flex items-center gap-1"><Briefcase size={11} className="text-[#C8102E] shrink-0" />{catText}</span>}
+                              {hasBranchesOrMap && <span className="inline-flex items-center gap-1"><MapPin size={11} className="text-[#C8102E] shrink-0" />الموقع والفروع{branchesLen > 0 ? ` (${branchesLen})` : ''}</span>}
+                              {(hoursSt.hasHours || b.working_hours || b.workingHours) && <span className="inline-flex items-center gap-1"><Clock size={11} className="text-[#C8102E] shrink-0" /><span className={hoursSt.hasHours ? (hoursSt.isOpen ? 'text-[#C8102E] font-bold' : 'text-rose-500 font-bold') : ''}>{hoursSt.text}</span></span>}
                             </div>
-                            <div className="flex items-center justify-start gap-3 mt-1.5 text-[10.5px] text-[#71767B]">
-                              <span><strong className="text-white tabular-nums">{followingCnt}</strong> متابَعاً</span>
-                              <span><strong className="text-white tabular-nums">{followersCnt}</strong> متابِعاً</span>
+                            <div className="flex items-center justify-start gap-3 mt-1.5 text-[10.5px] text-[#6B7280]">
+                              <span><strong className="text-[#171717] tabular-nums">{followingCnt}</strong> متابَعاً</span>
+                              <span><strong className="text-[#171717] tabular-nums">{followersCnt}</strong> متابِعاً</span>
                             </div>
                             <div className="grid grid-cols-2 gap-2 mt-2.5" onClick={(e) => e.stopPropagation()}>
-                              <button type="button" onClick={() => navigate(`/business-page/${b.id}`)} className="w-full py-1.5 px-2.5 rounded-full border border-[#2F3336] hover:bg-white/10 text-white text-[11px] font-bold transition cursor-pointer">عرض الصفحة</button>
-                              <button type="button" onClick={() => navigate(`/business-page/${b.id}`)} className="w-full py-1.5 px-2.5 rounded-full bg-[#FFC500] hover:bg-[#e6b100] text-black text-[11px] font-bold transition flex items-center justify-center gap-1 cursor-pointer"><Star size={11} className="text-black fill-black" /><span>قيّم الصفحة</span></button>
+                              <button type="button" onClick={() => navigate(`/business-page/${b.id}`)} className="w-full py-1.5 px-2.5 rounded-full border border-[#E5E7EB] hover:bg-[#F3F4F6] text-[#171717] text-[11px] font-bold transition cursor-pointer">عرض الصفحة</button>
+                              <button type="button" onClick={() => navigate(`/business-page/${b.id}`)} className="w-full py-1.5 px-2.5 rounded-full bg-[#C8102E] hover:bg-[#A30B24] text-white text-[11px] font-bold transition flex items-center justify-center gap-1 cursor-pointer"><Star size={11} className="text-white fill-white" /><span>قيّم الصفحة</span></button>
                             </div>
                           </div>
                         </div>
@@ -456,12 +456,12 @@ export const CustomSectionSpecializedFeed: React.FC<CustomSectionSpecializedFeed
                   </article>
                   {showSlot1 && <AdBanner section={section.id as any} slot="slot_1" onAdResolved={setSlot1AdId} className="!my-0 border-x-0" />}
                   {showPromoNudge && section.allowSponsorAndBanners !== false && (
-                    <div onClick={() => navigate('/premium')} className="px-3 py-2.5 bg-black hover:bg-white/[0.02] flex items-center justify-between gap-2 cursor-pointer">
+                    <div onClick={() => navigate('/premium')} className="px-3 py-2.5 bg-[#F9FAFB] flex items-center justify-between gap-2 cursor-pointer">
                       <div className="flex items-center gap-2 min-w-0">
-                        <Zap size={15} className="text-[#FFC500] shrink-0" />
-                        <p className="text-[11.5px] text-[#D6D9DB] truncate">تملك منشأة؟ <strong className="text-white">الممولة تتصدر أعلى {section.label}</strong> قبل المنافسين</p>
+                        <Zap size={15} className="text-[#C8102E] shrink-0" />
+                        <p className="text-[11.5px] text-[#4B5563] truncate">تملك منشأة؟ <strong className="text-[#171717]">الممولة تتصدر أعلى {section.label}</strong> قبل المنافسين</p>
                       </div>
-                      <span className="px-2.5 py-1 rounded-full bg-[#FFC500] text-black text-[10.5px] font-black shrink-0">تصدر الآن</span>
+                      <span className="px-2.5 py-1 rounded-full bg-[#C8102E] text-white text-[10.5px] font-black shrink-0">تصدر الآن</span>
                     </div>
                   )}
                   {showSlot2 && <AdBanner section={section.id as any} slot="slot_2" enabled={slot1AdId !== undefined} excludeAdIds={slot1AdId ? [slot1AdId] : []} className="!my-0 border-x-0" />}
@@ -480,7 +480,7 @@ export const CustomSectionSpecializedFeed: React.FC<CustomSectionSpecializedFeed
       {showFeedBlock && (
         <div className="border-b border-[#2F3336]/40 bg-black divide-y divide-[#2F3336]/40">
           {filteredListings.map((item) => (
-            <div key={item.id} onClick={() => { setDetailItem(item); const cur = ['YER', 'USD', 'SAR'].includes(String(item.currency || '')) ? item.currency : null; void trackMarketEvent({ eventType: 'listing_view', sectionSlug: section.id, entityType: 'listing', entityId: item.id, productKey: item.title, governorate: item.city || null, priceAmount: Number(item.price) > 0 ? Number(item.price) : null, currency: cur, source: 'specialized_feed', dedupWindow: 'hour' }); }} className="p-3 hover:bg-white/[0.03] transition cursor-pointer">
+            <div key={item.id} onClick={() => { setDetailItem(item); const cur = ['YER', 'USD', 'SAR'].includes(String(item.currency || '')) ? item.currency : null; void trackMarketEvent({ eventType: 'listing_view', sectionSlug: section.id, entityType: 'listing', entityId: item.id, productKey: item.title, governorate: item.city || null, priceAmount: Number(item.price) > 0 ? Number(item.price) : null, currency: cur, source: 'specialized_feed', dedupWindow: 'hour' }); }} className="p-3  transition cursor-pointer">
               <div className="flex items-center justify-between gap-2"><h3 className="text-sm font-bold text-white">{item.title}</h3>{item.city && <span className="text-[11px] text-[#71767B]">{item.city}</span>}</div>
               {item.description && <p className="text-xs text-[#D6D9DB] mt-1 line-clamp-2">{item.description}</p>}
             </div>
@@ -502,10 +502,10 @@ export const CustomSectionSpecializedFeed: React.FC<CustomSectionSpecializedFeed
             <input type="text" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="العنوان *" className="w-full bg-black border border-[#2F3336] rounded-xl px-3 py-2 text-xs text-white" />
             <input type="text" value={city} onChange={(e) => setCity(e.target.value)} placeholder="المدينة" className="w-full bg-black border border-[#2F3336] rounded-xl px-3 py-2 text-xs text-white" />
             <textarea rows={2} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="التفاصيل" className="w-full bg-black border border-[#2F3336] rounded-xl px-3 py-2 text-xs text-white" />
-            <label className="flex items-center gap-2 text-xs text-zinc-300 cursor-pointer"><ImageIcon size={14} className="text-[#FFC500]" /><span>{imageFile ? imageFile.name : 'صورة اختيارية'}</span><input type="file" accept="image/*" onChange={handleFileSelect} className="hidden" /></label>
+            <label className="flex items-center gap-2 text-xs text-zinc-300 cursor-pointer"><ImageIcon size={14} className="text-[#E5B800]" /><span>{imageFile ? imageFile.name : 'صورة اختيارية'}</span><input type="file" accept="image/*" onChange={handleFileSelect} className="hidden" /></label>
             {imagePreview && <img src={imagePreview} className="w-full h-24 object-cover rounded-xl" />}
             {statusMsg && <p className="text-xs text-red-400">{statusMsg.text}</p>}
-            <button type="submit" disabled={submitting} className="w-full py-2 rounded-full bg-[#FFC500] text-black text-xs font-black">{submitting ? 'جاري النشر...' : 'نشر'}</button>
+            <button type="submit" disabled={submitting} className="w-full py-2 rounded-full bg-[#E5B800] text-black text-xs font-black">{submitting ? 'جاري النشر...' : 'نشر'}</button>
           </form>
         </div>
       )}

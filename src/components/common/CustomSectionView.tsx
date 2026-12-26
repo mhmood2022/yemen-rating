@@ -154,7 +154,7 @@ export const CustomSectionView: React.FC<CustomSectionViewProps> = ({
               <button
                 type="button"
                 onClick={() => onOpenRoute(section.targetRoute!)}
-                className="px-3 py-1 rounded-full bg-[#FFC500] hover:bg-[#e6b100] text-black text-[11px] font-black flex items-center gap-1 shrink-0 transition cursor-pointer"
+                className="px-3 py-1 rounded-full bg-[#E5B800] hover:bg-[#E5B800] text-black text-[11px] font-black flex items-center gap-1 shrink-0 transition cursor-pointer"
               >
                 <span>فتح</span>
                 <ExternalLink size={11} />

@@ -36,7 +36,7 @@ export const BadgePill: React.FC<{ badge: BadgeKind }> = ({ badge }) => {
     blue: { label: 'أزرق', cls: 'bg-sky-500/10 text-sky-400 border-sky-500/30', v: 'blue' },
     silver: { label: 'فضي', cls: 'bg-zinc-500/15 text-zinc-300 border-zinc-500/30', v: 'silver' },
     gray: { label: 'فضي', cls: 'bg-zinc-500/15 text-zinc-300 border-zinc-500/30', v: 'silver' },
-    gold: { label: 'ذهبي', cls: 'bg-amber-500/15 text-[#FFC500] border-amber-500/30', v: 'gold' },
+    gold: { label: 'ذهبي', cls: 'bg-amber-500/15 text-[#E5B800] border-amber-500/30', v: 'gold' },
   };
   const cfg = map[badge] || map.blue;
   return (
@@ -50,7 +50,7 @@ export const BadgePill: React.FC<{ badge: BadgeKind }> = ({ badge }) => {
 export const AccountKindPill: React.FC<{ kind: ProfileKind }> = ({ kind }) => {
   const map: Record<ProfileKind, { label: string; cls: string }> = {
     personal: { label: 'شخصي', cls: 'bg-[#0B0B0B] text-zinc-200 border-[#2F3336]' },
-    business_owner: { label: 'صاحب منشأة', cls: 'bg-amber-500/10 text-[#FFC500] border-amber-500/30' },
+    business_owner: { label: 'صاحب منشأة', cls: 'bg-amber-500/10 text-[#E5B800] border-amber-500/30' },
     businessman: { label: 'رجل أعمال', cls: 'bg-sky-500/10 text-sky-400 border-sky-500/30' },
   };
   const c = map[kind] || map.personal;
@@ -70,7 +70,7 @@ export const AccountStatusPill: React.FC<{ status: AccountModerationStatus }> = 
 
 export const PageKindPill: React.FC<{ kind: PageKind }> = ({ kind }) => {
   const map: Record<PageKind, { label: string; cls: string }> = {
-    business: { label: 'منشأة', cls: 'bg-amber-500/10 text-[#FFC500] border-amber-500/30' },
+    business: { label: 'منشأة', cls: 'bg-amber-500/10 text-[#E5B800] border-amber-500/30' },
     company: { label: 'شركة', cls: 'bg-sky-500/10 text-sky-400 border-sky-500/30' },
     businessman: { label: 'رجل أعمال', cls: 'bg-zinc-500/15 text-zinc-200 border-zinc-500/30' },
   };
@@ -97,7 +97,7 @@ export const SubCyclePill: React.FC<{ cycle: SubscriptionCycle }> = ({ cycle }) 
   };
   return (
     <span className={`px-2 py-0.5 rounded-full text-[11px] font-bold border whitespace-nowrap ${
-      cycle === 'free' ? 'bg-zinc-900 text-zinc-400 border-[#2F3336]' : 'bg-[#FFC500]/10 text-[#FFC500] border-[#FFC500]/30'
+      cycle === 'free' ? 'bg-zinc-900 text-zinc-400 border-[#2F3336]' : 'bg-[#E5B800]/10 text-[#E5B800] border-[#E5B800]/30'
     }`}>
       {map[cycle]}
     </span>
@@ -121,7 +121,7 @@ export const AdsCoveragePill: React.FC<{ coverage: AdsCoverageKind }> = ({ cover
     none: { label: 'بدون', cls: 'bg-[#0B0B0B] text-[#9CA3AF] border-[#2F3336]' },
     banner: { label: 'بانر', cls: 'bg-purple-500/10 text-purple-300 border-purple-500/30' },
     text: { label: 'نصي', cls: 'bg-sky-500/10 text-sky-300 border-sky-500/30' },
-    both: { label: 'كلاهما', cls: 'bg-[#FFC500]/15 text-[#FFC500] border-[#FFC500]/30' },
+    both: { label: 'كلاهما', cls: 'bg-[#E5B800]/15 text-[#E5B800] border-[#E5B800]/30' },
   };
   const c = map[coverage] || map.none;
   return <span className={`px-2 py-0.5 rounded-full text-[11px] font-bold border whitespace-nowrap ${c.cls}`}>{c.label}</span>;
@@ -146,7 +146,7 @@ export const StatMiniCard: React.FC<{
     } ${onClick ? 'cursor-pointer hover:border-white active:scale-[0.99]' : ''}`}>
     <div className="flex items-center justify-between gap-2">
       <span className="text-[11px] font-bold text-[#71767B] truncate">{label}</span>
-      <span className="p-1.5 rounded-lg bg-[#0B0B0B] border border-[#2F3336] text-[#FFC500] shrink-0">{icon}</span>
+      <span className="p-1.5 rounded-lg bg-[#0B0B0B] border border-[#2F3336] text-[#E5B800] shrink-0">{icon}</span>
     </div>
     <div className="flex items-end justify-between gap-2">
       <span className={`text-base font-black tabular-nums leading-none ${accent}`}>{value}</span>
@@ -174,7 +174,7 @@ export const PeriodFilterBar: React.FC<{
 }> = ({ period, onPeriodChange, customFrom, customTo, onCustomFromChange, onCustomToChange }) => (
   <div className="flex flex-wrap items-center gap-2">
     <div className="inline-flex items-center gap-1 bg-[#0B0B0B] border border-[#2F3336] rounded-lg p-1">
-      <Calendar size={14} className="text-[#FFC500] mx-1.5" />
+      <Calendar size={14} className="text-[#E5B800] mx-1.5" />
       {[
         { id: '7d', label: '7 أيام' },
         { id: '30d', label: '30 يوماً' },
@@ -187,7 +187,7 @@ export const PeriodFilterBar: React.FC<{
           type="button"
           onClick={() => onPeriodChange(p.id as PeriodPreset)}
           className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer ${
-            period === p.id ? 'bg-[#FFC500] text-black' : 'text-zinc-400 hover:text-white'
+            period === p.id ? 'bg-[#E5B800] text-black' : 'text-zinc-400 hover:text-white'
           }`}
         >
           {p.label}
@@ -253,7 +253,7 @@ export const ReasonConfirmModal: React.FC<{
       >
         <div className="flex items-center justify-between border-b border-[#2F3336] pb-3">
           <div className="flex items-center gap-2 text-sm font-black text-white">
-            <AlertTriangle size={17} className={danger ? 'text-rose-400' : 'text-[#FFC500]'} />
+            <AlertTriangle size={17} className={danger ? 'text-rose-400' : 'text-[#E5B800]'} />
             <span>{title}</span>
           </div>
           <button type="button" onClick={onCancel} className="p-1 text-zinc-400 hover:text-white">
@@ -299,7 +299,7 @@ export const ReasonConfirmModal: React.FC<{
             type="submit"
             disabled={submitting || !reason.trim()}
             className={`px-4 py-2 rounded-lg text-xs font-black cursor-pointer disabled:opacity-50 ${
-              danger ? 'bg-rose-600 text-white hover:bg-rose-500' : 'bg-[#FFC500] text-black hover:opacity-90'
+              danger ? 'bg-rose-600 text-white hover:bg-rose-500' : 'bg-[#E5B800] text-black hover:opacity-90'
             }`}
           >
             {submitting ? 'جارٍ التنفيذ...' : confirmLabel}

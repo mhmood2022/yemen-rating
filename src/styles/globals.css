@@ -45,12 +45,12 @@ html::-webkit-scrollbar, body::-webkit-scrollbar {
 }
 
 html {
-  color-scheme: light dark;
+  color-scheme: light;
 }
 
 html.dark, html.dark body {
-  background-color: #000000 !important;
-  color-scheme: dark;
+  background-color: #FFFFFF !important;
+  color-scheme: light;
 }
 
 html, body {
@@ -158,7 +158,7 @@ html, body {
 
 :root {
   color-scheme: dark !important;
-  accent-color: #FFC500 !important;
+  accent-color: #E5B800 !important;
 }
 
 /* 1. ضبط موحد لكل وسوم select في كل صفحات الموقع ولوحة التحكم */
@@ -172,7 +172,7 @@ select {
   font-weight: 700 !important;
   outline: none !important;
   cursor: pointer !important;
-  accent-color: #FFC500 !important;
+  accent-color: #E5B800 !important;
 
   /* إزالة سهم المتصفح الافتراضي واستبداله بسهم رمادي هادئ على اليسار متوافق مع RTL */
   appearance: none !important;
@@ -211,7 +211,7 @@ option {
 select option:checked,
 option:checked {
   background-color: #2F3336 !important;
-  color: #FFC500 !important;
+  color: #E5B800 !important;
   font-weight: 800 !important;
 }
 
@@ -220,12 +220,12 @@ select option:focus,
 option:hover,
 option:focus {
   background-color: #2F3336 !important;
-  color: #FFC500 !important;
+  color: #E5B800 !important;
 }
 
 select optgroup {
   background-color: #000000 !important;
-  color: #FFC500 !important;
+  color: #E5B800 !important;
   font-weight: 800 !important;
   font-family: "Cairo", sans-serif !important;
 }
@@ -234,7 +234,7 @@ select optgroup {
 input,
 textarea {
   color-scheme: dark !important;
-  caret-color: #FFC500 !important;
+  caret-color: #E5B800 !important;
 }
 
 input:focus-visible,
@@ -260,11 +260,11 @@ select:-webkit-autofill {
 input[type="checkbox"],
 input[type="radio"],
 input[type="range"] {
-  accent-color: #FFC500 !important;
+  accent-color: #E5B800 !important;
 }
 
 ::selection {
-  background-color: #FFC500 !important;
+  background-color: #E5B800 !important;
   color: #000000 !important;
 }
 
@@ -325,8 +325,8 @@ html body .yr-x-edit-modal input:not([type="checkbox"]),
 html.dark body .yr-x-edit-modal input:not([type="checkbox"]),
 html body .yr-x-edit-modal textarea,
 html.dark body .yr-x-edit-modal textarea {
-  color: #FFC500 !important;
-  -webkit-text-fill-color: #FFC500 !important;
+  color: #E5B800 !important;
+  -webkit-text-fill-color: #E5B800 !important;
   background-color: transparent !important;
   border: none !important;
   border-radius: 0 !important;
@@ -338,8 +338,8 @@ html body .yr-x-edit-modal input:not([type="checkbox"]):-webkit-autofill,
 html body .yr-x-edit-modal input:not([type="checkbox"]):-webkit-autofill:hover,
 html body .yr-x-edit-modal input:not([type="checkbox"]):-webkit-autofill:focus,
 html body .yr-x-edit-modal textarea:-webkit-autofill {
-  color: #FFC500 !important;
-  -webkit-text-fill-color: #FFC500 !important;
+  color: #E5B800 !important;
+  -webkit-text-fill-color: #E5B800 !important;
   -webkit-box-shadow: 0 0 0px 1000px #000000 inset !important;
 }
 
@@ -358,8 +358,8 @@ html.dark body .yr-x-edit-modal input.yr-muted-username {
 
 html body .yr-x-edit-modal select,
 html.dark body .yr-x-edit-modal select {
-  color: #FFC500 !important;
-  -webkit-text-fill-color: #FFC500 !important;
+  color: #E5B800 !important;
+  -webkit-text-fill-color: #E5B800 !important;
   background-color: #000000 !important;
   border: 1px solid rgba(255, 255, 255, 0.14) !important;
   border-radius: 9999px !important;
@@ -374,3 +374,261 @@ html.dark body .yr-x-edit-modal input[type="checkbox"] {
   width: 14px !important;
   height: 14px !important;
 }
+
+.yr-commercial-light {
+  color: #111827;
+  color-scheme: light;
+}
+html.dark .yr-commercial-light input:not([type="checkbox"]):not([type="radio"]),
+html.dark .yr-commercial-light textarea,
+html.dark .yr-commercial-light select,
+.yr-commercial-light input:not([type="checkbox"]):not([type="radio"]),
+.yr-commercial-light textarea,
+.yr-commercial-light select {
+  color: #111827 !important;
+  -webkit-text-fill-color: #111827 !important;
+  caret-color: #E01923 !important;
+  color-scheme: light !important;
+}
+html.dark .yr-commercial-light input:not(.bg-transparent):not([type="checkbox"]):not([type="radio"]),
+html.dark .yr-commercial-light textarea:not(.bg-transparent),
+html.dark .yr-commercial-light select,
+.yr-commercial-light input:not(.bg-transparent):not([type="checkbox"]):not([type="radio"]),
+.yr-commercial-light textarea:not(.bg-transparent),
+.yr-commercial-light select {
+  background-color: #FFFFFF !important;
+}
+.yr-commercial-light input::placeholder,
+.yr-commercial-light textarea::placeholder {
+  color: #6B7280 !important;
+  -webkit-text-fill-color: #6B7280 !important;
+  opacity: 1 !important;
+}
+
+/* ضمان وضوح الكتابة في كل أشرطة البحث وحقول التغريدات والردود ذات الخلفية الفاتحة أو النص الداكن */
+html.dark input[class*="text-[#171717]"],
+html.dark textarea[class*="text-[#171717]"],
+html.dark input[class*="text-[#111827]"],
+html.dark textarea[class*="text-[#111827]"],
+html.dark input.text-black,
+html.dark textarea.text-black,
+html.dark .bg-white input:not([type="checkbox"]):not([type="radio"]),
+html.dark .bg-white textarea,
+html.dark .bg-white select,
+html.dark .clean-tweet-textarea {
+  color: #111827 !important;
+  -webkit-text-fill-color: #111827 !important;
+  caret-color: #E01923 !important;
+  color-scheme: light !important;
+}
+html.dark .bg-white input:not(.bg-transparent):not([type="checkbox"]):not([type="radio"]),
+html.dark .bg-white textarea:not(.bg-transparent),
+html.dark .bg-white select {
+  background-color: #FFFFFF !important;
+}
+html.dark input[class*="text-[#171717]"]::placeholder,
+html.dark textarea[class*="text-[#171717]"]::placeholder,
+html.dark .bg-white input::placeholder,
+html.dark .bg-white textarea::placeholder,
+html.dark .clean-tweet-textarea::placeholder {
+  color: #6B7280 !important;
+  -webkit-text-fill-color: #6B7280 !important;
+  opacity: 1 !important;
+}
+html.dark .yr-commercial-light input:-webkit-autofill,
+html.dark .yr-admin-light input:-webkit-autofill,
+html.dark .bg-white input:-webkit-autofill {
+  -webkit-text-fill-color: #111827 !important;
+  -webkit-box-shadow: 0 0 0px 1000px #FFFFFF inset !important;
+}
+
+.yr-commercial-light .yr-specialized-market {
+  background-color: #F2F3F5 !important;
+  color: #111827 !important;
+}
+.yr-commercial-light .yr-specialized-market .bg-black,
+.yr-commercial-light .yr-specialized-market .bg-\[\#070709\],
+.yr-commercial-light .yr-specialized-market .bg-\[\#09090B\],
+.yr-commercial-light .yr-specialized-market .bg-\[\#111318\],
+.yr-commercial-light .yr-specialized-market .bg-zinc-950 {
+  background-color: #FFFFFF !important;
+}
+.yr-commercial-light .yr-specialized-market .text-white,
+.yr-commercial-light .yr-specialized-market .text-\[\#E7E9EA\] {
+  color: #171717 !important;
+}
+.yr-commercial-light .yr-specialized-market .bg-\[\#E01923\],
+.yr-commercial-light .yr-specialized-market .bg-\[\#E01923\] *,
+.yr-commercial-light .yr-specialized-market .bg-emerald-600,
+.yr-commercial-light .yr-specialized-market .bg-emerald-600 * {
+  color: #FFFFFF !important;
+}
+.yr-commercial-light .yr-specialized-market .text-\[\#71767B\],
+.yr-commercial-light .yr-specialized-market .text-\[\#A1A1AA\],
+.yr-commercial-light .yr-specialized-market .text-\[\#536471\] {
+  color: #6B7280 !important;
+}
+.yr-commercial-light .yr-specialized-market .text-\[\#E5B800\],
+.yr-commercial-light .yr-specialized-market .text-\[\#FACC15\] {
+  color: #E01923 !important;
+}
+.yr-commercial-light .yr-specialized-market .bg-\[\#E5B800\],
+.yr-commercial-light .yr-specialized-market .bg-\[\#FACC15\] {
+  background-color: #E01923 !important;
+  color: #FFFFFF !important;
+}
+.yr-commercial-light .yr-specialized-market [class*="border-[#2F3336]"] {
+  border-color: #E5E7EB !important;
+}
+
+/* === yr-admin-light-start === */
+.yr-admin-light {
+  background-color: #F2F3F5 !important;
+  color: #111827 !important;
+  color-scheme: light !important;
+}
+
+/* الحفاظ على تعتيم خلفية النوافذ المنبثقة */
+.yr-admin-light .fixed.inset-0[class*="bg-black"] {
+  background-color: rgba(15, 23, 42, 0.45) !important;
+}
+
+/* القوائم الجانبية، الهيدرات، البطاقات، والمودالات بالأبيض الناصع */
+.yr-admin-light :is(aside, header, nav, section, article, div, form, table, thead, tbody, tr, ul, li, button, a, label)[class*="bg-black"]:not(.fixed.inset-0),
+.yr-admin-light [class*="bg-[#000"],
+.yr-admin-light [class*="bg-[#050"],
+.yr-admin-light [class*="bg-[#060"],
+.yr-admin-light [class*="bg-[#070"],
+.yr-admin-light [class*="bg-[#090"],
+.yr-admin-light [class*="bg-[#0A0"],
+.yr-admin-light [class*="bg-[#0B0"],
+.yr-admin-light [class*="bg-[#0E0"],
+.yr-admin-light [class*="bg-[#111"],
+.yr-admin-light [class*="bg-zinc-9"],
+.yr-admin-light [class*="bg-slate-9"] {
+  background-color: #FFFFFF !important;
+}
+
+.yr-admin-light [class*="bg-[#141"],
+.yr-admin-light [class*="bg-[#161"],
+.yr-admin-light [class*="bg-[#192"],
+.yr-admin-light [class*="bg-[#1F2"],
+.yr-admin-light [class*="bg-[#202"],
+.yr-admin-light [class*="bg-[#242"],
+.yr-admin-light [class*="bg-zinc-8"] {
+  background-color: #F4F5F7 !important;
+}
+
+/* توحيد الحدود */
+.yr-admin-light [class*="border-[#2F3336]"],
+.yr-admin-light [class*="border-[#2A2B30]"],
+.yr-admin-light [class*="border-[#222"],
+.yr-admin-light [class*="border-[#1E293B]"],
+.yr-admin-light [class*="border-zinc-8"],
+.yr-admin-light [class*="border-slate-7"],
+.yr-admin-light [class*="border-slate-8"],
+.yr-admin-light [class*="border-white/"],
+.yr-admin-light [class*="divide-[#2F3336]"] {
+  border-color: #E5E7EB !important;
+}
+
+/* النصوص الداكنة والمخففة */
+.yr-admin-light .text-white,
+.yr-admin-light [class*="text-[#E7E9EA]"],
+.yr-admin-light .text-zinc-200,
+.yr-admin-light .text-zinc-300,
+.yr-admin-light .text-slate-200,
+.yr-admin-light .text-slate-300 {
+  color: #111827 !important;
+}
+
+.yr-admin-light [class*="text-[#71767B]"],
+.yr-admin-light [class*="text-[#A1A1AA]"],
+.yr-admin-light [class*="text-[#8B919A]"],
+.yr-admin-light .text-zinc-400,
+.yr-admin-light .text-zinc-500,
+.yr-admin-light .text-slate-400,
+.yr-admin-light .text-slate-500 {
+  color: #6B7280 !important;
+}
+
+/* تحويل كل الأزرار والنصوص الصفراء والبيضاء القديمة إلى الأحمر الصريح #E01923 */
+.yr-admin-light [class*="bg-[#E5B800]"],
+.yr-admin-light [class*="bg-[#F5C400]"],
+.yr-admin-light [class*="bg-[#FACC15]"],
+.yr-admin-light .btn-primary,
+.yr-admin-light button.bg-white.text-black,
+.yr-admin-light a.bg-white.text-black {
+  background-color: #E01923 !important;
+  color: #FFFFFF !important;
+  border-color: #E01923 !important;
+}
+
+.yr-admin-light [class*="bg-[#E5B800]"] *,
+.yr-admin-light [class*="bg-[#F5C400]"] *,
+.yr-admin-light [class*="bg-[#FACC15]"] *,
+.yr-admin-light button.bg-white.text-black *,
+.yr-admin-light a.bg-white.text-black * {
+  color: #FFFFFF !important;
+}
+
+.yr-admin-light [class*="text-[#E5B800]"],
+.yr-admin-light [class*="text-[#F5C400]"],
+.yr-admin-light [class*="text-[#FACC15]"] {
+  color: #E01923 !important;
+}
+
+.yr-admin-light [class*="border-[#E5B800]"],
+.yr-admin-light [class*="border-[#F5C400]"] {
+  border-color: #E01923 !important;
+}
+
+/* الحفاظ على النص الأبيض داخل الأزرار والشارات الملونة */
+.yr-admin-light [class*="bg-[#E01923]"],
+.yr-admin-light [class*="bg-[#E01923]"] *,
+.yr-admin-light [class*="bg-red-"],
+.yr-admin-light [class*="bg-red-"] *,
+.yr-admin-light [class*="bg-rose-5"],
+.yr-admin-light [class*="bg-rose-5"] *,
+.yr-admin-light [class*="bg-rose-6"],
+.yr-admin-light [class*="bg-rose-6"] *,
+.yr-admin-light [class*="bg-emerald-5"],
+.yr-admin-light [class*="bg-emerald-5"] *,
+.yr-admin-light [class*="bg-emerald-6"],
+.yr-admin-light [class*="bg-emerald-6"] *,
+.yr-admin-light [class*="bg-green-6"],
+.yr-admin-light [class*="bg-green-6"] *,
+.yr-admin-light [class*="bg-blue-6"],
+.yr-admin-light [class*="bg-blue-6"] *,
+.yr-admin-light [class*="bg-sky-6"],
+.yr-admin-light [class*="bg-sky-6"] * {
+  color: #FFFFFF !important;
+}
+
+/* حقول الإدخال والقوائم المنسدلة داخل الإدارة والمالك */
+.yr-admin-light input:not([type="checkbox"]):not([type="radio"]),
+.yr-admin-light textarea,
+.yr-admin-light select {
+  background-color: #FFFFFF !important;
+  color: #111827 !important;
+  border-color: #D1D5DB !important;
+  caret-color: #E01923 !important;
+  color-scheme: light !important;
+}
+
+.yr-admin-light input:focus,
+.yr-admin-light textarea:focus,
+.yr-admin-light select:focus {
+  border-color: #E01923 !important;
+}
+
+.yr-admin-light input::placeholder,
+.yr-admin-light textarea::placeholder {
+  color: #9CA3AF !important;
+}
+
+.yr-admin-light select option {
+  background-color: #FFFFFF !important;
+  color: #111827 !important;
+}
+/* === yr-admin-light-end === */

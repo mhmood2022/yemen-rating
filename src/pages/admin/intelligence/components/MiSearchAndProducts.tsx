@@ -127,7 +127,7 @@ export const MiSearchAndProducts: React.FC<{
                     <td className="py-3 px-4 text-[#9CA3AF]">{p.section_slug || 'عام'}</td>
                     <td className="py-3 px-4 text-emerald-400 font-bold">{p.views_count}</td>
                     <td className="py-3 px-4 text-purple-400 font-bold">{p.bookmarks_count}</td>
-                    <td className="py-3 px-4 text-[#FFC500] font-black">{p.contacts_count}</td>
+                    <td className="py-3 px-4 text-[#E5B800] font-black">{p.contacts_count}</td>
                   </tr>
                 ))}
               </tbody>
@@ -143,7 +143,7 @@ export const MiSearchAndProducts: React.FC<{
     <div className="space-y-4">
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div className="bg-[#0B0F17] border border-[#2F3336] rounded-2xl p-4 space-y-3">
-          <h3 className="text-xs font-black text-white flex items-center gap-1.5"><Search size={14} className="text-[#FFC500]" /> الكلمات والمواضيع الأكثر بحثاً</h3>
+          <h3 className="text-xs font-black text-white flex items-center gap-1.5"><Search size={14} className="text-[#E5B800]" /> الكلمات والمواضيع الأكثر بحثاً</h3>
           {data.top_searches.length === 0 ? (
             <div className="py-6 text-center text-xs text-zinc-500">لا توجد عمليات بحث مسجلة في هذه الفترة.</div>
           ) : (
@@ -168,7 +168,7 @@ export const MiSearchAndProducts: React.FC<{
                         { label: 'مرات البحث بدون نتائج (طلب غير ملبى)', value: s.zero_results_count },
                       ],
                     })}
-                    className="w-full text-right p-2.5 rounded-xl bg-black border border-[#2F3336] hover:border-[#FFC500]/60 flex items-center justify-between gap-2 text-xs cursor-pointer transition"
+                    className="w-full text-right p-2.5 rounded-xl bg-black border border-[#2F3336] hover:border-[#E5B800]/60 flex items-center justify-between gap-2 text-xs cursor-pointer transition"
                   >
                     <div>
                       <div className="font-bold text-white">{s.topic}</div>
@@ -177,7 +177,7 @@ export const MiSearchAndProducts: React.FC<{
                     <div className="flex items-center gap-2 shrink-0">
                       {diff > 0 && <span className="text-[10px] text-emerald-400 flex items-center gap-0.5"><TrendingUp size={11} />+{diff}</span>}
                       {diff < 0 && <span className="text-[10px] text-rose-400 flex items-center gap-0.5"><TrendingDown size={11} />{diff}</span>}
-                      <span className="px-2 py-0.5 rounded-md bg-[#FFC500]/15 text-[#FFC500] font-black">{s.current_count}</span>
+                      <span className="px-2 py-0.5 rounded-md bg-[#E5B800]/15 text-[#E5B800] font-black">{s.current_count}</span>
                       <ChevronLeft size={13} className="text-zinc-500" />
                     </div>
                   </button>
@@ -225,7 +225,7 @@ export const MiSearchAndProducts: React.FC<{
       </div>
 
       <div className="bg-[#0B0F17] border border-[#2F3336] rounded-2xl p-4 space-y-3">
-        <h3 className="text-xs font-black text-white flex items-center gap-1.5"><Tag size={14} className="text-[#FFC500]" /> إدارة مرادفات السوق اليمني (بدون خلط المنتجات المختلفة)</h3>
+        <h3 className="text-xs font-black text-white flex items-center gap-1.5"><Tag size={14} className="text-[#E5B800]" /> إدارة مرادفات السوق اليمني (بدون خلط المنتجات المختلفة)</h3>
         {aliasMsg && <div className="p-2 rounded-lg bg-rose-500/10 border border-rose-500/30 text-[11px] text-rose-300">{aliasMsg}</div>}
         {can('intelligence.manage') && (
           <form onSubmit={handleAddAlias} className="grid grid-cols-1 sm:grid-cols-4 gap-2">
@@ -234,7 +234,7 @@ export const MiSearchAndProducts: React.FC<{
             <input value={sectionInput} onChange={(e) => setSectionInput(e.target.value)} placeholder="القسم اختياري (مثل: phones)" className="bg-black border border-[#2F3336] rounded-xl px-3 py-2 text-xs text-white" />
             <div className="flex gap-2">
               <input value={noteInput} onChange={(e) => setNoteInput(e.target.value)} placeholder="ملاحظة محلية" className="flex-1 min-w-0 bg-black border border-[#2F3336] rounded-xl px-3 py-2 text-xs text-white" />
-              <button type="submit" disabled={saving} className="px-3.5 py-2 rounded-xl bg-[#FFC500] text-black text-xs font-black flex items-center justify-center gap-1 shrink-0 cursor-pointer">
+              <button type="submit" disabled={saving} className="px-3.5 py-2 rounded-xl bg-[#E5B800] text-black text-xs font-black flex items-center justify-center gap-1 shrink-0 cursor-pointer">
                 <Plus size={14} /> ربط
               </button>
             </div>
@@ -256,7 +256,7 @@ export const MiSearchAndProducts: React.FC<{
                   <div className="min-w-0">
                     <span className="text-zinc-300 font-bold">{a.alias_normalized}</span>
                     <span className="text-zinc-500 mx-1.5">←</span>
-                    <strong className="text-[#FFC500]">{a.canonical_topic}</strong>
+                    <strong className="text-[#E5B800]">{a.canonical_topic}</strong>
                     {a.section_slug && <span className="mr-2 px-1.5 py-0.5 rounded bg-zinc-900 text-zinc-400 text-[10px]">{a.section_slug}</span>}
                     {a.local_term_note && <span className="mr-2 text-zinc-500">({a.local_term_note})</span>}
                   </div>
@@ -265,7 +265,7 @@ export const MiSearchAndProducts: React.FC<{
                       <button
                         type="button"
                         onClick={() => { setEditingId(a.id); setEditAlias(a.alias_normalized); setEditTopic(a.canonical_topic); setEditNote(a.local_term_note || ''); }}
-                        className="p-1.5 rounded-lg bg-[#0B0F17] border border-[#2F3336] text-zinc-300 hover:text-[#FFC500] cursor-pointer"
+                        className="p-1.5 rounded-lg bg-[#0B0F17] border border-[#2F3336] text-zinc-300 hover:text-[#E5B800] cursor-pointer"
                         title="تعديل"
                       >
                         <Pencil size={12} />

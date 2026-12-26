@@ -36,7 +36,7 @@ export const AdminDashboardOverview: React.FC = () => {
       unit: 'منشأة حقيقية مسجلة',
       change: 'مربوطة بقاعدة بيانات Supabase',
       icon: Building2,
-      color: '#EAB308',
+      color: '#E5B800',
       path: '/admin/companies',
     },
     {
@@ -147,10 +147,10 @@ export const AdminDashboardOverview: React.FC = () => {
             <Link
               key={idx}
               to={stat.path}
-              className="bg-[#0B0F17] border border-[#2F3336] hover:border-[#FFC500]/50 rounded-2xl p-4 sm:p-5 transition-all shadow-md group space-y-3"
+              className="bg-[#0B0F17] border border-[#2F3336] hover:border-[#E5B800]/50 rounded-2xl p-4 sm:p-5 transition-all shadow-md group space-y-3"
             >
               <div className="flex items-center justify-between">
-                <div className="w-10 h-10 rounded-xl bg-[#161D2B] flex items-center justify-center text-white group-hover:text-[#FFC500] transition-colors">
+                <div className="w-10 h-10 rounded-xl bg-[#161D2B] flex items-center justify-center text-white group-hover:text-[#E5B800] transition-colors">
                   <Icon size={20} style={{ color: stat.color }} />
                 </div>
                 <ArrowUpRight size={16} className="text-gray-600 group-hover:text-white transition-colors" />
@@ -177,7 +177,7 @@ export const AdminDashboardOverview: React.FC = () => {
         <div className="flex items-center justify-between pb-3 border-b border-[#2F3336]">
           <div>
             <h2 className="text-sm sm:text-base font-bold text-white flex items-center gap-2">
-              <Building2 className="text-[#FFC500]" size={18} />
+              <Building2 className="text-[#E5B800]" size={18} />
               القطاعات والأنشطة الرسمية
             </h2>
             <p className="text-xs text-gray-400 mt-0.5">
@@ -186,7 +186,7 @@ export const AdminDashboardOverview: React.FC = () => {
           </div>
           <Link
             to="/admin/companies"
-            className="text-xs text-[#FFC500] hover:underline font-bold"
+            className="text-xs text-[#E5B800] hover:underline font-bold"
           >
             عرض كافة المنشآت (39)
           </Link>
@@ -199,15 +199,15 @@ export const AdminDashboardOverview: React.FC = () => {
               <Link
                 key={sIdx}
                 to={`/admin/companies?category=${sector.slug}`}
-                className="p-3 rounded-xl bg-[#161D2B]/70 border border-[#2F3336] hover:border-[#FFC500]/40 transition-all flex items-center justify-between group"
+                className="p-3 rounded-xl bg-[#161D2B]/70 border border-[#2F3336] hover:border-[#E5B800]/40 transition-all flex items-center justify-between group"
               >
                 <div className="flex items-center gap-2.5">
-                  <Icon size={16} className="text-[#FFC500]" />
+                  <Icon size={16} className="text-[#E5B800]" />
                   <h4 className="text-xs font-bold text-gray-200 group-hover:text-white truncate max-w-[120px]">
                     {sector.name}
                   </h4>
                 </div>
-                <ArrowUpRight size={14} className="text-gray-600 group-hover:text-[#FFC500] transition-colors shrink-0" />
+                <ArrowUpRight size={14} className="text-gray-600 group-hover:text-[#E5B800] transition-colors shrink-0" />
               </Link>
             );
           })}

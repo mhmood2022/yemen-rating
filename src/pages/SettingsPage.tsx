@@ -23,7 +23,6 @@ import { supabase } from '../lib/supabase';
 import {
   ActiveIdentityProfile,
   loadActiveIdentityProfile,
-  setSavedIdentityScope,
 } from '../services/identityService';
 import {
   checkBiometricSupport,
@@ -41,7 +40,7 @@ const WhiteCheckbox: React.FC<{ checked: boolean; onChange: (v: boolean) => void
     aria-checked={checked}
     onClick={() => onChange(!checked)}
     className={`w-[18px] h-[18px] rounded-[5px] flex items-center justify-center transition cursor-pointer shrink-0 ${
-      checked ? 'bg-white text-black' : 'bg-[#1B2026] border border-white/15 text-transparent'
+      checked ? 'bg-[#C8102E] text-white' : 'bg-[#1B2026] border border-[#E5E7EB] text-transparent'
     }`}
   >
     <Check size={12} strokeWidth={3} />
@@ -270,41 +269,41 @@ export const SettingsPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-black text-white pb-24" dir="rtl">
-      <header className="sticky top-0 z-20 bg-black/95 backdrop-blur-md border-b border-white/[0.08] px-4 h-14 flex items-center justify-between">
+    <div className="min-h-screen bg-[#FFFFFF] text-[#171717] pb-24" dir="rtl">
+      <header className="sticky top-0 z-20 bg-white/95 backdrop-blur-md border-b border-white/[0.08] px-4 h-14 flex items-center justify-between">
         <div className="flex items-center gap-3 min-w-0">
           <button
             type="button"
             onClick={() => navigate(-1)}
             aria-label="رجوع"
-            className="w-9 h-9 rounded-full bg-[#1B2026] hover:bg-[#272D35] text-white flex items-center justify-center transition cursor-pointer shrink-0"
+            className="w-9 h-9 rounded-full bg-[#1B2026] hover:bg-[#272D35] text-[#171717] flex items-center justify-center transition cursor-pointer shrink-0"
           >
             <ArrowRight size={19} />
           </button>
-          <h1 className="text-[15px] font-black text-white truncate">الإعدادات والخصوصية</h1>
+          <h1 className="text-[15px] font-black text-[#171717] truncate">الإعدادات والخصوصية</h1>
         </div>
-        <Settings size={18} className="text-white shrink-0" />
+        <Settings size={18} className="text-[#171717] shrink-0" />
       </header>
 
       <main className="max-w-xl mx-auto px-4 divide-y divide-white/[0.08]">
         {loading ? (
-          <div className="py-16 text-center text-xs text-[#71767B]">جاري تحميل الإعدادات...</div>
+          <div className="py-16 text-center text-xs text-[#6B7280]">جاري تحميل الإعدادات...</div>
         ) : (
           <>
             {/* 1. الحساب والهوية النشطة */}
             <section className="py-5 space-y-3.5">
-              <h2 className="text-sm font-black text-white flex items-center gap-2">
+              <h2 className="text-sm font-black text-[#171717] flex items-center gap-2">
                 {identity?.scope === 'business' ? (
-                  <Building2 size={16} className="text-white" />
+                  <Building2 size={16} className="text-[#171717]" />
                 ) : (
-                  <UserIcon size={16} className="text-white" />
+                  <UserIcon size={16} className="text-[#171717]" />
                 )}
                 <span>الحساب والهوية النشطة</span>
               </h2>
               <div className="flex items-center justify-between gap-3 text-xs">
                 <div>
-                  <div className="font-bold text-white">{identity?.name}</div>
-                  <div className="text-[#71767B] mt-0.5">
+                  <div className="font-bold text-[#171717]">{identity?.name}</div>
+                  <div className="text-[#6B7280] mt-0.5">
                     الهوية الحالية: {identity?.scope === 'business' ? 'النشاط التجاري' : 'الحساب الشخصي'}
                   </div>
                 </div>
@@ -317,42 +316,18 @@ export const SettingsPage: React.FC = () => {
                         : '/account'
                     )
                   }
-                  className="px-3.5 py-1.5 rounded-full bg-[#1B2026] hover:bg-[#272D35] text-xs font-bold text-white transition cursor-pointer"
+                  className="px-3.5 py-1.5 rounded-full bg-[#1B2026] hover:bg-[#272D35] text-xs font-bold text-[#171717] transition cursor-pointer"
                 >
                   تعديل الملف
                 </button>
               </div>
-              {identity?.hasBusinessPage && (
-                <div className="pt-2 flex items-center justify-between gap-2 text-xs">
-                  <span className="text-[#71767B]">تبديل الهوية الافتراضية في المجتمع:</span>
-                  <div className="flex gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => { setSavedIdentityScope('personal'); loadAll(); }}
-                      className={`px-3.5 py-1 rounded-full font-bold transition cursor-pointer ${
-                        identity.scope === 'personal' ? 'bg-white text-black' : 'bg-[#1B2026] text-white/75'
-                      }`}
-                    >
-                      شخصي
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => { setSavedIdentityScope('business'); loadAll(); }}
-                      className={`px-3.5 py-1 rounded-full font-bold transition cursor-pointer ${
-                        identity.scope === 'business' ? 'bg-white text-black' : 'bg-[#1B2026] text-white/75'
-                      }`}
-                    >
-                      تجاري
-                    </button>
-                  </div>
-                </div>
-              )}
+
             </section>
 
             {/* 2. الأمان وتسجيل الدخول */}
             <section className="py-5 space-y-4">
-              <h2 className="text-sm font-black text-white flex items-center gap-2">
-                <Lock size={16} className="text-white" />
+              <h2 className="text-sm font-black text-[#171717] flex items-center gap-2">
+                <Lock size={16} className="text-[#171717]" />
                 <span>الأمان وتسجيل الدخول</span>
               </h2>
 
@@ -363,23 +338,23 @@ export const SettingsPage: React.FC = () => {
               >
                 <div className="flex items-center gap-2.5">
                   <div className="w-8 h-8 rounded-full bg-black/50 flex items-center justify-center shrink-0">
-                    <AlertCircle size={16} className="text-white" />
+                    <AlertCircle size={16} className="text-[#171717]" />
                   </div>
                   <div>
-                    <div className="text-xs font-black text-white">كود استرداد الحساب</div>
-                    <div className="text-[11px] text-[#71767B]">عرض الكود الثابت لاستعادة حسابك عند نسيان كلمة المرور</div>
+                    <div className="text-xs font-black text-[#171717]">كود استرداد الحساب</div>
+                    <div className="text-[11px] text-[#6B7280]">عرض الكود الثابت لاستعادة حسابك عند نسيان كلمة المرور</div>
                   </div>
                 </div>
-                <span className="text-xs font-bold text-white shrink-0">عرض</span>
+                <span className="text-xs font-bold text-[#171717] shrink-0">عرض</span>
               </button>
 
               <form onSubmit={handleChangePassword} className="space-y-2.5 pt-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-white">تغيير كلمة المرور</span>
+                  <span className="text-xs font-bold text-[#171717]">تغيير كلمة المرور</span>
                   <button
                     type="button"
                     onClick={() => setShowPasswords((v) => !v)}
-                    className="text-[11px] text-[#71767B] hover:text-white inline-flex items-center gap-1 cursor-pointer"
+                    className="text-[11px] text-[#6B7280] hover:text-[#171717] inline-flex items-center gap-1 cursor-pointer"
                   >
                     {showPasswords ? <EyeOff size={13} /> : <Eye size={13} />}
                     <span>{showPasswords ? 'إخفاء' : 'إظهار'}</span>
@@ -390,26 +365,26 @@ export const SettingsPage: React.FC = () => {
                   value={currentPassword}
                   onChange={(e) => setCurrentPassword(e.target.value)}
                   placeholder="كلمة المرور الحالية"
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#1B2026] border border-transparent focus:border-white/30 text-xs text-white placeholder-[#71767B] outline-none"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#1B2026] border border-transparent focus:border-white/30 text-xs text-[#171717] placeholder-[#6B7280] outline-none"
                 />
                 <input
                   type={showPasswords ? 'text' : 'password'}
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
                   placeholder="كلمة المرور الجديدة (6 أحرف فأكثر)"
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#1B2026] border border-transparent focus:border-white/30 text-xs text-white placeholder-[#71767B] outline-none"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#1B2026] border border-transparent focus:border-white/30 text-xs text-[#171717] placeholder-[#6B7280] outline-none"
                 />
                 <input
                   type={showPasswords ? 'text' : 'password'}
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   placeholder="تأكيد كلمة المرور الجديدة"
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#1B2026] border border-transparent focus:border-white/30 text-xs text-white placeholder-[#71767B] outline-none"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#1B2026] border border-transparent focus:border-white/30 text-xs text-[#171717] placeholder-[#6B7280] outline-none"
                 />
                 <button
                   type="submit"
                   disabled={changingPass}
-                  className="w-full py-2.5 rounded-full bg-white text-black font-black text-xs hover:bg-zinc-200 disabled:opacity-60 flex items-center justify-center gap-2 transition cursor-pointer"
+                  className="w-full py-2.5 rounded-full bg-[#C8102E] text-white font-black text-xs hover:bg-[#A30B24] disabled:opacity-60 flex items-center justify-center gap-2 transition cursor-pointer"
                 >
                   {changingPass ? <Loader2 size={14} className="animate-spin" /> : 'حفظ كلمة المرور الجديدة'}
                 </button>
@@ -417,15 +392,15 @@ export const SettingsPage: React.FC = () => {
 
               <div className="space-y-3 pt-3 border-t border-white/[0.06]">
                 <div className="flex items-center gap-2">
-                  <Fingerprint size={16} className="text-white" />
-                  <span className="text-xs font-black text-white">الدخول بالبصمة ومفاتيح المرور (Passkeys)</span>
+                  <Fingerprint size={16} className="text-[#171717]" />
+                  <span className="text-xs font-black text-[#171717]">الدخول بالبصمة ومفاتيح المرور (Passkeys)</span>
                 </div>
-                <p className="text-[11px] text-[#71767B] leading-relaxed">
+                <p className="text-[11px] text-[#6B7280] leading-relaxed">
                   البصمة وسيلة دخول سريعة لهذا الجهاز فقط. تظل بياناتك محفوظة على الخادم، ويمكنك دائماً الدخول بكلمة المرور أو استرداد حسابك عند تغيير الهاتف أو فرمتته.
                 </p>
 
                 {!bioSupport.supported ? (
-                  <div className="p-3 rounded-xl bg-[#1B2026] text-[11px] text-zinc-300">
+                  <div className="p-3 rounded-xl bg-[#1B2026] text-[11px] text-[#374151]">
                     {bioSupport.reason || 'المتصفح أو الجهاز الحالي لا يدعم المصادقة البيومترية.'}
                   </div>
                 ) : (
@@ -435,13 +410,13 @@ export const SettingsPage: React.FC = () => {
                       value={deviceLabel}
                       onChange={(e) => setDeviceLabel(e.target.value)}
                       placeholder="اسم الجهاز (مثال: Galaxy Note 9)"
-                      className="flex-1 px-3.5 py-2 rounded-xl bg-[#1B2026] border border-transparent focus:border-white/30 text-xs text-white placeholder-[#71767B] outline-none"
+                      className="flex-1 px-3.5 py-2 rounded-xl bg-[#1B2026] border border-transparent focus:border-white/30 text-xs text-[#171717] placeholder-[#6B7280] outline-none"
                     />
                     <button
                       type="button"
                       onClick={handleRegisterPasskey}
                       disabled={registeringBio}
-                      className="px-4 py-2 rounded-full bg-white hover:bg-zinc-200 text-black font-black text-xs flex items-center gap-1.5 shrink-0 disabled:opacity-60 transition cursor-pointer"
+                      className="px-4 py-2 rounded-full bg-[#C8102E] hover:bg-[#A30B24] text-white font-black text-xs flex items-center gap-1.5 shrink-0 disabled:opacity-60 transition cursor-pointer"
                     >
                       {registeringBio ? <Loader2 size={14} className="animate-spin" /> : <Plus size={14} />}
                       <span>تفعيل البصمة</span>
@@ -450,19 +425,19 @@ export const SettingsPage: React.FC = () => {
                 )}
 
                 {passkeysLoading ? (
-                  <p className="text-[11px] text-[#71767B]">جاري فحص الأجهزة المسجلة...</p>
+                  <p className="text-[11px] text-[#6B7280]">جاري فحص الأجهزة المسجلة...</p>
                 ) : (
                   passkeys.length > 0 && (
                     <div className="space-y-2">
-                      <div className="text-[11px] font-bold text-[#71767B]">الأجهزة المسجلة ({passkeys.length}):</div>
+                      <div className="text-[11px] font-bold text-[#6B7280]">الأجهزة المسجلة ({passkeys.length}):</div>
                       {passkeys.map((pk) => (
                         <div key={pk.id} className="p-3 rounded-xl bg-[#1B2026] flex items-center justify-between gap-2 text-xs">
                           <div className="min-w-0">
-                            <div className="font-bold text-white truncate flex items-center gap-1.5">
-                              <CheckCircle2 size={13} className="text-white shrink-0" />
+                            <div className="font-bold text-[#171717] truncate flex items-center gap-1.5">
+                              <CheckCircle2 size={13} className="text-[#171717] shrink-0" />
                               <span>{pk.device_label}</span>
                             </div>
-                            <div className="text-[10px] text-[#71767B] mt-0.5">
+                            <div className="text-[10px] text-[#6B7280] mt-0.5">
                               أُضيف: {new Date(pk.created_at).toLocaleDateString('ar-YE')}
                               {pk.backed_up ? ' • متزامن' : ' • محلي بالجهاز'}
                             </div>
@@ -485,8 +460,8 @@ export const SettingsPage: React.FC = () => {
 
             {/* 3. الخصوصية والحظر والمراسلة الخاصة */}
             <section className="py-5 space-y-3.5">
-              <h2 className="text-sm font-black text-white flex items-center gap-2">
-                <Shield size={16} className="text-white" />
+              <h2 className="text-sm font-black text-[#171717] flex items-center gap-2">
+                <Shield size={16} className="text-[#171717]" />
                 <span>الخصوصية والحظر</span>
               </h2>
 
@@ -494,7 +469,7 @@ export const SettingsPage: React.FC = () => {
                 onClick={() => savePrivacy({ ...privacy, show_online: !privacy.show_online })}
                 className="flex items-center justify-between gap-3 py-1 cursor-pointer text-xs"
               >
-                <span className="text-zinc-200 font-bold">إظهار حالة النشاط والاتصال</span>
+                <span className="text-[#374151] font-bold">إظهار حالة النشاط والاتصال</span>
                 <WhiteCheckbox
                   checked={privacy.show_online}
                   onChange={(v) => savePrivacy({ ...privacy, show_online: v })}
@@ -504,8 +479,8 @@ export const SettingsPage: React.FC = () => {
               <div className="space-y-2.5 pt-1">
                 <div className="flex items-center justify-between gap-3 text-xs">
                   <div>
-                    <span className="text-zinc-200 font-bold block">الرسائل الخاصة للحساب الشخصي</span>
-                    <span className="text-[11px] text-[#71767B]">تفعيل أو إلغاء استقبال الرسائل الخاصة على حسابك الشخصي</span>
+                    <span className="text-[#374151] font-bold block">الرسائل الخاصة للحساب الشخصي</span>
+                    <span className="text-[11px] text-[#6B7280]">تفعيل أو إلغاء استقبال الرسائل الخاصة على حسابك الشخصي</span>
                   </div>
                   <button
                     type="button"
@@ -518,7 +493,7 @@ export const SettingsPage: React.FC = () => {
                       });
                     }}
                     className={`px-3.5 py-1 rounded-full text-[11px] font-bold transition cursor-pointer shrink-0 ${
-                      privacy.allow_dm ? 'bg-white text-black' : 'bg-[#1B2026] text-zinc-300'
+                      privacy.allow_dm ? 'bg-[#C8102E] text-white' : 'bg-[#1B2026] text-[#374151]'
                     }`}
                   >
                     {privacy.allow_dm ? 'مفعّل' : 'ملغى'}
@@ -526,7 +501,7 @@ export const SettingsPage: React.FC = () => {
                 </div>
 
                 <div className="space-y-1.5">
-                  <span className="text-[11px] font-bold text-[#71767B] block">من يستطيع مراسلة حسابك الشخصي؟</span>
+                  <span className="text-[11px] font-bold text-[#6B7280] block">من يستطيع مراسلة حسابك الشخصي؟</span>
                   <div className="grid grid-cols-3 gap-1.5 text-[11px]">
                     {[
                       { id: 'everyone', label: 'الجميع' },
@@ -546,7 +521,7 @@ export const SettingsPage: React.FC = () => {
                             })
                           }
                           className={`py-1.5 px-2 rounded-xl font-bold transition cursor-pointer ${
-                            active ? 'bg-white text-black' : 'bg-[#1B2026] text-zinc-300 hover:text-white'
+                            active ? 'bg-[#C8102E] text-white' : 'bg-[#1B2026] text-[#374151] hover:text-[#171717]'
                           }`}
                         >
                           {opt.label}
@@ -559,16 +534,16 @@ export const SettingsPage: React.FC = () => {
                 {identity?.hasBusinessPage && (
                   <div className="pt-3 mt-1 border-t border-white/[0.06] flex items-center justify-between gap-3 text-xs">
                     <div>
-                      <span className="text-zinc-200 font-bold block">
+                      <span className="text-[#374151] font-bold block">
                         الرسائل الخاصة للمنشأة ({identity.businessPage?.name || 'صفحتك التجارية'})
                       </span>
-                      <span className="text-[11px] text-[#71767B]">تفعيل أو إلغاء استقبال رسائل العملاء على صفحة منشأتك بشكل مستقل</span>
+                      <span className="text-[11px] text-[#6B7280]">تفعيل أو إلغاء استقبال رسائل العملاء على صفحة منشأتك بشكل مستقل</span>
                     </div>
                     <button
                       type="button"
                       onClick={() => savePrivacy({ ...privacy, biz_allow_dm: !privacy.biz_allow_dm })}
                       className={`px-3.5 py-1 rounded-full text-[11px] font-bold transition cursor-pointer shrink-0 ${
-                        privacy.biz_allow_dm ? 'bg-white text-black' : 'bg-[#1B2026] text-zinc-300'
+                        privacy.biz_allow_dm ? 'bg-[#C8102E] text-white' : 'bg-[#1B2026] text-[#374151]'
                       }`}
                     >
                       {privacy.biz_allow_dm ? 'مفعّل' : 'ملغى'}
@@ -578,24 +553,24 @@ export const SettingsPage: React.FC = () => {
               </div>
 
               <div className="pt-2 border-t border-white/[0.06] space-y-2">
-                <div className="text-xs font-bold text-white flex items-center gap-1.5">
-                  <UserX size={14} className="text-white" />
+                <div className="text-xs font-bold text-[#171717] flex items-center gap-1.5">
+                  <UserX size={14} className="text-[#171717]" />
                   <span>الحسابات المحظورة ({blockedUsers.length})</span>
                 </div>
                 {blockedUsers.length === 0 ? (
-                  <p className="text-[11px] text-[#71767B]">لا توجد حسابات محظورة.</p>
+                  <p className="text-[11px] text-[#6B7280]">لا توجد حسابات محظورة.</p>
                 ) : (
                   <div className="space-y-1.5">
                     {blockedUsers.map((u) => (
                       <div key={u.id} className="p-2.5 rounded-xl bg-[#1B2026] flex items-center justify-between gap-2 text-xs">
                         <div className="min-w-0">
-                          <div className="font-bold text-white truncate">{u.full_name}</div>
-                          <div className="text-[10px] text-[#71767B]" dir="ltr">@{u.username}</div>
+                          <div className="font-bold text-[#171717] truncate">{u.full_name}</div>
+                          <div className="text-[10px] text-[#6B7280]" dir="ltr">@{u.username}</div>
                         </div>
                         <button
                           type="button"
                           onClick={() => handleUnblock(u.id)}
-                          className="px-3 py-1 rounded-full bg-white text-black text-[11px] font-bold cursor-pointer"
+                          className="px-3 py-1 rounded-full bg-[#C8102E] text-white text-[11px] font-bold cursor-pointer"
                         >
                           إلغاء الحظر
                         </button>
@@ -608,8 +583,8 @@ export const SettingsPage: React.FC = () => {
 
             {/* 4. إعدادات الإشعارات */}
             <section className="py-5 space-y-3">
-              <h2 className="text-sm font-black text-white flex items-center gap-2">
-                <Bell size={16} className="text-white" />
+              <h2 className="text-sm font-black text-[#171717] flex items-center gap-2">
+                <Bell size={16} className="text-[#171717]" />
                 <span>إعدادات الإشعارات</span>
               </h2>
               {[
@@ -624,7 +599,7 @@ export const SettingsPage: React.FC = () => {
                   onClick={() => saveNotifPrefs({ ...notifPrefs, [item.key]: !(notifPrefs as any)[item.key] })}
                   className="flex items-center justify-between gap-3 py-1 cursor-pointer text-xs"
                 >
-                  <span className="text-zinc-200 font-bold">{item.label}</span>
+                  <span className="text-[#374151] font-bold">{item.label}</span>
                   <WhiteCheckbox
                     checked={Boolean((notifPrefs as any)[item.key])}
                     onChange={(v) => saveNotifPrefs({ ...notifPrefs, [item.key]: v })}
@@ -640,16 +615,16 @@ export const SettingsPage: React.FC = () => {
 
       {revokeTarget && (
         <div className="fixed inset-0 z-[220] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4" dir="rtl" onClick={() => setRevokeTarget(null)}>
-          <div onClick={(e) => e.stopPropagation()} className="w-full max-w-sm bg-black border border-white/15 rounded-2xl p-5 space-y-3">
-            <h3 className="text-sm font-black text-white">إلغاء جهاز: {revokeTarget.device_label}</h3>
-            <p className="text-xs text-[#71767B]">أدخل كلمة المرور الحالية لتأكيد إلغاء مفتاح المرور لهذا الجهاز:</p>
+          <div onClick={(e) => e.stopPropagation()} className="w-full max-w-sm bg-[#FFFFFF] border border-[#E5E7EB] rounded-2xl p-5 space-y-3">
+            <h3 className="text-sm font-black text-[#171717]">إلغاء جهاز: {revokeTarget.device_label}</h3>
+            <p className="text-xs text-[#6B7280]">أدخل كلمة المرور الحالية لتأكيد إلغاء مفتاح المرور لهذا الجهاز:</p>
             <form onSubmit={handleRevokeDevice} className="space-y-3">
               <input
                 type="password"
                 value={revokePass}
                 onChange={(e) => setRevokePass(e.target.value)}
                 placeholder="كلمة المرور الحالية"
-                className="w-full px-3.5 py-2.5 rounded-xl bg-[#1B2026] border border-transparent focus:border-white/30 text-xs text-white placeholder-[#71767B] outline-none"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-[#1B2026] border border-transparent focus:border-white/30 text-xs text-[#171717] placeholder-[#6B7280] outline-none"
               />
               <div className="flex gap-2">
                 <button
@@ -662,7 +637,7 @@ export const SettingsPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setRevokeTarget(null)}
-                  className="flex-1 py-2 rounded-full bg-[#1B2026] text-white font-bold text-xs cursor-pointer"
+                  className="flex-1 py-2 rounded-full bg-[#1B2026] text-[#171717] font-bold text-xs cursor-pointer"
                 >
                   إلغاء
                 </button>

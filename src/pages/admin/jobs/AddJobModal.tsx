@@ -97,13 +97,13 @@ const CustomSelect: React.FC<{
         disabled={disabled}
         onClick={() => !disabled && setOpen(!open)}
         className={`w-full bg-[#111625] border ${
-          open ? "border-[#FFC500] ring-1 ring-[#FFC500]/30" : "border-slate-700/80 hover:border-slate-600"
+          open ? "border-[#E5B800] ring-1 ring-[#E5B800]/30" : "border-slate-700/80 hover:border-slate-600"
         } disabled:opacity-50 disabled:cursor-not-allowed rounded-xl px-3.5 py-2.5 text-white flex items-center justify-between text-xs sm:text-sm font-medium transition-all text-right cursor-pointer outline-none shadow-sm`}
       >
         <span className="truncate">{value || "اختر..."}</span>
         <ChevronDown
           size={16}
-          className={`text-slate-400 transition-transform duration-200 shrink-0 ${open ? "rotate-180 text-[#FFC500]" : ""}`}
+          className={`text-slate-400 transition-transform duration-200 shrink-0 ${open ? "rotate-180 text-[#E5B800]" : ""}`}
         />
       </button>
 
@@ -120,12 +120,12 @@ const CustomSelect: React.FC<{
                 }}
                 className={`flex items-center justify-between px-3.5 py-2.5 text-xs sm:text-sm cursor-pointer transition-colors ${
                   isSelected
-                    ? "bg-[#FFC500]/15 text-[#FFC500] font-bold"
+                    ? "bg-[#E5B800]/15 text-[#E5B800] font-bold"
                     : "text-slate-200 hover:bg-[#111111]/80 hover:text-white"
                 }`}
               >
                 <span className="truncate">{opt}</span>
-                {isSelected && <Check size={14} className="text-[#FFC500] shrink-0" />}
+                {isSelected && <Check size={14} className="text-[#E5B800] shrink-0" />}
               </div>
             );
           })}
@@ -149,7 +149,7 @@ const CustomCheckbox: React.FC<{
       <div
         className={`w-4 h-4 rounded-md border flex items-center justify-center shrink-0 transition-all ${
           checked
-            ? "bg-[#FFC500] border-[#FFC500] text-black shadow-sm shadow-[#FFC500]/30"
+            ? "bg-[#E5B800] border-[#E5B800] text-black shadow-sm shadow-[#E5B800]/30"
             : "border-slate-700 bg-black/90 group-hover:border-slate-500"
         }`}
       >
@@ -361,7 +361,7 @@ export const AddJobModal: React.FC<AddJobModalProps> = ({
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-800 bg-[#070A12] shrink-0">
           <div>
             <h2 className="text-lg sm:text-xl font-black text-white flex items-center gap-2">
-              <span className="p-1.5 rounded-lg bg-[#FFC500]/10 text-[#FFC500]">
+              <span className="p-1.5 rounded-lg bg-[#E5B800]/10 text-[#E5B800]">
                 <Briefcase size={20} />
               </span>
               إضافة وظيفة جديدة
@@ -382,8 +382,8 @@ export const AddJobModal: React.FC<AddJobModalProps> = ({
           
           {/* ① معلومات الوظيفة */}
           <div className="space-y-4 pt-1">
-            <div className="flex items-center gap-2 text-[#FFC500] font-black text-sm">
-              <span className="w-6 h-6 rounded-full bg-[#FFC500]/20 flex items-center justify-center text-xs">①</span>
+            <div className="flex items-center gap-2 text-[#E5B800] font-black text-sm">
+              <span className="w-6 h-6 rounded-full bg-[#E5B800]/20 flex items-center justify-center text-xs">①</span>
               معلومات الوظيفة
             </div>
 
@@ -396,7 +396,7 @@ export const AddJobModal: React.FC<AddJobModalProps> = ({
                 value={title}
                 onChange={e => setTitle(e.target.value)}
                 placeholder="مثال: محاسب مالي أول"
-                className="w-full bg-[#111625] border border-slate-700/80 focus:border-[#FFC500] rounded-xl px-3.5 py-2.5 text-white placeholder-slate-500 outline-none transition-colors"
+                className="w-full bg-[#111625] border border-slate-700/80 focus:border-[#E5B800] rounded-xl px-3.5 py-2.5 text-white placeholder-slate-500 outline-none transition-colors"
               />
             </div>
 
@@ -437,7 +437,7 @@ export const AddJobModal: React.FC<AddJobModalProps> = ({
                   min="1"
                   value={vacanciesCount}
                   onChange={e => setVacanciesCount(parseInt(e.target.value) || 1)}
-                  className="w-full bg-[#111625] border border-slate-700/80 focus:border-[#FFC500] rounded-xl px-3.5 py-2.5 text-white outline-none"
+                  className="w-full bg-[#111625] border border-slate-700/80 focus:border-[#E5B800] rounded-xl px-3.5 py-2.5 text-white outline-none"
                 />
               </div>
             </div>
@@ -445,8 +445,8 @@ export const AddJobModal: React.FC<AddJobModalProps> = ({
 
           {/* ② جهة العمل */}
           <div className="space-y-4 pt-5">
-            <div className="flex items-center gap-2 text-[#FFC500] font-black text-sm">
-              <span className="w-6 h-6 rounded-full bg-[#FFC500]/20 flex items-center justify-center text-xs">②</span>
+            <div className="flex items-center gap-2 text-[#E5B800] font-black text-sm">
+              <span className="w-6 h-6 rounded-full bg-[#E5B800]/20 flex items-center justify-center text-xs">②</span>
               جهة العمل
             </div>
 
@@ -459,10 +459,10 @@ export const AddJobModal: React.FC<AddJobModalProps> = ({
                     value={companySearch}
                     onChange={e => setCompanySearch(e.target.value)}
                     placeholder="🔍 البحث عن منشأة مسجلة في المنصة..."
-                    className="w-full bg-[#111625] border border-slate-700/80 focus:border-[#FFC500] rounded-xl pr-10 pl-4 py-2.5 text-white placeholder-slate-500 outline-none"
+                    className="w-full bg-[#111625] border border-slate-700/80 focus:border-[#E5B800] rounded-xl pr-10 pl-4 py-2.5 text-white placeholder-slate-500 outline-none"
                   />
                   {isSearchingCompany && (
-                    <span className="absolute left-3.5 top-3 text-xs text-[#FFC500]">جارٍ البحث...</span>
+                    <span className="absolute left-3.5 top-3 text-xs text-[#E5B800]">جارٍ البحث...</span>
                   )}
                 </div>
 
@@ -485,7 +485,7 @@ export const AddJobModal: React.FC<AddJobModalProps> = ({
                         className="flex items-center justify-between p-3 hover:bg-[#111111]/80 cursor-pointer transition-colors"
                       >
                         <div className="flex items-center gap-2.5">
-                          <Building2 size={16} className="text-[#FFC500]" />
+                          <Building2 size={16} className="text-[#E5B800]" />
                           <div>
                             <span className="font-bold text-white text-xs block">{biz.name}</span>
                             <span className="text-[10px] text-slate-400">{biz.city || "اليمن"}</span>
@@ -507,7 +507,7 @@ export const AddJobModal: React.FC<AddJobModalProps> = ({
                     {selectedCompany.logo ? (
                       <img src={selectedCompany.logo} alt={selectedCompany.name} className="w-full h-full object-contain" />
                     ) : (
-                      <Building2 size={20} className="text-[#FFC500]" />
+                      <Building2 size={20} className="text-[#E5B800]" />
                     )}
                   </div>
                   <div>
@@ -536,8 +536,8 @@ export const AddJobModal: React.FC<AddJobModalProps> = ({
           {/* ③ مكان العمل */}
           <div className="space-y-4 pt-5">
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2 text-[#FFC500] font-black text-sm">
-                <span className="w-6 h-6 rounded-full bg-[#FFC500]/20 flex items-center justify-center text-xs">③</span>
+              <div className="flex items-center gap-2 text-[#E5B800] font-black text-sm">
+                <span className="w-6 h-6 rounded-full bg-[#E5B800]/20 flex items-center justify-center text-xs">③</span>
                 مكان العمل
               </div>
               <CustomCheckbox
@@ -566,7 +566,7 @@ export const AddJobModal: React.FC<AddJobModalProps> = ({
                   value={district}
                   onChange={e => setDistrict(e.target.value)}
                   placeholder="مثال: أمانة العاصمة"
-                  className="w-full bg-[#111625] border border-slate-700/80 focus:border-[#FFC500] disabled:opacity-50 rounded-xl px-3 py-2.5 text-white outline-none text-xs sm:text-sm"
+                  className="w-full bg-[#111625] border border-slate-700/80 focus:border-[#E5B800] disabled:opacity-50 rounded-xl px-3 py-2.5 text-white outline-none text-xs sm:text-sm"
                 />
               </div>
 
@@ -578,7 +578,7 @@ export const AddJobModal: React.FC<AddJobModalProps> = ({
                   value={area}
                   onChange={e => setArea(e.target.value)}
                   placeholder="مثال: شارع حدة"
-                  className="w-full bg-[#111625] border border-slate-700/80 focus:border-[#FFC500] disabled:opacity-50 rounded-xl px-3 py-2.5 text-white outline-none text-xs sm:text-sm"
+                  className="w-full bg-[#111625] border border-slate-700/80 focus:border-[#E5B800] disabled:opacity-50 rounded-xl px-3 py-2.5 text-white outline-none text-xs sm:text-sm"
                 />
               </div>
             </div>
@@ -586,8 +586,8 @@ export const AddJobModal: React.FC<AddJobModalProps> = ({
 
           {/* ④ وصف الوظيفة */}
           <div className="space-y-4 pt-5">
-            <div className="flex items-center gap-2 text-[#FFC500] font-black text-sm">
-              <span className="w-6 h-6 rounded-full bg-[#FFC500]/20 flex items-center justify-center text-xs">④</span>
+            <div className="flex items-center gap-2 text-[#E5B800] font-black text-sm">
+              <span className="w-6 h-6 rounded-full bg-[#E5B800]/20 flex items-center justify-center text-xs">④</span>
               وصف الوظيفة
             </div>
 
@@ -598,7 +598,7 @@ export const AddJobModal: React.FC<AddJobModalProps> = ({
                 value={description}
                 onChange={e => setDescription(e.target.value)}
                 placeholder="اكتب نبذة شاملة عن الوظيفة وأهدافها..."
-                className="w-full bg-[#111625] border border-slate-700/80 focus:border-[#FFC500] rounded-xl p-3 text-white placeholder-slate-500 outline-none text-xs sm:text-sm"
+                className="w-full bg-[#111625] border border-slate-700/80 focus:border-[#E5B800] rounded-xl p-3 text-white placeholder-slate-500 outline-none text-xs sm:text-sm"
               />
             </div>
 
@@ -606,13 +606,13 @@ export const AddJobModal: React.FC<AddJobModalProps> = ({
               <label className="block text-xs font-bold text-slate-300">المسؤوليات والمهام</label>
               {responsibilities.map((resp, i) => (
                 <div key={i} className="flex items-center gap-2">
-                  <span className="text-[#FFC500] font-bold">•</span>
+                  <span className="text-[#E5B800] font-bold">•</span>
                   <input
                     type="text"
                     value={resp}
                     onChange={e => updateResponsibility(i, e.target.value)}
                     placeholder="مثال: إعداد التقارير المالية الدورية..."
-                    className="flex-1 bg-[#111625] border border-slate-700/80 focus:border-[#FFC500] rounded-lg px-3 py-2 text-xs text-white outline-none"
+                    className="flex-1 bg-[#111625] border border-slate-700/80 focus:border-[#E5B800] rounded-lg px-3 py-2 text-xs text-white outline-none"
                   />
                   {responsibilities.length > 1 && (
                     <button type="button" onClick={() => removeResponsibility(i)} className="text-slate-500 hover:text-red-400 p-1 cursor-pointer">
@@ -624,7 +624,7 @@ export const AddJobModal: React.FC<AddJobModalProps> = ({
               <button
                 type="button"
                 onClick={addResponsibility}
-                className="text-xs font-bold text-[#FFC500] hover:underline flex items-center gap-1 mt-1 cursor-pointer"
+                className="text-xs font-bold text-[#E5B800] hover:underline flex items-center gap-1 mt-1 cursor-pointer"
               >
                 <Plus size={13} /> إضافة مسؤولية جديدة
               </button>
@@ -634,13 +634,13 @@ export const AddJobModal: React.FC<AddJobModalProps> = ({
               <label className="block text-xs font-bold text-slate-300">الشروط والمؤهلات المطلوبة</label>
               {requirements.map((req, i) => (
                 <div key={i} className="flex items-center gap-2">
-                  <span className="text-[#FFC500] font-bold">•</span>
+                  <span className="text-[#E5B800] font-bold">•</span>
                   <input
                     type="text"
                     value={req}
                     onChange={e => updateRequirement(i, e.target.value)}
                     placeholder="مثال: بكالوريوس محاسبة أو ما يعادلها..."
-                    className="flex-1 bg-[#111625] border border-slate-700/80 focus:border-[#FFC500] rounded-lg px-3 py-2 text-xs text-white outline-none"
+                    className="flex-1 bg-[#111625] border border-slate-700/80 focus:border-[#E5B800] rounded-lg px-3 py-2 text-xs text-white outline-none"
                   />
                   {requirements.length > 1 && (
                     <button type="button" onClick={() => removeRequirement(i)} className="text-slate-500 hover:text-red-400 p-1 cursor-pointer">
@@ -652,7 +652,7 @@ export const AddJobModal: React.FC<AddJobModalProps> = ({
               <button
                 type="button"
                 onClick={addRequirement}
-                className="text-xs font-bold text-[#FFC500] hover:underline flex items-center gap-1 mt-1 cursor-pointer"
+                className="text-xs font-bold text-[#E5B800] hover:underline flex items-center gap-1 mt-1 cursor-pointer"
               >
                 <Plus size={13} /> إضافة شرط جديد
               </button>
@@ -661,8 +661,8 @@ export const AddJobModal: React.FC<AddJobModalProps> = ({
 
           {/* ⑤ الراتب والمزايا */}
           <div className="space-y-4 pt-5">
-            <div className="flex items-center gap-2 text-[#FFC500] font-black text-sm">
-              <span className="w-6 h-6 rounded-full bg-[#FFC500]/20 flex items-center justify-center text-xs">⑤</span>
+            <div className="flex items-center gap-2 text-[#E5B800] font-black text-sm">
+              <span className="w-6 h-6 rounded-full bg-[#E5B800]/20 flex items-center justify-center text-xs">⑤</span>
               الراتب والمزايا
             </div>
 
@@ -674,7 +674,7 @@ export const AddJobModal: React.FC<AddJobModalProps> = ({
                   value={salaryMin}
                   onChange={e => setSalaryMin(e.target.value)}
                   placeholder="مثال: 300,000"
-                  className="w-full bg-[#111625] border border-slate-700/80 focus:border-[#FFC500] rounded-xl px-3 py-2.5 text-white outline-none text-xs sm:text-sm"
+                  className="w-full bg-[#111625] border border-slate-700/80 focus:border-[#E5B800] rounded-xl px-3 py-2.5 text-white outline-none text-xs sm:text-sm"
                 />
               </div>
 
@@ -685,7 +685,7 @@ export const AddJobModal: React.FC<AddJobModalProps> = ({
                   value={salaryMax}
                   onChange={e => setSalaryMax(e.target.value)}
                   placeholder="مثال: 500,000"
-                  className="w-full bg-[#111625] border border-slate-700/80 focus:border-[#FFC500] rounded-xl px-3 py-2.5 text-white outline-none text-xs sm:text-sm"
+                  className="w-full bg-[#111625] border border-slate-700/80 focus:border-[#E5B800] rounded-xl px-3 py-2.5 text-white outline-none text-xs sm:text-sm"
                 />
               </div>
 
@@ -708,8 +708,8 @@ export const AddJobModal: React.FC<AddJobModalProps> = ({
 
           {/* ⑥ طريقة التقديم */}
           <div className="space-y-4 pt-5">
-            <div className="flex items-center gap-2 text-[#FFC500] font-black text-sm">
-              <span className="w-6 h-6 rounded-full bg-[#FFC500]/20 flex items-center justify-center text-xs">⑥</span>
+            <div className="flex items-center gap-2 text-[#E5B800] font-black text-sm">
+              <span className="w-6 h-6 rounded-full bg-[#E5B800]/20 flex items-center justify-center text-xs">⑥</span>
               طريقة التقديم
             </div>
 
@@ -735,7 +735,7 @@ export const AddJobModal: React.FC<AddJobModalProps> = ({
                     onChange={e => setContactValue(e.target.value)}
                     placeholder={applicationMethod.includes("البريد") ? "jobs@example.com" : 
                                  applicationMethod.includes("واتساب") ? "967770000000" : "https://..."}
-                    className="w-full bg-[#111625] border border-slate-700/80 focus:border-[#FFC500] rounded-xl px-3.5 py-2.5 text-white outline-none text-xs sm:text-sm"
+                    className="w-full bg-[#111625] border border-slate-700/80 focus:border-[#E5B800] rounded-xl px-3.5 py-2.5 text-white outline-none text-xs sm:text-sm"
                   />
                 </div>
               )}
@@ -744,8 +744,8 @@ export const AddJobModal: React.FC<AddJobModalProps> = ({
 
           {/* ⑦ مدة الإعلان */}
           <div className="space-y-4 pt-5">
-            <div className="flex items-center gap-2 text-[#FFC500] font-black text-sm">
-              <span className="w-6 h-6 rounded-full bg-[#FFC500]/20 flex items-center justify-center text-xs">⑦</span>
+            <div className="flex items-center gap-2 text-[#E5B800] font-black text-sm">
+              <span className="w-6 h-6 rounded-full bg-[#E5B800]/20 flex items-center justify-center text-xs">⑦</span>
               مدة الإعلان
             </div>
 
@@ -757,7 +757,7 @@ export const AddJobModal: React.FC<AddJobModalProps> = ({
                   value={publishDate}
                   onChange={e => setPublishDate(e.target.value)}
                   style={{ colorScheme: "dark" }}
-                  className="w-full bg-[#111625] border border-slate-700/80 focus:border-[#FFC500] rounded-xl px-3.5 py-2.5 text-white text-xs sm:text-sm outline-none cursor-pointer [color-scheme:dark]"
+                  className="w-full bg-[#111625] border border-slate-700/80 focus:border-[#E5B800] rounded-xl px-3.5 py-2.5 text-white text-xs sm:text-sm outline-none cursor-pointer [color-scheme:dark]"
                 />
               </div>
 
@@ -768,7 +768,7 @@ export const AddJobModal: React.FC<AddJobModalProps> = ({
                   value={expiryDate}
                   onChange={e => setExpiryDate(e.target.value)}
                   style={{ colorScheme: "dark" }}
-                  className="w-full bg-[#111625] border border-slate-700/80 focus:border-[#FFC500] rounded-xl px-3.5 py-2.5 text-white text-xs sm:text-sm outline-none cursor-pointer [color-scheme:dark]"
+                  className="w-full bg-[#111625] border border-slate-700/80 focus:border-[#E5B800] rounded-xl px-3.5 py-2.5 text-white text-xs sm:text-sm outline-none cursor-pointer [color-scheme:dark]"
                 />
               </div>
             </div>
@@ -776,8 +776,8 @@ export const AddJobModal: React.FC<AddJobModalProps> = ({
 
           {/* ⑧ إعدادات الظهور */}
           <div className="space-y-3 pt-5">
-            <div className="flex items-center gap-2 text-[#FFC500] font-black text-sm">
-              <span className="w-6 h-6 rounded-full bg-[#FFC500]/20 flex items-center justify-center text-xs">⑧</span>
+            <div className="flex items-center gap-2 text-[#E5B800] font-black text-sm">
+              <span className="w-6 h-6 rounded-full bg-[#E5B800]/20 flex items-center justify-center text-xs">⑧</span>
               إعدادات الظهور والترويج
             </div>
 
@@ -815,10 +815,10 @@ export const AddJobModal: React.FC<AddJobModalProps> = ({
             <div className="p-4 bg-[#070A12] border border-amber-500/20 rounded-2xl space-y-3 mx-6 my-3">
               <div className="flex items-center justify-between border-b border-slate-800/80 pb-2">
                 <span className="text-xs font-bold text-white flex items-center gap-1.5">
-                  <Building2 size={15} className="text-[#FFC500]" />
+                  <Building2 size={15} className="text-[#E5B800]" />
                   بيانات المنشأة والتواصل ومسؤول التوظيف
                 </span>
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-500/10 border border-amber-500/20 text-[#FFC500] text-[10px] font-bold">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-500/10 border border-amber-500/20 text-[#E5B800] text-[10px] font-bold">
                   <Lock size={10} /> سرية للوساطة ولن تظهر للعامة
                 </span>
               </div>
@@ -833,7 +833,7 @@ export const AddJobModal: React.FC<AddJobModalProps> = ({
                     value={companySearch}
                     onChange={(e) => setCompanySearch(e.target.value)}
                     placeholder="مثال: مجموعة هائل سعيد، شركة يمن تيك..."
-                    className="w-full bg-[#111625] border border-slate-700/80 focus:border-[#FFC500] rounded-xl p-2.5 text-white outline-none"
+                    className="w-full bg-[#111625] border border-slate-700/80 focus:border-[#E5B800] rounded-xl p-2.5 text-white outline-none"
                   />
                 </div>
 
@@ -850,7 +850,7 @@ export const AddJobModal: React.FC<AddJobModalProps> = ({
                       value={employerPhone}
                       onChange={(e) => setEmployerPhone(e.target.value.replace(/\D/g, ''))}
                       placeholder="77XXXXXXX"
-                      className="w-full bg-[#111625] border border-slate-700/80 focus:border-[#FFC500] rounded-xl p-2.5 text-white font-mono text-left outline-none"
+                      className="w-full bg-[#111625] border border-slate-700/80 focus:border-[#E5B800] rounded-xl p-2.5 text-white font-mono text-left outline-none"
                     />
                     <div className="absolute inset-y-0 right-3 flex items-center pointer-events-none">
                       <span className="text-[10px] font-mono text-slate-400">+967</span>
@@ -868,7 +868,7 @@ export const AddJobModal: React.FC<AddJobModalProps> = ({
                     value={employerEmail}
                     onChange={(e) => setEmployerEmail(e.target.value)}
                     placeholder="hr@company.com"
-                    className="w-full bg-[#111625] border border-slate-700/80 focus:border-[#FFC500] rounded-xl p-2.5 text-white font-mono text-left outline-none"
+                    className="w-full bg-[#111625] border border-slate-700/80 focus:border-[#E5B800] rounded-xl p-2.5 text-white font-mono text-left outline-none"
                   />
                   <span className="text-[10px] text-slate-400 block mt-1">
                     إرشادات: هذه البيانات مخصصة لإدارة منصة يمن ريتنغ لتنسيق طلبات المرشحين والمتابعة، ولا تظهر في صفحة تفاصيل الوظيفة للعامة.
@@ -878,8 +878,8 @@ export const AddJobModal: React.FC<AddJobModalProps> = ({
             </div>
 
             {/* شرط مقدم التوظيف وسياسة عمولة الوساطة الإلزامية بالخلفية الخضراء الأصلية */}
-            <div className="mx-6 my-2 p-3.5 rounded-xl bg-[#16A34A]/15 border border-[#16A34A]/40 space-y-2 text-right">
-              <div className="flex items-center gap-1.5 text-[#16A34A] font-bold text-xs">
+            <div className="mx-6 my-2 p-3.5 rounded-xl bg-[#C8102E]/15 border border-[#C8102E]/40 space-y-2 text-right">
+              <div className="flex items-center gap-1.5 text-[#C8102E] font-bold text-xs">
                 <ShieldCheck size={16} />
                 <span>تنبيه إرشادات وسياسة العمولة الإلزامية:</span>
               </div>
@@ -891,7 +891,7 @@ export const AddJobModal: React.FC<AddJobModalProps> = ({
                   type="checkbox"
                   checked={agreedToEmployerPolicy}
                   onChange={(e) => setAgreedToEmployerPolicy(e.target.checked)}
-                  className="w-4 h-4 accent-[#16A34A] rounded cursor-pointer"
+                  className="w-4 h-4 accent-[#C8102E] rounded cursor-pointer"
                 />
                 <span className="text-[11px] font-bold text-white">
                   أوافق على شروط الوساطة وإلزام سداد عمولة المنصة ({jobCommText})
@@ -933,7 +933,7 @@ export const AddJobModal: React.FC<AddJobModalProps> = ({
               className={`px-6 py-2.5 rounded-xl font-black text-xs shadow-lg transition-all flex items-center gap-1.5 ${
                 !agreedToEmployerPolicy || isSubmitting
                   ? "bg-[#111111] text-slate-500 border border-slate-700/60 opacity-50 cursor-not-allowed"
-                  : "bg-[#FFC500] hover:bg-amber-400 text-black cursor-pointer shadow-amber-500/20"
+                  : "bg-[#E5B800] hover:bg-amber-400 text-black cursor-pointer shadow-amber-500/20"
               }`}
             >
               {isSubmitting ? (

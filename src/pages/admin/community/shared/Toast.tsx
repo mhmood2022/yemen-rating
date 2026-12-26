@@ -40,7 +40,7 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const bgColor = (type: ToastType) => {
     if (type === 'success') return '#22C55E'; // أخضر
     if (type === 'error') return '#EF4444';   // أحمر
-    return '#FFC500';                          // ذهبي
+    return '#E5B800';                          // ذهبي
   };
 
   // لون النص: أبيض للنجاح والخطأ، أسود للمعلومات (لتباين أفضل)

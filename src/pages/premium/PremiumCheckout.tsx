@@ -316,7 +316,7 @@ export const PremiumCheckout: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-black text-white flex items-center justify-center text-sm font-bold">
+      <div className="min-h-screen bg-[#FFFFFF] text-[#171717] flex items-center justify-center text-sm font-bold">
         جاري التحميل...
       </div>
     );
@@ -324,11 +324,11 @@ export const PremiumCheckout: React.FC = () => {
 
   if (!plan) {
     return (
-      <div className="min-h-screen bg-black text-white flex flex-col items-center justify-center gap-3 p-6 text-center" dir="rtl">
+      <div className="min-h-screen bg-[#FFFFFF] text-[#171717] flex flex-col items-center justify-center gap-3 p-6 text-center" dir="rtl">
         <p className="text-sm font-bold">الباقة غير موجودة</p>
         <button
           onClick={() => navigate(-1)}
-          className="px-5 py-2 rounded-full bg-white text-black text-xs font-black cursor-pointer"
+          className="px-5 py-2 rounded-full bg-[#C8102E] text-white text-xs font-black cursor-pointer"
         >
           رجوع
         </button>
@@ -338,15 +338,15 @@ export const PremiumCheckout: React.FC = () => {
 
   if (success) {
     return (
-      <div className="min-h-screen bg-black text-white flex flex-col items-center justify-center p-6 text-center" dir="rtl">
+      <div className="min-h-screen bg-[#FFFFFF] text-[#171717] flex flex-col items-center justify-center p-6 text-center" dir="rtl">
         <CheckCircle2 className="w-16 h-16 text-emerald-400 mb-3" />
         <h1 className="text-lg font-black mb-1.5">تم استلام طلبك بنجاح</h1>
-        <p className="text-xs text-zinc-400 max-w-xs leading-relaxed mb-6">
+        <p className="text-xs text-[#4B5563] max-w-xs leading-relaxed mb-6">
           سيتم مراجعة إثبات التحويل من قبل الإدارة وتفعيل التوثيق قريباً.
         </p>
         <button
           onClick={() => navigate(isBiz ? (bizId ? `/owner?id=${bizId}` : '/owner') : '/account')}
-          className="px-6 py-2.5 bg-white hover:bg-zinc-200 text-black font-black text-xs rounded-full transition cursor-pointer"
+          className="px-6 py-2.5 bg-[#C8102E] hover:bg-[#A30B24] text-white font-black text-xs rounded-full transition cursor-pointer"
         >
           {isBiz ? 'العودة لإدارة المنشأة' : 'العودة للحساب'}
         </button>
@@ -383,21 +383,21 @@ export const PremiumCheckout: React.FC = () => {
     : [];
 
   return (
-    <div className="min-h-screen bg-black text-white pb-16" dir="rtl">
+    <div className="min-h-screen bg-[#FFFFFF] text-[#171717] pb-16" dir="rtl">
       {/* رأس الصفحة بدون خط فاصل + زر رجوع دائري #1F2429 */}
-      <div className="sticky top-0 z-30 bg-black/95 backdrop-blur-md px-4 py-3 flex items-center gap-3">
+      <div className="sticky top-0 z-30 bg-white/95 backdrop-blur-md px-4 py-3 flex items-center gap-3">
         <button
           onClick={() => navigate(-1)}
-          className="w-9 h-9 rounded-full bg-[#1F2429] hover:bg-[#2A3036] text-white flex items-center justify-center shrink-0 transition cursor-pointer"
+          className="w-9 h-9 rounded-full bg-[#1F2429] hover:bg-[#2A3036] text-[#171717] flex items-center justify-center shrink-0 transition cursor-pointer"
           aria-label="رجوع"
         >
           <ArrowRight className="w-[18px] h-[18px]" strokeWidth={2.2} />
         </button>
         <div className="min-w-0">
-          <h1 className="font-black text-base text-white truncate">
+          <h1 className="font-black text-base text-[#171717] truncate">
             {isBiz ? 'إتمام توثيق المنشأة' : 'إتمام توثيق الحساب'}
           </h1>
-          {isBiz && bizName && <p className="text-[11px] text-zinc-400 truncate">{bizName}</p>}
+          {isBiz && bizName && <p className="text-[11px] text-[#4B5563] truncate">{bizName}</p>}
         </div>
       </div>
 
@@ -406,7 +406,7 @@ export const PremiumCheckout: React.FC = () => {
         <div className="rounded-2xl p-3.5 sm:p-4 bg-[#1F2429] border border-white/[0.06]">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
-              <h2 className="text-sm font-black text-white truncate">{plan.name}</h2>
+              <h2 className="text-sm font-black text-[#171717] truncate">{plan.name}</h2>
               {plan.badge_type && (
                 <VerifiedBadge type={plan.badge_type as any} size={19} className="shrink-0" />
               )}
@@ -415,13 +415,13 @@ export const PremiumCheckout: React.FC = () => {
               <span className="text-sm font-extrabold text-[#1D9BF0] tabular-nums">
                 {Number(plan.price || 0).toLocaleString('en-US')}
               </span>
-              <span className="text-[10.5px] text-zinc-400 font-bold">
+              <span className="text-[10.5px] text-[#4B5563] font-bold">
                 {formatCurrencyAr(plan.currency)}
               </span>
             </div>
           </div>
           {plan.description && (
-            <p className="text-xs text-zinc-400 mt-1.5 leading-snug">{plan.description}</p>
+            <p className="text-xs text-[#4B5563] mt-1.5 leading-snug">{plan.description}</p>
           )}
         </div>
 
@@ -429,13 +429,13 @@ export const PremiumCheckout: React.FC = () => {
         <form onSubmit={handleSubmit} className="space-y-5">
           {/* اختيار المحفظة / وسيلة الدفع (صف مسطح + زر تحديد أخضر) */}
           <div className="space-y-1">
-            <label className="text-[11px] font-bold text-[#71767B] flex items-center gap-1.5">
+            <label className="text-[11px] font-bold text-[#6B7280] flex items-center gap-1.5">
               <CreditCard className="w-3.5 h-3.5" />
               <span>وسيلة الدفع</span>
             </label>
 
             {methods.length === 0 ? (
-              <div className="py-4 text-center text-zinc-500 text-xs border-b border-[#2F3336]/50">
+              <div className="py-4 text-center text-[#6B7280] text-xs border-b border-[#E5E7EB]/50">
                 لا توجد وسائل دفع مفعلة حالياً من الإدارة.
               </div>
             ) : (
@@ -443,7 +443,7 @@ export const PremiumCheckout: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setPaymentMethodOpen(!paymentMethodOpen)}
-                  className="w-full flex items-center justify-between py-3 bg-black border-b border-[#2F3336]/60 hover:border-emerald-500/60 transition cursor-pointer"
+                  className="w-full flex items-center justify-between py-3 bg-[#FFFFFF] border-b border-[#E5E7EB]/60 hover:border-emerald-500/60 transition cursor-pointer"
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     {selectedMethod ? (
@@ -455,17 +455,17 @@ export const PremiumCheckout: React.FC = () => {
                             className="w-9 h-9 rounded-full object-contain bg-white p-0.5 shrink-0"
                           />
                         ) : (
-                          <div className="w-9 h-9 rounded-full bg-[#111] flex items-center justify-center shrink-0">
+                          <div className="w-9 h-9 rounded-full bg-[#F9FAFB] flex items-center justify-center shrink-0">
                             <CreditCard className="w-4 h-4 text-emerald-400" />
                           </div>
                         )}
                         <div className="text-right min-w-0">
-                          <p className="text-[13px] font-black text-white truncate">{selectedMethod.name}</p>
-                          <p className="text-[11px] text-[#71767B]">{formatMethodTypeAr(selectedMethod.type)}</p>
+                          <p className="text-[13px] font-black text-[#171717] truncate">{selectedMethod.name}</p>
+                          <p className="text-[11px] text-[#6B7280]">{formatMethodTypeAr(selectedMethod.type)}</p>
                         </div>
                       </>
                     ) : (
-                      <span className="text-xs text-[#71767B]">اختر المحفظة أو وسيلة الدفع</span>
+                      <span className="text-xs text-[#6B7280]">اختر المحفظة أو وسيلة الدفع</span>
                     )}
                   </div>
 
@@ -483,7 +483,7 @@ export const PremiumCheckout: React.FC = () => {
                 {paymentMethodOpen && (
                   <>
                     <div className="fixed inset-0 z-40" onClick={() => setPaymentMethodOpen(false)} />
-                    <div className="absolute top-full mt-1 inset-x-0 z-50 bg-black border border-[#2F3336] rounded-2xl overflow-hidden shadow-2xl max-h-64 overflow-y-auto divide-y divide-[#2F3336]/50">
+                    <div className="absolute top-full mt-1 inset-x-0 z-50 bg-[#FFFFFF] border border-[#E5E7EB] rounded-2xl overflow-hidden shadow-2xl max-h-64 overflow-y-auto divide-y divide-[#E5E7EB]/50">
                       {methods.map((m) => {
                         const isSelected = selectedMethod?.id === m.id;
                         return (
@@ -496,7 +496,7 @@ export const PremiumCheckout: React.FC = () => {
                               setFormError(null);
                             }}
                             className={`w-full flex items-center gap-3 px-3.5 py-3 transition text-right cursor-pointer ${
-                              isSelected ? 'bg-emerald-500/[0.08]' : 'bg-black hover:bg-white/[0.03]'
+                              isSelected ? 'bg-emerald-500/[0.08]' : 'bg-[#FFFFFF] hover:bg-[#F3F4F6]'
                             }`}
                           >
                             {m.icon_url ? (
@@ -506,13 +506,13 @@ export const PremiumCheckout: React.FC = () => {
                                 className="w-8 h-8 rounded-full object-contain bg-white p-0.5 shrink-0"
                               />
                             ) : (
-                              <div className="w-8 h-8 rounded-full bg-[#111] flex items-center justify-center shrink-0">
-                                <CreditCard className="w-4 h-4 text-zinc-300" />
+                              <div className="w-8 h-8 rounded-full bg-[#F9FAFB] flex items-center justify-center shrink-0">
+                                <CreditCard className="w-4 h-4 text-[#374151]" />
                               </div>
                             )}
                             <div className="flex-1 min-w-0">
-                              <p className="text-xs font-bold text-white truncate">{m.name}</p>
-                              <p className="text-[10.5px] text-[#71767B] truncate">
+                              <p className="text-xs font-bold text-[#171717] truncate">{m.name}</p>
+                              <p className="text-[10.5px] text-[#6B7280] truncate">
                                 {m.bank_name || formatMethodTypeAr(m.type)}
                               </p>
                             </div>
@@ -535,14 +535,14 @@ export const PremiumCheckout: React.FC = () => {
 
           {/* بيانات التحويل مسطحة على الأسود الخالص بدون بطاقات */}
           {selectedMethod && (
-            <div className="divide-y divide-[#2F3336]/50 border-b border-[#2F3336]/60">
+            <div className="divide-y divide-[#E5E7EB]/50 border-b border-[#E5E7EB]/60">
               <div className="flex items-center justify-between py-2.5">
-                <span className="text-xs text-[#71767B]">المبلغ المطلوب تحويله</span>
+                <span className="text-xs text-[#6B7280]">المبلغ المطلوب تحويله</span>
                 <div className="flex items-baseline gap-1">
                   <span className="text-sm font-black text-[#1D9BF0] tabular-nums">
                     {Number(plan.price || 0).toLocaleString('en-US')}
                   </span>
-                  <span className="text-[10.5px] text-[#71767B] font-bold">
+                  <span className="text-[10.5px] text-[#6B7280] font-bold">
                     {formatCurrencyAr(plan.currency)}
                   </span>
                 </div>
@@ -554,9 +554,9 @@ export const PremiumCheckout: React.FC = () => {
                   className="flex items-center justify-between gap-2 py-2.5"
                 >
                   <div className="min-w-0">
-                    <span className="text-[10.5px] text-[#71767B] block">{field.label}</span>
+                    <span className="text-[10.5px] text-[#6B7280] block">{field.label}</span>
                     <span
-                      className={`text-xs font-bold text-white break-all ${
+                      className={`text-xs font-bold text-[#171717] break-all ${
                         field.mono ? 'font-mono' : ''
                       }`}
                       dir={field.mono ? 'ltr' : 'rtl'}
@@ -567,7 +567,7 @@ export const PremiumCheckout: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => copyToClipboard(field.value, field.key)}
-                    className="px-3 py-1 rounded-full bg-white/10 hover:bg-white hover:text-black text-white text-[10.5px] font-bold flex items-center gap-1 shrink-0 transition cursor-pointer"
+                    className="px-3 py-1 rounded-full bg-white/10 hover:bg-white hover:text-black text-[#171717] text-[10.5px] font-bold flex items-center gap-1 shrink-0 transition cursor-pointer"
                   >
                     {copiedField === field.key ? (
                       <>
@@ -599,11 +599,11 @@ export const PremiumCheckout: React.FC = () => {
                     />
                   </button>
                   <div className="flex-1 min-w-0 space-y-2 text-right">
-                    <p className="text-xs font-bold text-white flex items-center gap-1.5">
+                    <p className="text-xs font-bold text-[#171717] flex items-center gap-1.5">
                       <QrCode className="w-4 h-4 text-[#1D9BF0] shrink-0" />
                       <span>امسح الباركود للتحويل</span>
                     </p>
-                    <p className="text-[11px] text-[#71767B] leading-snug">
+                    <p className="text-[11px] text-[#6B7280] leading-snug">
                       احفظ الباركود لمسحه من تطبيق المحفظة ثم ألصق رقم المرجع بالأسفل.
                     </p>
                     <button
@@ -628,7 +628,7 @@ export const PremiumCheckout: React.FC = () => {
               )}
 
               {transferFields.length === 0 && !selectedMethod.qr_code_url && (
-                <p className="text-xs text-[#71767B] py-3 text-center">
+                <p className="text-xs text-[#6B7280] py-3 text-center">
                   قم بالتحويل عبر {selectedMethod.name} ثم أرفق صورة الإشعار أدناه.
                 </p>
               )}
@@ -637,11 +637,11 @@ export const PremiumCheckout: React.FC = () => {
 
           {/* مكان رفع الصورة أبيض منقّط راقٍ على خلفية سوداء */}
           <div className="space-y-2">
-            <label className="text-xs font-bold text-zinc-300 block">
+            <label className="text-xs font-bold text-[#374151] block">
               صورة إشعار التحويل <span className="text-rose-500">*</span>
             </label>
             {proofFile ? (
-              <div className="rounded-2xl p-2.5 bg-black border-[1.5px] border-dotted border-white/70 flex items-center gap-3">
+              <div className="rounded-2xl p-2.5 bg-[#FFFFFF] border-[1.5px] border-dotted border-white/70 flex items-center gap-3">
                 {proofPreviewUrl ? (
                   <img
                     src={proofPreviewUrl}
@@ -649,17 +649,17 @@ export const PremiumCheckout: React.FC = () => {
                     className="w-14 h-14 rounded-xl object-cover shrink-0"
                   />
                 ) : (
-                  <div className="w-14 h-14 rounded-xl bg-[#111] flex items-center justify-center shrink-0">
-                    <FileText className="w-6 h-6 text-white" />
+                  <div className="w-14 h-14 rounded-xl bg-[#F9FAFB] flex items-center justify-center shrink-0">
+                    <FileText className="w-6 h-6 text-[#171717]" />
                   </div>
                 )}
                 <div className="flex-1 min-w-0">
-                  <p className="text-xs font-bold text-white truncate">{proofFile.name}</p>
-                  <p className="text-[10.5px] text-[#71767B]">
+                  <p className="text-xs font-bold text-[#171717] truncate">{proofFile.name}</p>
+                  <p className="text-[10.5px] text-[#6B7280]">
                     {(proofFile.size / 1024).toFixed(0)} كيلوبايت
                   </p>
                   {isUploading && (
-                    <div className="w-full h-1.5 bg-zinc-900 rounded-full overflow-hidden mt-1.5">
+                    <div className="w-full h-1.5 bg-[#F9FAFB] rounded-full overflow-hidden mt-1.5">
                       <div
                         className="h-full bg-emerald-400 transition-all"
                         style={{ width: `${uploadProgress}%` }}
@@ -677,10 +677,10 @@ export const PremiumCheckout: React.FC = () => {
                 </button>
               </div>
             ) : (
-              <label className="flex flex-col items-center justify-center w-full h-24 rounded-2xl bg-black border-[1.5px] border-dotted border-white/60 hover:border-white cursor-pointer transition">
-                <Upload className="w-5 h-5 text-white mb-1.5" />
-                <span className="text-xs font-bold text-white">إرفاق صورة الإشعار أو السند</span>
-                <span className="text-[10px] text-[#71767B] mt-0.5">JPG, PNG أو PDF</span>
+              <label className="flex flex-col items-center justify-center w-full h-24 rounded-2xl bg-[#FFFFFF] border-[1.5px] border-dotted border-white/60 hover:border-[#C8102E] cursor-pointer transition">
+                <Upload className="w-5 h-5 text-[#171717] mb-1.5" />
+                <span className="text-xs font-bold text-[#171717]">إرفاق صورة الإشعار أو السند</span>
+                <span className="text-[10px] text-[#6B7280] mt-0.5">JPG, PNG أو PDF</span>
                 <input
                   type="file"
                   className="hidden"
@@ -696,10 +696,10 @@ export const PremiumCheckout: React.FC = () => {
 
           {/* حقل رقم الإشعار مسطح مع زر لصق سريع */}
           <div className="space-y-1">
-            <label className="text-xs font-bold text-zinc-300 block">
+            <label className="text-xs font-bold text-[#374151] block">
               رقم إشعار / عملية التحويل <span className="text-rose-500">*</span>
             </label>
-            <div className="flex items-center gap-2 border-b border-[#2F3336] focus-within:border-white transition">
+            <div className="flex items-center gap-2 border-b border-[#E5E7EB] focus-within:border-white transition">
               <input
                 type="text"
                 value={referenceNumber}
@@ -708,13 +708,13 @@ export const PremiumCheckout: React.FC = () => {
                   if (formError) setFormError(null);
                 }}
                 placeholder="أدخل أو الصق رقم المرجع"
-                className="flex-1 bg-black py-2.5 px-1 text-xs text-white placeholder-[#71767B] focus:outline-none"
+                className="flex-1 bg-[#FFFFFF] py-2.5 px-1 text-xs text-[#171717] placeholder-[#6B7280] focus:outline-none"
                 dir="ltr"
               />
               <button
                 type="button"
                 onClick={handlePasteReference}
-                className="px-3 py-1 rounded-full bg-white/10 hover:bg-white hover:text-black text-white text-[11px] font-bold flex items-center gap-1 shrink-0 transition cursor-pointer"
+                className="px-3 py-1 rounded-full bg-white/10 hover:bg-white hover:text-black text-[#171717] text-[11px] font-bold flex items-center gap-1 shrink-0 transition cursor-pointer"
               >
                 <ClipboardPaste className="w-3 h-3" />
                 <span>لصق</span>
@@ -729,7 +729,7 @@ export const PremiumCheckout: React.FC = () => {
           <button
             type="submit"
             disabled={submitting || methods.length === 0}
-            className="w-full h-10 rounded-full bg-white hover:bg-zinc-200 text-black font-black text-xs flex items-center justify-center gap-2 transition active:scale-[0.98] disabled:opacity-45 cursor-pointer"
+            className="w-full h-10 rounded-full bg-[#C8102E] hover:bg-[#A30B24] text-white font-black text-xs flex items-center justify-center gap-2 transition active:scale-[0.98] disabled:opacity-45 cursor-pointer"
           >
             {submitting ? 'جاري إرسال الطلب...' : 'تأكيد وإرسال الطلب'}
           </button>
@@ -745,7 +745,7 @@ export const PremiumCheckout: React.FC = () => {
           <div className="relative bg-white p-4 rounded-2xl" onClick={(e) => e.stopPropagation()}>
             <button
               onClick={() => setShowQR(null)}
-              className="absolute -top-3 -right-3 w-8 h-8 rounded-full bg-[#1F2429] text-white flex items-center justify-center shadow-lg cursor-pointer"
+              className="absolute -top-3 -right-3 w-8 h-8 rounded-full bg-[#1F2429] text-[#171717] flex items-center justify-center shadow-lg cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>

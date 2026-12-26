@@ -202,18 +202,18 @@ export const PagesManager: React.FC = () => {
     <div dir="rtl" className="space-y-5 text-white font-['Cairo',sans-serif]">
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl sm:text-2xl font-black text-white flex items-center gap-2"><Building2 className="text-[#FFC500]" size={22} /> إدارة الصفحات العامة (X)</h1>
+          <h1 className="text-xl sm:text-2xl font-black text-white flex items-center gap-2"><Building2 className="text-[#E5B800]" size={22} /> إدارة الصفحات العامة (X)</h1>
           <p className="text-xs text-[#71767B] mt-0.5">إدارة صفحات المنشآت والشركات ورجال الأعمال المرتبطة بالحسابات الشخصية</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {canEdit && (
-            <button type="button" onClick={() => setCreateOpen(true)} className="px-3.5 py-2 rounded-lg bg-[#FFC500] hover:bg-[#e6b100] text-black text-xs font-black flex items-center gap-1.5 cursor-pointer">
+            <button type="button" onClick={() => setCreateOpen(true)} className="px-3.5 py-2 rounded-lg bg-[#E5B800] hover:bg-[#E5B800] text-black text-xs font-black flex items-center gap-1.5 cursor-pointer">
               <Plus size={15} /><span>إنشاء صفحة جديدة</span>
             </button>
           )}
           <PeriodFilterBar period={period} onPeriodChange={setPeriod} customFrom={customFrom} customTo={customTo} onCustomFromChange={setCustomFrom} onCustomToChange={setCustomTo} />
-          <button type="button" onClick={() => exportPagesToCsv(filtered)} className="px-3 py-2 rounded bg-black border border-[#2F3336] text-xs font-bold flex items-center gap-1.5 cursor-pointer"><Download size={14} className="text-[#FFC500]" /><span>تصدير CSV</span></button>
-          <button type="button" onClick={loadData} className="px-3 py-2 rounded bg-black border border-[#2F3336] text-xs font-bold flex items-center gap-1.5 cursor-pointer"><RefreshCw size={14} className={loading ? 'animate-spin text-[#FFC500]' : 'text-[#FFC500]'} /><span>تحديث</span></button>
+          <button type="button" onClick={() => exportPagesToCsv(filtered)} className="px-3 py-2 rounded bg-black border border-[#2F3336] text-xs font-bold flex items-center gap-1.5 cursor-pointer"><Download size={14} className="text-[#E5B800]" /><span>تصدير CSV</span></button>
+          <button type="button" onClick={loadData} className="px-3 py-2 rounded bg-black border border-[#2F3336] text-xs font-bold flex items-center gap-1.5 cursor-pointer"><RefreshCw size={14} className={loading ? 'animate-spin text-[#E5B800]' : 'text-[#E5B800]'} /><span>تحديث</span></button>
         </div>
       </div>
 
@@ -247,7 +247,7 @@ export const PagesManager: React.FC = () => {
             label="الموثقة"
             value={stats.verified}
             icon={<ShieldCheck size={15} />}
-            accent="text-[#FFC500]"
+            accent="text-[#E5B800]"
             active={badgeFilter === 'verified'}
             onClick={() => { resetAllFilters(); patchView({ badgeFilter: 'verified', page: 1 }); scrollToTable(); }}
           />
@@ -316,19 +316,19 @@ export const PagesManager: React.FC = () => {
       {stats && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           <div className="bg-black border border-[#2F3336] rounded p-3.5 space-y-2">
-            <div className="text-xs font-black text-white flex items-center gap-1.5"><Users size={14} className="text-[#FFC500]" /> الصفحات الأعلى متابعة</div>
+            <div className="text-xs font-black text-white flex items-center gap-1.5"><Users size={14} className="text-[#E5B800]" /> الصفحات الأعلى متابعة</div>
             {stats.topFollowed.length === 0 ? <p className="text-xs text-[#71767B]">لا توجد بيانات</p> : stats.topFollowed.map((p) => (
-              <button key={p.id} type="button" onClick={() => setSelectedPageId(p.id)} className="w-full flex items-center justify-between text-xs p-2 rounded bg-[#0B0B0B] border border-[#2F3336] cursor-pointer"><span className="font-bold truncate">{p.name}</span><span className="text-[#FFC500] font-black">{p.followers_count} متابع</span></button>
+              <button key={p.id} type="button" onClick={() => setSelectedPageId(p.id)} className="w-full flex items-center justify-between text-xs p-2 rounded bg-[#0B0B0B] border border-[#2F3336] cursor-pointer"><span className="font-bold truncate">{p.name}</span><span className="text-[#E5B800] font-black">{p.followers_count} متابع</span></button>
             ))}
           </div>
           <div className="bg-black border border-[#2F3336] rounded p-3.5 space-y-2">
-            <div className="text-xs font-black text-white flex items-center gap-1.5"><Star size={14} className="text-[#FFC500]" /> الصفحات الأعلى تقييماً</div>
+            <div className="text-xs font-black text-white flex items-center gap-1.5"><Star size={14} className="text-[#E5B800]" /> الصفحات الأعلى تقييماً</div>
             {stats.topRated.length === 0 ? <p className="text-xs text-[#71767B]">لا توجد تقييمات</p> : stats.topRated.map((p) => (
               <button key={p.id} type="button" onClick={() => setSelectedPageId(p.id)} className="w-full flex items-center justify-between text-xs p-2 rounded bg-[#0B0B0B] border border-[#2F3336] cursor-pointer">
                 <span className="font-bold truncate">{p.name}</span>
-                <span className="text-[#FFC500] font-black inline-flex items-center gap-1">
+                <span className="text-[#E5B800] font-black inline-flex items-center gap-1">
                   <span>{p.avg_rating}</span>
-                  <Star size={12} className="fill-[#FFC500] text-[#FFC500]" />
+                  <Star size={12} className="fill-[#E5B800] text-[#E5B800]" />
                   <span>({p.reviews_count})</span>
                 </span>
               </button>
@@ -351,7 +351,7 @@ export const PagesManager: React.FC = () => {
             <div className="min-w-[115px]"><AdminSelect compact title="الحالة" value={statusFilter} onChange={setStatusFilter} options={[{ value: 'all', label: 'كل الحالات' }, { value: 'active', label: 'نشطة' }, { value: 'suspended_or_hidden', label: 'موقوفة / مخفية' }, { value: 'pending', label: 'معلقة' }, { value: 'hidden', label: 'مخفية' }, { value: 'suspended', label: 'موقوفة' }]} /></div>
             <div className="min-w-[130px]"><AdminSelect compact title="الترتيب" value={sortBy} onChange={setSortBy} options={[{ value: 'newest', label: 'الأحدث إنشاءً' }, { value: 'followers', label: 'الأكثر متابعة' }, { value: 'rating', label: 'الأعلى تقييماً' }, { value: 'posts', label: 'الأكثر منشورات' }, { value: 'reports', label: 'الأكثر بلاغات' }]} /></div>
             <div className="relative">
-              <button type="button" onClick={() => setColsOpen((v) => !v)} className="px-3 py-2 rounded bg-[#0B0B0B] border border-[#2F3336] hover:border-white flex items-center gap-1.5 cursor-pointer"><Columns3 size={14} className="text-[#FFC500]" /><span>الأعمدة ({visibleCols.length})</span></button>
+              <button type="button" onClick={() => setColsOpen((v) => !v)} className="px-3 py-2 rounded bg-[#0B0B0B] border border-[#2F3336] hover:border-white flex items-center gap-1.5 cursor-pointer"><Columns3 size={14} className="text-[#E5B800]" /><span>الأعمدة ({visibleCols.length})</span></button>
               {colsOpen && (
                 <div className="absolute left-0 top-full mt-1 w-56 bg-black border border-[#2F3336] rounded p-2 z-30 shadow-2xl max-h-64 overflow-y-auto space-y-1">
                   {ALL_COLUMNS.map((c) => (
@@ -374,7 +374,7 @@ export const PagesManager: React.FC = () => {
               {reportsOnly && <span className="px-2.5 py-0.5 rounded-full bg-rose-500/15 text-rose-300 border border-rose-500/30 font-bold">صفحات لديها بلاغات</span>}
               {subStatusFilter === 'active' && <span className="px-2.5 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30 font-bold">اشتراكات نشطة</span>}
               {subStatusFilter === 'expired' && <span className="px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 font-bold">اشتراكات منتهية</span>}
-              {badgeFilter === 'verified' && <span className="px-2.5 py-0.5 rounded-full bg-[#FFC500]/15 text-[#FFC500] border border-[#FFC500]/30 font-bold">كل الصفحات الموثقة</span>}
+              {badgeFilter === 'verified' && <span className="px-2.5 py-0.5 rounded-full bg-[#E5B800]/15 text-[#E5B800] border border-[#E5B800]/30 font-bold">كل الصفحات الموثقة</span>}
               {statusFilter === 'suspended_or_hidden' && <span className="px-2.5 py-0.5 rounded-full bg-rose-500/15 text-rose-300 border border-rose-500/30 font-bold">موقوفة أو مخفية</span>}
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -443,7 +443,7 @@ export const PagesManager: React.FC = () => {
                   {showCol('page') && (
                     <td className="p-3 whitespace-nowrap">
                       <div className="flex items-center gap-2.5">
-                        <div className="w-8 h-8 rounded bg-[#111] border border-[#2F3336] overflow-hidden flex items-center justify-center font-black text-[#FFC500] shrink-0">
+                        <div className="w-8 h-8 rounded bg-[#111] border border-[#2F3336] overflow-hidden flex items-center justify-center font-black text-[#E5B800] shrink-0">
                           {r.logo_url ? <img src={r.logo_url} alt="" className="w-full h-full object-cover" /> : (r.name?.[0] || 'ص')}
                         </div>
                         <div className="min-w-0">
@@ -478,14 +478,14 @@ export const PagesManager: React.FC = () => {
                   {showCol('reviews') && <td className="p-3 tabular-nums">{r.reviews_count}</td>}
                   {showCol('avg') && (
                     <td className="p-3 whitespace-nowrap tabular-nums">
-                      <span className="inline-flex items-center gap-1 font-bold text-[#FFC500]">
-                        <Star size={12} className="fill-[#FFC500]" />
+                      <span className="inline-flex items-center gap-1 font-bold text-[#E5B800]">
+                        <Star size={12} className="fill-[#E5B800]" />
                         {Number(r.avg_rating || 0).toFixed(1)}
                       </span>
                     </td>
                   )}
                   {showCol('comments') && <td className="p-3 tabular-nums text-zinc-300">{r.comments_count}</td>}
-                  {showCol('interactions') && <td className="p-3 tabular-nums text-[#FFC500]">{r.interactions_count}</td>}
+                  {showCol('interactions') && <td className="p-3 tabular-nums text-[#E5B800]">{r.interactions_count}</td>}
                   {showCol('badge') && <td className="p-3 whitespace-nowrap"><BadgePill badge={r.badge_type} /></td>}
                   {showCol('sub') && <td className="p-3 whitespace-nowrap"><SubCyclePill cycle={r.subscription_cycle} /></td>}
                   {showCol('sub_status') && <td className="p-3 whitespace-nowrap"><SubStatusPill status={r.subscription_status} /></td>}
@@ -513,7 +513,7 @@ export const PagesManager: React.FC = () => {
                   {showCol('details') && (
                     <td className="p-3 text-center whitespace-nowrap">
                       <div className="inline-flex items-center gap-1">
-                        <button type="button" onClick={() => setSelectedPageId(r.id)} className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#FFC500] text-black text-xs font-black cursor-pointer">
+                        <button type="button" onClick={() => setSelectedPageId(r.id)} className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#E5B800] text-black text-xs font-black cursor-pointer">
                           <Eye size={13} /><span>التفاصيل</span>
                         </button>
                         {canEdit && (
@@ -521,7 +521,7 @@ export const PagesManager: React.FC = () => {
                             <button type="button" onClick={() => { setEditTarget(r); setEditForm({ name: r.name, slug: r.slug, pageKind: r.page_kind, city: r.city || '', phone: canViewPrivate ? (r.phone || '') : '', description: r.description || '' }); }} title="تعديل بيانات الصفحة" className="p-1.5 rounded-lg bg-[#0B0B0B] border border-[#2F3336] hover:border-white text-zinc-200 cursor-pointer">
                               <Pencil size={13} />
                             </button>
-                            <button type="button" onClick={() => { setLinkTarget(r); setAccountQuery(''); setSelectedOwnerId(''); }} title="ربط بحساب" className="p-1.5 rounded-lg bg-[#0B0B0B] border border-[#2F3336] hover:border-[#FFC500] text-[#FFC500] cursor-pointer">
+                            <button type="button" onClick={() => { setLinkTarget(r); setAccountQuery(''); setSelectedOwnerId(''); }} title="ربط بحساب" className="p-1.5 rounded-lg bg-[#0B0B0B] border border-[#2F3336] hover:border-[#E5B800] text-[#E5B800] cursor-pointer">
                               <Link2 size={13} />
                             </button>
                             {r.owner_id && (
@@ -575,7 +575,7 @@ export const PagesManager: React.FC = () => {
         />
       )}
 
-      <AdminSheetModal open={createOpen} onClose={() => setCreateOpen(false)} title="إنشاء صفحة جديدة" subtitle="إضافة صفحة منشأة أو شركة أو رجل أعمال" icon={<Building2 size={17} className="text-[#FFC500]" />}>
+      <AdminSheetModal open={createOpen} onClose={() => setCreateOpen(false)} title="إنشاء صفحة جديدة" subtitle="إضافة صفحة منشأة أو شركة أو رجل أعمال" icon={<Building2 size={17} className="text-[#E5B800]" />}>
         <form onSubmit={async (e) => {
           e.preventDefault();
           if (!canEdit) return showError('لا تملك الصلاحية لتنفيذ هذه العملية.');
@@ -609,7 +609,7 @@ export const PagesManager: React.FC = () => {
         </form>
       </AdminSheetModal>
 
-      <AdminSheetModal open={Boolean(editTarget)} onClose={() => setEditTarget(null)} title={`تعديل: ${editTarget?.name || ''}`} icon={<Pencil size={16} className="text-[#FFC500]" />}>
+      <AdminSheetModal open={Boolean(editTarget)} onClose={() => setEditTarget(null)} title={`تعديل: ${editTarget?.name || ''}`} icon={<Pencil size={16} className="text-[#E5B800]" />}>
         <form onSubmit={async (e) => {
           e.preventDefault();
           if (!editTarget || !canEdit) return;
@@ -634,7 +634,7 @@ export const PagesManager: React.FC = () => {
         </form>
       </AdminSheetModal>
 
-      <AdminSheetModal open={Boolean(linkTarget)} onClose={() => setLinkTarget(null)} title={`ربط "${linkTarget?.name || ''}" بحساب`} subtitle={linkTarget?.owner_name ? `المالك الحالي: ${linkTarget.owner_name}` : 'غير مرتبطة بحساب حالياً'} icon={<Link2 size={16} className="text-[#FFC500]" />}>
+      <AdminSheetModal open={Boolean(linkTarget)} onClose={() => setLinkTarget(null)} title={`ربط "${linkTarget?.name || ''}" بحساب`} subtitle={linkTarget?.owner_name ? `المالك الحالي: ${linkTarget.owner_name}` : 'غير مرتبطة بحساب حالياً'} icon={<Link2 size={16} className="text-[#E5B800]" />}>
         <div className="p-4 space-y-3 text-xs">
           <div className="relative"><Search size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-[#71767B]" /><input value={accountQuery} onChange={(e) => setAccountQuery(e.target.value)} placeholder="ابحث بالاسم أو @اسم_المستخدم..." className="w-full h-10 bg-[#0B0B0B] border border-[#2F3336] focus:border-white rounded-lg pr-9 pl-3 text-white outline-none caret-white" /></div>
           <div className="max-h-64 overflow-y-auto divide-y divide-[#2F3336]/60 border border-[#2F3336] rounded-lg bg-[#0B0B0B]">
@@ -642,14 +642,14 @@ export const PagesManager: React.FC = () => {
               const isCur = linkTarget?.owner_id === acc.id;
               const isSel = selectedOwnerId === acc.id;
               return (
-                <button key={acc.id} type="button" disabled={isCur} onClick={() => setSelectedOwnerId(acc.id)} className={`w-full px-3 py-2.5 text-right flex items-center justify-between gap-2 cursor-pointer disabled:opacity-50 ${isSel ? 'bg-[#FFC500]/15 text-[#FFC500]' : 'hover:bg-[#141414] text-white'}`}>
+                <button key={acc.id} type="button" disabled={isCur} onClick={() => setSelectedOwnerId(acc.id)} className={`w-full px-3 py-2.5 text-right flex items-center justify-between gap-2 cursor-pointer disabled:opacity-50 ${isSel ? 'bg-[#E5B800]/15 text-[#E5B800]' : 'hover:bg-[#141414] text-white'}`}>
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <div className="w-8 h-8 rounded bg-[#14171C] border border-[#2F3336] overflow-hidden flex items-center justify-center font-black text-[#FFC500] shrink-0">
+                    <div className="w-8 h-8 rounded bg-[#14171C] border border-[#2F3336] overflow-hidden flex items-center justify-center font-black text-[#E5B800] shrink-0">
                       {acc.avatar_url ? <img src={acc.avatar_url} alt="" className="w-full h-full object-cover" /> : (acc.full_name?.[0] || 'م')}
                     </div>
                     <div className="min-w-0"><div className="font-bold truncate">{acc.full_name}</div><div className="text-[11px] text-[#71767B]" dir="ltr">@{acc.username}</div></div>
                   </div>
-                  {isCur ? <span className="text-[10px] px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 font-bold">المالك الحالي</span> : isSel ? <span className="text-[10px] px-2 py-0.5 rounded bg-[#FFC500] text-black font-black">محدد</span> : null}
+                  {isCur ? <span className="text-[10px] px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 font-bold">المالك الحالي</span> : isSel ? <span className="text-[10px] px-2 py-0.5 rounded bg-[#E5B800] text-black font-black">محدد</span> : null}
                 </button>
               );
             })}

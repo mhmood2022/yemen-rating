@@ -6,6 +6,12 @@ import { VerifiedBadge } from '../components/common/VerifiedBadge';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import {
+  ActiveIdentityProfile,
+  dispatchNotificationsUpdated,
+  loadActiveIdentityProfile,
+  setSavedIdentityScope,
+} from '../services/identityService';
+import {
   Bell,
   Heart,
   MessageCircle,
@@ -46,10 +52,31 @@ const TAB_ORDER: NotifTabId[] = ['notifications', 'mentions', 'verified'];
 export const NotificationsPage: React.FC = () => {
   const navigate = useNavigate();
   const [sp] = useSearchParams();
-  const isBizScope = sp.get('scope') === 'business';
-  const bizId = sp.get('businessId') || '';
-  const bizName = sp.get('businessName') || '';
+  const urlScope = sp.get('scope');
+  const urlBizId = sp.get('businessId') || '';
+  const urlBizName = sp.get('businessName') || '';
+  const cameFromOwner = urlScope === 'business';
   const urlTabParam = sp.get('tab') as NotifTabId | null;
+
+  const [identity, setIdentity] = useState<ActiveIdentityProfile | null>(null);
+  const [identityVersion, setIdentityVersion] = useState(0);
+  const [ignoreUrlOverride, setIgnoreUrlOverride] = useState(false);
+
+  const isBizScope = !ignoreUrlOverride && urlScope === 'business'
+    ? true
+    : !ignoreUrlOverride && urlScope === 'account'
+      ? false
+      : identity?.scope === 'business' && Boolean(identity.businessId);
+  const bizId = !ignoreUrlOverride && urlScope === 'business' && urlBizId
+    ? urlBizId
+    : isBizScope
+      ? (identity?.businessId || '')
+      : '';
+  const bizName = !ignoreUrlOverride && urlScope === 'business' && urlBizName
+    ? urlBizName
+    : isBizScope
+      ? (identity?.name || '')
+      : '';
 
   const [currentUserId, setCurrentUserId] = useState<string>('');
   const [headerAvatar, setHeaderAvatar] = useState<string>('');
@@ -172,6 +199,16 @@ export const NotificationsPage: React.FC = () => {
   }, []);
 
   useEffect(() => {
+    const onIdChange = () => {
+      setIgnoreUrlOverride(true);
+      hasAutoSelectedTabRef.current = false;
+      setIdentityVersion((v) => v + 1);
+    };
+    window.addEventListener('yr-identity-change', onIdChange);
+    return () => window.removeEventListener('yr-identity-change', onIdChange);
+  }, []);
+
+  useEffect(() => {
     let alive = true;
     const loadFromDB = async () => {
       setLoading(true);
@@ -180,6 +217,7 @@ export const NotificationsPage: React.FC = () => {
         if (!user) {
           if (!alive) return;
           setCurrentUserId('');
+          setIdentity(null);
           setNotifications([]);
           setLoading(false);
           return;
@@ -187,16 +225,56 @@ export const NotificationsPage: React.FC = () => {
         if (!alive) return;
         setCurrentUserId(user.id);
 
+        const activeProf = await loadActiveIdentityProfile(user.id);
+        if (!alive) return;
+        setIdentity(activeProf);
+
+        const effectiveBizScope = !ignoreUrlOverride && urlScope === 'business'
+          ? true
+          : !ignoreUrlOverride && urlScope === 'account'
+            ? false
+            : activeProf?.scope === 'business' && Boolean(activeProf.businessId);
+        const effectiveBizId = !ignoreUrlOverride && urlScope === 'business' && urlBizId
+          ? urlBizId
+          : effectiveBizScope
+            ? (activeProf?.businessId || '')
+            : '';
+        const effectiveBizName = !ignoreUrlOverride && urlScope === 'business' && urlBizName
+          ? urlBizName
+          : effectiveBizScope
+            ? (activeProf?.name || '')
+            : '';
+
+        const matchesActiveScope = (n: any) => {
+          const title = String(n?.title || '');
+          const msg = String(n?.message || '');
+          const isBiz = title.startsWith('[BIZ') || msg.includes('لصفحة المنشأة');
+          if (effectiveBizScope) {
+            if (!isBiz) return false;
+            if (effectiveBizId && title.includes('[BIZ:')) return title.includes(`[BIZ:${effectiveBizId}]`);
+            if (effectiveBizName && !title.includes('[BIZ:')) {
+              return msg.includes(effectiveBizName) || String(n?.actor_name || '') === effectiveBizName;
+            }
+            return true;
+          }
+          return !isBiz;
+        };
+
         // جلب أفاتار المستخدم أو شعار المنشأة للرأس
-        if (isBizScope && bizId) {
-          const { data: biz } = await supabase
-            .from('businesses')
-            .select('name, logo_url')
-            .eq('id', bizId)
-            .maybeSingle();
-          if (alive && biz) {
-            setHeaderAvatar(biz.logo_url || '');
-            setHeaderInitial((biz.name || bizName || 'م').charAt(0));
+        if (effectiveBizScope && effectiveBizId) {
+          if (activeProf?.businessId === effectiveBizId && activeProf.avatarUrl) {
+            setHeaderAvatar(activeProf.avatarUrl);
+            setHeaderInitial((activeProf.name || effectiveBizName || 'م').charAt(0));
+          } else {
+            const { data: biz } = await supabase
+              .from('businesses')
+              .select('name, logo_url')
+              .eq('id', effectiveBizId)
+              .maybeSingle();
+            if (alive && biz) {
+              setHeaderAvatar(biz.logo_url || '');
+              setHeaderInitial((biz.name || effectiveBizName || 'م').charAt(0));
+            }
           }
         } else {
           const { data: prof } = await supabase
@@ -220,7 +298,7 @@ export const NotificationsPage: React.FC = () => {
             .limit(120),
           supabase
             .from('user_support_messages')
-            .select('id, message, reply, status, scope, metadata, business_name, created_at, updated_at, unread_for_user')
+            .select('id, message, reply, status, scope, business_id, metadata, business_name, created_at, updated_at, unread_for_user')
             .eq('user_id', user.id)
             .not('reply', 'is', null)
             .order('updated_at', { ascending: false })
@@ -230,7 +308,7 @@ export const NotificationsPage: React.FC = () => {
         const notifRows =
           notifRes.status === 'fulfilled' && !notifRes.value.error ? notifRes.value.data || [] : [];
 
-        const mappedNotifs: AppNotification[] = notifRows.filter(matchesScope).map((n: any) => {
+        const mappedNotifs: AppNotification[] = notifRows.filter(matchesActiveScope).map((n: any) => {
           const cls = classifyNotification(n);
           const cleanTitle = String(n.title || '').replace(/^\[BIZ(?::[^\]]+)?\]\s*/i, '');
           return {
@@ -262,13 +340,16 @@ export const NotificationsPage: React.FC = () => {
 
         const mappedSupport: AppNotification[] = supportRows
           .filter((s: any) => {
+            const sScope = s?.scope || s?.metadata?.scope;
+            const sBizId = s?.business_id || s?.metadata?.business_id;
             const isBizSupport =
-              s?.scope === 'business' ||
-              s?.metadata?.scope === 'business' ||
-              String(s?.message || '').includes('لوحة المالك');
-            if (isBizScope) {
+              sScope === 'business' ||
+              Boolean(sBizId) ||
+              String(s?.message || '').includes('لوحة المالك') ||
+              String(s?.message || '').includes('[دعم المنشأة');
+            if (effectiveBizScope) {
               if (!isBizSupport) return false;
-              if (bizId && s?.metadata?.business_id) return s.metadata.business_id === bizId;
+              if (effectiveBizId && sBizId) return sBizId === effectiveBizId;
               return true;
             }
             return !isBizSupport;
@@ -330,32 +411,12 @@ export const NotificationsPage: React.FC = () => {
     loadFromDB();
 
     const channel = supabase
-      .channel(`notifications-changes-${isBizScope ? bizId || 'biz' : 'acc'}`)
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications' }, (payload) => {
-        const n: any = payload.new;
-        if (!currentUserId || n.user_id !== currentUserId || !matchesScope(n)) return;
-        const cls = classifyNotification(n);
-        const cleanTitle = String(n.title || '').replace(/^\[BIZ(?::[^\]]+)?\]\s*/i, '');
-        setNotifications((prev) => [
-          {
-            id: String(n.id),
-            targetUserId: n.user_id,
-            actorId: n.actor_id || 'system',
-            actorName: n.actor_name || 'إدارة يمن ريتنج',
-            actorAvatar: n.actor_avatar || ((cls.category === 'admin_signal' || !n.actor_id || n.actor_id === 'system' || String(n.actor_name || '').includes('يمن ريتنج')) ? '/yr-community-logo.jpg' : ''),
-            actorVerified: cls.actorVerified,
-            type: cls.uiType,
-            category: cls.category,
-            title: cleanTitle,
-            text: n.message || cleanTitle || '',
-            targetPostId: n.post_id || null,
-            createdAt: 'الآن',
-            createdAtRaw: Date.now(),
-            isRead: false,
-            sourceTable: 'notifications',
-          },
-          ...prev,
-        ]);
+      .channel(`notifications-changes-${identityVersion}-${urlScope || 'auto'}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'notifications' }, () => {
+        void loadFromDB();
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'user_support_messages' }, () => {
+        void loadFromDB();
       })
       .subscribe();
 
@@ -363,7 +424,7 @@ export const NotificationsPage: React.FC = () => {
       alive = false;
       supabase.removeChannel(channel);
     };
-  }, [currentUserId, isBizScope, bizId, bizName]);
+  }, [identityVersion, ignoreUrlOverride, urlScope, urlBizId, urlBizName, urlTabParam]);
 
   const getListForTab = (tabId: NotifTabId) => {
     if (tabId === 'notifications') {
@@ -577,6 +638,7 @@ export const NotificationsPage: React.FC = () => {
         } catch {}
       }
     }
+    dispatchNotificationsUpdated();
     showToast('تم تحديد جميع التنبيهات كمقروءة');
   };
 
@@ -588,6 +650,7 @@ export const NotificationsPage: React.FC = () => {
         await supabase.from('notifications').delete().eq('id', n.id);
       } catch {}
     }
+    dispatchNotificationsUpdated();
     showToast('تم حذف التنبيه');
   };
 
@@ -605,10 +668,24 @@ export const NotificationsPage: React.FC = () => {
           .eq('id', n.id.replace('support_', ''));
       } catch {}
     }
+    dispatchNotificationsUpdated();
+
+    if (n.type === 'support') {
+      if (isBizScope) setSavedIdentityScope('business');
+      navigate('/support');
+      return;
+    }
+
+    if (n.targetPostId) {
+      navigate(`/tweet/${n.targetPostId}`);
+      return;
+    }
 
     if (isBizScope) {
       if (n.type === 'verification') {
         navigate(`/premium?scope=business&businessId=${bizId}&businessName=${encodeURIComponent(bizName)}`);
+      } else if (n.type === 'follow') {
+        navigate(bizId ? `/business-page/${bizId}` : '/feed');
       } else if (n.text.includes('إعلان') || n.text.includes('بانر') || n.text.includes('راعي') || n.text.includes('باقة')) {
         navigate(bizId ? `/owner?id=${bizId}&tab=ads` : '/owner?tab=ads');
       } else if (n.text.includes('تقييم')) {
@@ -619,14 +696,10 @@ export const NotificationsPage: React.FC = () => {
       return;
     }
 
-    if (n.type === 'support') {
-      navigate('/support');
-    } else if (n.type === 'verification') {
+    if (n.type === 'verification') {
       navigate('/premium');
     } else if (n.type === 'follow' && n.actorId !== 'system') {
       navigate(`/account?id=${n.actorId}`);
-    } else if (n.targetPostId) {
-      navigate(`/tweet/${n.targetPostId}`);
     } else {
       navigate('/feed');
     }
@@ -647,7 +720,7 @@ export const NotificationsPage: React.FC = () => {
     const items = getListForTab(tabId);
     if (loading) {
       return (
-        <div className="py-20 text-center text-xs text-[#71767B]">
+        <div className="py-20 text-center text-xs text-[#6B7280]">
           جاري تحميل التنبيهات...
         </div>
       );
@@ -667,18 +740,18 @@ export const NotificationsPage: React.FC = () => {
             ? 'ستصل هنا تنبيهات التقييمات والإعلانات والتفاعلات الخاصة بمنشأتك.'
             : 'ستظهر هنا الإعجابات والردود والمتابعات وكل جديد.';
       return (
-        <div className="text-center py-24 text-[#71767B] text-xs px-6">
-          <div className="w-12 h-12 rounded-full bg-[#16181C] flex items-center justify-center mx-auto mb-3 text-white">
+        <div className="text-center py-24 text-[#6B7280] text-xs px-6">
+          <div className="w-12 h-12 rounded-full bg-[#16181C] flex items-center justify-center mx-auto mb-3 text-[#171717]">
             <Bell size={22} />
           </div>
-          <h3 className="text-sm font-bold text-white mb-1">{emptyTitle}</h3>
-          <p className="text-xs text-[#71767B] leading-relaxed">{emptyDesc}</p>
+          <h3 className="text-sm font-bold text-[#171717] mb-1">{emptyTitle}</h3>
+          <p className="text-xs text-[#6B7280] leading-relaxed">{emptyDesc}</p>
         </div>
       );
     }
 
     return (
-      <div className="divide-y divide-[#2F3336]/50">
+      <div className="divide-y divide-[#E5E7EB]/50">
         {items.map((n) => (
           <div
             key={n.id}
@@ -700,19 +773,19 @@ export const NotificationsPage: React.FC = () => {
                     <img
                       src={n.actorAvatar}
                       alt=""
-                      className="w-8 h-8 rounded-full object-cover shrink-0 border border-[#2F3336]/50"
+                      className="w-8 h-8 rounded-full object-cover shrink-0 border border-[#E5E7EB]/50"
                     />
                   ) : (
-                    <div className="w-8 h-8 rounded-full bg-[#16181C] flex items-center justify-center text-xs font-bold text-white shrink-0">
+                    <div className="w-8 h-8 rounded-full bg-[#16181C] flex items-center justify-center text-xs font-bold text-[#171717] shrink-0">
                       {n.actorName ? n.actorName[0] : 'ي'}
                     </div>
                   )}
                   <div className="flex items-center gap-1 min-w-0 flex-wrap">
-                    <span className="font-bold text-[13.5px] text-white truncate max-w-[170px]">
+                    <span className="font-bold text-[13.5px] text-[#171717] truncate max-w-[170px]">
                       {n.actorName}
                     </span>
                     {n.actorVerified && <VerifiedBadge type="gold" size={13} className="shrink-0" />}
-                    <span className="text-[11.5px] text-[#71767B] whitespace-nowrap">
+                    <span className="text-[11.5px] text-[#6B7280] whitespace-nowrap">
                       · {n.createdAt}
                     </span>
                   </div>
@@ -722,7 +795,7 @@ export const NotificationsPage: React.FC = () => {
                   {!n.isRead && <span className="w-2 h-2 rounded-full bg-[#DC2626] shrink-0" />}
                   <button
                     onClick={(e) => handleDeleteNotif(n, e)}
-                    className="text-[#71767B] hover:text-rose-400 p-1 rounded-full transition cursor-pointer"
+                    className="text-[#6B7280] hover:text-rose-400 p-1 rounded-full transition cursor-pointer"
                     title="حذف"
                   >
                     <Trash2 size={13} />
@@ -731,9 +804,9 @@ export const NotificationsPage: React.FC = () => {
               </div>
 
               {n.title && n.title !== n.text && (
-                <p className="mt-1 text-xs font-bold text-white/90">{n.title}</p>
+                <p className="mt-1 text-xs font-bold text-[#171717]/90">{n.title}</p>
               )}
-              <p className="mt-1 text-[13px] text-[#D6D9DB] leading-relaxed break-words">
+              <p className="mt-1 text-[13px] text-[#374151] leading-relaxed break-words">
                 {n.text}
               </p>
             </div>
@@ -834,23 +907,23 @@ export const NotificationsPage: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-black text-[#E7E9EA] font-['Tahoma',sans-serif] pb-28" dir="rtl">
+    <div className="min-h-screen bg-[#FFFFFF] text-[#374151] font-['Tahoma',sans-serif] pb-28" dir="rtl">
       {toastMsg && (
-        <div className="fixed top-5 left-1/2 -translate-x-1/2 z-50 bg-white text-black px-5 py-2 rounded-full text-xs font-black shadow-2xl flex items-center gap-2">
+        <div className="fixed top-5 left-1/2 -translate-x-1/2 z-50 bg-[#C8102E] text-white px-5 py-2 rounded-full text-xs font-black shadow-2xl flex items-center gap-2">
           <CheckCircle2 size={15} />
           <span>{toastMsg}</span>
         </div>
       )}
 
       {/* هيدر X المطابق تماماً */}
-      <header className="sticky top-0 z-40 bg-black/95 backdrop-blur-md">
+      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md">
         <div className="px-4 py-2.5 flex items-center justify-between relative">
           {/* اليمين: أفاتار المستخدم أو المالك + رجوع للمنشأة */}
           <div className="flex items-center gap-2 shrink-0">
-            {isBizScope && (
+            {cameFromOwner && !ignoreUrlOverride && (
               <button
                 onClick={() => navigate(bizId ? `/owner?id=${bizId}` : '/owner')}
-                className="w-8 h-8 rounded-full hover:bg-white/[0.08] text-white flex items-center justify-center transition cursor-pointer"
+                className="w-8 h-8 rounded-full hover:bg-white/[0.08] text-[#171717] flex items-center justify-center transition cursor-pointer"
                 title="العودة للوحة المنشأة"
               >
                 <ArrowRight size={18} />
@@ -858,15 +931,12 @@ export const NotificationsPage: React.FC = () => {
             )}
             <button
               type="button"
-              onClick={() =>
-                isBizScope
-                  ? navigate(bizId ? `/owner?id=${bizId}` : '/owner')
-                  : navigate('/account')
-              }
+              onClick={() => window.dispatchEvent(new CustomEvent('yr-open-side-drawer'))}
               className="relative shrink-0 cursor-pointer"
-              title={isBizScope ? 'حساب المنشأة' : 'الملف الشخصي'}
+              title="القائمة الجانبية وتبديل الهوية"
+              aria-label="فتح القائمة الجانبية"
             >
-              <div className="w-8 h-8 rounded-full bg-[#16181C] border border-[#2F3336]/60 overflow-hidden flex items-center justify-center text-xs font-bold text-white">
+              <div className="w-8 h-8 rounded-full bg-[#16181C] border border-[#E5E7EB]/60 overflow-hidden flex items-center justify-center text-xs font-bold text-[#171717]">
                 {headerAvatar ? (
                   <img src={headerAvatar} alt="" className="w-full h-full object-cover" />
                 ) : (
@@ -874,24 +944,24 @@ export const NotificationsPage: React.FC = () => {
                 )}
               </div>
               {totalUnreadCount > 0 && (
-                <span className="absolute -top-0.5 -left-0.5 w-2.5 h-2.5 rounded-full bg-[#FFC500] border-2 border-black" />
+                <span className="absolute -top-0.5 -left-0.5 w-2.5 h-2.5 rounded-full bg-[#C8102E] border-2 border-black" />
               )}
             </button>
           </div>
 
           {/* الوسط: العنوان */}
           <div className="text-center min-w-0 px-2">
-            <h1 className="text-[16px] font-black text-white leading-tight truncate">التنبيهات</h1>
-            {isBizScope && bizName && (
-              <p className="text-[10.5px] text-[#71767B] truncate max-w-[160px] mx-auto">{bizName}</p>
-            )}
+            <h1 className="text-[16px] font-black text-[#171717] leading-tight truncate">التنبيهات</h1>
+            <p className="text-[10.5px] text-[#6B7280] truncate max-w-[170px] mx-auto">
+              {isBizScope ? (bizName || 'المنشأة') : (identity?.name || 'الحساب الشخصي')}
+            </p>
           </div>
 
           {/* اليسار: تحديد الكل كمقروء (أبيض) */}
           <button
             type="button"
             onClick={handleMarkAllAsRead}
-            className="px-2.5 py-1 rounded-full bg-white text-black text-[11px] font-black flex items-center gap-1 hover:bg-zinc-200 transition shrink-0 cursor-pointer disabled:opacity-35"
+            className="px-2.5 py-1 rounded-full bg-[#C8102E] text-white text-[11px] font-black flex items-center gap-1 hover:bg-[#A30B24] transition shrink-0 cursor-pointer disabled:opacity-35"
             disabled={totalUnreadCount === 0}
             title="تحديد الكل كمقروء"
           >
@@ -903,7 +973,7 @@ export const NotificationsPage: React.FC = () => {
         </div>
 
         {/* شريط التبويبات الثلاثة + خط أبيض نحيف تحت التبويب النشط */}
-        <div className="relative flex items-center border-b border-[#2F3336]/40 bg-black">
+        <div className="relative flex items-center border-b border-[#E5E7EB]/40 bg-[#FFFFFF]">
           {tabs.map((tab) => {
             const isActive = activeTab === tab.id;
             return (
@@ -913,11 +983,11 @@ export const NotificationsPage: React.FC = () => {
                 onClick={() => switchTabWithSlide(tab.id)}
                 style={{ WebkitTapHighlightColor: 'transparent' }}
                 className={`flex-1 py-3 flex items-center justify-center gap-1.5 text-[13px] transition cursor-pointer relative ${
-                  isActive ? 'text-white font-black' : 'text-[#71767B] font-bold hover:text-white'
+                  isActive ? 'text-[#171717] font-black' : 'text-[#6B7280] font-bold hover:text-[#171717]'
                 }`}
               >
                 {isActive && tab.id === 'notifications' && (
-                  <Bell size={14} className="text-white shrink-0" />
+                  <Bell size={14} className="text-[#171717] shrink-0" />
                 )}
                 <span>{tab.label}</span>
                 {tab.unread > 0 && (
@@ -937,7 +1007,7 @@ export const NotificationsPage: React.FC = () => {
                   : 'none',
             }}
           >
-            <div className="w-[72%] h-[2px] bg-white rounded-full" />
+            <div className="w-[72%] h-[2px] bg-[#C8102E] rounded-full" />
           </div>
         </div>
       </header>
@@ -951,8 +1021,8 @@ export const NotificationsPage: React.FC = () => {
               key={pane.tabId}
               className={
                 pane.isPrimary
-                  ? `relative w-full bg-black min-h-[75vh]${useTransformLayer ? ' will-change-transform' : ''}`
-                  : 'absolute top-0 left-0 right-0 w-full bg-black min-h-[75vh] will-change-transform'
+                  ? `relative w-full bg-[#FFFFFF] min-h-[75vh]${useTransformLayer ? ' will-change-transform' : ''}`
+                  : 'absolute top-0 left-0 right-0 w-full bg-[#FFFFFF] min-h-[75vh] will-change-transform'
               }
               style={
                 useTransformLayer
@@ -970,7 +1040,7 @@ export const NotificationsPage: React.FC = () => {
         })}
       </div>
 
-      {!isBizScope && <MobileBottomNav onNavigate={(path) => navigate(path)} />}
+      <MobileBottomNav onNavigate={(path) => navigate(path)} />
     </div>
   );
 };

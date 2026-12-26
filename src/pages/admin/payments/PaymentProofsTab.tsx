@@ -265,7 +265,7 @@ export const PaymentProofsTab: React.FC = () => {
 
       <div className="flex items-center justify-between mb-4">
         <h2 className="text-lg font-bold flex items-center gap-2">
-          <Receipt className="w-5 h-5 text-[#FFC500]" /> مراجعة السندات
+          <Receipt className="w-5 h-5 text-[#E5B800]" /> مراجعة السندات
         </h2>
       </div>
 
@@ -279,7 +279,7 @@ export const PaymentProofsTab: React.FC = () => {
           <button
             key={tab.id}
             onClick={() => setFilter(tab.id as any)}
-            className={`flex-1 min-w-[90px] px-3 py-2 text-xs font-bold rounded-md transition whitespace-nowrap ${filter === tab.id ? 'bg-[#FFC500] text-black' : 'text-zinc-400 hover:text-white'}`}
+            className={`flex-1 min-w-[90px] px-3 py-2 text-xs font-bold rounded-md transition whitespace-nowrap ${filter === tab.id ? 'bg-[#E5B800] text-black' : 'text-zinc-400 hover:text-white'}`}
           >
             {tab.label} ({tab.count})
           </button>
@@ -297,7 +297,7 @@ export const PaymentProofsTab: React.FC = () => {
               
               <div className="flex items-start justify-between mb-3 gap-2">
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="w-9 h-9 rounded-full bg-[#FFC500]/20 flex items-center justify-center font-bold text-sm overflow-hidden shrink-0" style={{ color: '#FFC500' }}>
+                  <div className="w-9 h-9 rounded-full bg-[#E5B800]/20 flex items-center justify-center font-bold text-sm overflow-hidden shrink-0" style={{ color: '#E5B800' }}>
                     {proof.user_avatar ? (
                       <img src={proof.user_avatar} alt="" className="w-full h-full object-cover" />
                     ) : (
@@ -313,7 +313,7 @@ export const PaymentProofsTab: React.FC = () => {
                   </div>
                 </div>
                 <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold shrink-0 ${
-                  proof.status === 'PENDING' ? 'bg-[#FFC500]/20 text-[#FFC500]' :
+                  proof.status === 'PENDING' ? 'bg-[#E5B800]/20 text-[#E5B800]' :
                   proof.status === 'APPROVED' ? 'bg-green-500/20 text-green-400' :
                   'bg-red-500/20 text-red-400'
                 }`}>
@@ -324,7 +324,7 @@ export const PaymentProofsTab: React.FC = () => {
               <div className="flex items-center justify-between p-2.5 rounded-lg mb-2.5" style={{ background: '#0A0A0B', border: '1px solid #2A2B30' }}>
                 <div>
                   <p className="text-[10px] text-zinc-500 mb-0.5">المبلغ</p>
-                  <p className="text-lg font-black text-[#FFC500]">{proof.amount} <span className="text-xs">{proof.currency}</span></p>
+                  <p className="text-lg font-black text-[#E5B800]">{proof.amount} <span className="text-xs">{proof.currency}</span></p>
                 </div>
                 <div className="text-left">
                   <p className="text-[10px] text-zinc-500 mb-0.5">الخدمة</p>
@@ -357,10 +357,10 @@ export const PaymentProofsTab: React.FC = () => {
                 <div className={`mb-3 p-3 rounded-lg border ${
                   proof.verification_status === 'suspicious' 
                     ? 'bg-red-500/10 border-red-500/40' 
-                    : 'bg-yellow-500/10 border-yellow-500/40'
+                    : 'bg-[#E5B800]/10 border-[#E5B800]/40'
                 }`}>
                   <p className={`text-xs font-bold mb-1 ${
-                    proof.verification_status === 'suspicious' ? 'text-red-400' : 'text-yellow-400'
+                    proof.verification_status === 'suspicious' ? 'text-red-400' : 'text-[#E5B800]'
                   }`}>
                     {proof.verification_status === 'suspicious' ? '⚠️ سند مريب!' : '🔍 يحتاج مراجعة'}
                   </p>
@@ -434,7 +434,7 @@ export const PaymentProofsTab: React.FC = () => {
                   href={signedProofUrl} 
                   target="_blank" 
                   rel="noreferrer" 
-                  className="text-[#FFC500] underline font-bold"
+                  className="text-[#E5B800] underline font-bold"
                   onClick={e => e.stopPropagation()}
                 >
                   فتح ملف PDF
@@ -482,7 +482,7 @@ export const PaymentProofsTab: React.FC = () => {
               onChange={e => setRejectReason(e.target.value)}
               placeholder="مثال: المبلغ غير مطابق، السند غير واضح، رقم العملية غير صحيح..."
               rows={3}
-              className="w-full bg-[#111] border border-[#71767B] rounded-lg p-2 text-white text-sm focus:border-[#FFC500] outline-none"
+              className="w-full bg-[#111] border border-[#71767B] rounded-lg p-2 text-white text-sm focus:border-[#E5B800] outline-none"
             />
             <div className="flex gap-2 mt-3">
               <button onClick={() => setRejectModal(null)} className="flex-1 py-2.5 bg-zinc-900 text-white rounded-lg text-xs font-bold border border-[#71767B]">إلغاء</button>

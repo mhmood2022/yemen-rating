@@ -244,7 +244,7 @@ export const CommercialReportBuilder: React.FC<{
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#2F3336] pb-3">
           <div>
             <h2 className="text-sm font-black text-white flex items-center gap-2">
-              <SlidersHorizontal size={16} className="text-[#FFC500]" />
+              <SlidersHorizontal size={16} className="text-[#E5B800]" />
               <span>منشئ التقارير التجارية — Commercial Report Builder</span>
             </h2>
             <p className="text-[11px] text-[#9CA3AF] mt-0.5">
@@ -307,12 +307,12 @@ export const CommercialReportBuilder: React.FC<{
                 <YRSelect compact searchable value="" onChange={(v) => { if (v && !products.includes(v)) setProducts([...products, v]); }} options={productDropdownOptions} />
               </div>
               <input value={customProductInput} onChange={(e) => setCustomProductInput(e.target.value)} placeholder="أو اكتب منتجاً (مثلاً 700 واط)" className="w-40 bg-[#0B0F17] border border-[#2F3336] rounded-xl px-2.5 py-1.5 text-xs text-white" />
-              <button type="button" onClick={() => { if (customProductInput.trim() && !products.includes(customProductInput.trim())) { setProducts([...products, customProductInput.trim()]); setCustomProductInput(''); } }} className="px-2.5 rounded-xl bg-[#FFC500] text-black text-xs font-black cursor-pointer"><Plus size={14} /></button>
+              <button type="button" onClick={() => { if (customProductInput.trim() && !products.includes(customProductInput.trim())) { setProducts([...products, customProductInput.trim()]); setCustomProductInput(''); } }} className="px-2.5 rounded-xl bg-[#E5B800] text-black text-xs font-black cursor-pointer"><Plus size={14} /></button>
             </div>
             {products.length > 0 && (
               <div className="flex flex-wrap gap-1.5">
                 {products.map((p) => (
-                  <span key={p} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#FFC500]/15 text-[#FFC500] text-[10px] font-bold">
+                  <span key={p} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#E5B800]/15 text-[#E5B800] text-[10px] font-bold">
                     {p} <button type="button" onClick={() => setProducts(products.filter((x) => x !== p))} className="cursor-pointer"><X size={11} /></button>
                   </span>
                 ))}
@@ -340,7 +340,7 @@ export const CommercialReportBuilder: React.FC<{
             <div className="text-[11px] font-bold text-white">العملات المفصولة والخيارات</div>
             <div className="flex flex-wrap gap-1.5">
               {(['YER', 'USD', 'SAR'] as const).map((cur) => (
-                <button key={cur} type="button" onClick={() => toggleArr(currencies, cur, setCurrencies)} className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border cursor-pointer ${currencies.includes(cur) ? 'bg-[#FFC500] text-black border-[#FFC500]' : 'bg-[#0B0F17] text-zinc-400 border-[#2F3336]'}`}>{cur}</button>
+                <button key={cur} type="button" onClick={() => toggleArr(currencies, cur, setCurrencies)} className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border cursor-pointer ${currencies.includes(cur) ? 'bg-[#E5B800] text-black border-[#E5B800]' : 'bg-[#0B0F17] text-zinc-400 border-[#2F3336]'}`}>{cur}</button>
               ))}
             </div>
             <div className="flex flex-wrap gap-3 pt-1 text-[11px] text-zinc-300">
@@ -376,7 +376,7 @@ export const CommercialReportBuilder: React.FC<{
           <div className="flex flex-col justify-between gap-2">
             {reportId && <input value={changeSummary} onChange={(e) => setChangeSummary(e.target.value)} placeholder="ملخص التغيير لهذا الإصدار..." className="w-full bg-black border border-[#2F3336] rounded-xl px-3 py-2 text-xs text-white" />}
             <div className="flex flex-wrap items-center gap-2">
-              <button type="button" onClick={handleAnalyzeAndPreview} disabled={building} className="px-4 py-2 rounded-xl bg-[#FFC500] text-black text-xs font-black flex items-center gap-1.5 cursor-pointer">
+              <button type="button" onClick={handleAnalyzeAndPreview} disabled={building} className="px-4 py-2 rounded-xl bg-[#E5B800] text-black text-xs font-black flex items-center gap-1.5 cursor-pointer">
                 {building ? <RefreshCw size={14} className="animate-spin" /> : <Eye size={14} />}
                 <span>فحص الجاهزية ومعاينة التقرير</span>
               </button>
@@ -440,11 +440,11 @@ export const CommercialReportBuilder: React.FC<{
 
           {/* معاينة محتوى التقرير التجاري */}
           <div className="bg-[#0B0F17] border border-[#2F3336] rounded-2xl p-4 space-y-4">
-            <h3 className="text-xs font-black text-white flex items-center gap-1.5"><FileText size={15} className="text-[#FFC500]" /> معاينة التقرير التجاري ({previewDoc.reportNumber} — v{previewDoc.versionNumber})</h3>
+            <h3 className="text-xs font-black text-white flex items-center gap-1.5"><FileText size={15} className="text-[#E5B800]" /> معاينة التقرير التجاري ({previewDoc.reportNumber} — v{previewDoc.versionNumber})</h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               {previewDoc.executiveAnswers.map((a, i) => (
                 <div key={i} className="p-3 rounded-xl bg-black border border-[#2F3336] text-xs space-y-1">
-                  <div className="font-bold text-[#FFC500]">{a.question}</div>
+                  <div className="font-bold text-[#E5B800]">{a.question}</div>
                   <div className="text-zinc-300 leading-relaxed">{a.answer}</div>
                 </div>
               ))}
@@ -482,7 +482,7 @@ export const CommercialReportBuilder: React.FC<{
                   {previewDoc.raw.prices_by_currency.slice(0, 10).map((pr, i) => (
                     <tr key={i} className="border-b border-[#2F3336]/50 text-zinc-200">
                       <td className="py-1.5 px-2 font-bold">{pr.item_name} ({pr.spec_group})</td>
-                      <td className="py-1.5 px-2 text-[#FFC500]">{pr.currency}</td>
+                      <td className="py-1.5 px-2 text-[#E5B800]">{pr.currency}</td>
                       <td className="py-1.5 px-2">{Number(pr.min_price).toLocaleString()}</td>
                       <td className="py-1.5 px-2">{Number(pr.avg_price).toLocaleString()}</td>
                       <td className="py-1.5 px-2">{pr.median_price !== null ? Number(pr.median_price).toLocaleString() : 'عينة < 3'}</td>

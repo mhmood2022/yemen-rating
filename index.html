@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
   <head>
-    <meta name="color-scheme" content="dark">
-    <meta name="theme-color" content="#000000">
+    <meta name="color-scheme" content="light" />
+    <meta name="theme-color" content="#FFFFFF" />
     <script>
       window.onerror = function(msg, url, line, col, error) {
         var box = document.createElement('div');
@@ -15,10 +15,9 @@
     <link rel="icon" type="image/png" sizes="192x192" href="/pwa-192x192.png" />
     <link rel="icon" type="image/png" sizes="512x512" href="/pwa-512x512.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
-    
+
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <title>يمن ريتنج - الدليل الوطني للخدمات والتقييمات</title>
-    <!-- Font Awesome Icons CDNs -->
+    <title>يمن ريتنج - الدليل الوطني والسوق التجاري الموحد</title>
     <link
       rel="stylesheet"
       href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
@@ -26,7 +25,6 @@
       crossorigin="anonymous"
       referrerpolicy="no-referrer"
     />
-  
 
     <style>
       body.hide-bottom-nav #mobile-bottom-nav {
@@ -36,39 +34,18 @@
       #mobile-bottom-nav {
         transition: transform 0.28s ease-out, bottom 0.25s ease-out !important;
       }
-    </style>
-    
-        
-        
-    <style>
-      /* حركة الزر الأصفر العائم عند اختفاء الشريط السفلي */
       .yr-fab {
         transition: transform 0.3s ease-in-out, bottom 0.3s ease-in-out !important;
       }
       body.hide-bottom-nav .yr-fab {
-        transform: translateY(70px) !important; /* ينزل لتحت بمقدار 70 بكسل */
+        transform: translateY(70px) !important;
       }
-    </style>
-    
-
-    <style>
-      /* 🔪 القضاء نهائياً على أي توهج أصفر أو أزرق حول الحقول */
       input:focus, textarea:focus, select:focus, button:focus {
-        outline: none !important;
-        box-shadow: none !important;
-      }
-      /* إجبار المؤشر النابض (Caret) على اللون الأبيض */
-      input, textarea {
-        caret-color: #FFFFFF !important;
-      }
-      /* التأكد من أن حدود الحقول في نافذة الدخول تصبح بيضاء عند التركيز */
-      .auth-modal-input:focus {
-        border-color: #FFFFFF !important;
+        outline: none;
       }
     </style>
-    
-</head>
-  <body class="bg-black text-white" style="background-color: #000000 !important;">
+  </head>
+  <body class="bg-white text-[#171717]">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { X, Gavel, ShieldCheck, Phone, MessageCircle, Clock, Trophy } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { getMyBusinessPage } from '../../services/businessPageService';
+import { getSavedIdentityScope } from '../../services/identityService';
 import { toWaLink, formatXTimeAgo, toArabicMarketError, XLinkedAccountCard } from '../common/XMarketUI';
 
 interface Props { auction: any | null; onClose: () => void; onSuccess: (msg: string) => void; }
@@ -45,7 +46,12 @@ export const XAuctionBidModal: React.FC<Props> = ({ auction, onClose, onSuccess 
       const uid = session?.user?.id;
       if (!uid) return;
       const meta: any = session.user.user_metadata || {};
-      const [{ data: prof }, biz] = await Promise.all([supabase.from('profiles').select('*').eq('id', uid).maybeSingle(), getMyBusinessPage(uid)]);
+      const isBizScope = getSavedIdentityScope() === 'business';
+      const [{ data: prof }, bizRaw] = await Promise.all([
+        supabase.from('profiles').select('*').eq('id', uid).maybeSingle(),
+        isBizScope ? getMyBusinessPage(uid) : Promise.resolve(null),
+      ]);
+      const biz = isBizScope ? bizRaw : null;
       const emailH = session.user.email ? session.user.email.split('@')[0] : '';
       const name = (biz?.name || prof?.full_name || meta.full_name || meta.name || prof?.username || emailH || '').trim();
       const avatar = (biz?.avatarUrl || prof?.avatar_url || meta.avatar_url || '').trim();
@@ -111,11 +117,11 @@ export const XAuctionBidModal: React.FC<Props> = ({ auction, onClose, onSuccess 
         <div className="w-10 h-1 rounded-full bg-[#2F3336] mx-auto mt-2.5 sm:hidden" />
         <div className="px-4 py-3 border-b border-[#2F3336] flex items-center gap-2">
           <button type="button" onClick={onClose} className="w-8 h-8 rounded-full hover:bg-white/10 flex items-center justify-center cursor-pointer"><X size={18} /></button>
-          <h3 className="text-[14px] font-black truncate flex items-center gap-1.5"><Gavel size={15} className="text-[#FFC500] shrink-0" /><span>{auction.title}</span></h3>
+          <h3 className="text-[14px] font-black truncate flex items-center gap-1.5"><Gavel size={15} className="text-[#E5B800] shrink-0" /><span>{auction.title}</span></h3>
         </div>
         <div className="p-4 space-y-3 text-xs max-h-[78vh] overflow-y-auto">
           <div className="p-3 rounded-xl bg-zinc-950 border border-[#2F3336] flex items-center justify-between">
-            <div><span className="text-[10.5px] text-[#71767B] block">{isDirect ? 'سعر البيع المباشر' : 'أعلى مزايدة حالياً'}</span><span className="text-lg font-black text-[#FFC500] font-mono">{topBid.toLocaleString()} {curr}</span></div>
+            <div><span className="text-[10.5px] text-[#71767B] block">{isDirect ? 'سعر البيع المباشر' : 'أعلى مزايدة حالياً'}</span><span className="text-lg font-black text-[#E5B800] font-mono">{topBid.toLocaleString()} {curr}</span></div>
             {!isDirect && <div className="text-left"><span className="text-[10.5px] text-[#71767B] block">أقل زيادة</span><span className="text-xs font-bold text-white font-mono">+{minInc.toLocaleString()} {curr}</span></div>}
           </div>
           {!isDirect && !isEnded && (
@@ -150,13 +156,13 @@ export const XAuctionBidModal: React.FC<Props> = ({ auction, onClose, onSuccess 
               )}
               <div className="flex gap-1.5">{[1, 2, 5].map((m) => <button key={m} type="button" onClick={() => setBidAmount(fmtAmt(String(topBid + minInc * m)))} className="flex-1 py-1.5 rounded-full border border-[#2F3336] hover:border-white text-white font-mono text-[11px] font-bold cursor-pointer">+{(minInc * m).toLocaleString()}</button>)}</div>
               <input type="text" inputMode="numeric" required value={bidAmount} onChange={(e) => setBidAmount(fmtAmt(e.target.value))} className="w-full bg-black border border-[#2F3336] focus:border-white caret-white rounded-xl p-2.5 text-white font-mono text-sm font-black outline-none" />
-              <button type="submit" disabled={submitting} className="w-full py-2.5 rounded-full bg-[#FFC500] hover:bg-[#e6b100] text-black font-black text-sm flex items-center justify-center gap-1.5 cursor-pointer"><Gavel size={15} /><span>{submitting ? 'جاري التوثيق...' : 'تأكيد المزايدة'}</span></button>
+              <button type="submit" disabled={submitting} className="w-full py-2.5 rounded-full bg-[#E5B800] hover:bg-[#E5B800] text-black font-black text-sm flex items-center justify-center gap-1.5 cursor-pointer"><Gavel size={15} /><span>{submitting ? 'جاري التوثيق...' : 'تأكيد المزايدة'}</span></button>
             </form>
           )}
           {bids.length > 0 && (
             <div className="pt-2 border-t border-[#2F3336] space-y-1.5">
               <div className="text-[11px] font-bold text-[#71767B] flex items-center gap-1"><ShieldCheck size={12} className="text-emerald-400" /><span>آخر المزايدات</span></div>
-              {bids.map((b, i) => <div key={b.id || i} className="flex items-center justify-between text-[11.5px] py-1 px-2 rounded-lg bg-zinc-950"><span className="text-white font-bold">{b.bidder_name || 'مزايد'} · <span className="text-[#71767B] font-normal">{formatXTimeAgo(b.created_at)}</span></span><span className="text-[#FFC500] font-mono font-bold">{Number(b.amount).toLocaleString()} {curr}</span></div>)}
+              {bids.map((b, i) => <div key={b.id || i} className="flex items-center justify-between text-[11.5px] py-1 px-2 rounded-lg bg-zinc-950"><span className="text-white font-bold">{b.bidder_name || 'مزايد'} · <span className="text-[#71767B] font-normal">{formatXTimeAgo(b.created_at)}</span></span><span className="text-[#E5B800] font-mono font-bold">{Number(b.amount).toLocaleString()} {curr}</span></div>)}
             </div>
           )}
         </div>

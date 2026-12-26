@@ -20,7 +20,7 @@ export const PostCard: React.FC<Props> = ({ post, onToggleHide, onTogglePin, onD
         className="rounded-2xl p-4 space-y-3"
         style={{
           backgroundColor: '#000000',
-          border: post.is_hidden ? '1px solid #FFC50060' : '1px solid #2A2B30',
+          border: post.is_hidden ? '1px solid #E5B80060' : '1px solid #2A2B30',
         }}
       >
         {/* رأس البطاقة */}
@@ -41,7 +41,7 @@ export const PostCard: React.FC<Props> = ({ post, onToggleHide, onTogglePin, onD
             </div>
           </div>
           {post.is_hidden && (
-            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0" style={{ color: '#FFC500', background: '#FFC50015', border: '1px solid #FFC50040' }}>مخفية</span>
+            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0" style={{ color: '#E5B800', background: '#E5B80015', border: '1px solid #E5B80040' }}>مخفية</span>
           )}
         </div>
 
@@ -80,12 +80,12 @@ export const PostCard: React.FC<Props> = ({ post, onToggleHide, onTogglePin, onD
         </div>
 
         <div className={`grid ${onTogglePin ? 'grid-cols-4' : 'grid-cols-3'} gap-2`}>
-          <button onClick={() => onToggleHide(post)} className="flex items-center justify-center gap-1.5 h-9 rounded-lg text-xs font-semibold transition active:opacity-70" style={{ background: '#111111', border: '1px solid #2A2B30', color: post.is_hidden ? '#22C55E' : '#FFC500' }}>
+          <button onClick={() => onToggleHide(post)} className="flex items-center justify-center gap-1.5 h-9 rounded-lg text-xs font-semibold transition active:opacity-70" style={{ background: '#111111', border: '1px solid #2A2B30', color: post.is_hidden ? '#22C55E' : '#E5B800' }}>
             {post.is_hidden ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
             {post.is_hidden ? 'استعادة' : 'إخفاء'}
           </button>
           {onTogglePin && (
-            <button onClick={() => onTogglePin(post)} className="flex items-center justify-center gap-1.5 h-9 rounded-lg text-xs font-semibold transition active:opacity-70" style={{ background: '#111111', border: '1px solid #2A2B30', color: post.is_pinned ? '#FFC500' : '#9CA3AF' }}>
+            <button onClick={() => onTogglePin(post)} className="flex items-center justify-center gap-1.5 h-9 rounded-lg text-xs font-semibold transition active:opacity-70" style={{ background: '#111111', border: '1px solid #2A2B30', color: post.is_pinned ? '#E5B800' : '#9CA3AF' }}>
               <Pin className="w-3.5 h-3.5" /> {post.is_pinned ? 'إلغاء التثبيت' : 'تثبيت'}
             </button>
           )}
@@ -110,7 +110,7 @@ export const PostCard: React.FC<Props> = ({ post, onToggleHide, onTogglePin, onD
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <div className="w-8 h-8 rounded-full overflow-hidden">
-                  {post.authorAvatar ? <img src={post.authorAvatar} className="w-full h-full object-cover" alt="" /> : <div className="w-full h-full bg-[#FFC500] flex items-center justify-center text-black font-bold">{post.authorName?.[0]}</div>}
+                  {post.authorAvatar ? <img src={post.authorAvatar} className="w-full h-full object-cover" alt="" /> : <div className="w-full h-full bg-[#E5B800] flex items-center justify-center text-black font-bold">{post.authorName?.[0]}</div>}
                 </div>
                 <div>
                   <div className="flex items-center gap-1">

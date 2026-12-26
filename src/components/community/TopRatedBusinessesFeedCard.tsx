@@ -196,7 +196,7 @@ export const TopRatedBusinessesFeedCard: React.FC<{
                     }
                     window.open(s.startsWith('http') ? s : `https://${s}`, '_blank', 'noopener,noreferrer');
                   }}
-                  className="w-6 h-6 rounded-full flex items-center justify-center text-[#8B98A5] hover:text-[#FFC500] hover:bg-white/10 transition cursor-pointer"
+                  className="w-6 h-6 rounded-full flex items-center justify-center text-[#8B98A5] hover:text-[#E5B800] hover:bg-white/10 transition cursor-pointer"
                 >
                   <Globe size={13} />
                 </button>
@@ -210,7 +210,7 @@ export const TopRatedBusinessesFeedCard: React.FC<{
                     }
                     window.location.href = `tel:${p}`;
                   }}
-                  className="w-6 h-6 rounded-full flex items-center justify-center text-[#8B98A5] hover:text-[#FFC500] hover:bg-white/10 transition cursor-pointer"
+                  className="w-6 h-6 rounded-full flex items-center justify-center text-[#8B98A5] hover:text-[#E5B800] hover:bg-white/10 transition cursor-pointer"
                 >
                   <Phone size={13} />
                 </button>
@@ -228,14 +228,14 @@ export const TopRatedBusinessesFeedCard: React.FC<{
                       'noopener,noreferrer'
                     );
                   }}
-                  className="w-6 h-6 rounded-full flex items-center justify-center text-[#8B98A5] hover:text-[#FFC500] hover:bg-white/10 transition cursor-pointer"
+                  className="w-6 h-6 rounded-full flex items-center justify-center text-[#8B98A5] hover:text-[#E5B800] hover:bg-white/10 transition cursor-pointer"
                 >
                   <i className="fa-brands fa-whatsapp text-[13px] leading-none" aria-hidden="true" />
                 </button>
                 <button
                   type="button"
                   onClick={() => navigate(`/business-page/${b.id}`)}
-                  className="w-6 h-6 rounded-full flex items-center justify-center text-[#8B98A5] hover:text-[#FFC500] hover:bg-white/10 transition cursor-pointer"
+                  className="w-6 h-6 rounded-full flex items-center justify-center text-[#8B98A5] hover:text-[#E5B800] hover:bg-white/10 transition cursor-pointer"
                 >
                   <Mail size={13} />
                 </button>
@@ -270,25 +270,25 @@ export const TopRatedBusinessesFeedCard: React.FC<{
             <div className="flex flex-wrap items-center justify-start gap-y-1 gap-x-2.5 mt-2 text-[10.5px] text-[#8B98A5]">
               {locText && (
                 <span className="inline-flex items-center gap-1">
-                  <MapPin size={11} className="text-[#FFC500] shrink-0" />
+                  <MapPin size={11} className="text-[#E5B800] shrink-0" />
                   {locText}
                 </span>
               )}
               {catText && (
                 <span className="inline-flex items-center gap-1">
-                  <Briefcase size={11} className="text-[#FFC500] shrink-0" />
+                  <Briefcase size={11} className="text-[#E5B800] shrink-0" />
                   {catText}
                 </span>
               )}
               {hasBranchesOrMap && (
                 <span className="inline-flex items-center gap-1">
-                  <MapPin size={11} className="text-[#FFC500] shrink-0" />
+                  <MapPin size={11} className="text-[#E5B800] shrink-0" />
                   الموقع والفروع{branchesLen > 0 ? ` (${branchesLen})` : ''}
                 </span>
               )}
               {(hoursSt.hasHours || b.working_hours || b.workingHours) && (
                 <span className="inline-flex items-center gap-1">
-                  <Clock size={11} className="text-[#FFC500] shrink-0" />
+                  <Clock size={11} className="text-[#E5B800] shrink-0" />
                   <span className={hoursSt.hasHours ? (hoursSt.isOpen ? 'text-emerald-400 font-bold' : 'text-rose-500 font-bold') : ''}>
                     {hoursSt.text}
                   </span>
@@ -316,7 +316,7 @@ export const TopRatedBusinessesFeedCard: React.FC<{
               <button
                 type="button"
                 onClick={() => navigate(`/business-page/${b.id}`)}
-                className="w-full py-1.5 px-2.5 rounded-full bg-[#FFC500] hover:bg-[#e6b100] text-black text-[11px] font-bold transition flex items-center justify-center gap-1 cursor-pointer"
+                className="w-full py-1.5 px-2.5 rounded-full bg-[#E5B800] hover:bg-[#E5B800] text-black text-[11px] font-bold transition flex items-center justify-center gap-1 cursor-pointer"
               >
                 <Star size={11} className="text-black fill-black" />
                 <span>قيّم الصفحة</span>

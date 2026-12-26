@@ -50,7 +50,7 @@ export const MiOverviewAndCharts: React.FC<{
       val: k.total_searches,
       growth: searchGrowth,
       icon: Search,
-      color: 'text-[#FFC500]',
+      color: 'text-[#E5B800]',
       source: 'جدول سجل البحث (mi_search_logs)',
       formula: 'مجموع عمليات البحث الفعلية المرسلة من البحث الرئيسي وأشرطة الأسواق (مع منع التكرار في نفس الجلسة/الساعة).',
       targetTab: 'search',
@@ -163,7 +163,7 @@ export const MiOverviewAndCharts: React.FC<{
                 actionLabel: onNavigateTab && c.targetTab ? c.targetLabel : undefined,
                 onAction: onNavigateTab && c.targetTab ? () => onNavigateTab(c.targetTab!) : undefined,
               })}
-              className="text-right p-3.5 rounded-2xl bg-[#0B0F17] border border-[#2F3336] hover:border-[#FFC500]/60 active:scale-[0.99] transition space-y-1.5 cursor-pointer"
+              className="text-right p-3.5 rounded-2xl bg-[#0B0F17] border border-[#2F3336] hover:border-[#E5B800]/60 active:scale-[0.99] transition space-y-1.5 cursor-pointer"
             >
               <div className="flex items-center justify-between gap-1 text-[11px] text-[#9CA3AF]">
                 <span className="truncate">{c.label}</span>
@@ -201,7 +201,7 @@ export const MiOverviewAndCharts: React.FC<{
         </div>
         <div className="p-2.5 rounded-xl bg-[#0B0F17] border border-[#2F3336] flex items-center justify-between">
           <span className="text-[#9CA3AF] text-[11px]">نقرات اتصال</span>
-          <strong className="text-[#FFC500]">{(k.phone_contacts ?? 0).toLocaleString()}</strong>
+          <strong className="text-[#E5B800]">{(k.phone_contacts ?? 0).toLocaleString()}</strong>
         </div>
         <div className="p-2.5 rounded-xl bg-[#0B0F17] border border-[#2F3336] flex items-center justify-between">
           <span className="text-[#9CA3AF] text-[11px]">فتح نتائج بحث</span>
@@ -219,7 +219,7 @@ export const MiOverviewAndCharts: React.FC<{
           <div className="text-sm font-black text-white">
             نمو البحث: {searchGrowth === null ? 'بانتظار توفر فترة مقارنة سابقة' : `${searchGrowth >= 0 ? '+' : ''}${searchGrowth}%`}
           </div>
-          <div className="text-xs text-[#FFC500]">
+          <div className="text-xs text-[#E5B800]">
             القطاع الأنشط حالياً: {topSector ? `${topSector.label} (${topSector.businessesCount} منشأة)` : 'لا توجد بيانات'}
           </div>
           <p className="text-[11px] text-zinc-400 leading-relaxed">
@@ -231,7 +231,7 @@ export const MiOverviewAndCharts: React.FC<{
           <div className="flex items-center justify-between flex-wrap gap-2">
             <h3 className="text-xs font-black text-white">الحركة الزمنية اليومية (اضغط على أي يوم للتفاصيل)</h3>
             <div className="flex items-center gap-3 text-[10px] text-zinc-400">
-              <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-[#FFC500]" />بحث</span>
+              <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-[#E5B800]" />بحث</span>
               <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-emerald-400" />مشاهدة</span>
               <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-sky-400" />تواصل</span>
             </div>
@@ -249,10 +249,10 @@ export const MiOverviewAndCharts: React.FC<{
                         key={d.day}
                         type="button"
                         onClick={() => setSelectedDay(d)}
-                        className={`flex-1 flex flex-col items-center gap-1 h-full justify-end rounded-lg px-0.5 cursor-pointer transition ${isSel ? 'bg-white/10 ring-1 ring-[#FFC500]' : 'hover:bg-white/5'}`}
+                        className={`flex-1 flex flex-col items-center gap-1 h-full justify-end rounded-lg px-0.5 cursor-pointer transition ${isSel ? 'bg-white/10 ring-1 ring-[#E5B800]' : 'hover:bg-white/5'}`}
                       >
                         <div className="w-full flex items-end justify-center gap-0.5 h-28">
-                          <div className="w-1.5 bg-[#FFC500] rounded-t" style={{ height: `${Math.max(3, Math.round((d.searches / maxDayVal) * 100))}%` }} />
+                          <div className="w-1.5 bg-[#E5B800] rounded-t" style={{ height: `${Math.max(3, Math.round((d.searches / maxDayVal) * 100))}%` }} />
                           <div className="w-1.5 bg-emerald-400 rounded-t" style={{ height: `${Math.max(3, Math.round((d.views / maxDayVal) * 100))}%` }} />
                           <div className="w-1.5 bg-sky-400 rounded-t" style={{ height: `${Math.max(3, Math.round((d.contacts / maxDayVal) * 100))}%` }} />
                         </div>
@@ -266,7 +266,7 @@ export const MiOverviewAndCharts: React.FC<{
                 <div className="p-2.5 rounded-xl bg-black border border-[#2F3336] flex flex-wrap items-center justify-between gap-2 text-[11px]">
                   <span className="font-black text-white">تاريخ: {selectedDay.day}</span>
                   <div className="flex items-center gap-3">
-                    <span className="text-[#FFC500] font-bold">بحث: {selectedDay.searches}</span>
+                    <span className="text-[#E5B800] font-bold">بحث: {selectedDay.searches}</span>
                     <span className="text-emerald-400 font-bold">مشاهدة: {selectedDay.views}</span>
                     <span className="text-sky-400 font-bold">تواصل: {selectedDay.contacts}</span>
                     <span className="text-purple-400 font-bold">حفظ: {selectedDay.bookmarks}</span>

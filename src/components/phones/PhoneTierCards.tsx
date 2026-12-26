@@ -623,193 +623,66 @@ const TweetStyleTierCard: React.FC<
     onSelectVipIndex?: (idx: number) => void;
   }
 > = (props) => {
-  const {
-    item,
-    categoryLabel,
-    timeAgo,
-    specs,
-    tierKey,
-    onOpenDetail,
-    onOpenImage,
-    onOpenBusiness,
-    totalVipCount = 1,
-    activeVipIndex = 0,
-    onSelectVipIndex,
-  } = props;
+  const { item, categoryLabel, tierKey, onOpenDetail, onOpenBusiness } = props;
+  const coverImg = item.images && item.images[0] ? item.images[0] : '';
+  const isFeatured = tierKey === 'vip' || tierKey === 'pro';
+  const badgeText = tierKey === 'vip' ? 'VIP' : 'مميز';
 
-  const [expanded, setExpanded] = useState(false);
-  const st = TIER_STYLES[tierKey];
-  const TierIcon = st.Icon;
-  const TitleIcon = getCategoryTitleIcon(item.category, item.name || item.headline || categoryLabel);
+  const handleOpenWhatsApp = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    const raw = (item.sellerPhone || '').replace(/[^0-9]/g, '');
+    if (!raw) { if (item.businessId && onOpenBusiness) onOpenBusiness(item.businessId); return; }
+    const intl = raw.startsWith('967') ? raw : raw.startsWith('0') ? '967' + raw.slice(1) : '967' + raw;
+    const msg = buildPhoneWaText(item, categoryLabel);
+    window.open('https://wa.me/' + intl + '?text=' + encodeURIComponent(msg), '_blank');
+  };
 
-  const cleanedSpecs = cleanCardSpecs(specs);
-  const normalizeMileageText = (v: string) =>
-    v
-      .replace(/10,000-50,000/g, 'أقل من 50,000 كم')
-      .replace(/50,000-100,000/g, 'أقل من 100,000 كم')
-      .replace(/100,000-200,000/g, 'أقل من 200,000 كم')
-      .replace(/أقل من 10,000(?!\s*كم)/g, 'أقل من 10,000 كم');
-  const specLines = cleanedSpecs.map((s) => `${s.k}: ${s.k === 'الممشى' ? normalizeMileageText(s.v) : s.v}`);
-  const extraHighlights =
-    item.highlights && item.highlights.length > 0
-      ? item.highlights.map((h) => localizeArabicUnit(h)).filter((h) => h && !specLines.includes(h))
-      : [];
-  const highlights = [...specLines, ...extraHighlights];
-
-  const titleText = localizeDeviceTitle(String(item.name || item.headline || categoryLabel).trim());
-  const bodyText = resolveDistinctBodyText(item, categoryLabel, titleText);
-
-  const compactTime = formatXTimeAgo(item.createdAt) || timeAgo;
-  const DEFAULT_VISIBLE_SPECS = 3;
-  const hasMoreInfo = bodyText.length > 85 || highlights.length > DEFAULT_VISIBLE_SPECS;
-  const visibleHighlights = expanded ? highlights : highlights.slice(0, DEFAULT_VISIBLE_SPECS);
-  const priceParts = formatMarketPriceParts(item.price, item.currency);
+  const priceDisplay = item.price
+    ? item.price.toLocaleString('en-US') + ' ' + (item.currency === 'YER' ? 'ر.ي' : item.currency === 'USD' ? '$' : item.currency)
+    : 'عرض سعر';
+  const borderCls = isFeatured ? 'border-[#C8102E]' : 'border-[#E5E7EB]';
 
   return (
     <article
-      onClick={(e) => {
-        const target = e.target as HTMLElement;
-        if (!target.closest('button') && !target.closest('a')) {
-          onOpenDetail(item);
-        }
-      }}
-      className="w-full overflow-hidden rounded-none bg-black border-b border-[#2F3336]/40 p-3 hover:bg-white/[0.02] transition cursor-pointer select-none"
+      onClick={() => onOpenDetail(item)}
+      role="button"
+      tabIndex={0}
+      className={'flex flex-col bg-white border ' + borderCls + ' rounded-xl overflow-hidden hover:border-[#C8102E] transition cursor-pointer h-full select-none'}
+      dir="rtl"
     >
-      <div className="flex gap-3 min-w-0">
-        <div
-          onClick={(e) => {
-            e.stopPropagation();
-            if (item.businessId && onOpenBusiness) onOpenBusiness(item.businessId);
-            else onOpenDetail(item);
-          }}
-          className={`w-12 h-12 rounded-full bg-zinc-900 ${st.avatarBorderClass} flex items-center justify-center shrink-0 overflow-hidden font-bold ${st.avatarTextClass} text-lg cursor-pointer hover:opacity-85 transition`}
+      <div className="relative aspect-square w-full bg-[#F9FAFB] border-b border-[#E5E7EB] overflow-hidden">
+        {coverImg ? (
+          <img src={coverImg} alt={item.name} loading="lazy" decoding="async" className="w-full h-full object-cover" />
+        ) : (
+          <div className="w-full h-full flex items-center justify-center text-[#9CA3AF]">
+            <Smartphone size={20} strokeWidth={1.5} />
+          </div>
+        )}
+        {isFeatured && (
+          <span className="absolute top-1 right-1 px-1.5 py-0.5 rounded-full bg-[#FFF1F2] text-[#C8102E] border border-[#FECDD3] text-[8px] font-extrabold">
+            {badgeText}
+          </span>
+        )}
+      </div>
+      <div className="p-1.5 sm:p-2 flex flex-col flex-1 gap-1">
+        <h3 className="text-[11px] sm:text-xs font-bold text-[#171717] line-clamp-2 leading-tight">{item.name}</h3>
+        <div className="text-[12px] sm:text-[13px] font-black text-[#C8102E]">{priceDisplay}</div>
+        {(item.storage || item.ram) && (
+          <div className="text-[9px] text-[#6B7280] truncate">{item.storage}{item.ram ? ' · ' + item.ram : ''}</div>
+        )}
+        <div className="text-[9px] text-[#6B7280] truncate">{item.sellerName}{item.city ? ' · ' + item.city : ''}</div>
+        <button
+          type="button"
+          onClick={handleOpenWhatsApp}
+          className="mt-0.5 w-full py-1 rounded-md bg-[#C8102E] hover:bg-[#A30B24] text-white text-[9.5px] font-extrabold flex items-center justify-center gap-1 transition"
         >
-          {item.sellerAvatar ? (
-            <img src={item.sellerAvatar} alt={item.sellerName} className="w-full h-full object-cover" />
-          ) : (
-            <span>{item.sellerName?.[0] || 'م'}</span>
-          )}
-        </div>
-
-        <div className="flex-1 min-w-0 overflow-hidden">
-          {/* سطر واحد أفقي بنمط X: الاسم + الشارة + @المعرف + · الوقت | شارة الفئة */}
-          <div className="flex items-center justify-between gap-1.5 min-w-0">
-            <div className="flex items-center flex-nowrap min-w-0 flex-1 gap-1 overflow-hidden">
-              <span
-                onClick={(e) => {
-                  if (item.businessId && onOpenBusiness) {
-                    e.stopPropagation();
-                    onOpenBusiness(item.businessId);
-                  }
-                }}
-                className="font-bold text-[#E7E9EA] text-[12.5px] hover:underline cursor-pointer truncate shrink-0 max-w-[135px] sm:max-w-[210px]"
-              >
-                {item.sellerName}
-              </span>
-              <VerifiedBadge
-                type={item.badgeType || (item.isVerified ? st.defaultVerified : 'none')}
-                size={14}
-                className="shrink-0"
-              />
-              <span className="text-[11px] text-[#71767B] truncate min-w-0" dir="ltr">
-                @{getHandle(item)}
-              </span>
-              <span className="text-[#71767B] text-[10.5px] shrink-0">·</span>
-              <span className="text-[#71767B] text-[10.5px] whitespace-nowrap shrink-0">
-                {compactTime}
-              </span>
-            </div>
-
-            <span
-              className={`h-5 inline-flex items-center gap-1 px-2 rounded-full ${st.badgeClass} text-[9.5px] font-black leading-none shrink-0`}
-            >
-              <TierIcon size={10} className="shrink-0" />
-              <span>{st.label}</span>
-            </span>
-          </div>
-
-          <div className="mt-1.5 space-y-1 min-w-0">
-            <div className="flex items-center gap-2 min-w-0">
-              <h3
-                className={`inline-flex items-center gap-1.5 text-[12.5px] font-bold ${st.titleClass} leading-[18px] break-words min-w-0`}
-              >
-                <TitleIcon size={13.5} className={`${st.iconClass} shrink-0`} />
-                <span className="truncate">{titleText}</span>
-              </h3>
-            </div>
-
-            {bodyText && (
-              <p
-                className={`text-[12.5px] leading-[19px] text-[#D6D9DB] whitespace-pre-wrap break-words ${
-                  !expanded ? 'line-clamp-2' : ''
-                }`}
-              >
-                {bodyText}
-              </p>
-            )}
-
-            {visibleHighlights.length > 0 && (
-              <div className="flex flex-col gap-0.5 pt-0.5 text-[11px] leading-[17px] text-[#E7E9EA]">
-                {visibleHighlights.map((h, i) => {
-                  const IconComp = getSemanticSpecIcon(h, item.category, titleText);
-                  return (
-                    <span key={i} className="inline-flex items-center gap-1.5 min-w-0 max-w-full">
-                      {tierKey === 'basic' ? (
-                        <span className="w-3.5 h-3.5 rounded-full bg-[#1D9BF0]/20 text-[#38BDF8] flex items-center justify-center shrink-0">
-                          <IconComp size={9} />
-                        </span>
-                      ) : (
-                        <IconComp size={11.5} className={`${st.iconClass} shrink-0`} />
-                      )}
-                      <span className="truncate">{h}</span>
-                    </span>
-                  );
-                })}
-              </div>
-            )}
-
-            {(hasMoreInfo || item.price > 0) && (
-              <div className="flex items-center justify-between gap-2 pt-1 min-w-0">
-                <div>
-                  {hasMoreInfo && (
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setExpanded((v) => !v);
-                      }}
-                      className={`text-[10px] font-semibold ${st.moreClass} cursor-pointer`}
-                    >
-                      {expanded ? 'عرض أقل' : 'عرض الكل'}
-                    </button>
-                  )}
-                </div>
-                {item.price > 0 && (
-                  <span className="inline-flex items-baseline gap-1 font-bold shrink-0">
-                    <Banknote size={11.5} className={`${st.iconClass} shrink-0 self-center`} />
-                    <span className="text-[10.5px] font-bold text-white">{priceParts.primary}</span>
-                    <span className={`${st.priceClass} text-[9px] font-medium`}>{priceParts.unit}</span>
-                  </span>
-                )}
-              </div>
-            )}
-          </div>
-
-          <AdAutoImageSlider
-            images={item.images}
-            alt={titleText}
-            borderClass={st.sliderBorderClass}
-            dotActiveClass={st.dotActiveClass}
-            onOpenImage={() => onOpenImage(item)}
-          />
-
-          {renderTweetLikeFooter(props, st.ctaClass)}
-        </div>
+          <MessageCircle size={10} />
+          واتساب
+        </button>
       </div>
     </article>
   );
 };
-
 export const PhoneVipBanner: React.FC<
   CommonCardProps & {
     totalVipCount?: number;

@@ -1,4 +1,5 @@
 import { supabase } from '../lib/supabase';
+import { getUserBookmarkedPostIds } from './bookmarksService';
 
 export interface Profile {
   id: string;
@@ -314,13 +315,14 @@ export async function getFeedPosts(userId?: string, currentUserId?: string): Pro
   // 5) جلب likes و reposts الحالية للمستخدم
   let likedSet = new Set<string>();
   let repostedSet = new Set<string>();
+  let bookmarkedSet = new Set<string>();
   if (currentUserId) {
     const allPostIds = Array.from(new Set([
       ...(posts || []).map((p: any) => p.id),
       ...(originalPosts || []).map((p: any) => p.id),
     ]));
     if (allPostIds.length > 0) {
-      const [{ data: userLikes }, { data: userReposts }] = await Promise.all([
+      const [{ data: userLikes }, { data: userReposts }, bmSet] = await Promise.all([
         supabase
           .from('post_likes')
           .select('post_id')
@@ -331,9 +333,11 @@ export async function getFeedPosts(userId?: string, currentUserId?: string): Pro
           .select('post_id')
           .eq('user_id', currentUserId)
           .in('post_id', allPostIds),
+        getUserBookmarkedPostIds(currentUserId).catch(() => new Set<string>()),
       ]);
       likedSet = new Set((userLikes || []).map((l: any) => l.post_id));
       repostedSet = new Set((userReposts || []).map((r: any) => r.post_id));
+      if (bmSet instanceof Set) bookmarkedSet = bmSet;
     }
   }
 
@@ -363,7 +367,7 @@ export async function getFeedPosts(userId?: string, currentUserId?: string): Pro
       createdAtDisplay: new Date(p.created_at).toLocaleTimeString('ar-YE', { hour: '2-digit', minute: '2-digit' }),
       likes: p.likes_count || 0,
       likes_count: p.likes_count || 0,
-      likedBy: [],
+      likedBy: likedSet.has(p.id) && currentUserId ? [currentUserId] : [],
       reposts: p.reposts_count || 0,
       reposts_count: p.reposts_count || 0,
       repostedBy: [],
@@ -375,7 +379,9 @@ export async function getFeedPosts(userId?: string, currentUserId?: string): Pro
       profile: author ? { ...author, verification_type: author.verification_type, is_verified: author.is_verified } : null,
       badgeType: biz ? bizBadge : (author?.verification_type || (author?.is_verified ? 'blue' : null)),
       isLiked: likedSet.has(p.id),
+      isBookmarked: bookmarkedSet.has(p.id),
       isReposted: repostedSet.has(p.id),
+      is_pinned: Boolean(p.is_pinned),
     };
   });
 
@@ -406,6 +412,8 @@ export async function getFeedPosts(userId?: string, currentUserId?: string): Pro
         profile: originalAuthor ? { ...originalAuthor, verification_type: originalAuthor.verification_type, is_verified: originalAuthor.is_verified } : null,
         badgeType: originalAuthor?.verification_type || (originalAuthor?.is_verified ? 'blue' : null),
         isLiked: likedSet.has(origId),
+        isBookmarked: bookmarkedSet.has(origId),
+        likedBy: likedSet.has(origId) && currentUserId ? [currentUserId] : [],
         isReposted: repostedSet.has(origId) || (currentUserId ? r.user_id === currentUserId : false),
         authorId: original.user_id,
         authorName: originalAuthor?.full_name || 'مستخدم',
@@ -436,7 +444,8 @@ export async function getFeedPosts(userId?: string, currentUserId?: string): Pro
       user_id: r.user_id,
       content: r.quote_text || '',
       image_url: null,
-      likes_count: original?.likes_count || 0,
+      likes_count: 0,
+      likedBy: [],
       comments_count: original?.comments_count || 0,
       reposts_count: 0,
       views_count: original?.views_count || 1,
@@ -588,24 +597,108 @@ export async function deletePost(postId: string, userId: string): Promise<boolea
   return !error;
 }
 
-// 7. التفاعل بالإعجاب (Like / Unlike)
-export async function togglePostLike(postId: string, userId: string): Promise<boolean> {
+// 7. التفاعل بالإعجاب الموحد (Toggle Like) مع حماية التزامن والعدادات
+export interface LikeSyncResult {
+  ok: boolean;
+  liked: boolean;
+  likesCount: number;
+  reason?: string;
+}
+
+const likeQueueMap = new Map<string, Promise<any>>();
+
+async function executeLikeSync(
+  postId: string,
+  userId: string,
+  desiredLiked?: boolean
+): Promise<LikeSyncResult> {
+  if (!userId) {
+    return { ok: false, liked: false, likesCount: 0, reason: 'يرجى تسجيل الدخول' };
+  }
+  const cleanId = String(postId || '').replace(/^repost-/, '');
+  if (!/^[0-9a-f-]{36}$/i.test(cleanId)) {
+    return { ok: true, liked: Boolean(desiredLiked), likesCount: 0 };
+  }
+
   const perm = await checkUserActionAllowed(userId, 'interact');
-  if (!perm.allowed) return false;
-  const { data: existing } = await supabase
+  if (!perm.allowed) {
+    return { ok: false, liked: Boolean(!desiredLiked), likesCount: 0, reason: perm.reason || 'تم تقييد صلاحية التفاعل لهذا الحساب' };
+  }
+
+  const { data: existingRows, error: checkErr } = await supabase
     .from('post_likes')
     .select('id')
-    .eq('post_id', postId)
-    .eq('user_id', userId)
-    .maybeSingle();
+    .eq('post_id', cleanId)
+    .eq('user_id', userId);
+  if (checkErr) throw checkErr;
 
-  if (existing) {
-    await supabase.from('post_likes').delete().eq('id', existing.id);
-    return false; // unliked
+  const hasExisting = Array.isArray(existingRows) && existingRows.length > 0;
+  const targetLiked = typeof desiredLiked === 'boolean' ? desiredLiked : !hasExisting;
+
+  if (targetLiked) {
+    if (!hasExisting) {
+      const { error: insErr } = await supabase
+        .from('post_likes')
+        .insert({ post_id: cleanId, user_id: userId });
+      if (insErr) throw insErr;
+    }
   } else {
-    await supabase.from('post_likes').insert({ post_id: postId, user_id: userId });
-    return true; // liked
+    if (hasExisting) {
+      const { error: delErr } = await supabase
+        .from('post_likes')
+        .delete()
+        .eq('post_id', cleanId)
+        .eq('user_id', userId);
+      if (delErr) throw delErr;
+    }
   }
+
+  // احتساب العدد الحقيقي من جدول post_likes لمنع الاحتساب المزدوج أو الانحراف
+  const { count: exactCount, error: countErr } = await supabase
+    .from('post_likes')
+    .select('id', { count: 'exact', head: true })
+    .eq('post_id', cleanId);
+
+  const finalCount = !countErr && typeof exactCount === 'number' ? exactCount : 0;
+  if (!countErr && typeof exactCount === 'number') {
+    await supabase
+      .from('posts')
+      .update({ likes_count: finalCount })
+      .eq('id', cleanId);
+  }
+
+  return { ok: true, liked: targetLiked, likesCount: finalCount };
+}
+
+export function syncPostLikeToggle(
+  postId: string,
+  userId: string,
+  desiredLiked?: boolean
+): Promise<LikeSyncResult> {
+  const cleanId = String(postId || '').replace(/^repost-/, '');
+  const key = `${userId}:${cleanId}`;
+  const prev = likeQueueMap.get(key) || Promise.resolve();
+
+  const next = prev
+    .catch(() => {})
+    .then(() => executeLikeSync(cleanId, userId, desiredLiked))
+    .catch((err: any) => {
+      console.error('syncPostLikeToggle error:', err);
+      return { ok: false, liked: Boolean(!desiredLiked), likesCount: 0, reason: 'فشل حفظ الإعجاب، يرجى المحاولة مرة أخرى' };
+    });
+
+  likeQueueMap.set(key, next);
+  next.finally(() => {
+    if (likeQueueMap.get(key) === next) {
+      likeQueueMap.delete(key);
+    }
+  });
+  return next;
+}
+
+export async function togglePostLike(postId: string, userId: string, desiredLiked?: boolean): Promise<boolean> {
+  const res = await syncPostLikeToggle(postId, userId, desiredLiked);
+  return res.liked;
 }
 
 // 8. المتابعة وإلغاء المتابعة (Follow / Unfollow)
@@ -669,28 +762,66 @@ export async function addPostComment(postId: string, userId: string, content: st
   return error ? null : (data as CommentItem);
 }
 
-// 11. نظام الحظر (Block / اضرب حسابه)
-export async function toggleBlockUser(blockerId: string, blockedId: string): Promise<boolean> {
+// 11. نظام الحظر المنفصل (حظر الحسابات في user_blocks وحظر المنشآت في business_blocks)
+export interface BlockScopeOptions {
+  scope?: 'account' | 'business';
+  businessId?: string | null;
+}
+
+export async function toggleBlockUser(
+  blockerId: string,
+  blockedId: string,
+  opts: BlockScopeOptions = {}
+): Promise<boolean> {
   if (!blockerId || !blockedId || blockerId === blockedId) return false;
+  const scope = opts.scope === 'business' && opts.businessId ? 'business' : 'account';
+  const actorBizId = scope === 'business' ? (opts.businessId || null) : null;
   try {
-    const { data: existing } = await supabase
+    let q = supabase
       .from('user_blocks')
-      .select('*')
+      .select('id')
       .eq('blocker_id', blockerId)
       .eq('blocked_id', blockedId)
-      .maybeSingle();
+      .eq('blocker_scope', scope);
+    if (scope === 'business' && actorBizId) {
+      q = q.eq('blocker_business_id', actorBizId);
+    }
+    const { data: existing } = await q.maybeSingle();
 
     if (existing) {
-      await supabase.from('user_blocks').delete().eq('blocker_id', blockerId).eq('blocked_id', blockedId);
-      return false; // unblocked
+      let delQ = supabase
+        .from('user_blocks')
+        .delete()
+        .eq('blocker_id', blockerId)
+        .eq('blocked_id', blockedId)
+        .eq('blocker_scope', scope);
+      if (scope === 'business' && actorBizId) {
+        delQ = delQ.eq('blocker_business_id', actorBizId);
+      }
+      const { error: delErr } = await delQ;
+      if (delErr) {
+        console.error('toggleBlockUser delete error:', delErr);
+        return true;
+      }
+      return false;
     } else {
-      // عند الحظر: نقوم بإلغاء المتابعة المتبادلة بين الطرفين فوراً
-      try {
-        await supabase.from('follows').delete().eq('follower_id', blockerId).eq('following_id', blockedId);
-        await supabase.from('follows').delete().eq('follower_id', blockedId).eq('following_id', blockerId);
-      } catch (_) {}
-      await supabase.from('user_blocks').insert({ blocker_id: blockerId, blocked_id: blockedId });
-      return true; // blocked
+      if (scope === 'account') {
+        try {
+          await supabase.from('follows').delete().eq('follower_id', blockerId).eq('following_id', blockedId);
+          await supabase.from('follows').delete().eq('follower_id', blockedId).eq('following_id', blockerId);
+        } catch (_) {}
+      }
+      const { error: insErr } = await supabase.from('user_blocks').insert({
+        blocker_id: blockerId,
+        blocked_id: blockedId,
+        blocker_scope: scope,
+        blocker_business_id: actorBizId,
+      });
+      if (insErr) {
+        console.error('toggleBlockUser insert error:', insErr);
+        return false;
+      }
+      return true;
     }
   } catch (err) {
     console.error('toggleBlockUser error:', err);
@@ -698,14 +829,107 @@ export async function toggleBlockUser(blockerId: string, blockedId: string): Pro
   }
 }
 
-export async function checkIsBlocked(userA: string, userB: string): Promise<boolean> {
+export async function checkIsBlocked(
+  userA: string,
+  userB: string,
+  opts: BlockScopeOptions = {}
+): Promise<boolean> {
   if (!userA || !userB || userA === userB) return false;
+  const scope = opts.scope === 'business' && opts.businessId ? 'business' : 'account';
   try {
-    const { data } = await supabase
+    let q = supabase
       .from('user_blocks')
       .select('blocker_id')
-      .or(`and(blocker_id.eq.${userA},blocked_id.eq.${userB}),and(blocker_id.eq.${userB},blocked_id.eq.${userA})`)
-      .maybeSingle();
+      .eq('blocker_scope', scope)
+      .or(`and(blocker_id.eq.${userA},blocked_id.eq.${userB}),and(blocker_id.eq.${userB},blocked_id.eq.${userA})`);
+    if (scope === 'business' && opts.businessId) {
+      q = q.eq('blocker_business_id', opts.businessId);
+    }
+    const { data } = await q.limit(1).maybeSingle();
+    return !!data;
+  } catch (_) {
+    return false;
+  }
+}
+
+export async function toggleBlockBusiness(
+  blockerId: string,
+  targetBusinessId: string,
+  opts: BlockScopeOptions = {}
+): Promise<boolean> {
+  if (!blockerId || !targetBusinessId) return false;
+  const scope = opts.scope === 'business' && opts.businessId ? 'business' : 'account';
+  const actorBizId = scope === 'business' ? (opts.businessId || null) : null;
+  try {
+    let q = supabase
+      .from('business_blocks')
+      .select('id')
+      .eq('blocker_id', blockerId)
+      .eq('business_id', targetBusinessId)
+      .eq('blocker_scope', scope);
+    if (scope === 'business' && actorBizId) {
+      q = q.eq('blocker_business_id', actorBizId);
+    }
+    const { data: existing } = await q.maybeSingle();
+
+    if (existing) {
+      let delQ = supabase
+        .from('business_blocks')
+        .delete()
+        .eq('blocker_id', blockerId)
+        .eq('business_id', targetBusinessId)
+        .eq('blocker_scope', scope);
+      if (scope === 'business' && actorBizId) {
+        delQ = delQ.eq('blocker_business_id', actorBizId);
+      }
+      const { error: delErr } = await delQ;
+      if (delErr) {
+        console.error('toggleBlockBusiness delete error:', delErr);
+        return true;
+      }
+      return false;
+    } else {
+      if (scope === 'account') {
+        try {
+          await supabase.from('business_follows').delete().eq('user_id', blockerId).eq('business_id', targetBusinessId);
+        } catch (_) {}
+      }
+      const { error: insErr } = await supabase.from('business_blocks').insert({
+        blocker_id: blockerId,
+        business_id: targetBusinessId,
+        blocker_scope: scope,
+        blocker_business_id: actorBizId,
+      });
+      if (insErr) {
+        console.error('toggleBlockBusiness insert error:', insErr);
+        return false;
+      }
+      return true;
+    }
+  } catch (err) {
+    console.error('toggleBlockBusiness error:', err);
+    return false;
+  }
+}
+
+export async function checkIsBusinessBlocked(
+  blockerId: string,
+  targetBusinessId: string,
+  opts: BlockScopeOptions = {}
+): Promise<boolean> {
+  if (!blockerId || !targetBusinessId) return false;
+  const scope = opts.scope === 'business' && opts.businessId ? 'business' : 'account';
+  try {
+    let q = supabase
+      .from('business_blocks')
+      .select('id')
+      .eq('blocker_id', blockerId)
+      .eq('business_id', targetBusinessId)
+      .eq('blocker_scope', scope);
+    if (scope === 'business' && opts.businessId) {
+      q = q.eq('blocker_business_id', opts.businessId);
+    }
+    const { data } = await q.limit(1).maybeSingle();
     return !!data;
   } catch (_) {
     return false;

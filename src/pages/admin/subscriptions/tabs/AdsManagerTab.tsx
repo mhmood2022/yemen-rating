@@ -242,7 +242,7 @@ export const AdsManagerTab: React.FC<AdsManagerTabProps> = ({ initialOrderId }) 
             showPromoText: order.ad_type === 'sponsor' ? p.showPromoText !== false && Boolean(p.headline || p.title) : false,
             showLogo: order.ad_type === 'sponsor' ? p.showLogo !== false && Boolean(p.logoUrl) : false,
             showAdInfo: true,
-            btnBgColor: p.btnBgColor || (order.ad_type === 'sponsor' ? '#16A34A' : '#FFFFFF'),
+            btnBgColor: p.btnBgColor || (order.ad_type === 'sponsor' ? '#C8102E' : '#FFFFFF'),
             btnTextColor: p.btnTextColor || (order.ad_type === 'sponsor' ? '#FFFFFF' : '#000000'),
             styles: {
               ...(existingPub.data.styles || {}),
@@ -253,7 +253,7 @@ export const AdsManagerTab: React.FC<AdsManagerTabProps> = ({ initialOrderId }) 
               showName: order.ad_type === 'sponsor' ? p.showName !== false : false,
               showPromoText: order.ad_type === 'sponsor' ? p.showPromoText !== false && Boolean(p.headline || p.title) : false,
               showAdInfo: true,
-              btnBgColor: p.btnBgColor || (order.ad_type === 'sponsor' ? '#16A34A' : '#FFFFFF'),
+              btnBgColor: p.btnBgColor || (order.ad_type === 'sponsor' ? '#C8102E' : '#FFFFFF'),
               btnTextColor: p.btnTextColor || (order.ad_type === 'sponsor' ? '#FFFFFF' : '#000000'),
             },
           };

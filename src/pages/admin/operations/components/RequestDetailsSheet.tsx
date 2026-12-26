@@ -68,7 +68,7 @@ const CopyButton: React.FC<{ value: string; label?: string }> = ({ value, label 
 const Divider = () => <div className="border-t border-zinc-800 my-4" />;
 
 const SectionTitle: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <h3 className="text-sm font-bold text-[#FFC500] mb-3 text-center">{children}</h3>
+  <h3 className="text-sm font-bold text-[#E5B800] mb-3 text-center">{children}</h3>
 );
 
 const PdfViewer: React.FC<ViewerState & { onClose: () => void }> = ({ url, kind, onClose }) => {
@@ -80,7 +80,7 @@ const PdfViewer: React.FC<ViewerState & { onClose: () => void }> = ({ url, kind,
         </button>
         <p className="text-sm font-bold text-white">معاينة الملف</p>
         <a href={url} target="_blank" rel="noreferrer" download
-          className="w-9 h-9 rounded-lg flex items-center justify-center bg-[#FFC500]/15 text-[#FFC500]">
+          className="w-9 h-9 rounded-lg flex items-center justify-center bg-[#E5B800]/15 text-[#E5B800]">
           <Download className="w-4 h-4" />
         </a>
       </div>
@@ -100,7 +100,7 @@ const PdfViewer: React.FC<ViewerState & { onClose: () => void }> = ({ url, kind,
               href={url}
               target="_blank"
               rel="noreferrer"
-              className="px-4 py-2 rounded-lg bg-[#FFC500] text-black text-xs font-bold"
+              className="px-4 py-2 rounded-lg bg-[#E5B800] text-black text-xs font-bold"
             >
               فتح في تاب جديد
             </a>
@@ -126,7 +126,7 @@ const renderDescription = (text: string | undefined, onOpen: (v: ViewerState) =>
       const label = kind === 'pdf' ? 'عرض PDF' : 'عرض الصورة';
       parts.push(
         <button key={`${i}-${m.index}`} type="button" onClick={() => onOpen({ url: fullUrl, kind })}
-          className="inline-flex items-center gap-1 px-2 py-1 mx-1 rounded-md bg-[#FFC500]/15 text-[#FFC500] text-[11px] font-bold">
+          className="inline-flex items-center gap-1 px-2 py-1 mx-1 rounded-md bg-[#E5B800]/15 text-[#E5B800] text-[11px] font-bold">
           <ExternalLink className="w-3 h-3" />
           {label}
         </button>
@@ -162,8 +162,8 @@ const ActionSheet: React.FC<ActionSheetProps> = ({ action, onCancel, onConfirm, 
     approve: { title: 'قبول الطلب', needReason: false, needAssignee: false, needNote: false, cta: 'تأكيد القبول', ctaColor: '#22C55E' },
     reject: { title: 'رفض الطلب', needReason: true, needAssignee: false, needNote: false, cta: 'تأكيد الرفض', ctaColor: '#EF4444' },
     close: { title: 'إغلاق الطلب', needReason: true, needAssignee: false, needNote: false, cta: 'إغلاق', ctaColor: '#6B7280' },
-    assign: { title: 'تعيين مسؤول', needReason: false, needAssignee: true, needNote: false, cta: 'تعيين', ctaColor: '#FFC500' },
-    note: { title: 'ملاحظة داخلية', needReason: false, needAssignee: false, needNote: true, cta: 'حفظ', ctaColor: '#FFC500' },
+    assign: { title: 'تعيين مسؤول', needReason: false, needAssignee: true, needNote: false, cta: 'تعيين', ctaColor: '#E5B800' },
+    note: { title: 'ملاحظة داخلية', needReason: false, needAssignee: false, needNote: true, cta: 'حفظ', ctaColor: '#E5B800' },
     request_info: { title: 'طلب مستندات إضافية', needReason: true, needAssignee: false, needNote: false, cta: 'إرسال', ctaColor: '#F59E0B' },
   };
   const c = CONFIG[action];
@@ -190,7 +190,7 @@ const ActionSheet: React.FC<ActionSheetProps> = ({ action, onCancel, onConfirm, 
               {action === 'close' ? 'سبب الإغلاق' : 'السبب'} (مطلوب)
             </label>
             <textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={3}
-              className="w-full px-3 py-2 rounded-xl bg-black border border-zinc-800 text-white text-sm resize-none focus:outline-none focus:border-[#FFC500]"
+              className="w-full px-3 py-2 rounded-xl bg-black border border-zinc-800 text-white text-sm resize-none focus:outline-none focus:border-[#E5B800]"
               placeholder="اكتب سبباً واضحاً..." />
           </div>
         )}
@@ -199,7 +199,7 @@ const ActionSheet: React.FC<ActionSheetProps> = ({ action, onCancel, onConfirm, 
           <div>
             <label className="text-[11px] font-bold text-zinc-400 block mb-1">اختر المسؤول</label>
             <select value={assignedTo} onChange={(e) => setAssignedTo(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl bg-black border border-zinc-800 text-white text-sm focus:outline-none focus:border-[#FFC500]">
+              className="w-full px-3 py-2 rounded-xl bg-black border border-zinc-800 text-white text-sm focus:outline-none focus:border-[#E5B800]">
               <option value="">— اختر —</option>
               {(admins || []).map((a) => (
                 <option key={a.id} value={a.id}>{a.full_name}</option>
@@ -212,7 +212,7 @@ const ActionSheet: React.FC<ActionSheetProps> = ({ action, onCancel, onConfirm, 
           <div>
             <label className="text-[11px] font-bold text-zinc-400 block mb-1">الملاحظة (داخلية فقط)</label>
             <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={3}
-              className="w-full px-3 py-2 rounded-xl bg-black border border-zinc-800 text-white text-sm resize-none focus:outline-none focus:border-[#FFC500]"
+              className="w-full px-3 py-2 rounded-xl bg-black border border-zinc-800 text-white text-sm resize-none focus:outline-none focus:border-[#E5B800]"
               placeholder="لن يراها المستخدم..." />
           </div>
         )}
@@ -355,7 +355,7 @@ export const RequestDetailsSheet: React.FC<Props> = ({ request, onClose, onUpdat
                 {data.user_avatar ? (
                   <img src={data.user_avatar} alt="" className="w-16 h-16 rounded-full object-cover border-2 border-zinc-800" />
                 ) : (
-                  <div className="w-16 h-16 rounded-full bg-zinc-900 text-[#FFC500] flex items-center justify-center font-bold text-xl border-2 border-zinc-800">
+                  <div className="w-16 h-16 rounded-full bg-zinc-900 text-[#E5B800] flex items-center justify-center font-bold text-xl border-2 border-zinc-800">
                     {initials}
                   </div>
                 )}
@@ -427,12 +427,12 @@ export const RequestDetailsSheet: React.FC<Props> = ({ request, onClose, onUpdat
                   <div className="space-y-2">
                     {attachments.map((att, idx) => (
                       <a key={idx} href={att.url} target="_blank" rel="noreferrer"
-                        className="flex items-center justify-between p-3 rounded-xl bg-zinc-950 border border-zinc-800 hover:border-[#FFC500]/50 transition">
+                        className="flex items-center justify-between p-3 rounded-xl bg-zinc-950 border border-zinc-800 hover:border-[#E5B800]/50 transition">
                         <div className="flex items-center gap-2">
                           <span className="text-lg">{att.icon}</span>
                           <span className="text-xs font-bold text-white">{att.label}</span>
                         </div>
-                        <ExternalLink className="w-4 h-4 text-[#FFC500]" />
+                        <ExternalLink className="w-4 h-4 text-[#E5B800]" />
                       </a>
                     ))}
                   </div>
@@ -445,7 +445,7 @@ export const RequestDetailsSheet: React.FC<Props> = ({ request, onClose, onUpdat
               <SectionTitle>سجل الطلب</SectionTitle>
               <div className="space-y-2 text-[11px]">
                 <div className="flex items-center gap-2 text-zinc-300 flex-wrap">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#FFC500]" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#E5B800]" />
                   <span className="text-zinc-500">رقم الطلب:</span>
                   <span className="font-mono text-white" dir="ltr">{data.reference_number}</span>
                   <CopyButton value={data.reference_number} label="رقم الطلب" />

@@ -184,14 +184,14 @@ export const AccountsManager: React.FC = () => {
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div>
           <h1 className="text-xl sm:text-2xl font-black text-white flex items-center gap-2">
-            <Users className="text-[#FFC500]" size={22} /> إدارة الحسابات الشخصية
+            <Users className="text-[#E5B800]" size={22} /> إدارة الحسابات الشخصية
           </h1>
           <p className="text-xs text-[#71767B] mt-0.5">مركز رقابة وإدارة لجميع الحسابات الشخصية في منصة يمن ريتنج وربطها بصفحاتها</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <PeriodFilterBar period={period} onPeriodChange={setPeriod} customFrom={customFrom} customTo={customTo} onCustomFromChange={setCustomFrom} onCustomToChange={setCustomTo} />
           <button type="button" onClick={loadData} className="px-3 py-2 rounded bg-black border border-[#2F3336] hover:border-white text-xs font-bold flex items-center gap-1.5 cursor-pointer">
-            <RefreshCw size={14} className={loading ? 'animate-spin text-[#FFC500]' : 'text-[#FFC500]'} /><span>تحديث</span>
+            <RefreshCw size={14} className={loading ? 'animate-spin text-[#E5B800]' : 'text-[#E5B800]'} /><span>تحديث</span>
           </button>
         </div>
       </div>
@@ -209,7 +209,7 @@ export const AccountsManager: React.FC = () => {
           <StatMiniCard label="الحسابات النشطة" value={stats.active} icon={<UserCheck size={15} />} accent="text-emerald-400" />
           <StatMiniCard label="غير النشطة" value={stats.inactive} icon={<UserX size={15} />} />
           <StatMiniCard label="الموثقة" value={stats.verified} icon={<ShieldCheck size={15} />} accent="text-sky-400" />
-          <StatMiniCard label="المشتركة" value={stats.subscribed} icon={<CreditCard size={15} />} accent="text-[#FFC500]" />
+          <StatMiniCard label="المشتركة" value={stats.subscribed} icon={<CreditCard size={15} />} accent="text-[#E5B800]" />
           <StatMiniCard label="اشتراكات منتهية" value={stats.expiredSubscriptions} icon={<Clock size={15} />} accent="text-amber-400" />
           <StatMiniCard label="موقوفة/محظورة" value={stats.suspendedOrBanned} icon={<Ban size={15} />} accent="text-rose-400" />
           <StatMiniCard label="عليها بلاغات" value={stats.withReports} icon={<Flag size={15} />} accent="text-rose-300" />
@@ -232,7 +232,7 @@ export const AccountsManager: React.FC = () => {
             <div className="min-w-[130px]"><AdminSelect compact title="الترتيب" value={sortBy} onChange={setSortBy} options={[{ value: 'newest', label: 'الأحدث انضماماً' }, { value: 'oldest', label: 'الأقدم' }, { value: 'followers', label: 'الأكثر متابعة' }, { value: 'posts', label: 'الأكثر منشورات' }, { value: 'reports', label: 'الأكثر بلاغات' }, { value: 'activity', label: 'آخر نشاط' }]} /></div>
             <div className="relative">
               <button type="button" onClick={() => setColsOpen((v) => !v)} className="px-3 py-2 rounded bg-[#0B0B0B] border border-[#2F3336] hover:border-white flex items-center gap-1.5 cursor-pointer">
-                <Columns3 size={14} className="text-[#FFC500]" /><span>الأعمدة ({visibleCols.length})</span>
+                <Columns3 size={14} className="text-[#E5B800]" /><span>الأعمدة ({visibleCols.length})</span>
               </button>
               {colsOpen && (
                 <div className="absolute left-0 top-full mt-1 w-56 bg-black border border-[#2F3336] rounded p-2 z-30 shadow-2xl max-h-64 overflow-y-auto space-y-1">
@@ -285,7 +285,7 @@ export const AccountsManager: React.FC = () => {
                   {showCol('account') && (
                     <td className="p-3 whitespace-nowrap">
                       <div className="flex items-center gap-2.5">
-                        <div className="w-8 h-8 rounded-full bg-[#111] border border-[#2F3336] overflow-hidden flex items-center justify-center font-black text-[#FFC500] shrink-0">
+                        <div className="w-8 h-8 rounded-full bg-[#111] border border-[#2F3336] overflow-hidden flex items-center justify-center font-black text-[#E5B800] shrink-0">
                           {r.avatar_url ? <img src={r.avatar_url} alt="" className="w-full h-full object-cover" /> : r.full_name[0]}
                         </div>
                         <div className="min-w-0">
@@ -305,7 +305,7 @@ export const AccountsManager: React.FC = () => {
                           {r.linked_pages.map((lp) => (
                             <span key={`${lp.id}-${lp.relation}`} className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#0B0B0B] border border-[#2F3336] text-[10px]">
                               <span className="truncate max-w-[100px] font-bold text-white">{lp.name}</span>
-                              <span className={lp.relation === 'owner' ? 'text-[#FFC500]' : 'text-sky-400'}>({lp.relation === 'owner' ? 'مالك' : lp.role || 'مفوض'})</span>
+                              <span className={lp.relation === 'owner' ? 'text-[#E5B800]' : 'text-sky-400'}>({lp.relation === 'owner' ? 'مالك' : lp.role || 'مفوض'})</span>
                             </span>
                           ))}
                         </div>
@@ -316,7 +316,7 @@ export const AccountsManager: React.FC = () => {
                   {showCol('following') && <td className="p-3 tabular-nums text-zinc-300">{r.following_count}</td>}
                   {showCol('posts') && <td className="p-3 tabular-nums">{r.posts_count}</td>}
                   {showCol('comments') && <td className="p-3 tabular-nums text-zinc-300">{r.comments_count}</td>}
-                  {showCol('likes') && <td className="p-3 tabular-nums text-[#FFC500]">{r.likes_received_count}</td>}
+                  {showCol('likes') && <td className="p-3 tabular-nums text-[#E5B800]">{r.likes_received_count}</td>}
                   {showCol('badge') && <td className="p-3 whitespace-nowrap"><BadgePill badge={r.badge_type} /></td>}
                   {showCol('sub') && <td className="p-3 whitespace-nowrap"><SubCyclePill cycle={r.subscription_cycle} /></td>}
                   {showCol('sub_status') && <td className="p-3 whitespace-nowrap"><SubStatusPill status={r.subscription_status} /></td>}
@@ -328,8 +328,8 @@ export const AccountsManager: React.FC = () => {
                   {canViewRecoveryCode && showCol('recovery_code') && (
                     <td className="p-3 whitespace-nowrap">
                       {revealedCodes[r.id] ? (
-                        <div className="inline-flex items-center gap-1.5 px-2 py-1 rounded bg-[#0B0B0B] border border-[#FFC500]/40">
-                          <span className="font-mono font-black text-[#FFC500] text-[11px]" dir="ltr">{revealedCodes[r.id]}</span>
+                        <div className="inline-flex items-center gap-1.5 px-2 py-1 rounded bg-[#0B0B0B] border border-[#E5B800]/40">
+                          <span className="font-mono font-black text-[#E5B800] text-[11px]" dir="ltr">{revealedCodes[r.id]}</span>
                           <button
                             type="button"
                             title="نسخ"
@@ -372,7 +372,7 @@ export const AccountsManager: React.FC = () => {
                               }
                             },
                           })}
-                          className="px-2 py-1 rounded bg-[#0B0B0B] border border-[#2F3336] hover:border-[#FFC500] text-[#FFC500] font-bold text-[11px] inline-flex items-center gap-1 cursor-pointer"
+                          className="px-2 py-1 rounded bg-[#0B0B0B] border border-[#2F3336] hover:border-[#E5B800] text-[#E5B800] font-bold text-[11px] inline-flex items-center gap-1 cursor-pointer"
                         >
                           <KeyRound size={12} /><span>عرض الكود</span>
                         </button>
@@ -384,11 +384,11 @@ export const AccountsManager: React.FC = () => {
                     <td className="p-3 text-center whitespace-nowrap">
                       <div className="inline-flex items-center gap-1.5">
                         {canEdit && (
-                          <button type="button" onClick={() => { setLinkAccountId(r.id); setPageQuery(''); setSelectedPageId(''); setLinkMode('owner'); }} className="px-2.5 py-1.5 rounded bg-[#0B0B0B] border border-[#FFC500]/50 hover:border-[#FFC500] text-[#FFC500] font-black text-[11px] inline-flex items-center gap-1 cursor-pointer">
+                          <button type="button" onClick={() => { setLinkAccountId(r.id); setPageQuery(''); setSelectedPageId(''); setLinkMode('owner'); }} className="px-2.5 py-1.5 rounded bg-[#0B0B0B] border border-[#E5B800]/50 hover:border-[#E5B800] text-[#E5B800] font-black text-[11px] inline-flex items-center gap-1 cursor-pointer">
                             <Link2 size={13} /><span>ربط</span>
                           </button>
                         )}
-                        <button type="button" onClick={() => setSelectedAccountId(r.id)} className="px-2.5 py-1.5 rounded bg-[#FFC500] text-black font-black text-[11px] inline-flex items-center gap-1 cursor-pointer hover:opacity-90">
+                        <button type="button" onClick={() => setSelectedAccountId(r.id)} className="px-2.5 py-1.5 rounded bg-[#E5B800] text-black font-black text-[11px] inline-flex items-center gap-1 cursor-pointer hover:opacity-90">
                           <Eye size={13} /><span>التفاصيل</span>
                         </button>
                       </div>
@@ -418,12 +418,12 @@ export const AccountsManager: React.FC = () => {
             onClose={() => setLinkAccountId(null)}
             title={`ربط حساب: ${linkAccount?.full_name || ''}`}
             subtitle={linkAccount ? `@${linkAccount.username} • إدارة الارتباط بالصفحات` : ''}
-            icon={<Link2 size={16} className="text-[#FFC500]" />}
+            icon={<Link2 size={16} className="text-[#E5B800]" />}
           >
             {linkAccount && (
               <div className="p-4 space-y-4 text-xs">
                 <div className="space-y-2">
-                  <div className="text-[11px] font-black text-[#FFC500]">حالة الربط الحالية</div>
+                  <div className="text-[11px] font-black text-[#E5B800]">حالة الربط الحالية</div>
                   {(linkAccount.linked_pages || []).length === 0 ? (
                     <div className="p-3 rounded bg-[#0B0B0B] border border-[#2F3336] text-[#71767B]">هذا الحساب غير مرتبط بأي صفحة حالياً.</div>
                   ) : (
@@ -432,7 +432,7 @@ export const AccountsManager: React.FC = () => {
                         <div key={`${lp.id}-${lp.relation}`} className="p-2.5 flex items-center justify-between gap-2">
                           <div className="min-w-0">
                             <div className="flex items-center gap-1.5 flex-wrap"><span className="font-bold text-white truncate max-w-[180px]">{lp.name}</span><PageStatusPill status={lp.status} /></div>
-                            <div className="text-[11px] text-[#71767B] mt-0.5"><span dir="ltr">@{lp.slug || lp.id.slice(0, 6)}</span> • <span className={lp.relation === 'owner' ? 'text-[#FFC500] font-bold' : 'text-sky-400 font-bold'}>{lp.relation === 'owner' ? 'مالك أساسي' : `مسؤول مفوض (${lp.role || 'admin'})`}</span></div>
+                            <div className="text-[11px] text-[#71767B] mt-0.5"><span dir="ltr">@{lp.slug || lp.id.slice(0, 6)}</span> • <span className={lp.relation === 'owner' ? 'text-[#E5B800] font-bold' : 'text-sky-400 font-bold'}>{lp.relation === 'owner' ? 'مالك أساسي' : `مسؤول مفوض (${lp.role || 'admin'})`}</span></div>
                           </div>
                           {canEdit && (
                             <AdminButton variant="danger" size="sm" icon={<Unlink size={12} />} onClick={() => setConfirmCfg({
@@ -465,14 +465,14 @@ export const AccountsManager: React.FC = () => {
                       const isDup = (linkMode === 'owner' && isOwnerHere) || (linkMode !== 'owner' && (isOwnerHere || isAdminHere));
                       const isSel = selectedPageId === pg.id;
                       return (
-                        <button key={pg.id} type="button" disabled={isDup} onClick={() => setSelectedPageId(pg.id)} className={`w-full px-3 py-2.5 text-right flex items-center justify-between gap-2 cursor-pointer disabled:opacity-50 ${isSel ? 'bg-[#FFC500]/15 text-[#FFC500]' : 'hover:bg-[#141414] text-white'}`}>
+                        <button key={pg.id} type="button" disabled={isDup} onClick={() => setSelectedPageId(pg.id)} className={`w-full px-3 py-2.5 text-right flex items-center justify-between gap-2 cursor-pointer disabled:opacity-50 ${isSel ? 'bg-[#E5B800]/15 text-[#E5B800]' : 'hover:bg-[#141414] text-white'}`}>
                           <div className="flex items-center gap-2.5 min-w-0">
-                            <div className="w-8 h-8 rounded bg-[#14171C] border border-[#2F3336] overflow-hidden flex items-center justify-center font-black text-[#FFC500] shrink-0">
+                            <div className="w-8 h-8 rounded bg-[#14171C] border border-[#2F3336] overflow-hidden flex items-center justify-center font-black text-[#E5B800] shrink-0">
                               {pg.logo_url ? <img src={pg.logo_url} alt="" className="w-full h-full object-cover" /> : (pg.name?.[0] || 'ص')}
                             </div>
                             <div className="min-w-0"><div className="font-bold truncate">{pg.name}</div><div className="text-[10px] text-[#71767B]" dir="ltr">@{pg.slug || pg.id.slice(0, 8)}</div></div>
                           </div>
-                          {isOwnerHere ? <span className="text-[10px] px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 font-bold">مرتبط كمالك</span> : isAdminHere ? <span className="text-[10px] px-2 py-0.5 rounded bg-sky-500/15 text-sky-400 font-bold">مرتبط كمفوض</span> : isSel ? <span className="text-[10px] px-2 py-0.5 rounded bg-[#FFC500] text-black font-black">محدد</span> : pg.owner_id ? <span className="text-[10px] text-amber-400">لها مالك حالي</span> : <span className="text-[10px] text-[#71767B]">متاحة</span>}
+                          {isOwnerHere ? <span className="text-[10px] px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 font-bold">مرتبط كمالك</span> : isAdminHere ? <span className="text-[10px] px-2 py-0.5 rounded bg-sky-500/15 text-sky-400 font-bold">مرتبط كمفوض</span> : isSel ? <span className="text-[10px] px-2 py-0.5 rounded bg-[#E5B800] text-black font-black">محدد</span> : pg.owner_id ? <span className="text-[10px] text-amber-400">لها مالك حالي</span> : <span className="text-[10px] text-[#71767B]">متاحة</span>}
                         </button>
                       );
                     })}

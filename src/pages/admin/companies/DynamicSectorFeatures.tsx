@@ -239,7 +239,7 @@ export const DynamicSectorFeatures: React.FC<DynamicSectorFeaturesProps> = ({
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 pb-3 border-b border-[#2F3336]">
         <div>
           <label className="text-white font-bold flex items-center gap-2 text-sm">
-            <SlidersHorizontal size={16} className="text-[#FFC500]" />
+            <SlidersHorizontal size={16} className="text-[#E5B800]" />
             ميزات وخدمات القطاع الفعلية (اضغط للتفعيل المباشر):
           </label>
           <p className="text-[11px] text-gray-400 mt-0.5">
@@ -260,12 +260,12 @@ export const DynamicSectorFeatures: React.FC<DynamicSectorFeaturesProps> = ({
               }
             }}
             placeholder="إضافة خدمة أو ميزة إضافية..."
-            className="px-3 py-1.5 bg-black border border-[#2F3336] text-white text-xs rounded-xl outline-none focus:border-[#FFC500]/50 w-full sm:w-56"
+            className="px-3 py-1.5 bg-black border border-[#2F3336] text-white text-xs rounded-xl outline-none focus:border-[#E5B800]/50 w-full sm:w-56"
           />
           <button
             type="button"
             onClick={handleAddCustom}
-            className="px-3 py-1.5 bg-[#FFC500] hover:bg-[#e0ad00] text-black font-bold rounded-xl text-xs flex items-center gap-1 shrink-0 transition"
+            className="px-3 py-1.5 bg-[#E5B800] hover:bg-[#e0ad00] text-black font-bold rounded-xl text-xs flex items-center gap-1 shrink-0 transition"
           >
             <Plus size={13} className="text-black" />
             إضافة

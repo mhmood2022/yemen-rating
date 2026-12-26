@@ -86,7 +86,7 @@ export const TabPermissionsAuditPanel: React.FC<TabPermissionsAuditPanelProps> =
         <div className="bg-[#0B0B0B] border border-[#2F3336] rounded-lg p-4 space-y-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Shield size={16} className="text-[#FFC500]" />
+              <Shield size={16} className="text-[#E5B800]" />
               <h3 className="text-xs sm:text-sm font-black text-white">صلاحيات المشرفين على تبويبات المجتمع</h3>
             </div>
             <button
@@ -114,7 +114,7 @@ export const TabPermissionsAuditPanel: React.FC<TabPermissionsAuditPanelProps> =
                         </div>
                       </div>
                       {isTopAdmin ? (
-                        <span className="px-2.5 py-1 rounded-full bg-[#FFC500]/15 text-[#FFC500] text-[10px] font-black">
+                        <span className="px-2.5 py-1 rounded-full bg-[#E5B800]/15 text-[#E5B800] text-[10px] font-black">
                           صلاحيات كاملة تلقائياً
                         </span>
                       ) : (
@@ -122,7 +122,7 @@ export const TabPermissionsAuditPanel: React.FC<TabPermissionsAuditPanelProps> =
                           type="button"
                           disabled={savingUserId === entry.userId}
                           onClick={() => handleSaveUser(entry)}
-                          className="px-3 py-1.5 rounded-full bg-[#FFC500] text-black text-[11px] font-black flex items-center gap-1 cursor-pointer"
+                          className="px-3 py-1.5 rounded-full bg-[#E5B800] text-black text-[11px] font-black flex items-center gap-1 cursor-pointer"
                         >
                           <Save size={12} />
                           <span>{savingUserId === entry.userId ? 'جارِ الحفظ...' : 'حفظ الصلاحيات'}</span>
@@ -164,7 +164,7 @@ export const TabPermissionsAuditPanel: React.FC<TabPermissionsAuditPanelProps> =
       <div className="bg-[#0B0B0B] border border-[#2F3336] rounded-lg p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <History size={16} className="text-[#FFC500]" />
+            <History size={16} className="text-[#E5B800]" />
             <h3 className="text-xs sm:text-sm font-black text-white">سجل العمليات الإدارية للتبويبات</h3>
           </div>
           <div className="min-w-[150px]"><AdminSelect compact title="الوحدة" value={moduleFilter} onChange={setModuleFilter} options={[{ value: 'all', label: 'كل الوحدات' }, { value: 'tabs', label: 'إدارة التبويبات' }, { value: 'content', label: 'إدارة المحتوى' }, { value: 'forms', label: 'النماذج والقوائم' }, { value: 'ads', label: 'الإعلانات' }, { value: 'permissions', label: 'الصلاحيات' }]} /></div>

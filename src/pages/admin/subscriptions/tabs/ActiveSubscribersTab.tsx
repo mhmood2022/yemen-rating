@@ -109,19 +109,19 @@ export const ActiveSubscribersTab: React.FC = () => {
       {/* الترويسة والفلاتر */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
         <h2 className="text-lg font-bold flex items-center gap-2">
-          <Users className="w-5 h-5 text-[#FFC500]" /> إدارة المشتركين ({filteredSubs.length})
+          <Users className="w-5 h-5 text-[#E5B800]" /> إدارة المشتركين ({filteredSubs.length})
         </h2>
         
         <div className="flex bg-[#111] rounded-lg p-1">
           <button
             onClick={() => setFilter('active')}
-            className={`px-4 py-1.5 text-xs font-bold rounded-md transition ${filter === 'active' ? 'bg-[#FFC500] text-black' : 'text-zinc-400'}`}
+            className={`px-4 py-1.5 text-xs font-bold rounded-md transition ${filter === 'active' ? 'bg-[#E5B800] text-black' : 'text-zinc-400'}`}
           >
             نشط
           </button>
           <button
             onClick={() => setFilter('expired')}
-            className={`px-4 py-1.5 text-xs font-bold rounded-md transition ${filter === 'expired' ? 'bg-[#FFC500] text-black' : 'text-zinc-400'}`}
+            className={`px-4 py-1.5 text-xs font-bold rounded-md transition ${filter === 'expired' ? 'bg-[#E5B800] text-black' : 'text-zinc-400'}`}
           >
             منتهي
           </button>
@@ -142,7 +142,7 @@ export const ActiveSubscribersTab: React.FC = () => {
               <div key={sub.id} className="p-4 rounded-xl flex flex-col md:flex-row md:items-center justify-between gap-4 bg-black border border-[#2A2B30]">
                 {/* معلومات المستخدم */}
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-[#FFC500]/20 flex items-center justify-center font-bold text-[#FFC500] overflow-hidden">
+                  <div className="w-10 h-10 rounded-full bg-[#E5B800]/20 flex items-center justify-center font-bold text-[#E5B800] overflow-hidden">
                     {sub.avatar_url ? <img src={sub.avatar_url} alt="" className="w-full h-full object-cover" /> : sub.user_name[0]}
                   </div>
                   <div>
@@ -159,7 +159,7 @@ export const ActiveSubscribersTab: React.FC = () => {
                   {/* المصدر */}
                   <div className="flex items-center gap-1">
                     {sub.source === 'admin_grant' ? (
-                      <><Gift className="w-3.5 h-3.5 text-[#FFC500]" /> <span className="text-[#FFC500]">منحة إدارية</span></>
+                      <><Gift className="w-3.5 h-3.5 text-[#E5B800]" /> <span className="text-[#E5B800]">منحة إدارية</span></>
                     ) : (
                       <><CreditCard className="w-3.5 h-3.5 text-green-400" /> <span className="text-green-400">مدفوع ({sub.amount_paid} YER)</span></>
                     )}
@@ -168,7 +168,7 @@ export const ActiveSubscribersTab: React.FC = () => {
                   {/* الباقة */}
                   <div>
                     <span className="text-zinc-500">الباقة: </span>
-                    <span className="text-[#FFC500] font-bold">{sub.plan_name}</span>
+                    <span className="text-[#E5B800] font-bold">{sub.plan_name}</span>
                   </div>
 
                   {/* الوقت المتبقي */}

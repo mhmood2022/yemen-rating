@@ -18,6 +18,7 @@ import { JobCard } from '../jobs/JobCard';
 import { YRSelect } from '../common/YRSelect';
 import { BadgeType } from '../common/VerifiedBadge';
 import { mapBusinessToPage, getMyBusinessPage, BusinessPageRecord } from '../../services/businessPageService';
+import { getSavedIdentityScope } from '../../services/identityService';
 import {
   XMarketItem, XSearchFilterBar, XFilterModal, XMarketTweetCard,
   XMarketDetailView, XImageLightbox, YEMEN_GOV_FILTER_OPTIONS, toArabicMarketError
@@ -177,6 +178,14 @@ export const JobsPage: React.FC<{ onBack?: () => void; embedded?: boolean }> = (
 
   useEffect(() => {
     fetchJobs();
+    let ownedBiz: BusinessPageRecord | null = null;
+    let resolvedProfCache: any = null;
+    const applyIdentity = () => {
+      const activeBiz = getSavedIdentityScope() === 'business' ? ownedBiz : null;
+      setMyBusinessPage(activeBiz);
+      const autoPh = String(activeBiz?.phone || resolvedProfCache?.phone || '').replace(/\D/g, '').slice(-9);
+      if (autoPh) setEmployerPhone((prev) => prev || autoPh);
+    };
     supabase.auth.getSession().then(async ({ data: { session } }) => {
       const uid = session?.user?.id;
       if (!uid) return;
@@ -193,11 +202,13 @@ export const JobsPage: React.FC<{ onBack?: () => void; embedded?: boolean }> = (
         avatar_url: prof?.avatar_url || meta.avatar_url || '',
         phone: prof?.phone || meta.phone || '',
       };
+      resolvedProfCache = resolvedProf;
+      ownedBiz = biz;
       setMyProfile(resolvedProf);
-      if (biz) setMyBusinessPage(biz);
-      const autoPh = String(biz?.phone || resolvedProf.phone || '').replace(/\D/g, '').slice(-9);
-      if (autoPh) setEmployerPhone((prev) => prev || autoPh);
+      applyIdentity();
     }).catch(() => {});
+    window.addEventListener('yr-identity-change', applyIdentity);
+    return () => window.removeEventListener('yr-identity-change', applyIdentity);
   }, []);
 
   const handleOpenAddModal = async () => {
@@ -621,7 +632,7 @@ export const JobsPage: React.FC<{ onBack?: () => void; embedded?: boolean }> = (
             </div>
           ) : filteredJobs.length === 0 ? (
             <div className="py-16 text-center text-[#71767B] p-6 space-y-2">
-              <AlertCircle className="w-9 h-9 text-[#FFC500] mx-auto opacity-75" />
+              <AlertCircle className="w-9 h-9 text-[#E5B800] mx-auto opacity-75" />
               <h3 className="text-sm font-bold text-white">لا توجد وظائف شاغرة حالياً</h3>
               <p className="text-xs">اضغط على زر + لإضافة فرصة عمل جديدة.</p>
             </div>
@@ -684,7 +695,7 @@ export const JobsPage: React.FC<{ onBack?: () => void; embedded?: boolean }> = (
             </div>
           )}
           {embedded && !isAddModalOpen && (
-            <button onClick={handleOpenAddModal} className="fixed bottom-20 left-4 z-40 w-14 h-14 rounded-full bg-[#FFC500] hover:bg-[#E5B200] active:scale-95 text-black flex items-center justify-center shadow-lg shadow-black/60 transition" title="أضف وظيفة">
+            <button onClick={handleOpenAddModal} className="fixed bottom-20 left-4 z-40 w-14 h-14 rounded-full bg-[#E5B800] hover:bg-[#E5B800] active:scale-95 text-black flex items-center justify-center shadow-lg shadow-black/60 transition" title="أضف وظيفة">
               <Plus size={24} className="stroke-[2.2]" />
             </button>
           )}

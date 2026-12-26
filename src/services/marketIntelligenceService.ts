@@ -585,14 +585,14 @@ export const marketIntelligenceService = {
     const html = `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>${safeTitle}</title>
       <style>
         body{font-family:Tahoma,Arial,sans-serif;padding:24px;color:#111;background:#fff;line-height:1.5}
-        .hdr{border-bottom:2px solid #FFC500;padding-bottom:12px;margin-bottom:16px}
+        .hdr{border-bottom:2px solid #E5B800;padding-bottom:12px;margin-bottom:16px}
         h1{font-size:19px;margin:0 0 4px;color:#111}
         .meta{font-size:11px;color:#555;margin:0}
         .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:18px}
         .kpi{border:1px solid #e5e7eb;border-radius:8px;padding:8px 10px;background:#fafafa}
         .kpi-l{font-size:10px;color:#666}.kpi-v{font-size:14px;font-weight:bold;color:#111;margin-top:2px}
         .sec{margin-bottom:18px;page-break-inside:avoid}
-        h2{font-size:14px;margin:0 0 4px;color:#111;border-right:4px solid #FFC500;padding-right:8px}
+        h2{font-size:14px;margin:0 0 4px;color:#111;border-right:4px solid #E5B800;padding-right:8px}
         .sub{font-size:11px;color:#666;margin:0 0 8px}
         table{width:100%;border-collapse:collapse;font-size:11px}
         th,td{border:1px solid #ddd;padding:7px 8px;text-align:right}

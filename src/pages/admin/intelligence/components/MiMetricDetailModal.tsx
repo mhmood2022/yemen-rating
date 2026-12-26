@@ -64,7 +64,7 @@ export const MiMetricDetailModal: React.FC<{
         <div className="px-4 py-3.5 border-b border-[#2F3336] flex items-center justify-between gap-2 bg-black">
           <div className="min-w-0">
             <h3 className="text-sm font-black text-white truncate">{config.title}</h3>
-            <p className="text-lg font-black text-[#FFC500] mt-0.5">{config.value}</p>
+            <p className="text-lg font-black text-[#E5B800] mt-0.5">{config.value}</p>
           </div>
           <button
             type="button"
@@ -79,7 +79,7 @@ export const MiMetricDetailModal: React.FC<{
         <div className="p-4 overflow-y-auto space-y-3 text-xs">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <div className="p-2.5 rounded-xl bg-black border border-[#2F3336] space-y-1">
-              <div className="text-[10px] text-[#9CA3AF] flex items-center gap-1"><Database size={11} className="text-[#FFC500]" /> مصدر الرقم</div>
+              <div className="text-[10px] text-[#9CA3AF] flex items-center gap-1"><Database size={11} className="text-[#E5B800]" /> مصدر الرقم</div>
               <div className="font-bold text-white">{config.source}</div>
             </div>
             <div className="p-2.5 rounded-xl bg-black border border-[#2F3336] space-y-1">
@@ -112,7 +112,7 @@ export const MiMetricDetailModal: React.FC<{
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
                       {r.badge && <span className="px-2 py-0.5 rounded bg-zinc-900 text-[10px] text-zinc-300">{r.badge}</span>}
-                      {r.value !== undefined && <span className="px-2 py-0.5 rounded bg-[#FFC500]/15 text-[#FFC500] font-black">{r.value}</span>}
+                      {r.value !== undefined && <span className="px-2 py-0.5 rounded bg-[#E5B800]/15 text-[#E5B800] font-black">{r.value}</span>}
                     </div>
                   </div>
                 ))}
@@ -134,7 +134,7 @@ export const MiMetricDetailModal: React.FC<{
                         {r.last_at ? ` • آخر نشاط: ${new Date(r.last_at).toLocaleDateString('ar-YE')}` : ''}
                       </div>
                     </div>
-                    <span className="px-2.5 py-1 rounded-lg bg-[#FFC500]/15 text-[#FFC500] font-black shrink-0">
+                    <span className="px-2.5 py-1 rounded-lg bg-[#E5B800]/15 text-[#E5B800] font-black shrink-0">
                       {r.total_count}
                     </span>
                   </div>
@@ -149,7 +149,7 @@ export const MiMetricDetailModal: React.FC<{
             <button
               type="button"
               onClick={() => { config.onAction?.(); onClose(); }}
-              className="w-full py-2.5 rounded-xl bg-[#FFC500] text-black font-black text-xs flex items-center justify-center gap-1.5 cursor-pointer"
+              className="w-full py-2.5 rounded-xl bg-[#E5B800] text-black font-black text-xs flex items-center justify-center gap-1.5 cursor-pointer"
             >
               <span>{config.actionLabel}</span>
               <ArrowUpRight size={14} />

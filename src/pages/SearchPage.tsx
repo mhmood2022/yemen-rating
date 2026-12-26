@@ -388,14 +388,14 @@ export const SearchPage: React.FC = () => {
   const hasAnyResults = users.length > 0 || posts.length > 0 || businesses.length > 0 || products.length > 0;
 
   return (
-    <div dir="rtl" className="min-h-screen bg-black text-white font-['Tahoma',sans-serif] pb-24" style={{ fontFamily: 'Tahoma, sans-serif' }}>
-      <div className="sticky top-0 bg-black z-20 border-b border-[#2F3336]">
+    <div dir="rtl" className="min-h-screen bg-[#FFFFFF] text-[#171717] font-['Tahoma',sans-serif] pb-24" style={{ fontFamily: 'Tahoma, sans-serif' }}>
+      <div className="sticky top-0 bg-[#FFFFFF] z-20 border-b border-[#E5E7EB]">
         <form onSubmit={handleSearchSubmit} className="flex items-center gap-2 p-3">
-          <button type="button" onClick={() => navigate(-1)} className="p-2 hover:bg-[#111111] rounded-full transition">
-            <ArrowRight size={20} className="text-white" />
+          <button type="button" onClick={() => navigate(-1)} className="p-2 hover:bg-[#F9FAFB] rounded-full transition">
+            <ArrowRight size={20} className="text-[#171717]" />
           </button>
-          <div className="flex-1 relative flex items-center bg-black rounded-full px-3 py-2 border border-[#2F3336] focus-within:border-white transition">
-            <Search size={18} className="text-zinc-500 ml-2 shrink-0" />
+          <div className="flex-1 relative flex items-center bg-[#FFFFFF] rounded-full px-3 py-2 border border-[#E5E7EB] focus-within:border-[#E01923] transition">
+            <Search size={18} className="text-[#6B7280] ml-2 shrink-0" />
             <input
               type="text"
               value={query}
@@ -404,7 +404,7 @@ export const SearchPage: React.FC = () => {
                 setQuery(e.target.value);
               }}
               placeholder="ابحث عن منتج، منشأة، عقار، شخص..."
-              className="flex-1 min-w-0 bg-transparent text-sm text-white placeholder-zinc-500 outline-none"
+              className="flex-1 min-w-0 bg-transparent text-sm text-[#171717] placeholder-[#6B7280] caret-[#E01923] outline-none"
             />
             {query && (
               <button
@@ -413,9 +413,9 @@ export const SearchPage: React.FC = () => {
                   userInteractedRef.current = false;
                   setQuery('');
                 }}
-                className="p-1 hover:bg-[#2F3336] rounded-full transition"
+                className="p-1 hover:bg-[#D1D5DB] rounded-full transition"
               >
-                <X size={16} className="text-zinc-500" />
+                <X size={16} className="text-[#6B7280]" />
               </button>
             )}
           </div>
@@ -423,17 +423,17 @@ export const SearchPage: React.FC = () => {
             type="button"
             onClick={() => setShowFilters((v) => !v)}
             aria-label="فلترة المحافظة"
-            className={`relative p-2 hover:bg-[#111111] rounded-full transition ${govFilter !== 'all' ? 'text-[#FFC500]' : 'text-zinc-300'}`}
+            className={`relative p-2 hover:bg-[#F9FAFB] rounded-full transition ${govFilter !== 'all' ? 'text-[#E01923]' : 'text-[#374151]'}`}
           >
-            <SlidersHorizontal size={20} className={govFilter !== 'all' ? 'text-[#FFC500]' : 'text-zinc-300'} />
+            <SlidersHorizontal size={20} className={govFilter !== 'all' ? 'text-[#E01923]' : 'text-[#374151]'} />
             {govFilter !== 'all' && (
-              <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#FFC500]" />
+              <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#E01923]" />
             )}
           </button>
         </form>
 
         {showFilters && (
-          <div className="px-3 pb-3 flex items-center gap-2 border-t border-[#2F3336]/50 pt-2.5">
+          <div className="px-3 pb-3 flex items-center gap-2 border-t border-[#E5E7EB]/50 pt-2.5">
             <div className="flex-1">
               <YRSelect compact searchable value={govFilter} onChange={setGovFilter} options={YEMEN_GOV_FILTER_OPTIONS} />
             </div>
@@ -441,7 +441,7 @@ export const SearchPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setGovFilter('all')}
-                className="px-3 py-2 rounded-xl border border-[#2F3336] text-xs font-bold text-zinc-300 hover:text-white"
+                className="px-3 py-2 rounded-xl border border-[#E5E7EB] text-xs font-bold text-[#374151] hover:text-[#171717]"
               >
                 إلغاء
               </button>
@@ -459,29 +459,29 @@ export const SearchPage: React.FC = () => {
                 type="button"
                 onClick={() => setFilter(tab.id)}
                 className={`relative flex-1 min-w-[82px] flex items-center justify-center gap-1.5 py-3 text-xs sm:text-sm font-bold transition-colors ${
-                  isActive ? 'text-white' : 'text-zinc-500 hover:text-white'
+                  isActive ? 'text-[#171717]' : 'text-[#6B7280] hover:text-[#171717]'
                 }`}
               >
                 <Icon size={15} />
                 <span>{tab.label}</span>
-                {isActive && <span className="absolute bottom-0 left-0 right-0 h-1 bg-[#FFC500] rounded-t-full" />}
+                {isActive && <span className="absolute bottom-0 left-0 right-0 h-1 bg-[#E01923] rounded-t-full" />}
               </button>
             );
           })}
         </div>
       </div>
 
-      {loading && <div className="text-center py-10 text-zinc-500 text-sm">جاري البحث...</div>}
+      {loading && <div className="text-center py-10 text-[#6B7280] text-sm">جاري البحث...</div>}
 
       {!loading && hasSearched && (filter === 'top' || filter === 'businesses') && hiddenBizMatchesCount > 0 && (
         <div className="text-center py-8 px-4 space-y-1">
-          <p className="text-sm font-bold text-zinc-300">هذه المنشأة غير متاحة للعرض حالياً</p>
-          <p className="text-xs text-zinc-500">تم إيقاف عرض هذه المنشأة مؤقتاً في الدليل ونتائج البحث، وقد تكون قيد المراجعة الإدارية.</p>
+          <p className="text-sm font-bold text-[#374151]">هذه المنشأة غير متاحة للعرض حالياً</p>
+          <p className="text-xs text-[#6B7280]">تم إيقاف عرض هذه المنشأة مؤقتاً في الدليل ونتائج البحث، وقد تكون قيد المراجعة الإدارية.</p>
         </div>
       )}
 
       {!loading && hasSearched && !hasAnyResults && hiddenBizMatchesCount === 0 && (
-        <div className="text-center py-20 text-zinc-500 text-sm px-4">
+        <div className="text-center py-20 text-[#6B7280] text-sm px-4">
           لا توجد نتائج مطابقة لـ "{query}"
         </div>
       )}
@@ -489,8 +489,8 @@ export const SearchPage: React.FC = () => {
       {!loading && hasAnyResults && (
         <div>
           {(filter === 'top' || filter === 'products' || filter === 'latest') && products.length > 0 && (
-            <div className="border-b border-[#2F3336]">
-              {filter === 'top' && <h3 className="px-4 py-3 text-base font-bold text-[#FFC500]">المنتجات والإعلانات والخدمات</h3>}
+            <div className="border-b border-[#E5E7EB]">
+              {filter === 'top' && <h3 className="px-4 py-3 text-base font-bold text-[#E01923]">المنتجات والإعلانات والخدمات</h3>}
               {products.map((item) => (
                 <div
                   key={`${item.sectionSlug}-${item.id}`}
@@ -498,26 +498,26 @@ export const SearchPage: React.FC = () => {
                     trackClick('listing', item.id, item.title, item.sectionSlug, item.city);
                     navigate(item.targetPath);
                   }}
-                  className="flex items-center gap-3 px-4 py-3 hover:bg-[#080808] cursor-pointer transition border-b border-[#2F3336] last:border-0"
+                  className="flex items-center gap-3 px-4 py-3 hover:bg-[#080808] cursor-pointer transition border-b border-[#E5E7EB] last:border-0"
                 >
-                  <div className="w-12 h-12 rounded-xl bg-[#16181C] border border-[#2F3336] overflow-hidden shrink-0 flex items-center justify-center">
+                  <div className="w-12 h-12 rounded-xl bg-[#16181C] border border-[#E5E7EB] overflow-hidden shrink-0 flex items-center justify-center">
                     {item.imageUrl ? (
                       <img src={item.imageUrl} alt={item.title} className="w-full h-full object-cover" />
                     ) : (
-                      <ShoppingBag size={20} className="text-[#FFC500]" />
+                      <ShoppingBag size={20} className="text-[#E01923]" />
                     )}
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-1.5 flex-wrap">
-                      <p className="text-[14px] font-bold text-white truncate">{item.title}</p>
-                      <span className="px-2 py-0.5 rounded-full bg-[#111111] border border-[#2F3336] text-[10px] font-bold text-zinc-300">
+                      <p className="text-[14px] font-bold text-[#171717] truncate">{item.title}</p>
+                      <span className="px-2 py-0.5 rounded-full bg-[#F9FAFB] border border-[#E5E7EB] text-[10px] font-bold text-[#374151]">
                         {item.kindLabel}
                       </span>
                     </div>
-                    <p className="text-[12px] text-zinc-400 truncate mt-0.5">{item.subtitle}</p>
+                    <p className="text-[12px] text-[#4B5563] truncate mt-0.5">{item.subtitle}</p>
                     <div className="flex items-center gap-3 mt-1 text-[11px]">
-                      {item.priceText && <span className="text-[#FFC500] font-bold font-mono">{item.priceText}</span>}
-                      {item.city && <span className="text-zinc-500 flex items-center gap-0.5"><MapPin size={11} />{item.city}</span>}
+                      {item.priceText && <span className="text-[#E01923] font-bold font-mono">{item.priceText}</span>}
+                      {item.city && <span className="text-[#6B7280] flex items-center gap-0.5"><MapPin size={11} />{item.city}</span>}
                     </div>
                   </div>
                 </div>
@@ -526,7 +526,7 @@ export const SearchPage: React.FC = () => {
           )}
 
           {(filter === 'top' || filter === 'businesses') && businesses.length > 0 && (
-            <div className="border-b border-[#2F3336]">
+            <div className="border-b border-[#E5E7EB]">
               {filter === 'top' && <h3 className="px-4 py-3 text-base font-bold">المنشآت</h3>}
               {businesses.map((b) => (
                 <div
@@ -535,18 +535,18 @@ export const SearchPage: React.FC = () => {
                     trackClick('business', b.id, b.name, 'businesses', b.city);
                     navigate(`/business-page/${b.id}`);
                   }}
-                  className="flex items-center gap-3 px-4 py-3 hover:bg-[#080808] cursor-pointer transition border-b border-[#2F3336] last:border-0"
+                  className="flex items-center gap-3 px-4 py-3 hover:bg-[#080808] cursor-pointer transition border-b border-[#E5E7EB] last:border-0"
                 >
-                  <div className="w-12 h-12 rounded-full bg-[#16181C] border border-[#2F3336] overflow-hidden shrink-0 flex items-center justify-center">
-                    {b.logo_url ? <img src={b.logo_url} alt={b.name} className="w-full h-full object-cover" /> : <Building2 size={22} className="text-zinc-500" />}
+                  <div className="w-12 h-12 rounded-full bg-[#16181C] border border-[#E5E7EB] overflow-hidden shrink-0 flex items-center justify-center">
+                    {b.logo_url ? <img src={b.logo_url} alt={b.name} className="w-full h-full object-cover" /> : <Building2 size={22} className="text-[#6B7280]" />}
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-1.5 flex-wrap">
-                      <p className="text-[15px] font-bold text-white truncate">{b.name}</p>
-                      {b.is_verified && <BadgeCheck size={16} className="text-[#FFC500] shrink-0" />}
-                      {b.shortLabel && <span className="px-2 py-0.5 rounded-full bg-[#111111] border border-[#2F3336] text-[10.5px] font-bold text-zinc-300">{b.shortLabel}</span>}
+                      <p className="text-[15px] font-bold text-[#171717] truncate">{b.name}</p>
+                      {b.is_verified && <BadgeCheck size={16} className="text-[#E01923] shrink-0" />}
+                      {b.shortLabel && <span className="px-2 py-0.5 rounded-full bg-[#F9FAFB] border border-[#E5E7EB] text-[10.5px] font-bold text-[#374151]">{b.shortLabel}</span>}
                     </div>
-                    <p className="text-[12px] text-zinc-500 flex items-center gap-1 mt-0.5"><MapPin size={12} /><span>{b.city || 'اليمن'}</span></p>
+                    <p className="text-[12px] text-[#6B7280] flex items-center gap-1 mt-0.5"><MapPin size={12} /><span>{b.city || 'اليمن'}</span></p>
                   </div>
                 </div>
               ))}
@@ -554,7 +554,7 @@ export const SearchPage: React.FC = () => {
           )}
 
           {(filter === 'top' || filter === 'people') && users.length > 0 && (
-            <div className="border-b border-[#2F3336]">
+            <div className="border-b border-[#E5E7EB]">
               {filter === 'top' && <h3 className="px-4 py-3 text-base font-bold">أشخاص</h3>}
               {users.map((user) => (
                 <div
@@ -563,21 +563,21 @@ export const SearchPage: React.FC = () => {
                     trackClick('user', user.id, user.full_name || user.username, 'people');
                     navigate(`/account?id=${user.id}`);
                   }}
-                  className="flex items-start gap-3 px-4 py-3 hover:bg-[#080808] cursor-pointer transition border-b border-[#2F3336] last:border-0"
+                  className="flex items-start gap-3 px-4 py-3 hover:bg-[#080808] cursor-pointer transition border-b border-[#E5E7EB] last:border-0"
                 >
-                  <div className="w-12 h-12 rounded-full bg-[#2F3336] overflow-hidden shrink-0">
+                  <div className="w-12 h-12 rounded-full bg-[#D1D5DB] overflow-hidden shrink-0">
                     {user.avatar_url ? (
                       <img src={user.avatar_url} alt={user.full_name} className="w-full h-full object-cover" />
                     ) : (
-                      <div className="w-full h-full flex items-center justify-center"><User size={24} className="text-zinc-500" /></div>
+                      <div className="w-full h-full flex items-center justify-center"><User size={24} className="text-[#6B7280]" /></div>
                     )}
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-1">
-                      <p className="text-[15px] font-bold text-white truncate">{user.full_name}</p>
-                      {user.is_verified && <BadgeCheck size={16} className="text-[#FFC500] shrink-0" />}
+                      <p className="text-[15px] font-bold text-[#171717] truncate">{user.full_name}</p>
+                      {user.is_verified && <BadgeCheck size={16} className="text-[#E01923] shrink-0" />}
                     </div>
-                    <p className="text-[14px] text-zinc-500 truncate">@{user.username}</p>
+                    <p className="text-[14px] text-[#6B7280] truncate">@{user.username}</p>
                   </div>
                 </div>
               ))}
@@ -594,38 +594,38 @@ export const SearchPage: React.FC = () => {
                     trackClick('post', post.id, post.content.slice(0, 60), 'community');
                     navigate(`/feed?postId=${post.id}`);
                   }}
-                  className="px-4 py-3 border-b border-[#2F3336] hover:bg-[#080808] cursor-pointer transition"
+                  className="px-4 py-3 border-b border-[#E5E7EB] hover:bg-[#080808] cursor-pointer transition"
                 >
                   <div className="flex items-start gap-3 mb-2">
-                    <div className="w-10 h-10 rounded-full bg-[#2F3336] overflow-hidden shrink-0">
+                    <div className="w-10 h-10 rounded-full bg-[#D1D5DB] overflow-hidden shrink-0">
                       {post.author?.avatar_url ? (
                         <img src={post.author.avatar_url} alt="" className="w-full h-full object-cover" />
                       ) : (
-                        <div className="w-full h-full flex items-center justify-center"><User size={20} className="text-zinc-500" /></div>
+                        <div className="w-full h-full flex items-center justify-center"><User size={20} className="text-[#6B7280]" /></div>
                       )}
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-1 text-sm">
-                        <span className="font-bold text-white truncate">{post.author?.full_name || 'مستخدم'}</span>
-                        {post.author?.is_verified && <BadgeCheck size={14} className="text-[#FFC500] shrink-0" />}
-                        <span className="text-zinc-500 truncate">@{post.author?.username || 'user'}</span>
-                        <span className="text-zinc-500">·</span>
-                        <span className="text-zinc-500">{formatDate(post.created_at)}</span>
+                        <span className="font-bold text-[#171717] truncate">{post.author?.full_name || 'مستخدم'}</span>
+                        {post.author?.is_verified && <BadgeCheck size={14} className="text-[#E01923] shrink-0" />}
+                        <span className="text-[#6B7280] truncate">@{post.author?.username || 'user'}</span>
+                        <span className="text-[#6B7280]">·</span>
+                        <span className="text-[#6B7280]">{formatDate(post.created_at)}</span>
                       </div>
                     </div>
-                    <MoreHorizontal size={18} className="text-zinc-500 shrink-0" />
+                    <MoreHorizontal size={18} className="text-[#6B7280] shrink-0" />
                   </div>
-                  <p className="text-[15px] leading-[1.5] text-[#E7E9EA] mb-3 whitespace-pre-wrap">{post.content}</p>
+                  <p className="text-[15px] leading-[1.5] text-[#374151] mb-3 whitespace-pre-wrap">{post.content}</p>
                   {post.image_url && (
-                    <div className="rounded-2xl overflow-hidden border border-[#2F3336] mt-2 mb-3">
+                    <div className="rounded-2xl overflow-hidden border border-[#E5E7EB] mt-2 mb-3">
                       <img src={post.image_url} alt="مرفق" className="w-full h-auto max-h-80 object-cover" />
                     </div>
                   )}
-                  <div className="flex items-center justify-between text-zinc-500 max-w-md">
-                    <button type="button" className="flex items-center gap-1 hover:text-[#FFC500] transition"><MessageCircle size={18} /><span className="text-xs">{post.comments_count || 0}</span></button>
+                  <div className="flex items-center justify-between text-[#6B7280] max-w-md">
+                    <button type="button" className="flex items-center gap-1 hover:text-[#E01923] transition"><MessageCircle size={18} /><span className="text-xs">{post.comments_count || 0}</span></button>
                     <button type="button" className="flex items-center gap-1 hover:text-[#00BA7C] transition"><Repeat2 size={18} /><span className="text-xs">{post.reposts_count || 0}</span></button>
                     <button type="button" className="flex items-center gap-1 hover:text-[#F91880] transition"><Heart size={18} /><span className="text-xs">{post.likes_count || 0}</span></button>
-                    <button type="button" className="flex items-center gap-1 hover:text-[#FFC500] transition"><Share size={18} /></button>
+                    <button type="button" className="flex items-center gap-1 hover:text-[#E01923] transition"><Share size={18} /></button>
                   </div>
                 </div>
               ))}
@@ -637,8 +637,8 @@ export const SearchPage: React.FC = () => {
       {!hasSearched && !loading && (
         <div className="flex flex-col items-center justify-center py-20 text-center px-4">
           <Search size={48} className="text-[#2F3336] mb-4" />
-          <p className="text-[20px] text-white font-bold mb-1">ابحث في يمن ريتنج</p>
-          <p className="text-[15px] text-zinc-500">ابحث عن المنتجات، العقارات، المزادات، المنشآت، الأشخاص، أو المنشورات.</p>
+          <p className="text-[20px] text-[#171717] font-bold mb-1">ابحث في يمن ريتنج</p>
+          <p className="text-[15px] text-[#6B7280]">ابحث عن المنتجات، العقارات، المزادات، المنشآت، الأشخاص، أو المنشورات.</p>
         </div>
       )}
     </div>

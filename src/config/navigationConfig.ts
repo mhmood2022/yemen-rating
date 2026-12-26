@@ -3,7 +3,7 @@ import {
   Pill, GraduationCap, School, Hotel, Palmtree, Trees, PartyPopper,
   Scissors, Sparkles, Bath, Coffee, UtensilsCrossed, Utensils,
   ShoppingCart, Store, Building, ShoppingBag, Smartphone, Gavel,
-  Briefcase, Brush, Car, Bike, Shirt, Gem, Egg, Glasses, LucideIcon
+  Briefcase, Brush, Car, Bike, Shirt, Gem, Egg, Glasses, Tag, LucideIcon
 } from 'lucide-react';
 
 export interface NavItem {
@@ -18,6 +18,8 @@ export interface NavItem {
 
 export const PLATFORM_NAVIGATION: NavItem[] = [
   { id: 'home', name: 'الرئيسية', slug: 'home', path: '/', icon: Home, isMain: true },
+  { id: 'market', name: 'السوق التجاري', slug: 'market', path: '/market', icon: ShoppingBag, isMain: true },
+  { id: 'offers', name: 'العروض', slug: 'offers', path: '/offers', icon: Tag, isMain: true },
   
   // 1. البنوك والصرافة
   { id: 'banks', name: 'البنوك والصرافة', slug: 'banks', path: '/banks', icon: Landmark, isMain: true },

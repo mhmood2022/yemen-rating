@@ -52,6 +52,8 @@ export const ComparisonProvider: React.FC<{ children: ReactNode }> = ({ children
   );
 };
 
+export const useOptionalComparison = () => useContext(ComparisonContext);
+
 export const useComparison = () => {
   const context = useContext(ComparisonContext);
   if (!context) {

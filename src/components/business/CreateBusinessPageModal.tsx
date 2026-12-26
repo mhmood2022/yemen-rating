@@ -79,7 +79,7 @@ export const CreateBusinessPageModal: React.FC<Props> = ({ isOpen, onClose, onCr
           <button type="button" onClick={onClose} className="text-white hover:bg-white/10 p-2 rounded-full transition"><ArrowRight size={22} /></button>
           <h2 className="text-white font-black text-base">إنشاء صفحة منشأة</h2>
         </div>
-        <button type="submit" form="create-business-page-form" disabled={isSubmitting} className="px-5 py-2 rounded-full bg-[#FFC500] text-black font-black text-xs hover:opacity-90 transition disabled:opacity-50">
+        <button type="submit" form="create-business-page-form" disabled={isSubmitting} className="px-5 py-2 rounded-full bg-[#E5B800] text-black font-black text-xs hover:opacity-90 transition disabled:opacity-50">
           {isSubmitting ? 'جاري الإنشاء...' : 'إنشاء الصفحة'}
         </button>
       </div>
@@ -149,14 +149,14 @@ export const CreateBusinessPageModal: React.FC<Props> = ({ isOpen, onClose, onCr
                     <div className="px-2 py-1 text-[11px] font-black text-[#71767B]">{m.name}</div>
                     {subs.map((sub) => (
                       <button key={sub.id} type="button" onClick={() => { setCategoryId(sub.id); setPicker(null); }} className={`w-full px-3 py-2.5 rounded-xl text-xs font-bold flex items-center justify-between transition ${categoryId === sub.id ? 'bg-white/10 text-white' : 'text-zinc-300 hover:bg-white/5'}`}>
-                        <span>{sub.name}</span>{categoryId === sub.id && <Check size={14} className="text-[#FFC500]" />}
+                        <span>{sub.name}</span>{categoryId === sub.id && <Check size={14} className="text-[#E5B800]" />}
                       </button>
                     ))}
                   </div>
                 );
               }) : YEMEN_GOVERNORATES.map((g) => (
                 <button key={g} type="button" onClick={() => { setCity(g); setPicker(null); }} className={`w-full px-3 py-2.5 rounded-xl text-xs font-bold flex items-center justify-between transition ${city === g ? 'bg-white/10 text-white' : 'text-zinc-300 hover:bg-white/5'}`}>
-                  <span>{g}</span>{city === g && <Check size={14} className="text-[#FFC500]" />}
+                  <span>{g}</span>{city === g && <Check size={14} className="text-[#E5B800]" />}
                 </button>
               ))}
             </div>

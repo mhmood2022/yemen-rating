@@ -72,7 +72,7 @@ export function hasRolePermission(role: UserRole | string | null | undefined, pe
 // 3. أسماء الأدوار باللغة العربية الخالصة
 export const ROLE_DETAILS: Record<UserRole, { label: string; desc: string; color: string }> = {
   super_admin: { label: 'المشرف العام للنظام', desc: 'صلاحيات عليا ومطلقة لإدارة كافة أقسام المنصة والمستخدمين والصلاحيات', color: 'bg-rose-500/15 text-rose-400 border-rose-500/30' },
-  admin: { label: 'مسؤول إدارة عامة', desc: 'إدارة وتدقيق المنشآت والأنشطة والتوثيق والإعلانات ومراجعة العمليات', color: 'bg-amber-500/15 text-[#FFD000] border-amber-500/30' },
+  admin: { label: 'مسؤول إدارة عامة', desc: 'إدارة وتدقيق المنشآت والأنشطة والتوثيق والإعلانات ومراجعة العمليات', color: 'bg-amber-500/15 text-[#E5B800] border-amber-500/30' },
   staff: { label: 'موظف دعم وإشراف', desc: 'متابعة الدعم الفني، مراجعة البلاغات، وتدقيق التقييمات اليومية', color: 'bg-blue-500/15 text-blue-400 border-blue-500/30' },
   owner: { label: 'مالك منشأة معتمد', desc: 'إدارة صفحات منشآته المعتمدة فقط، وتحديث الصور والعروض والردود', color: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30' },
   visitor: { label: 'مستخدم عام / زائر', desc: 'تصفح الدليل الشامل، البحث، التقييم، واستعراض الأسعار والأنشطة', color: 'bg-slate-500/15 text-slate-300 border-slate-500/30' },

@@ -5,12 +5,12 @@ import { Star, Shield } from "lucide-react";
 export const YemenRatingLogo: React.FC<{ isDark?: boolean; className?: string }> = ({ className = "" }) => {
   return (
     <div className={"flex items-center gap-2.5 select-none " + className}>
-      <div className="relative flex items-center justify-center w-10 h-10 rounded-xl bg-[#E4EBE4] border border-[#FFC500]/30 shadow-sm">
-        <Shield className="w-6 h-6 text-[#FFC500]" fill="#FFC500" fillOpacity={0.15} strokeWidth={2.2} />
-        <Star className="w-3 h-3 text-[#FFC500] absolute" fill="#FFC500" />
+      <div className="relative flex items-center justify-center w-10 h-10 rounded-xl bg-[#E4EBE4] border border-[#C8102E]/30 shadow-sm">
+        <Shield className="w-6 h-6 text-[#C8102E]" fill="#C8102E" fillOpacity={0.15} strokeWidth={2.2} />
+        <Star className="w-3 h-3 text-[#C8102E] absolute" fill="#C8102E" />
       </div>
       <div className="flex flex-col text-right leading-none">
-        <span className="font-['Cairo'] font-black text-base tracking-tight text-[#FFC500]">
+        <span className="font-['Cairo'] font-black text-base tracking-tight text-[#C8102E]">
           يمن ريتنغ
         </span>
         <span className="font-inter font-bold text-[10px] tracking-[0.18em] text-[#001E00] mt-0.5">

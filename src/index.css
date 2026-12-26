@@ -1,192 +1,144 @@
-
-body { 
-  -webkit-font-smoothing: antialiased;
-}
-
-
-@import url("https://fonts.googleapis.com/css2?family=Tahoma:wght@400;600;700;800;900&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap");
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-/* =========================================================
-   النظام المركزي الموحد للهوية البصرية (Central Theme Tokens)
-   ========================================================= */
 :root {
-  color-scheme: dark;
-  accent-color: #FFFFFF !important;
+  color-scheme: light;
+  accent-color: #E01923;
 
-  /* لوحة الألوان المعتمدة */
-  --yr-bg-black: #000000;
-  --yr-surface-card: #000000;
-  --yr-surface-elevated: #111111;
-  --yr-surface-input: #111111;
-  --yr-border-dark: #2F3336;
-  --yr-border-subtle: #27303F;
-  --yr-text-primary: #FFFFFF;
-  --yr-text-secondary: #9CA3AF;
-  --yr-accent-gold: #FFC500;
-  --yr-accent-hover: #E6B200;
+  --yr-bg-page: #F2F3F5;
+  --yr-bg-header: #171717;
+  --yr-surface-card: #FFFFFF;
+  --yr-surface-soft: #F8FAFC;
+  --yr-border-light: #E5E7EB;
+  --yr-text-primary: #171717;
+  --yr-text-secondary: #6B7280;
+  --yr-brand-red: #E01923;
+  --yr-brand-red-hover: #A50D26;
+  --yr-accent-gold: #F59E0B;
 }
 
-/* ضبط الخط العام والاتجاه */
 * {
-  font-family: "Tahoma", "Noto Sans Arabic", sans-serif !important;
-  -webkit-tap-highlight-color: transparent;
+  font-family: "Cairo", "Tahoma", "Noto Sans Arabic", sans-serif;
+  -webkit-tap-highlight-color: transparent !important;
   box-sizing: border-box;
 }
 
+html,
+body {
+  background-color: #F2F3F5;
+  color: #171717;
+  min-height: 100vh;
+  overscroll-behavior-y: none;
+  -webkit-font-smoothing: antialiased;
+}
 
-
-/* =========================================================
-   تطهير عناصر المتصفح الافتراضية مركزياً (Global Element Theming)
-   ========================================================= */
 @layer base {
-  /* 1. تحديد النصوص باللون الذهبي والأسود */
   ::selection {
-    background-color: #FFFFFF;
-    color: #0a0f1d;
+    background-color: #E01923;
+    color: #FFFFFF;
   }
 
-  /* 2. شريط التمرير المركزي لكامل الموقع ولوحة التحكم */
   * {
     scrollbar-width: thin;
-    scrollbar-color: var(--yr-border-dark) var(--yr-bg-black);
+    scrollbar-color: #D1D5DB transparent;
   }
   *::-webkit-scrollbar {
     width: 6px;
     height: 6px;
   }
   *::-webkit-scrollbar-track {
-    background: #000000;
+    background: transparent;
   }
   *::-webkit-scrollbar-thumb {
-    background-color: var(--yr-border-dark);
+    background-color: #D1D5DB;
     border-radius: 9999px;
   }
-  *::-webkit-scrollbar-thumb:hover {
-    background-color: #FFFFFF;
-  }
 
-  /* 3. توحيد القوائم المنسدلة الافتراضية (select & option) */
+  input[type="text"],
+  input[type="number"],
+  input[type="email"],
+  input[type="password"],
+  input[type="date"],
+  input[type="datetime-local"],
+  input[type="tel"],
+  input[type="url"],
+  input[type="search"],
+  textarea,
   select {
-    background-color: var(--yr-surface-elevated);
-    color: var(--yr-text-primary);
-    border-color: var(--yr-border-dark);
-    accent-color: #FFFFFF;
-  }
-  
-  select option {
-    padding: 8px 12px;
-  }
-
-  select option:checked,
-  select option:hover,
-  select option:focus {
-  }
-
-  /* 4. حقول الإدخال والملاحظات (input & textarea) */
-  input,
-  textarea {
-    caret-color: #FFC500 !important;
+    color: #171717;
+    caret-color: #E01923;
   }
 
   input::placeholder,
   textarea::placeholder {
-    color: var(--yr-text-secondary);
-    opacity: 0.7;
+    color: #9CA3AF;
+    opacity: 1;
   }
 
-  /* 5. إزالة الإطار الأزرق الافتراضي واستبداله بالذهبي المعتمد */
-  input:focus-visible,
-  textarea:focus-visible,
-  select:focus-visible,
-  button:focus-visible {
-  }
-
-  /* 6. معالجة الإكمال التلقائي للمتصفح (Autofill) بالخلفية الداكنة */
   input:-webkit-autofill,
   input:-webkit-autofill:hover,
   input:-webkit-autofill:focus,
   textarea:-webkit-autofill,
-  textarea:-webkit-autofill:hover,
-  textarea:-webkit-autofill:focus,
   select:-webkit-autofill {
+    -webkit-text-fill-color: #171717;
     transition: background-color 5000s ease-in-out 0s;
   }
-
-  /* 7. مربعات الاختيار والأزرار الشعاعية الافتراضية */
-  input[type="checkbox"],
-  input[type="radio"],
-  input[type="range"] {
-  }
 }
 
-/* === خلفية يمن ريتنغ الداكنة === */
-body {
-    min-height: 100vh;
+/* ضبط نصوص الواجهات التجارية البيضاء بأولوية مرنة تحترم النوافذ الداكنة */
+:where(.yr-commercial-light) input:not([type="checkbox"]):not([type="radio"]),
+:where(.yr-commercial-light) textarea,
+:where(.yr-commercial-light) select {
+  color: #171717;
+  caret-color: #E01923;
 }
 
-
-
-
-
-
-/* ===== YEMEN RATING - CLEAN REFINED THEME ===== */
-html, body, #root, #__next, main {
-  background-color: #000000 !important;
-  color: #ffffff !important;
+:where(.yr-commercial-light) select option {
+  background-color: #F2F3F5;
+  color: #171717;
 }
 
-/* شريط البحث الخارجي فقط بدون لمس الحقول التي بداخله */
-[class*="search-bar"], [class*="search-container"] {
-  background-color: #000000 !important;
-  border: 1px solid #1a2538 !important;
-  border-radius: 14px;
+/* الحفاظ على حقول لوحة الإدارة والصفحات المصممة بالخلفية الداكنة */
+.bg-black input,
+.bg-black textarea,
+.bg-black select,
+.bg-\[\#0B0B0B\] input,
+.bg-\[\#111111\] input,
+input.bg-black,
+textarea.bg-black,
+select.bg-black,
+input.bg-\[\#0B0B0B\],
+textarea.bg-\[\#0B0B0B\],
+select.bg-\[\#0B0B0B\] {
+  color: #FFFFFF;
+  caret-color: #FFFFFF;
+  color-scheme: dark;
 }
 
-/* منع تكرار البراويز على حقل الإدخال والقائمة المنسدلة داخل البحث */
-[class*="search"] input,
-[class*="search"] select,
-[class*="search"] [role="button"] {
-  border: none !important;
-  outline: none !important;
-  box-shadow: none !important;
-  background-color: transparent !important;
+select.bg-black option,
+.bg-black select option {
+  background-color: #111111;
+  color: #FFFFFF;
 }
 
-/* بطاقات الخدمات (العيادات، المستشفيات...) فقط باللون المطلوب */
-.category-card, [class*="service-card"] {
-  background-color: #000000 !important;
-  border: 1px solid #18233c !important;
-}
-
-
-/* إخفاء الهيدر بالكامل عند تكبير أي صورة معروض */
 body.image-modal-active header,
 body.image-modal-active nav,
 body.image-modal-active [class*="Header"] {
   display: none !important;
 }
 
-
-/* تجميد التمرير وإخفاء الهيدر تماماً عند فتح الصورة */
-body.modal-freeze-lock, html.modal-freeze-lock {
+body.modal-freeze-lock,
+html.modal-freeze-lock {
   overflow: hidden !important;
   touch-action: none !important;
   overscroll-behavior: none !important;
 }
-body.modal-freeze-lock header, body.modal-freeze-lock nav {
+body.modal-freeze-lock header,
+body.modal-freeze-lock nav {
   display: none !important;
-}
-
-
-/* android-dark-select-force: إجبار أندرويد على الوضع الداكن في كافة القوائم */
-select, select option {
-  background-color: #000000 !important;
-  color: #f8fafc !important;
-  color-scheme: dark !important;
 }
 
 @keyframes slide-down {
@@ -197,312 +149,39 @@ select, select option {
   animation: slide-down 0.3s ease-out forwards;
 }
 
-/* ============================================================
-   توحيد تنسيق القوائم المنسدلة (Select) في كل الموقع
-   ============================================================ */
-select {
-  background-color: #000000 !important;
-  color: #FFFFFF !important;
-  border: 1px solid #2A2B30 !important;
-  border-radius: 8px !important;
-  padding: 8px 12px !important;
-  -webkit-appearance: none;
-  -moz-appearance: none;
-  appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23FFC500' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: left 8px center;
-  padding-left: 28px;
-  cursor: pointer;
-  font-family: inherit;
-}
+.yr-toast-success { background-color: #16A34A !important; color: #FFFFFF !important; }
+.yr-toast-error { background-color: #EF4444 !important; color: #FFFFFF !important; }
+.yr-toast-info { background-color: #171717 !important; color: #FFFFFF !important; }
 
-select:focus {
-  outline: none !important;
-}
-
-select option {
-  background-color: #000000 !important;
-  color: #FFFFFF !important;
-  padding: 10px !important;
-  font-family: inherit;
-}
-
-select option:checked,
-select option:hover {
-  background-color: #FFC500 !important;
-  color: #000000 !important;
-}
-
-/* للهواتف - تنسيق خاص */
-@media (max-width: 768px) {
-  select {
-    font-size: 14px;
-    padding: 10px 12px;
-  }
-}
-
-/* ============================================================
-   توحيد رسائل النجاح والخطأ (Toast) في كل الموقع
-   ============================================================ */
-.yr-toast-success {
-  background-color: #22C55E !important;
-  color: #FFFFFF !important;
-}
-
-.yr-toast-error {
-  background-color: #EF4444 !important;
-  color: #FFFFFF !important;
-}
-
-.yr-toast-info {
-  background-color: #FFC500 !important;
-  color: #000000 !important;
-}
-
-/* ============================================================
-   توحيد تنسيق الحقول والقوائم المنسدلة في كل الموقع (يمن ريتنج)
-   ============================================================ */
-
-/* جميع حقول الإدخال والنصوص */
-input[type="text"],
-input[type="number"],
-input[type="email"],
-input[type="password"],
-input[type="date"],
-input[type="tel"],
-input[type="url"],
-textarea,
-select {
-  background-color: #000000 !important;
-  color: #FFFFFF !important;
-  border: 1px solid #71767B !important;
-  border-radius: 8px !important;
-  padding: 8px 12px !important;
-  font-family: inherit;
-  transition: border-color 0.2s ease;
-}
-
-input:focus,
-textarea:focus,
-select:focus {
-  outline: none !important;
-}
-
-input::placeholder,
-textarea::placeholder {
-  color: #6B7280 !important;
-  opacity: 1;
-}
-
-/* القوائم المنسدلة (Select) */
-select {
-  -webkit-appearance: none;
-  -moz-appearance: none;
-  appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23FFC500' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: left 8px center;
-  padding-left: 28px !important;
-  cursor: pointer;
-}
-
-select option {
-  background-color: #000000 !important;
-  color: #FFFFFF !important;
-  padding: 10px !important;
-}
-
-select option:checked,
-select option:hover {
-  background-color: #FFC500 !important;
-  color: #000000 !important;
-}
-
-/* أزرار الحفظ (الذهبية) */
-.btn-primary {
-  background-color: #FFC500 !important;
-  color: #000000 !important;
-  border: none !important;
-  font-weight: bold !important;
-  transition: background-color 0.2s;
-}
-
-.btn-primary:hover {
-  background-color: #E6B200 !important;
-}
-
-/* أزرار الإلغاء (الرمادية) */
-.btn-secondary {
-  background-color: #1F2024 !important;
-  color: #FFFFFF !important;
-  border: 1px solid #71767B !important;
-}
-
-.btn-secondary:hover {
-  background-color: #2A2B30 !important;
-}
-
-/* أزرار الخطر (الحمراء) */
-.btn-danger {
-  background-color: #EF4444 !important;
-  color: #FFFFFF !important;
-  border: none !important;
-}
-
-.btn-danger:hover {
-  background-color: #DC2626 !important;
-}
-
-/* رسائل النجاح والخطأ (Toast) - إذا كانت تستخدم .toast */
-.toast-success {
-  background-color: #22C55E !important;
-  color: #FFFFFF !important;
-}
-
-.toast-error {
-  background-color: #EF4444 !important;
-  color: #FFFFFF !important;
-}
-
-.toast-info {
-  background-color: #FFC500 !important;
-  color: #000000 !important;
-}
-
-/* تحسين مظهر الـ Checkbox */
-input[type="checkbox"] {
-  accent-color: #FFC500 !important;
-  width: 16px;
-  height: 16px;
-  cursor: pointer;
-}
-
-/* تحسين مظهر الـ Radio */
-input[type="radio"] {
-  accent-color: #FFC500 !important;
-  cursor: pointer;
-}
-
-/* ============================================================
-   إجبار الحقول على الخلفية السوداء (أولوية عالية)
-   ============================================================ */
-html body input,
-html body textarea,
-html body select {
-  background-color: #000000 !important;
-  color: #FFFFFF !important;
-  border-color: #71767B !important;
-}
-
-html body input:focus,
-html body textarea:focus,
-html body select:focus {
-  background-color: #000000 !important;
-}
-
-html body input::placeholder,
-html body textarea::placeholder {
-  color: #6B7280 !important;
-}
-
-/* إجبار القوائم المنسدلة */
-html body select option {
-  background-color: #000000 !important;
-  color: #FFFFFF !important;
-}
-
-html body select option:checked {
-  background-color: #FFC500 !important;
-  color: #000000 !important;
-}
-
-/* ============================================================
-   توحيد الحقول: حدود فضية، وأصفر فقط عند التركيز
-   ============================================================ */
-html body input,
-html body textarea,
-html body select {
-  background-color: #000000 !important;
-  color: #FFFFFF !important;
-  border: 1px solid #71767B !important;
-  border-radius: 8px !important;
-  padding: 8px 12px !important;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
-}
-
-html body input:focus,
-html body textarea:focus,
-html body select:focus {
-  outline: none !important;
-  border-color: #FFFFFF !important;
-  box-shadow: 0 0 0 1px #FFFFFF !important;
-}
-
-html body input::placeholder,
-html body textarea::placeholder {
-  color: #6B7280 !important;
-  opacity: 1;
-}
-
-html body select option {
-  background-color: #000000 !important;
-  color: #FFFFFF !important;
-  padding: 10px !important;
-}
-
-html body select option:checked {
-  background-color: #FFC500 !important;
-  color: #000000 !important;
-}
-
-/* إزالة أي حدود صفراء من الحاويات */
-html body .input-wrapper,
-html body .form-group {
-  border-color: #71767B !important;
-}
-
-
-/* --- إخفاء شريط التمرير في التبويبات --- */
-.hide-scrollbar::-webkit-scrollbar { display: none; }
-.hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-
-html, body { overscroll-behavior-y: none; }
-html.yr-modal-scroll-lock, body.yr-modal-scroll-lock { overflow: hidden !important; overscroll-behavior: none !important; }
+.hide-scrollbar::-webkit-scrollbar,
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.hide-scrollbar,
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
 /* === yr-x-edit-modal overrides === */
 html body .yr-x-edit-modal input:not([type="checkbox"]),
 html body .yr-x-edit-modal textarea {
-  color: #FFC500 !important;
-  -webkit-text-fill-color: #FFC500 !important;
+  color: #E5B800 !important;
+  -webkit-text-fill-color: #E5B800 !important;
   background-color: transparent !important;
   border: none !important;
   border-radius: 0 !important;
   padding: 0 !important;
   box-shadow: none !important;
 }
-
 html body .yr-x-edit-modal input:not([type="checkbox"])::placeholder,
 html body .yr-x-edit-modal textarea::placeholder {
   color: #536471 !important;
   -webkit-text-fill-color: #536471 !important;
   opacity: 1 !important;
 }
-
-html body .yr-x-edit-modal input:focus,
-html body .yr-x-edit-modal textarea:focus {
-  border: none !important;
-  box-shadow: none !important;
-}
-
 html body .yr-x-edit-modal input.yr-muted-username {
   color: #71767B !important;
   -webkit-text-fill-color: #71767B !important;
 }
-
 html body .yr-x-edit-modal select {
-  color: #FFC500 !important;
-  -webkit-text-fill-color: #FFC500 !important;
+  color: #E5B800 !important;
+  -webkit-text-fill-color: #E5B800 !important;
   background-color: #000000 !important;
   border: 1px solid rgba(255, 255, 255, 0.14) !important;
   border-radius: 9999px !important;

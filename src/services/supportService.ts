@@ -1,5 +1,6 @@
 import { supabase } from '../lib/supabase';
 import { uploadSocialImage } from './socialService';
+import { toArabicMarketError } from '../components/common/XMarketUI';
 
 export interface SupportReplyRecord {
   id: string;
@@ -41,6 +42,15 @@ export const SUPPORT_CATEGORIES = [
   { id: 'technical', label: 'عطل تقني في التطبيق' },
   { id: 'general', label: 'استفسار عام' },
 ];
+
+export function toArabicSupportError(err: any, fallback = 'تعذر إتمام العملية، يرجى المحاولة مرة أخرى'): string {
+  const raw = typeof err === 'string' ? err : (err?.message || err?.error_description || '');
+  const low = String(raw || '').toLowerCase();
+  if (low.includes('admin_requests_reference_number_key') || (low.includes('duplicate key') && low.includes('reference_number'))) {
+    return 'حدث تعارض مؤقت في رقم الطلب المرجعي، يرجى المحاولة مرة أخرى';
+  }
+  return toArabicMarketError(err, fallback);
+}
 
 export async function uploadSupportAttachment(file: File): Promise<string> {
   return uploadSocialImage(file, 'support');
@@ -116,6 +126,7 @@ export async function createSupportTicket(params: {
   scope: 'account' | 'business';
   businessId?: string | null;
   businessName?: string | null;
+  avatarUrl?: string | null;
 }): Promise<{ ok: boolean; error?: string }> {
   if (!params.userId || !params.message.trim()) {
     return { ok: false, error: 'يرجى كتابة تفاصيل المشكلة' };
@@ -124,6 +135,7 @@ export async function createSupportTicket(params: {
   const meta = {
     scope: params.scope,
     category: params.category,
+    ...(params.avatarUrl ? { avatar_url: params.avatarUrl } : {}),
     ...(params.attachmentUrl ? { attachment_url: params.attachmentUrl } : {}),
     ...(params.scope === 'business' && params.businessId
       ? { business_id: params.businessId, business_name: params.businessName || '' }
@@ -145,7 +157,19 @@ export async function createSupportTicket(params: {
 
   const { error } = await supabase.from('user_support_messages').insert(payload);
   if (error) {
-    // Fallback compatibility if new columns aren't migrated yet
+    const errText = String(error.message || '').toLowerCase();
+    const isMissingColumnError =
+      error.code === '42703' ||
+      error.code === 'PGRST204' ||
+      errText.includes('could not find the') ||
+      (errText.includes('column') && errText.includes('does not exist'));
+
+    if (!isMissingColumnError) {
+      console.error('[Support] createSupportTicket error:', error);
+      return { ok: false, error: toArabicSupportError(error, 'تعذر إرسال الطلب') };
+    }
+
+    // Fallback compatibility only if new columns aren't migrated yet
     const { error: fallbackErr } = await supabase.from('user_support_messages').insert({
       user_id: params.userId,
       user_name: payload.user_name,
@@ -153,7 +177,10 @@ export async function createSupportTicket(params: {
       status: 'PENDING',
       metadata: meta,
     });
-    if (fallbackErr) return { ok: false, error: fallbackErr.message };
+    if (fallbackErr) {
+      console.error('[Support] createSupportTicket fallback error:', fallbackErr);
+      return { ok: false, error: toArabicSupportError(fallbackErr, 'تعذر إرسال الطلب') };
+    }
   }
   return { ok: true };
 }

@@ -1,5 +1,6 @@
 import { supabase } from '../lib/supabase';
 import {
+  Factory,
   Smartphone,
   Briefcase,
   Building,
@@ -71,6 +72,204 @@ const DEFAULT_CARD_STYLE_MAP: Record<string, SpecializedCardStyle> = {
 };
 
 export const DEFAULT_COMMUNITY_SECTIONS: CommunitySection[] = [
+  {
+    id: 'market',
+    label: 'السوق المركزي',
+    iconName: 'ShoppingBag',
+    isOpen: true,
+    isBuiltIn: true,
+    sortOrder: 0,
+    parentId: null,
+    description: 'السوق المركزي الذي يجمع المنتجات والأسواق المتخصصة',
+    targetRoute: '/market',
+    isVisiblePublic: true,
+    allowPosting: true,
+    allowFreeTweets: false,
+    allowSpecializedAds: true,
+    allowSponsorAndBanners: true,
+    allowHeaderSponsor: true,
+    allowSlot1Banner: true,
+    allowSlot2Banner: true,
+    specializedCardStyle: 'custom',
+  },
+  {
+    id: 'community',
+    label: 'المجتمع والمنشورات',
+    iconName: 'Globe',
+    isOpen: true,
+    isBuiltIn: true,
+    sortOrder: 0,
+    parentId: null,
+    description: 'منشورات وتغريدات المجتمع والتفاعل العام',
+    targetRoute: '/community',
+    isVisiblePublic: false,
+    allowPosting: true,
+    allowFreeTweets: true,
+    allowSpecializedAds: true,
+    allowSponsorAndBanners: true,
+    allowHeaderSponsor: true,
+    allowSlot1Banner: true,
+    allowSlot2Banner: true,
+    specializedCardStyle: 'custom',
+  },
+  {
+    id: 'wedding_guide',
+    label: 'دليل العرسان',
+    iconName: 'HeartHandshake',
+    isOpen: true,
+    isBuiltIn: true,
+    sortOrder: 1,
+    parentId: null,
+    description: 'دليل العرسان المتكامل في اليمن: قاعات، فنادق، مجوهرات، أزياء، تجميل، تصوير، سيارات وهدايا',
+    isVisiblePublic: true,
+    allowPosting: true,
+    allowFreeTweets: false,
+    allowSpecializedAds: true,
+    allowSponsorAndBanners: true,
+    allowHeaderSponsor: true,
+    allowSlot1Banner: true,
+    allowSlot2Banner: true,
+    specializedCardStyle: 'custom',
+  },
+  {
+    id: 'factories',
+    label: 'دليل المصانع',
+    iconName: 'Factory',
+    isOpen: true,
+    isBuiltIn: true,
+    sortOrder: 3,
+    parentId: null,
+    description: 'دليل المصانع والمنشآت الإنتاجية الوطنية في اليمن',
+    targetRoute: '/factories',
+    isVisiblePublic: true,
+    allowPosting: false,
+    allowFreeTweets: false,
+    allowSpecializedAds: true,
+    allowSponsorAndBanners: true,
+    allowHeaderSponsor: true,
+    allowSlot1Banner: true,
+    allowSlot2Banner: true,
+    specializedCardStyle: 'custom',
+  },
+  {
+    id: 'workshops',
+    label: 'دليل الورش والخدمات',
+    iconName: 'Wrench',
+    isOpen: true,
+    isBuiltIn: true,
+    sortOrder: 4,
+    parentId: null,
+    description: 'دليل الورش الفنية ومقدمي الخدمات المهنية والصيانة',
+    targetRoute: '/workshops',
+    isVisiblePublic: true,
+    allowPosting: false,
+    allowFreeTweets: false,
+    allowSpecializedAds: true,
+    allowSponsorAndBanners: true,
+    allowHeaderSponsor: true,
+    allowSlot1Banner: true,
+    allowSlot2Banner: true,
+    specializedCardStyle: 'custom',
+  },
+  {
+    id: 'transport',
+    label: 'دليل النقل',
+    iconName: 'Truck',
+    isOpen: true,
+    isBuiltIn: true,
+    sortOrder: 5,
+    parentId: null,
+    description: 'دليل شركات النقل والشحن والتوصيل والمنافسة بينها',
+    targetRoute: '/transport',
+    isVisiblePublic: true,
+    allowPosting: false,
+    allowFreeTweets: false,
+    allowSpecializedAds: true,
+    allowSponsorAndBanners: true,
+    allowHeaderSponsor: true,
+    allowSlot1Banner: true,
+    allowSlot2Banner: true,
+    specializedCardStyle: 'custom',
+  },
+  {
+    id: 'restaurants',
+    label: 'دليل المطاعم',
+    iconName: 'Utensils',
+    isOpen: true,
+    isBuiltIn: true,
+    sortOrder: 6,
+    parentId: null,
+    description: 'دليل المطاعم والمأكولات والكافيهات مع الترتيب والمقارنة',
+    targetRoute: '/restaurants',
+    isVisiblePublic: true,
+    allowPosting: false,
+    allowFreeTweets: false,
+    allowSpecializedAds: true,
+    allowSponsorAndBanners: true,
+    allowHeaderSponsor: true,
+    allowSlot1Banner: true,
+    allowSlot2Banner: true,
+    specializedCardStyle: 'custom',
+  },
+  {
+    id: 'cars',
+    label: 'سوق السيارات',
+    iconName: 'Car',
+    isOpen: true,
+    isBuiltIn: true,
+    sortOrder: 7,
+    parentId: null,
+    description: 'السيارات وقطع الغيار بنظام السوق المركزي',
+    targetRoute: '/cars',
+    isVisiblePublic: true,
+    allowPosting: false,
+    allowFreeTweets: false,
+    allowSpecializedAds: true,
+    allowSponsorAndBanners: true,
+    allowHeaderSponsor: true,
+    allowSlot1Banner: true,
+    allowSlot2Banner: true,
+    specializedCardStyle: 'cars',
+  },
+  {
+    id: 'energy',
+    label: 'سوق الطاقة',
+    iconName: 'Sparkles',
+    isOpen: true,
+    isBuiltIn: true,
+    sortOrder: 8,
+    parentId: null,
+    description: 'الطاقة الشمسية والبطاريات والإنفرترات بنظام السوق المركزي',
+    targetRoute: '/energy',
+    isVisiblePublic: true,
+    allowPosting: false,
+    allowFreeTweets: false,
+    allowSpecializedAds: true,
+    allowSponsorAndBanners: true,
+    allowHeaderSponsor: true,
+    allowSlot1Banner: true,
+    allowSlot2Banner: true,
+    specializedCardStyle: 'energy',
+  },
+  {
+    id: 'offers',
+    label: 'العروض',
+    iconName: 'Tag',
+    isOpen: true,
+    isBuiltIn: true,
+    sortOrder: 2,
+    parentId: null,
+    description: 'العروض والتخفيضات الحقيقية المحددة المدة',
+    isVisiblePublic: true,
+    allowPosting: false,
+    allowFreeTweets: false,
+    allowSpecializedAds: true,
+    allowSponsorAndBanners: true,
+    allowHeaderSponsor: true,
+    allowSlot1Banner: true,
+    allowSlot2Banner: true,
+    specializedCardStyle: 'custom',
+  },
   {
     id: 'phones',
     label: 'سوق الهواتف',
@@ -228,7 +427,8 @@ export function normalizeSections(raw: unknown): CommunitySection[] {
       Boolean(item && typeof item === 'object' && typeof (item as any).id === 'string' && typeof (item as any).label === 'string')
     )
     .map((item, idx) => {
-      const id = String(item.id).trim();
+      const rawId = String(item.id).trim();
+      const id = rawId;
       const isOpen = typeof item.isOpen === 'boolean' ? item.isOpen : true;
       const isVisiblePublic = typeof item.isVisiblePublic === 'boolean' ? item.isVisiblePublic : isOpen;
       return {
@@ -260,14 +460,15 @@ export function normalizeSections(raw: unknown): CommunitySection[] {
     return DEFAULT_COMMUNITY_SECTIONS.map((s) => ({ ...s }));
   }
 
-  const byId = new Map(valid.map((s) => [s.id, s]));
+  const byId = new Map<string, CommunitySection>();
+  for (const s of valid) {
+    byId.set(s.id, s);
+  }
   for (const def of DEFAULT_COMMUNITY_SECTIONS) {
-    if (!byId.has(def.id)) {
-      valid.push({ ...def });
-    }
+    if (!byId.has(def.id)) byId.set(def.id, { ...def });
   }
 
-  return valid.sort((a, b) => a.sortOrder - b.sortOrder);
+  return Array.from(byId.values()).sort((a, b) => a.sortOrder - b.sortOrder);
 }
 
 export function getCachedCommunitySections(): CommunitySection[] {
@@ -370,4 +571,16 @@ export function resolveSpecializedMarketKind(section?: CommunitySection | null):
   if (/طاقة|شمس|انفرتر|بطاري|energy|solar/.test(hay)) return 'energy';
   if (/سيار|حراج|مركب|دراج|cars|car|auto|vehicle/.test(hay)) return 'cars';
   return null;
+}
+
+
+export function isSectionVisible(sectionId: string, list?: CommunitySection[]): boolean {
+  const src = list || getCachedCommunitySections();
+  const found = src.find((s) => s.id === sectionId);
+  if (!found) return true;
+  return Boolean(found.isOpen && !found.isArchived && found.isVisiblePublic !== false);
+}
+
+export function isCommunityVisible(list?: CommunitySection[]): boolean {
+  return isSectionVisible('community', list);
 }

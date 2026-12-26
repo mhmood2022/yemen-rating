@@ -160,7 +160,7 @@ export const BusinessHeader: React.FC<BusinessHeaderProps> = ({
                   <button
                     type="button"
                     onClick={() => navigate(`/owner?id=${business.id}`)}
-                    className="inline-flex items-center gap-1 text-[11px] font-black px-3 py-1 rounded-full bg-[#FFC500] hover:bg-amber-400 text-black shadow-md transition-all active:scale-95 cursor-pointer animate-pulse"
+                    className="inline-flex items-center gap-1 text-[11px] font-black px-3 py-1 rounded-full bg-[#E5B800] hover:bg-amber-400 text-black shadow-md transition-all active:scale-95 cursor-pointer animate-pulse"
                     title="أنت المالك - انقر للانتقال للوحة التحكم والتعديل"
                   >
                     <ShieldCheck size={12} strokeWidth={2.5} />
@@ -208,7 +208,7 @@ export const BusinessHeader: React.FC<BusinessHeaderProps> = ({
               onClick={handleCall}
               className="h-[38px] px-4 rounded-[10px] bg-[#F7F8FA] dark:bg-[#111111] text-[#000000] dark:text-white text-xs font-bold flex items-center justify-center gap-1.5 active:scale-95 transition-all shadow-sm border-0"
             >
-              <Phone size={14} className="text-[#16A34A] dark:text-[#22C55E]" />
+              <Phone size={14} className="text-[#C8102E] dark:text-[#22C55E]" />
               <span>اتصال</span>
             </button>
           )}

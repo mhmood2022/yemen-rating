@@ -9,6 +9,7 @@ import { YRSelect } from '../common/YRSelect';
 import { XAuctionBidModal } from '../auctions/XAuctionBidModal';
 import { BadgeType } from '../common/VerifiedBadge';
 import { mapBusinessToPage, getMyBusinessPage, BusinessPageRecord } from '../../services/businessPageService';
+import { getSavedIdentityScope } from '../../services/identityService';
 import { XMarketItem, XSearchFilterBar, XFilterModal, XMarketTweetCard, XMarketDetailView, XImageLightbox, XLinkedAccountCard, YEMEN_GOV_FILTER_OPTIONS, XToast, XToastState, toArabicMarketError } from '../common/XMarketUI';
 import { NOT_AVAILABLE, RE_GOVERNORATES, getCityOptions, getDistrictOptions } from '../../constants/realEstateOptions';
 import {
@@ -237,24 +238,30 @@ export const AuctionsPage: React.FC<{ onBack?: () => void; embedded?: boolean }>
           phone: prof?.phone || meta.phone || '',
         };
         setMyProfile(mp);
-        if (biz) setMyBusinessPage(biz);
-        const rn = (biz?.name || mp.full_name || mp.username || emailH || '').trim();
-        const ra = (biz?.avatarUrl || mp.avatar_url || '').trim();
-        const ru = (biz?.username || mp.username || emailH || '').trim();
-        const rawPh = String(biz?.phone || mp.phone || '').replace(/^(\+?967)/, '');
+        const activeBiz = getSavedIdentityScope() === 'business' ? biz : null;
+        setMyBusinessPage(activeBiz);
+        const rn = (activeBiz?.name || mp.full_name || mp.username || emailH || '').trim();
+        const ra = (activeBiz?.avatarUrl || mp.avatar_url || '').trim();
+        const ru = (activeBiz?.username || mp.username || emailH || '').trim();
+        const rawPh = String(activeBiz?.phone || mp.phone || '').replace(/^(\+?967)/, '');
         const cp = normalizeYemenPhone(rawPh);
         setPublisherUserId(uid);
-        if (rn) setFormSellerName(rn);
-        if (ra) setPublisherAvatar(ra);
-        if (ru) setPublisherUsername(ru);
+        setFormSellerName(rn);
+        setPublisherAvatar(ra);
+        setPublisherUsername(ru);
         if (isValidYemenPhone(cp)) { setFormPhone(cp); setHasAccountPhone(true); }
         else { setHasAccountPhone(false); }
-        if (biz?.city) handleGovChange(biz.city);
+        if (activeBiz?.city) handleGovChange(activeBiz.city);
       } catch {}
     };
     loadId();
+    const onIdChange = () => { loadId(); };
+    window.addEventListener('yr-identity-change', onIdChange);
     const { data: { subscription } } = supabase.auth.onAuthStateChange(() => { loadId(); });
-    return () => { subscription.unsubscribe(); };
+    return () => {
+      window.removeEventListener('yr-identity-change', onIdChange);
+      subscription.unsubscribe();
+    };
   }, []);
 
   const compressImage = (file: File): Promise<string> => new Promise((resolve) => {
@@ -532,8 +539,8 @@ export const AuctionsPage: React.FC<{ onBack?: () => void; embedded?: boolean }>
               </div>
             </div>
             <div className="flex items-center gap-2">
-              <button onClick={() => setIsCreateAuctionOpen(true)} className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#FFC500] text-black font-black rounded-xl text-xs"><Plus size={15} /><span>أضف معروض</span></button>
-              <button onClick={fetchAuctions} disabled={loading} className="p-2 bg-black border border-[#2F3336] text-slate-300 rounded-xl"><RefreshCw size={15} className={loading ? 'animate-spin text-[#FFC500]' : ''} /></button>
+              <button onClick={() => setIsCreateAuctionOpen(true)} className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#E5B800] text-black font-black rounded-xl text-xs"><Plus size={15} /><span>أضف معروض</span></button>
+              <button onClick={fetchAuctions} disabled={loading} className="p-2 bg-black border border-[#2F3336] text-slate-300 rounded-xl"><RefreshCw size={15} className={loading ? 'animate-spin text-[#E5B800]' : ''} /></button>
             </div>
           </div>
           <MarketSponsorSlot section="auctions" />
@@ -553,7 +560,7 @@ export const AuctionsPage: React.FC<{ onBack?: () => void; embedded?: boolean }>
           </div>
         ) : displayedListings.length === 0 ? (
           <div className="py-16 text-center text-[#71767B] p-6 space-y-2">
-            <AlertCircle className="w-9 h-9 text-[#FFC500] mx-auto opacity-75" />
+            <AlertCircle className="w-9 h-9 text-[#E5B800] mx-auto opacity-75" />
             <h3 className="text-sm font-bold text-white">لا توجد معروضات مطابقة حالياً</h3>
             <p className="text-xs">اضغط على زر + لإضافة مزاد أو معروض جديد.</p>
           </div>
@@ -598,7 +605,7 @@ export const AuctionsPage: React.FC<{ onBack?: () => void; embedded?: boolean }>
       </>)}
 
       {embedded && !selectedItem && !isCreateAuctionOpen && (
-        <button onClick={() => setIsCreateAuctionOpen(true)} className="fixed bottom-20 left-4 z-40 w-14 h-14 rounded-full bg-[#FFC500] hover:bg-[#E5B200] active:scale-95 text-black flex items-center justify-center shadow-lg shadow-black/60 transition" title="أضف مزاد"><Plus size={24} className="stroke-[2.2]" /></button>
+        <button onClick={() => setIsCreateAuctionOpen(true)} className="fixed bottom-20 left-4 z-40 w-14 h-14 rounded-full bg-[#E5B800] hover:bg-[#E5B800] active:scale-95 text-black flex items-center justify-center shadow-lg shadow-black/60 transition" title="أضف مزاد"><Plus size={24} className="stroke-[2.2]" /></button>
       )}
 
       {isCreateAuctionOpen && (
@@ -628,7 +635,7 @@ export const AuctionsPage: React.FC<{ onBack?: () => void; embedded?: boolean }>
 
               {/* 3. معلومات المعروض (قوائم منسدلة ديناميكية) */}
               <div className="p-3 rounded-2xl border border-[#2F3336]/70 bg-zinc-950/50 space-y-2.5">
-                <div className="text-[11px] font-bold text-[#FFC500]">معلومات المعروض</div>
+                <div className="text-[11px] font-bold text-[#E5B800]">معلومات المعروض</div>
                 <div className="grid grid-cols-2 gap-2">
                   <div><label className="text-[10.5px] text-[#71767B] block mb-1">الحالة</label><YRSelect compact value={formCondition} onChange={setFormCondition} options={AUCTION_CONDITION_OPTIONS} /></div>
                   <div><label className="text-[10.5px] text-[#71767B] block mb-1">الكمية</label><YRSelect compact value={formQuantity} onChange={setFormQuantity} options={AUCTION_QUANTITY_OPTIONS} /></div>
@@ -642,10 +649,10 @@ export const AuctionsPage: React.FC<{ onBack?: () => void; embedded?: boolean }>
 
               {/* 4. معلومات المزايدة (تتكيف ديناميكياً مع نوع المزاد) */}
               <div className="p-3 rounded-2xl border border-[#2F3336]/70 bg-zinc-950/50 space-y-2.5">
-                <div className="text-[11px] font-bold text-[#FFC500]">{isDirectKind ? 'تفاصيل السعر' : 'معلومات المزايدة'}</div>
+                <div className="text-[11px] font-bold text-[#E5B800]">{isDirectKind ? 'تفاصيل السعر' : 'معلومات المزايدة'}</div>
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="text-[10.5px] text-[#FFC500] font-bold block mb-1">{isDirectKind ? 'السعر المحدد *' : 'السعر الافتتاحي *'}</label>
+                    <label className="text-[10.5px] text-[#E5B800] font-bold block mb-1">{isDirectKind ? 'السعر المحدد *' : 'السعر الافتتاحي *'}</label>
                     <input required type="text" inputMode="numeric" value={formPrice} onChange={(e) => setFormPrice(fmtAmt(e.target.value))} placeholder="0" className="w-full bg-black border border-[#2F3336] focus:border-white caret-white rounded-xl p-2 text-white font-mono outline-none" />
                   </div>
                   <div>
@@ -669,7 +676,7 @@ export const AuctionsPage: React.FC<{ onBack?: () => void; embedded?: boolean }>
 
               {/* 5. شروط المشاركة والاستلام */}
               <div className="p-3 rounded-2xl border border-[#2F3336]/70 bg-zinc-950/50 space-y-2.5">
-                <div className="text-[11px] font-bold text-[#FFC500]">شروط المشاركة والاستلام</div>
+                <div className="text-[11px] font-bold text-[#E5B800]">شروط المشاركة والاستلام</div>
                 <div className="grid grid-cols-2 gap-2">
                   <div><label className="text-[10.5px] text-[#71767B] block mb-1">المشاركة متاحة</label><YRSelect compact value={formParticipation} onChange={setFormParticipation} options={AUCTION_PARTICIPATION_OPTIONS} /></div>
                   <div><label className="text-[10.5px] text-[#71767B] block mb-1">طريقة الاستلام</label><YRSelect compact value={formDeliveryMethod} onChange={setFormDeliveryMethod} options={AUCTION_DELIVERY_METHOD_OPTIONS} /></div>
@@ -685,7 +692,7 @@ export const AuctionsPage: React.FC<{ onBack?: () => void; embedded?: boolean }>
               <div className="space-y-2">
                 <input type="file" accept="image/*" multiple ref={fileInputRef} onChange={handleImagesUpload} className="hidden" />
                 <button type="button" onClick={() => fileInputRef.current?.click()} disabled={compressing} className="w-full py-2.5 border border-dashed border-[#2F3336] hover:border-white rounded-xl bg-black text-white flex items-center justify-center gap-2 font-bold">
-                  <ImagePlus size={15} className="text-[#FFC500]" />
+                  <ImagePlus size={15} className="text-[#E5B800]" />
                   <span>{compressing ? 'جاري المعالجة...' : `إضافة صور المعروض (${uploadedImages.length}/6)`}</span>
                 </button>
                 {uploadedImages.length > 0 && <div className="grid grid-cols-3 gap-2">{uploadedImages.map((img, i) => <div key={i} className="relative h-16 rounded-lg overflow-hidden border border-[#2F3336]"><img src={img} alt="" className="w-full h-full object-cover" /><button type="button" onClick={() => removeImage(i)} className="absolute top-1 left-1 p-1 rounded-full bg-black/80 text-white"><Trash2 size={11} /></button></div>)}</div>}
@@ -694,11 +701,11 @@ export const AuctionsPage: React.FC<{ onBack?: () => void; embedded?: boolean }>
                   <div>
                     <input type="file" accept="image/*" ref={docInputRef} onChange={handleDocUpload} className="hidden" />
                     <button type="button" onClick={() => docInputRef.current?.click()} className={`w-full py-2 px-2 rounded-xl border text-[11px] font-bold flex items-center justify-center gap-1.5 ${docImage ? 'border-emerald-500/50 bg-emerald-500/10 text-emerald-300' : 'border-[#2F3336] bg-black text-white'}`}>
-                      <FileImage size={14} className="text-[#FFC500]" /><span>{docImage ? 'تم إرفاق المستند' : 'مستندات (اختياري)'}</span>
+                      <FileImage size={14} className="text-[#E5B800]" /><span>{docImage ? 'تم إرفاق المستند' : 'مستندات (اختياري)'}</span>
                     </button>
                   </div>
                   <div className="flex items-center gap-1.5 bg-black border border-[#2F3336] rounded-xl px-2">
-                    <Video size={13} className="text-[#FFC500] shrink-0" />
+                    <Video size={13} className="text-[#E5B800] shrink-0" />
                     <input type="url" value={videoUrl} onChange={(e) => setVideoUrl(e.target.value)} placeholder="رابط فيديو اختياري" className="w-full bg-transparent text-[11px] text-white outline-none caret-white py-2" />
                   </div>
                 </div>
@@ -726,7 +733,7 @@ export const AuctionsPage: React.FC<{ onBack?: () => void; embedded?: boolean }>
               <button
                 type="submit"
                 disabled={submitting || (!hasAccountPhone && !isValidYemenPhone(normalizeYemenPhone(formPhone)))}
-                className="w-full py-2.5 rounded-full bg-[#FFC500] disabled:opacity-40 text-black font-black text-xs"
+                className="w-full py-2.5 rounded-full bg-[#E5B800] disabled:opacity-40 text-black font-black text-xs"
               >
                 {submitting ? 'جاري النشر...' : 'نشر الآن'}
               </button>

@@ -104,7 +104,7 @@ export const OwnerRequestModal: React.FC<Props> = ({
       >
         <div className="flex items-center justify-between border-b border-zinc-800 pb-2.5">
           <div className="flex items-center gap-2">
-            <div className="p-1.5 rounded-lg bg-amber-500/10 text-[#FFD000]">
+            <div className="p-1.5 rounded-lg bg-amber-500/10 text-[#E5B800]">
               <Building2 size={18} />
             </div>
             <div>
@@ -138,7 +138,7 @@ export const OwnerRequestModal: React.FC<Props> = ({
               value={businessName}
               onChange={e => setBusinessName(e.target.value)}
               placeholder="مثال: فندق قصر سبأ، مطاعم الشيباني..."
-              className="w-full bg-[#161D2B] border border-zinc-800 rounded-xl px-3 py-2 text-white placeholder-zinc-500 focus:outline-none focus:border-[#FFD000]"
+              className="w-full bg-[#161D2B] border border-zinc-800 rounded-xl px-3 py-2 text-white placeholder-zinc-500 focus:outline-none focus:border-[#E5B800]"
               required
             />
           </div>
@@ -148,7 +148,7 @@ export const OwnerRequestModal: React.FC<Props> = ({
             <select
               value={category}
               onChange={e => setCategory(e.target.value)}
-              className="w-full bg-[#161D2B] border border-zinc-800 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-[#FFD000]"
+              className="w-full bg-[#161D2B] border border-zinc-800 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-[#E5B800]"
             >
               {OFFICIAL_CATEGORIES.map(c => (
                 <option key={c.id} value={c.name} className="bg-[#0B0F17] text-white">
@@ -163,7 +163,7 @@ export const OwnerRequestModal: React.FC<Props> = ({
             <select
               value={city}
               onChange={e => setCity(e.target.value)}
-              className="w-full bg-[#161D2B] border border-zinc-800 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-[#FFD000]"
+              className="w-full bg-[#161D2B] border border-zinc-800 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-[#E5B800]"
             >
               <option value="صنعاء" className="bg-[#0B0F17]">صنعاء</option>
               <option value="عدن" className="bg-[#0B0F17]">عدن</option>
@@ -182,7 +182,7 @@ export const OwnerRequestModal: React.FC<Props> = ({
               value={phone}
               onChange={e => setPhone(e.target.value)}
               placeholder="770000000"
-              className="w-full bg-[#161D2B] border border-zinc-800 rounded-xl px-3 py-2 text-white font-mono placeholder-zinc-500 focus:outline-none focus:border-[#FFD000] text-left"
+              className="w-full bg-[#161D2B] border border-zinc-800 rounded-xl px-3 py-2 text-white font-mono placeholder-zinc-500 focus:outline-none focus:border-[#E5B800] text-left"
               dir="ltr"
             />
           </div>
@@ -194,7 +194,7 @@ export const OwnerRequestModal: React.FC<Props> = ({
               value={notes}
               onChange={e => setNotes(e.target.value)}
               placeholder="أي تفاصيل أو وثائق إثبات..."
-              className="w-full bg-[#161D2B] border border-zinc-800 rounded-xl p-2 text-white placeholder-zinc-500 focus:outline-none focus:border-[#FFD000] resize-none"
+              className="w-full bg-[#161D2B] border border-zinc-800 rounded-xl p-2 text-white placeholder-zinc-500 focus:outline-none focus:border-[#E5B800] resize-none"
             />
           </div>
 
@@ -202,7 +202,7 @@ export const OwnerRequestModal: React.FC<Props> = ({
             <button
               type="submit"
               disabled={loading}
-              className="flex-1 bg-[#FFD000] hover:bg-yellow-300 disabled:opacity-50 text-black font-black py-2 rounded-xl text-xs transition-colors flex items-center justify-center gap-1.5 shadow-md shadow-amber-950/20"
+              className="flex-1 bg-[#E5B800] hover:bg-[#E5B800] disabled:opacity-50 text-black font-black py-2 rounded-xl text-xs transition-colors flex items-center justify-center gap-1.5 shadow-md shadow-amber-950/20"
             >
               {loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
               <span>إرسال الطلب للإدارة</span>

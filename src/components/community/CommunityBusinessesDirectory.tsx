@@ -1,160 +1,194 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { trackMarketSearch } from '../../services/marketIntelligenceTracker';
-import { useNavigate } from 'react-router-dom';
-import { Building2, Search } from 'lucide-react';
-import { supabase } from '../../lib/supabase';
-import {
-  fetchUnifiedBusinessTaxonomy,
-  UnifiedTaxonomyCategory,
-} from '../../constants/businessTaxonomy';
+import React, { useEffect, useMemo, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { ArrowRight, Building2 } from 'lucide-react';
+import { CustomSectionSpecializedFeed } from './CustomSectionSpecializedFeed';
 import { MarketSponsorSlot } from '../ads/MarketSponsorSlot';
 import { AdBanner } from '../common/AdBanner';
-import { InstitutionalBusinessCard } from '../business/InstitutionalBusinessCard';
-import { XSpinner } from '../ui/LoadingSpinner';
+import { XFilterModal, XSearchFilterBar, YEMEN_GOV_FILTER_OPTIONS } from '../common/XMarketUI';
+import { MobileBottomNav } from '../navigation/MobileBottomNav';
+import {
+  fetchCommunitySections,
+  getCachedCommunitySections,
+  SECTIONS_UPDATED_EVENT,
+  type CommunitySection,
+} from '../../services/sectionsService';
 
-export const CommunityBusinessesDirectory: React.FC = () => {
+interface Props {
+  embedded?: boolean;
+}
+
+export const CommunityBusinessesDirectory: React.FC<Props> = ({ embedded = false }) => {
   const navigate = useNavigate();
-  const [businesses, setBusinesses] = useState<any[]>([]);
-  const [taxAllSubs, setTaxAllSubs] = useState<UnifiedTaxonomyCategory[]>([]);
-  const [reviewsMap, setReviewsMap] = useState<Map<string, { avg: number; count: number }>>(new Map());
-  const [loading, setLoading] = useState(true);
+  const [searchParams] = useSearchParams();
+  const initialCat = searchParams.get('category') || 'all';
+
+  const [sections, setSections] = useState<CommunitySection[]>(() => getCachedCommunitySections());
   const [searchQuery, setSearchQuery] = useState('');
-  const userTypedRef = useRef(false);
-  const latestDirRef = useRef({ searchQuery, count: 0 });
+  const [cityFilter, setCityFilter] = useState('all');
+  const [sortBy, setSortBy] = useState('rating');
+  const [bizTypeFilter, setBizTypeFilter] = useState(initialCat);
+  const [showFilterModal, setShowFilterModal] = useState(false);
+  const [meta, setMeta] = useState<{
+    categories: [string, number][];
+    totalCount: number;
+    filteredCount: number;
+  }>({ categories: [], totalCount: 0, filteredCount: 0 });
 
   useEffect(() => {
-    let active = true;
-    const loadAll = async () => {
-      setLoading(true);
-      try {
-        const [bizRes, revRes, tax] = await Promise.all([
-          supabase.from('businesses').select('*').order('created_at', { ascending: false }),
-          supabase.from('reviews').select('entity_id, stars').neq('is_hidden', true),
-          fetchUnifiedBusinessTaxonomy(),
-        ]);
-
-        if (!active) return;
-        setBusinesses((bizRes.data || []).filter((b: any) => !b.is_hidden && String(b.status || '').toLowerCase() !== 'hidden'));
-        setTaxAllSubs(tax.allSubs || []);
-
-        const grouped = new Map<string, number[]>();
-        (revRes.data || []).forEach((r: any) => {
-          if (!r.entity_id) return;
-          const s = Number(r.stars);
-          if (s >= 1 && s <= 5) {
-            const arr = grouped.get(r.entity_id) || [];
-            arr.push(s);
-            grouped.set(r.entity_id, arr);
-          }
-        });
-        const map = new Map<string, { avg: number; count: number }>();
-        grouped.forEach((arr, id) => {
-          const count = arr.length;
-          const avg = Number((arr.reduce((a, b) => a + b, 0) / count).toFixed(1));
-          map.set(id, { avg, count });
-        });
-        setReviewsMap(map);
-      } catch (err) {
-        console.error('CommunityBusinessesDirectory load error:', err);
-      } finally {
-        if (active) setLoading(false);
-      }
-    };
-    loadAll();
-    return () => {
-      active = false;
-    };
+    fetchCommunitySections().then(setSections).catch(() => {});
+    const onSec = () => setSections(getCachedCommunitySections());
+    window.addEventListener(SECTIONS_UPDATED_EVENT, onSec);
+    return () => window.removeEventListener(SECTIONS_UPDATED_EVENT, onSec);
   }, []);
 
-  const filtered = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    if (!q) return businesses;
-    return businesses.filter((b) => {
-      const catObj = taxAllSubs.find((x) => x.id === b.category_id);
-      const hay = [
-        b.name,
-        b.description,
-        b.city,
-        b.address,
-        catObj?.name,
-        catObj?.short_name,
-        b.sub_category,
-      ]
-        .filter(Boolean)
-        .join(' ')
-        .toLowerCase();
-      return hay.includes(q);
-    });
-  }, [businesses, searchQuery, taxAllSubs]);
-
-  latestDirRef.current = { searchQuery, count: filtered.length };
-  const submitDirSearch = () => {
-    const q = latestDirRef.current.searchQuery.trim();
-    if (q.length < 2) return;
-    userTypedRef.current = false;
-    void trackMarketSearch({ rawQuery: q, sectionSlug: 'businesses', resultsCount: latestDirRef.current.count, source: 'businesses_directory' });
-  };
   useEffect(() => {
-    if (!userTypedRef.current || searchQuery.trim().length < 2) return;
-    const t = setTimeout(submitDirSearch, 1200);
-    return () => clearTimeout(t);
-  }, [searchQuery]);
+    const paramCat = searchParams.get('category') || 'all';
+    if (paramCat === 'all') {
+      setBizTypeFilter('all');
+      return;
+    }
+    const matched = meta.categories.find(([cat]) => cat.toLowerCase() === paramCat.toLowerCase());
+    setBizTypeFilter(matched ? matched[0] : paramCat);
+  }, [searchParams, meta.categories]);
+
+  const directorySection = useMemo<CommunitySection>(() => {
+    const existing = sections.find((s) => s.specializedCardStyle === 'showcase');
+    if (existing) {
+      return { ...existing, specializedCardStyle: 'showcase', allowPosting: false, allowFreeTweets: false };
+    }
+    return {
+      id: 'businesses',
+      label: 'دليل المنشآت',
+      iconName: 'Building',
+      isOpen: true,
+      isBuiltIn: true,
+      sortOrder: 1,
+      parentId: null,
+      description: 'دليل المنشآت التجارية والخدمية المعتمدة في اليمن',
+      targetRoute: '/businesses',
+      isVisiblePublic: true,
+      allowPosting: false,
+      allowFreeTweets: false,
+      allowSpecializedAds: true,
+      allowSponsorAndBanners: true,
+      allowHeaderSponsor: true,
+      allowSlot1Banner: true,
+      allowSlot2Banner: true,
+      specializedCardStyle: 'showcase',
+    };
+  }, [sections]);
+
+  const activeFiltersCount =
+    (bizTypeFilter !== 'all' ? 1 : 0) +
+    (cityFilter !== 'all' ? 1 : 0) +
+    (sortBy !== 'rating' ? 1 : 0);
+
+  const handleBack = () => {
+    if (window.history.length > 1) navigate(-1);
+    else navigate('/');
+  };
 
   return (
-    <div className="bg-black text-white pb-16" dir="rtl">
-      <MarketSponsorSlot section="businesses" />
+    <div className="yr-commercial-light min-h-screen bg-[#F2F3F5] text-[#1F2937] pb-24 font-['Cairo',sans-serif]" dir="rtl">
+      {!embedded && (
+        <header className="sticky top-0 z-30 bg-[#FFFFFF] border-b border-[#E01923]/30">
+          <div className="max-w-5xl mx-auto px-3 py-2.5 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <button
+                type="button"
+                onClick={handleBack}
+                aria-label="رجوع"
+                className="w-9 h-9 rounded-full bg-[#E01923] hover:bg-[#C4141D] flex items-center justify-center text-white active:scale-95 transition shrink-0 shadow-xs"
+              >
+                <ArrowRight size={18} />
+              </button>
+              <div className="min-w-0">
+                <h1 className="text-sm sm:text-base font-black text-[#171717] truncate">دليل المنشآت</h1>
+                <p className="text-[10.5px] text-[#6B7280] truncate">المنشآت التجارية والخدمية المعتمدة</p>
+              </div>
+            </div>
+            <span className="px-2.5 py-1 rounded-full bg-[#FFFFFF] text-[#E01923] text-[11px] font-extrabold shrink-0">
+              {meta.filteredCount} منشأة
+            </span>
+          </div>
+        </header>
+      )}
 
-      <div className="px-3 pt-2.5 pb-2.5 border-b border-[#2F3336]/60 bg-black flex items-center gap-2">
-        <div className="relative flex-1">
-          <Search className="w-4 h-4 text-[#71767B] absolute right-3.5 top-1/2 -translate-y-1/2" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => { userTypedRef.current = true; setSearchQuery(e.target.value); }}
-            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); submitDirSearch(); } }}
-            placeholder="ابحث في دليل المنشآت..."
-            className="w-full bg-[#16181C] border border-[#2F3336] focus:border-[#FFC500] rounded-full pr-10 pl-4 py-2 text-xs text-white placeholder-[#71767B] outline-none transition"
+      <div className="max-w-3xl mx-auto">
+        <MarketSponsorSlot section={directorySection.id} />
+
+        <div className="px-3 pt-2.5 pb-2.5 bg-[#FFFFFF] border-b border-[#E5E7EB]">
+          <XSearchFilterBar
+            theme="light"
+            searchQuery={searchQuery}
+            onSearchChange={setSearchQuery}
+            placeholder="ابحث باسم المنشأة، النشاط، أو المدينة..."
+            activeFiltersCount={activeFiltersCount}
+            onOpenFilter={() => setShowFilterModal(true)}
+            sectionIcon={<Building2 size={18} className="text-[#E01923]" />}
+            trackingSection={directorySection.id}
+            trackingGovernorate={cityFilter}
+            trackingResultsCount={meta.filteredCount}
           />
         </div>
-        <span className="px-3 py-1.5 rounded-full bg-[#16181C] border border-[#2F3336] text-[11px] font-bold text-[#FFC500] shrink-0">
-          {filtered.length} منشأة
-        </span>
+
+        <AdBanner section={directorySection.id} slot="slot_1" className="!my-0 border-x-0" />
+
+        <CustomSectionSpecializedFeed
+          section={directorySection}
+          searchQuery={searchQuery}
+          cityFilter={cityFilter}
+          sortBy={sortBy}
+          bizTypeFilter={bizTypeFilter}
+          onShowcaseMetaChange={setMeta}
+        />
+
+        <XFilterModal
+          isOpen={showFilterModal}
+          onClose={() => setShowFilterModal(false)}
+          title="فلترة دليل المنشآت"
+          activeFiltersCount={activeFiltersCount}
+          onReset={() => {
+            setBizTypeFilter('all');
+            setCityFilter('all');
+            setSortBy('rating');
+          }}
+          resultsCount={meta.filteredCount}
+          fields={[
+            ...(meta.categories.length > 0
+              ? [
+                  {
+                    label: 'نوع المنشأة / التصنيف',
+                    value: bizTypeFilter,
+                    options: [
+                      { value: 'all', label: 'الكل' },
+                      ...meta.categories.map(([cat]) => ({ value: cat, label: cat })),
+                    ],
+                    onChange: setBizTypeFilter,
+                  },
+                ]
+              : []),
+            {
+              label: 'المحافظة / المدينة',
+              value: cityFilter,
+              options: YEMEN_GOV_FILTER_OPTIONS,
+              onChange: setCityFilter,
+            },
+            {
+              label: 'ترتيب العرض',
+              value: sortBy,
+              options: [
+                { value: 'rating', label: 'الأعلى تقييماً' },
+                { value: 'reviews', label: 'الأكثر تقييماً' },
+                { value: 'newest', label: 'الأحدث أولاً' },
+              ],
+              onChange: setSortBy,
+            },
+          ]}
+        />
       </div>
 
-      <AdBanner section="businesses" slot="slot_1" className="!my-0 border-x-0" />
-
-      {loading ? (
-        <div className="py-16 flex flex-col items-center justify-center gap-2">
-          <XSpinner size={28} />
-          <p className="text-xs text-[#71767B]">جاري تحميل المنشآت...</p>
-        </div>
-      ) : filtered.length === 0 ? (
-        <div className="py-16 px-4 text-center space-y-2">
-          <Building2 className="w-10 h-10 text-zinc-600 mx-auto" />
-          <p className="text-sm font-bold text-white">لا توجد منشآت مطابقة</p>
-        </div>
-      ) : (
-        <div className="px-3 pt-3 space-y-4">
-          {filtered.map((item) => {
-            const liveRev = reviewsMap.get(item.id);
-            const avg = Number(item.rating || 0) > 0 ? Number(item.rating) : (liveRev?.avg || 0);
-            const cnt = Number(item.review_count || 0) > 0 ? Number(item.review_count) : (liveRev?.count || 0);
-            const catObj = taxAllSubs.find((x) => x.id === item.category_id);
-            const shortCat = catObj?.short_name || catObj?.name || item.sub_category;
-            return (
-              <InstitutionalBusinessCard
-                key={item.id}
-                business={item}
-                categoryLabel={shortCat}
-                categorySlug={catObj?.slug || ''}
-                liveRating={avg}
-                liveReviewCount={cnt}
-                onOpen={() => navigate(`/business-page/${item.id}`)}
-              />
-            );
-          })}
-        </div>
-      )}
+      {!embedded && <MobileBottomNav variant="light" />}
     </div>
   );
 };

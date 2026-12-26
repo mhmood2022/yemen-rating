@@ -75,7 +75,7 @@ export const AdminLogin: React.FC<AdminLoginProps> = ({ access }) => {
   };
 
   return (
-    <div dir="rtl" className="min-h-screen bg-[#000000] flex items-center justify-center p-4 font-['Cairo',sans-serif]">
+    <div dir="rtl" className="yr-admin-light min-h-screen bg-[#F2F3F5] flex items-center justify-center p-4 font-['Cairo',sans-serif]">
       <div className="w-full max-w-md bg-[#000000] border border-[#2F3336] rounded-2xl p-8 shadow-2xl relative overflow-hidden">
         
         <div className="text-center mb-8">
@@ -114,7 +114,7 @@ export const AdminLogin: React.FC<AdminLoginProps> = ({ access }) => {
                 value={email}
                 onChange={e => setEmail(e.target.value)}
                 dir="ltr"
-                className="w-full bg-[#000000] border border-[#2F3336] rounded-xl px-4 py-3 text-xs text-white outline-none focus:border-[#FFC500]"
+                className="w-full bg-[#000000] border border-[#2F3336] rounded-xl px-4 py-3 text-xs text-white outline-none focus:border-[#E5B800]"
               />
               <div className="relative">
                 <input
@@ -124,7 +124,7 @@ export const AdminLogin: React.FC<AdminLoginProps> = ({ access }) => {
                   value={password}
                   onChange={e => setPassword(e.target.value)}
                   dir="ltr"
-                  className="w-full bg-[#000000] border border-[#2F3336] rounded-xl pl-10 pr-4 py-3 text-xs text-white outline-none focus:border-[#FFC500]"
+                  className="w-full bg-[#000000] border border-[#2F3336] rounded-xl pl-10 pr-4 py-3 text-xs text-white outline-none focus:border-[#E5B800]"
                 />
                 <button
                   type="button"
@@ -138,7 +138,7 @@ export const AdminLogin: React.FC<AdminLoginProps> = ({ access }) => {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full py-3.5 rounded-xl bg-[#FFC500] text-black font-black text-xs disabled:opacity-50 cursor-pointer"
+                className="w-full py-3.5 rounded-xl bg-[#E5B800] text-black font-black text-xs disabled:opacity-50 cursor-pointer"
               >
                 {loading ? 'جارٍ التحقق...' : 'دخول المشرف العام'}
               </button>
@@ -149,7 +149,7 @@ export const AdminLogin: React.FC<AdminLoginProps> = ({ access }) => {
               disabled={loading}
               className="w-full py-3.5 rounded-xl bg-[#000000] border border-[#2F3336] text-white font-black text-xs flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
             >
-              <ShieldCheck size={16} className="text-[#FFC500]" />
+              <ShieldCheck size={16} className="text-[#E5B800]" />
               <span>{loading ? 'جارٍ التحويل...' : 'الدخول بحساب Google'}</span>
             </button>
           </>

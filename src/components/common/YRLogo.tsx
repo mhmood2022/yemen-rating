@@ -34,21 +34,21 @@ export const YRLogo: React.FC<{ className?: string; size?: 'sm' | 'md' | 'lg' }>
         {/* النجمة الذهبية الخماسية */}
         <path 
           d="M60 32L65.5 46H81L68.5 55.5L73.5 70L60 61L46.5 70L51.5 55.5L39 46H54.5L60 32Z" 
-          fill="#FFC500" 
-          stroke="#FFC500" 
+          fill="#E5B800" 
+          stroke="#E5B800" 
           strokeWidth="1.5" 
           strokeLinejoin="round" 
         />
         {/* شريط الانحناء الذهبي المحيط بأسفل الدرع */}
         <path 
           d="M10 65C10 88 36 108 60 110C84 108 110 88 110 64C104 80 82 98 60 100C38 98 16 80 10 65Z" 
-          fill="#FFC500" 
+          fill="#E5B800" 
         />
       </svg>
 
       {/* 2. النصوص الرسمية: يمن ريتغ (ذهبي) + YEMENRATING (أبيض) */}
       <div className="flex flex-col items-start justify-center leading-none text-right">
-        <span className="text-[#FFC500] font-black text-sm sm:text-base tracking-wide font-['Cairo']">
+        <span className="text-[#E5B800] font-black text-sm sm:text-base tracking-wide font-['Cairo']">
           يمن ريتغ
         </span>
         <span className="text-white font-black text-[9px] sm:text-[10px] tracking-widest font-sans uppercase mt-0.5">

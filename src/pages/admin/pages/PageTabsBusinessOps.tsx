@@ -51,7 +51,7 @@ export const PageTabsBusinessOps: React.FC<Props> = ({ tab, bundle, canEdit, onR
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 bg-black border border-[#2F3336] rounded-xl p-3.5 sm:p-4">
           <div className="flex flex-col justify-center items-center text-center p-3">
             <div className="text-3xl font-black text-white flex items-center gap-1.5">
-              <Star size={24} className="fill-[#FFC500] text-[#FFC500]" />
+              <Star size={24} className="fill-[#E5B800] text-[#E5B800]" />
               <span>{page.avg_rating}</span>
             </div>
             <div className="text-[#71767B] mt-1">متوسط التقييم من {page.reviews_count} مراجعة</div>
@@ -65,7 +65,7 @@ export const PageTabsBusinessOps: React.FC<Props> = ({ tab, bundle, canEdit, onR
                 <div key={st} className="flex items-center gap-2">
                   <span className="w-10 text-right inline-flex items-center justify-end gap-1">
                     <span>{st}</span>
-                    <Star size={11} className="fill-[#FFC500] text-[#FFC500]" />
+                    <Star size={11} className="fill-[#E5B800] text-[#E5B800]" />
                   </span>
                   <div className="flex-1 h-2 bg-[#0B0B0B] rounded-full overflow-hidden border border-[#2F3336]">
                     <div className="h-full bg-white" style={{ width: `${pct}%` }} />
@@ -85,7 +85,7 @@ export const PageTabsBusinessOps: React.FC<Props> = ({ tab, bundle, canEdit, onR
                   <span className="text-[#71767B]">—</span>
                   <span className="inline-flex items-center gap-1 text-white">
                     <span>{r.stars}</span>
-                    <Star size={11} className="fill-[#FFC500] text-[#FFC500]" />
+                    <Star size={11} className="fill-[#E5B800] text-[#E5B800]" />
                   </span>
                 </span>
                 <span className="text-[10px] text-[#71767B]">{formatDateTimeAr(r.created_at)}</span>

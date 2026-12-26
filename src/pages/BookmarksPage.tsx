@@ -1,20 +1,23 @@
-import React, { useEffect, useState, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { ArrowRight, Bookmark, AlertCircle } from 'lucide-react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { ArrowRight, Bookmark, Heart, AlertCircle } from 'lucide-react';
 import { supabase } from '../lib/supabase';
+import { syncPostLikeToggle } from '../services/socialService';
 import {
   BookmarkRecord,
   BookmarkSnapshot,
   getUserBookmarks,
   removeBookmarkById,
+  toggleBookmarkItem,
 } from '../services/bookmarksService';
 import { VerifiedBadge } from '../components/common/VerifiedBadge';
 import { HashtagText } from '../components/common/HashtagText';
 import { XActionBar } from '../components/feed/XActionBar';
 import { yrToast } from '../components/ui/Toast';
 
-interface EnrichedBookmark {
-  bm: BookmarkRecord;
+interface EnrichedPostEntry {
+  key: string;
+  bm?: BookmarkRecord;
   tweet: any;
   targetPath: string;
 }
@@ -39,10 +42,17 @@ function formatArabicRelative(dateStr?: string): string {
 
 export const BookmarksPage: React.FC = () => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const [tab, setTab] = useState<'bookmarks' | 'likes'>(
+    searchParams.get('tab') === 'likes' ? 'likes' : 'bookmarks'
+  );
   const [userId, setUserId] = useState<string>('');
-  const [entries, setEntries] = useState<EnrichedBookmark[]>([]);
+  const [entries, setEntries] = useState<EnrichedPostEntry[]>([]);
+  const [likedEntries, setLikedEntries] = useState<EnrichedPostEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [tableMissing, setTableMissing] = useState(false);
+
+  const swipeRef = useRef<{ startX: number; startY: number }>({ startX: 0, startY: 0 });
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -54,36 +64,47 @@ export const BookmarksPage: React.FC = () => {
     }
     const uid = session.user.id;
     setUserId(uid);
-    const res = await getUserBookmarks(uid);
-    setTableMissing(res.tableMissing);
 
-    const items = res.items || [];
-    const postIds = Array.from(new Set(
-      items
-        .filter((bm) => bm.item_type !== 'business')
-        .map((bm) => String(bm.snapshot?.originalId || bm.item_id || '').trim())
-        .filter(Boolean)
-    ));
+    const [bmRes, myLikesRowsRes] = await Promise.all([
+      getUserBookmarks(uid),
+      supabase
+        .from('post_likes')
+        .select('post_id, created_at')
+        .eq('user_id', uid)
+        .order('created_at', { ascending: false })
+        .limit(100),
+    ]);
 
-    let postsMap = new Map<string, any>();
-    let profilesMap = new Map<string, any>();
-    let businessesMap = new Map<string, any>();
-    let likedSet = new Set<string>();
-    let repostedSet = new Set<string>();
+    setTableMissing(bmRes.tableMissing);
 
-    if (postIds.length > 0) {
-      const [postsRes, likesRes, repostsRes] = await Promise.all([
+    const items = bmRes.items || [];
+    const bmPostIds = items
+      .filter((bm) => bm.item_type !== 'business')
+      .map((bm) => String(bm.snapshot?.originalId || bm.item_id || '').trim())
+      .filter(Boolean);
+
+    const likedRows = myLikesRowsRes.data || [];
+    const likedPostIds = likedRows.map((l: any) => String(l.post_id)).filter(Boolean);
+    const allPostIds = Array.from(new Set([...bmPostIds, ...likedPostIds]));
+
+    const postsMap = new Map<string, any>();
+    const profilesMap = new Map<string, any>();
+    const businessesMap = new Map<string, any>();
+    const likedSet = new Set<string>(likedPostIds);
+    const repostedSet = new Set<string>();
+    const bookmarkedPostSet = new Set<string>(bmPostIds);
+
+    if (allPostIds.length > 0) {
+      const [postsRes, repostsRes] = await Promise.all([
         supabase
           .from('posts')
-          .select('id, user_id, business_id, content, image_url, video_url, likes_count, comments_count, reposts_count, created_at, views_count')
-          .in('id', postIds),
-        supabase.from('post_likes').select('post_id').eq('user_id', uid).in('post_id', postIds),
-        supabase.from('post_reposts').select('post_id').eq('user_id', uid).in('post_id', postIds),
+          .select('id, user_id, business_id, content, image_url, video_url, likes_count, comments_count, reposts_count, created_at, views_count, is_hidden')
+          .in('id', allPostIds),
+        supabase.from('post_reposts').select('post_id').eq('user_id', uid).in('post_id', allPostIds),
       ]);
 
-      const postRows = postsRes.data || [];
+      const postRows = (postsRes.data || []).filter((p: any) => !p.is_hidden);
       postRows.forEach((p: any) => postsMap.set(String(p.id), p));
-      (likesRes.data || []).forEach((l: any) => likedSet.add(String(l.post_id)));
       (repostsRes.data || []).forEach((r: any) => repostedSet.add(String(r.post_id)));
 
       const authorIds = Array.from(new Set(postRows.map((p: any) => p.user_id).filter(Boolean)));
@@ -102,7 +123,7 @@ export const BookmarksPage: React.FC = () => {
       (bizRes.data || []).forEach((b: any) => businessesMap.set(String(b.id), b));
     }
 
-    const enriched: EnrichedBookmark[] = items.map((bm) => {
+    const enrichedBookmarks: EnrichedPostEntry[] = items.map((bm) => {
       const s: BookmarkSnapshot = bm.snapshot || { id: bm.item_id };
       const postId = String(s.originalId || bm.item_id);
       const livePost = postsMap.get(postId);
@@ -144,10 +165,53 @@ export const BookmarksPage: React.FC = () => {
         ? `/business-page/${bm.item_id}`
         : `/post/${encodeURIComponent(postId)}/engagements`;
 
-      return { bm, tweet, targetPath };
+      return { key: `bm-${bm.id}`, bm, tweet, targetPath };
     });
 
-    setEntries(enriched);
+    const enrichedLikes: EnrichedPostEntry[] = likedRows
+      .map((l: any) => {
+        const postId = String(l.post_id);
+        const livePost = postsMap.get(postId);
+        if (!livePost) return null;
+        const liveProf = livePost.user_id ? profilesMap.get(String(livePost.user_id)) : null;
+        const liveBiz = livePost.business_id ? businessesMap.get(String(livePost.business_id)) : null;
+        const isBiz = Boolean(livePost.business_id);
+
+        const tweet = {
+          id: postId,
+          originalId: postId,
+          authorId: livePost.user_id || '',
+          businessId: livePost.business_id || null,
+          isBusinessPost: isBiz,
+          authorName: liveBiz?.name || liveProf?.full_name || 'مستخدم يمن ريتنج',
+          authorUsername: liveBiz?.slug || liveProf?.username || '',
+          authorAvatar: liveBiz?.logo_url || liveProf?.avatar_url || '',
+          authorBadge: liveBiz?.verification_type || liveProf?.verification_type || (liveProf?.is_verified ? 'blue' : '') || 'none',
+          text: livePost.content || '',
+          image: livePost.image_url || '',
+          video: livePost.video_url || '',
+          createdAt: livePost.created_at || l.created_at,
+          likesCount: Number(livePost.likes_count ?? 1),
+          commentsCount: Number(livePost.comments_count ?? 0),
+          repliesCount: Number(livePost.comments_count ?? 0),
+          repostsCount: Number(livePost.reposts_count ?? 0),
+          retweetsCount: Number(livePost.reposts_count ?? 0),
+          viewsCount: Number(livePost.views_count ?? 1),
+          isLiked: true,
+          isReposted: repostedSet.has(postId),
+          isBookmarked: bookmarkedPostSet.has(postId),
+        };
+
+        return {
+          key: `like-${postId}`,
+          tweet,
+          targetPath: `/post/${encodeURIComponent(postId)}/engagements`,
+        };
+      })
+      .filter(Boolean) as EnrichedPostEntry[];
+
+    setEntries(enrichedBookmarks);
+    setLikedEntries(enrichedLikes);
     setLoading(false);
   }, [navigate]);
 
@@ -158,37 +222,100 @@ export const BookmarksPage: React.FC = () => {
     return () => window.removeEventListener('yr-bookmarks-change', onChange);
   }, [load]);
 
-  const handleRemove = async (bm: BookmarkRecord) => {
+  const handleRemoveBookmark = async (bm: BookmarkRecord) => {
     if (!userId) return;
     const ok = await removeBookmarkById(userId, bm.id, bm.item_id);
     if (ok) {
-      setEntries((prev) => prev.filter((x) => x.bm.id !== bm.id));
+      setEntries((prev) => prev.filter((x) => x.bm?.id !== bm.id));
+      setLikedEntries((prev) =>
+        prev.map((x) =>
+          x.tweet.id === String(bm.snapshot?.originalId || bm.item_id)
+            ? { ...x, tweet: { ...x.tweet, isBookmarked: false } }
+            : x
+        )
+      );
       yrToast.bookmark(false);
     } else {
       yrToast.error('تعذر إلغاء الحفظ');
     }
   };
 
+  const handleToggleBookmarkFromLikes = async (tweet: any) => {
+    if (!userId || !tweet?.id) return;
+    const res = await toggleBookmarkItem({
+      userId,
+      itemType: 'post',
+      itemId: tweet.id,
+      businessId: tweet.businessId || null,
+      snapshot: {
+        id: tweet.id,
+        originalId: tweet.id,
+        authorName: tweet.authorName,
+        authorUsername: tweet.authorUsername,
+        authorAvatar: tweet.authorAvatar,
+        text: tweet.text,
+        image: tweet.image,
+        video: tweet.video,
+        createdAt: tweet.createdAt,
+      },
+    });
+    if (res.error) {
+      yrToast.error(res.error);
+      return;
+    }
+    yrToast.bookmark(res.saved);
+    await load();
+  };
+
+  const bmLikeSeqRef = useRef<Record<string, number>>({});
   const handleToggleLike = async (postId: string) => {
     if (!userId || !postId) return;
-    const target = entries.find((e) => e.tweet.id === postId);
-    if (!target) return;
-    const wasLiked = Boolean(target.tweet.isLiked);
-    setEntries((prev) => prev.map((e) => e.tweet.id === postId
-      ? {
-          ...e,
-          tweet: {
-            ...e.tweet,
-            isLiked: !wasLiked,
-            likesCount: Math.max(0, Number(e.tweet.likesCount || 0) + (wasLiked ? -1 : 1)),
-          },
-        }
-      : e));
+    const cleanId = String(postId).replace(/^repost-/, '');
+    const inBm = entries.find((e) => e.tweet.id === postId || e.tweet.id === cleanId);
+    const inLikes = likedEntries.find((e) => e.tweet.id === postId || e.tweet.id === cleanId);
+    const refTweet = inBm?.tweet || inLikes?.tweet;
+    if (!refTweet) return;
 
-    if (wasLiked) {
-      await supabase.from('post_likes').delete().eq('post_id', postId).eq('user_id', userId);
-    } else {
-      await supabase.from('post_likes').insert({ post_id: postId, user_id: userId });
+    const wasLiked = Boolean(refTweet.isLiked);
+    const prevCount = Number(refTweet.likesCount || 0);
+    const nextLiked = !wasLiked;
+    const nextCount = Math.max(0, prevCount + (nextLiked ? 1 : -1));
+    const seq = (bmLikeSeqRef.current[cleanId] || 0) + 1;
+    bmLikeSeqRef.current[cleanId] = seq;
+
+    const patchEntries = (likedVal: boolean, countVal: number) => {
+      setEntries((prev) =>
+        prev.map((e) =>
+          (e.tweet.id === postId || e.tweet.id === cleanId)
+            ? { ...e, tweet: { ...e.tweet, isLiked: likedVal, likesCount: countVal } }
+            : e
+        )
+      );
+      setLikedEntries((prev) =>
+        prev.map((e) =>
+          (e.tweet.id === postId || e.tweet.id === cleanId)
+            ? { ...e, tweet: { ...e.tweet, isLiked: likedVal, likesCount: countVal } }
+            : e
+        )
+      );
+    };
+
+    patchEntries(nextLiked, nextCount);
+
+    const res = await syncPostLikeToggle(cleanId, userId, nextLiked);
+    if (!res.ok) {
+      if (bmLikeSeqRef.current[cleanId] === seq) {
+        patchEntries(wasLiked, prevCount);
+      }
+      yrToast.info(res.reason || 'فشل حفظ الإعجاب، يرجى المحاولة مرة أخرى');
+      return;
+    }
+
+    if (bmLikeSeqRef.current[cleanId] === seq) {
+      patchEntries(res.liked, res.likesCount);
+      if (!res.liked) {
+        setLikedEntries((prev) => prev.filter((e) => e.tweet.id !== postId && e.tweet.id !== cleanId));
+      }
     }
   };
 
@@ -204,96 +331,159 @@ export const BookmarksPage: React.FC = () => {
     } catch {}
   };
 
+  const handleTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
+    swipeRef.current = { startX: e.touches[0].clientX, startY: e.touches[0].clientY };
+  };
+
+  const handleTouchEnd = (e: React.TouchEvent<HTMLDivElement>) => {
+    const dx = e.changedTouches[0].clientX - swipeRef.current.startX;
+    const dy = e.changedTouches[0].clientY - swipeRef.current.startY;
+    if (Math.abs(dx) < 55 || Math.abs(dx) < Math.abs(dy) * 1.25) return;
+    if (tab === 'bookmarks' && dx > 55) setTab('likes');
+    else if (tab === 'likes' && dx < -55) setTab('bookmarks');
+  };
+
+  const activeList = tab === 'bookmarks' ? entries : likedEntries;
+
   return (
-    <div className="min-h-screen bg-black text-white pb-24" dir="rtl">
-      <header className="sticky top-0 z-20 bg-black/90 backdrop-blur-md border-b border-[#2F3336]/60 px-4 py-3 flex items-center justify-between">
-        <div className="flex items-center gap-3 min-w-0">
-          <button
-            type="button"
-            onClick={() => navigate(-1)}
-            aria-label="رجوع"
-            className="w-9 h-9 rounded-full hover:bg-white/10 flex items-center justify-center transition"
-          >
-            <ArrowRight size={19} />
-          </button>
-          <div className="min-w-0">
-            <h1 className="text-base font-black text-white truncate">السجل</h1>
-            <p className="text-[11px] text-[#71767B] truncate">المنشورات والعناصر التي قمت بحفظها</p>
-          </div>
+    <div className="min-h-screen bg-[#FFFFFF] text-[#171717] pb-24" dir="rtl">
+      {/* رأس موحد بدون أيقونة صفراء */}
+      <header className="sticky top-0 z-20 bg-white/95 backdrop-blur-md px-4 py-3 flex items-center gap-3">
+        <button
+          type="button"
+          onClick={() => navigate(-1)}
+          aria-label="رجوع"
+          className="w-9 h-9 rounded-full bg-[#1F2429] hover:bg-[#2A3036] text-[#171717] flex items-center justify-center shrink-0 transition cursor-pointer"
+        >
+          <ArrowRight className="w-[18px] h-[18px]" strokeWidth={2.2} />
+        </button>
+        <div className="min-w-0">
+          <h1 className="text-base font-black text-[#171717] truncate">السجل</h1>
+          <p className="text-[11px] text-[#6B7280] truncate">المحفوظات والإعجابات الخاصة بك</p>
         </div>
-        <Bookmark size={18} className="text-[#FFC500] shrink-0" />
       </header>
 
-      <main className="max-w-xl mx-auto">
+      {/* تبويبا المحفوظات والإعجابات مع شريط منزلق نحيف وطويل */}
+      <div className="max-w-xl mx-auto px-4">
+        <div className="relative grid grid-cols-2">
+          <button
+            type="button"
+            onClick={() => setTab('bookmarks')}
+            className={`py-2.5 flex items-center justify-center gap-1.5 text-xs font-bold transition cursor-pointer ${
+              tab === 'bookmarks' ? 'text-[#171717]' : 'text-[#6B7280]'
+            }`}
+          >
+            <Bookmark size={13} />
+            <span>{entries.length > 0 ? `المحفوظات (${entries.length})` : 'المحفوظات'}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setTab('likes')}
+            className={`py-2.5 flex items-center justify-center gap-1.5 text-xs font-bold transition cursor-pointer ${
+              tab === 'likes' ? 'text-[#171717]' : 'text-[#6B7280]'
+            }`}
+          >
+            <Heart size={13} />
+            <span>{likedEntries.length > 0 ? `الإعجابات (${likedEntries.length})` : 'الإعجابات'}</span>
+          </button>
+
+          <div
+            className={`pointer-events-none absolute bottom-0 right-0 w-1/2 flex justify-center transition-transform duration-300 ease-out ${
+              tab === 'likes' ? '-translate-x-full' : 'translate-x-0'
+            }`}
+          >
+            <span className="h-[2px] w-[82%] bg-white rounded-full" />
+          </div>
+        </div>
+      </div>
+
+      <main
+        className="max-w-xl mx-auto min-h-[60vh]"
+        onTouchStart={handleTouchStart}
+        onTouchEnd={handleTouchEnd}
+      >
         {loading ? (
-          <div className="py-16 text-center text-xs text-[#71767B]">جاري تحميل السجل...</div>
-        ) : tableMissing ? (
-          <div className="m-4 p-4 rounded-2xl bg-[#111] border border-amber-500/30 text-amber-200 text-xs flex items-start gap-2.5">
-            <AlertCircle size={18} className="text-[#FFC500] shrink-0 mt-0.5" />
+          <div className="py-16 text-center text-xs text-[#6B7280]">جاري تحميل السجل...</div>
+        ) : tab === 'bookmarks' && tableMissing ? (
+          <div className="m-4 p-4 rounded-2xl bg-[#1F2429] text-amber-200 text-xs flex items-start gap-2.5">
+            <AlertCircle size={18} className="text-[#C8102E] shrink-0 mt-0.5" />
             <div>
-              <p className="font-bold text-white mb-1">جدول المحفوظات غير مفعّل في قاعدة البيانات بعد</p>
-              <p className="text-[#71767B]">بمجرد تطبيق ملف التحديث على Supabase ستعمل ميزة الحفظ والسجل بالكامل.</p>
+              <p className="font-bold text-[#171717] mb-1">جدول المحفوظات غير مفعّل في قاعدة البيانات بعد</p>
+              <p className="text-[#4B5563]">بمجرد تطبيق ملف التحديث على Supabase ستعمل ميزة الحفظ والسجل بالكامل.</p>
             </div>
           </div>
-        ) : entries.length === 0 ? (
+        ) : activeList.length === 0 ? (
           <div className="py-20 px-6 text-center space-y-2">
-            <div className="w-14 h-14 mx-auto rounded-full bg-[#111] border border-[#2F3336] flex items-center justify-center text-[#71767B]">
-              <Bookmark size={24} />
+            <div className="w-12 h-12 mx-auto rounded-full bg-[#1F2429] flex items-center justify-center text-[#4B5563]">
+              {tab === 'bookmarks' ? <Bookmark size={20} /> : <Heart size={20} />}
             </div>
-            <h2 className="text-sm font-black text-white">لا توجد عناصر محفوظة بعد</h2>
-            <p className="text-xs text-[#71767B] max-w-xs mx-auto">
-              اضغط على أيقونة العلامة المرجعية في أي منشور لحفظه هنا والرجوع إليه في أي وقت.
+            <h2 className="text-sm font-black text-[#171717]">
+              {tab === 'bookmarks' ? 'لا توجد عناصر محفوظة بعد' : 'لا توجد إعجابات بعد'}
+            </h2>
+            <p className="text-xs text-[#6B7280] max-w-xs mx-auto">
+              {tab === 'bookmarks'
+                ? 'اضغط على أيقونة العلامة المرجعية في أي منشور لحفظه هنا.'
+                : 'المنشورات التي تضغط فيها على زر الإعجاب ستظهر هنا.'}
             </p>
           </div>
         ) : (
-          <div className="divide-y divide-[#2F3336]/50">
-            {entries.map(({ bm, tweet, targetPath }) => (
+          <div className="divide-y divide-[#E5E7EB]/50">
+            {activeList.map(({ key, bm, tweet, targetPath }) => (
               <article
-                key={bm.id}
+                key={key}
                 onClick={(e) => {
                   const t = e.target as HTMLElement;
                   if (!t.closest('button') && !t.closest('a') && !t.closest('video')) {
                     navigate(targetPath);
                   }
                 }}
-                className="px-4 py-3.5 hover:bg-white/[0.02] transition cursor-pointer"
+                className="px-4 py-3.5  transition cursor-pointer"
               >
                 <div className="flex items-start gap-3">
-                  <div className="w-10 h-10 rounded-full bg-[#111] border border-[#2F3336] overflow-hidden flex items-center justify-center shrink-0">
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      if (tweet.businessId) navigate(`/business-page/${tweet.businessId}`);
+                      else if (tweet.authorId) navigate(`/account?id=${tweet.authorId}`);
+                    }}
+                    className="w-10 h-10 rounded-full bg-[#1F2429] overflow-hidden flex items-center justify-center shrink-0 cursor-pointer"
+                  >
                     {tweet.authorAvatar ? (
                       <img src={tweet.authorAvatar} alt={tweet.authorName} className="w-full h-full object-cover" />
                     ) : (
-                      <span className="text-sm font-bold text-white">{(tweet.authorName || 'م')[0]}</span>
+                      <span className="text-sm font-bold text-[#171717]">{(tweet.authorName || 'م')[0]}</span>
                     )}
-                  </div>
+                  </button>
 
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-1.5 flex-wrap min-w-0">
-                      <span className="font-bold text-[14px] text-white truncate max-w-[160px]">
+                      <span className="font-bold text-[14px] text-[#171717] truncate max-w-[160px]">
                         {tweet.authorName}
                       </span>
                       {tweet.authorBadge && tweet.authorBadge !== 'none' && (
                         <VerifiedBadge type={tweet.authorBadge as any} size={14} />
                       )}
                       {tweet.authorUsername && (
-                        <span className="text-[12.5px] text-[#71767B] truncate" dir="ltr">
+                        <span className="text-[12.5px] text-[#6B7280] truncate" dir="ltr">
                           @{tweet.authorUsername}
                         </span>
                       )}
-                      <span className="text-[#71767B] text-xs">·</span>
-                      <span className="text-[12px] text-[#71767B]">
+                      <span className="text-[#6B7280] text-xs">·</span>
+                      <span className="text-[12px] text-[#6B7280]">
                         {formatArabicRelative(tweet.createdAt)}
                       </span>
                     </div>
 
                     {tweet.text && (
-                      <p className="mt-1 text-[13.5px] leading-[20px] text-[#D6D9DB] whitespace-pre-wrap break-words font-normal select-text">
+                      <p className="mt-1 text-[13.5px] leading-[20px] text-[#374151] whitespace-pre-wrap break-words font-normal select-text">
                         <HashtagText text={tweet.text} />
                       </p>
                     )}
 
                     {tweet.video && (
-                      <div className="mt-2.5 rounded-2xl overflow-hidden bg-black">
+                      <div className="mt-2.5 rounded-2xl overflow-hidden bg-[#FFFFFF]">
                         <video
                           src={tweet.video}
                           controls
@@ -310,16 +500,20 @@ export const BookmarksPage: React.FC = () => {
                       </div>
                     )}
 
-                    {bm.item_type !== 'business' && (
+                    {(!bm || bm.item_type !== 'business') && (
                       <div className="mt-1.5">
                         <XActionBar
                           tweet={tweet}
                           currentUserId={userId}
-                          forceBookmark
+                          forceBookmark={tab === 'bookmarks' ? true : Boolean(tweet.isBookmarked)}
                           onReply={() => navigate(targetPath)}
                           onRepost={() => navigate(targetPath)}
                           onLike={() => handleToggleLike(tweet.id)}
-                          onBookmark={() => handleRemove(bm)}
+                          onBookmark={() =>
+                            tab === 'bookmarks' && bm
+                              ? handleRemoveBookmark(bm)
+                              : handleToggleBookmarkFromLikes(tweet)
+                          }
                           onShare={() => handleShare(tweet)}
                         />
                       </div>

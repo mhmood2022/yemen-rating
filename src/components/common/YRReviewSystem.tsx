@@ -118,8 +118,8 @@ export const YRReviewSystem: React.FC<YRReviewSystemProps> = ({ entityType, enti
       {/* رأس قسم التقييمات ومعدل النجوم */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#1B253A]">
         <div className="flex items-center gap-3">
-          <div className="w-11 h-11 rounded-xl bg-[#0D1526] border border-[#1E293B] flex items-center justify-center text-[#FFC500] shrink-0">
-            <Star className="w-5 h-5 fill-[#FFC500]" />
+          <div className="w-11 h-11 rounded-xl bg-[#0D1526] border border-[#1E293B] flex items-center justify-center text-[#C8102E] shrink-0">
+            <Star className="w-5 h-5 fill-[#C8102E]" />
           </div>
           <div>
             <div className="flex items-center gap-2">
@@ -133,7 +133,7 @@ export const YRReviewSystem: React.FC<YRReviewSystemProps> = ({ entityType, enti
         {/* كرت المعدل الإجمالي */}
         <div className="flex items-center gap-3 bg-[#0D1526] border border-[#1E293B] rounded-xl px-4 py-2 self-start sm:self-auto">
           <div className="text-left">
-            <div className="text-2xl font-black text-[#FFC500] leading-none">{avgRating}</div>
+            <div className="text-2xl font-black text-[#C8102E] leading-none">{avgRating}</div>
             <div className="text-[10px] font-bold text-slate-400 mt-1">{reviews.length} تقييم مسجل</div>
           </div>
           <RatingStars rating={Number(avgRating) || 0} size={14} emptyColorClass="text-slate-700" />
@@ -160,10 +160,10 @@ export const YRReviewSystem: React.FC<YRReviewSystemProps> = ({ entityType, enti
       <form onSubmit={handleSubmitReview} className="bg-[#0B101D] rounded-2xl border border-[#1B253A] p-4 sm:p-5 space-y-4">
         <div className="flex items-center justify-between">
           <span className="text-xs font-bold text-slate-300 flex items-center gap-1.5">
-            <MessageSquare className="w-3.5 h-3.5 text-[#FFC500]" />
+            <MessageSquare className="w-3.5 h-3.5 text-[#C8102E]" />
             <span>شاركنا تجربتك وتقييمك</span>
           </span>
-          <span className="text-[11px] font-bold text-[#FFC500]">
+          <span className="text-[11px] font-bold text-[#C8102E]">
             {activeStarValue} من 5 نجوم
           </span>
         </div>
@@ -183,7 +183,7 @@ export const YRReviewSystem: React.FC<YRReviewSystemProps> = ({ entityType, enti
               <Star
                 className={`w-5 h-5 sm:w-6 sm:h-6 transition-all ${
                   star <= activeStarValue
-                    ? 'text-[#FFC500] fill-[#FFC500] scale-110'
+                    ? 'text-[#C8102E] fill-[#C8102E] scale-110'
                     : 'text-slate-700'
                 }`}
               />
@@ -203,7 +203,7 @@ export const YRReviewSystem: React.FC<YRReviewSystemProps> = ({ entityType, enti
               placeholder="اكتب اسمك الكامل أو اللقب..."
               value={authorName}
               onChange={(e) => setAuthorName(e.target.value)}
-              className="w-full h-11 bg-[#050811] border border-[#1E293B] focus:border-[#FFC500] rounded-xl pr-10 pl-3.5 text-xs text-slate-100 placeholder:text-slate-500 outline-none transition"
+              className="w-full h-11 bg-[#050811] border border-[#1E293B] focus:border-[#C8102E] rounded-xl pr-10 pl-3.5 text-xs text-slate-100 placeholder:text-slate-500 outline-none transition"
             />
             <User className="w-4 h-4 text-slate-500 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           </div>
@@ -220,7 +220,7 @@ export const YRReviewSystem: React.FC<YRReviewSystemProps> = ({ entityType, enti
             placeholder="اكتب تفاصيل تجربتك، مستوى الخدمة، الملاحظات..."
             value={commentText}
             onChange={(e) => setCommentText(e.target.value)}
-            className="w-full bg-[#050811] border border-[#1E293B] focus:border-[#FFC500] rounded-xl p-3 text-xs text-slate-100 placeholder:text-slate-500 outline-none transition resize-none leading-relaxed"
+            className="w-full bg-[#050811] border border-[#1E293B] focus:border-[#C8102E] rounded-xl p-3 text-xs text-slate-100 placeholder:text-slate-500 outline-none transition resize-none leading-relaxed"
           />
         </div>
 
@@ -229,7 +229,7 @@ export const YRReviewSystem: React.FC<YRReviewSystemProps> = ({ entityType, enti
           <button
             type="submit"
             disabled={submitting}
-            className="h-11 px-6 bg-[#FFC500] hover:bg-[#E6B200] active:scale-[0.98] disabled:opacity-50 text-black font-black text-xs rounded-xl flex items-center justify-center gap-2 shadow-lg shadow-[#FFC500]/10 transition cursor-pointer"
+            className="h-11 px-6 bg-[#C8102E] hover:bg-[#E6B200] active:scale-[0.98] disabled:opacity-50 text-black font-black text-xs rounded-xl flex items-center justify-center gap-2 shadow-lg shadow-[#C8102E]/10 transition cursor-pointer"
           >
             {submitting ? (
               <>
@@ -270,7 +270,7 @@ export const YRReviewSystem: React.FC<YRReviewSystemProps> = ({ entityType, enti
                 >
                   <div className="flex items-center justify-between gap-3">
                     <div className="flex items-center gap-2.5">
-                      <div className="w-8 h-8 rounded-lg bg-[#070B13] border border-[#1E293B] text-[#FFC500] flex items-center justify-center font-black text-xs shrink-0">
+                      <div className="w-8 h-8 rounded-lg bg-[#070B13] border border-[#1E293B] text-[#C8102E] flex items-center justify-center font-black text-xs shrink-0">
                         {rev.user_name ? rev.user_name.charAt(0) : 'م'}
                       </div>
                       <div>

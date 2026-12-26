@@ -20,8 +20,8 @@ export const Alert: React.FC<AlertProps> = ({
       classes: 'bg-[#2563EB]/10 dark:bg-[#2563EB]/15 border-[#2563EB]/25 dark:border-[#2563EB]/40 text-[#1E40AF] dark:text-[#93C5FD]',
     },
     success: {
-      icon: <CheckCircle2 size={20} strokeWidth={1.75} className="text-[#16A34A] dark:text-[#4ADE80] shrink-0" />,
-      classes: 'bg-[#16A34A]/10 dark:bg-[#16A34A]/15 border-[#16A34A]/25 dark:border-[#16A34A]/40 text-[#166534] dark:text-[#86EFAC]',
+      icon: <CheckCircle2 size={20} strokeWidth={1.75} className="text-[#C8102E] dark:text-[#4ADE80] shrink-0" />,
+      classes: 'bg-[#C8102E]/10 dark:bg-[#C8102E]/15 border-[#C8102E]/25 dark:border-[#C8102E]/40 text-[#166534] dark:text-[#86EFAC]',
     },
     warning: {
       icon: <AlertTriangle size={20} strokeWidth={1.75} className="text-[#F59E0B] dark:text-[#FBBF24] shrink-0" />,

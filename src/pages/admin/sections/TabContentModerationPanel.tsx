@@ -151,7 +151,7 @@ export const TabContentModerationPanel: React.FC<TabContentModerationPanelProps>
         {[
           { label: 'إجمالي المحتوى', val: counts.total, color: 'text-white' },
           { label: 'تغريدات مجانية', val: counts.free, color: 'text-sky-400' },
-          { label: 'إعلانات متخصصة', val: counts.specialized, color: 'text-[#FFC500]' },
+          { label: 'إعلانات متخصصة', val: counts.specialized, color: 'text-[#E5B800]' },
           { label: 'عليها بلاغات', val: counts.reported, color: 'text-rose-400' },
           { label: 'مخفية', val: counts.hidden, color: 'text-zinc-400' },
         ].map((st) => (
@@ -220,7 +220,7 @@ export const TabContentModerationPanel: React.FC<TabContentModerationPanelProps>
                     <button
                       type="button"
                       onClick={() => onGoToSection(item.sectionId)}
-                      className="px-2 py-0.5 rounded-full bg-[#FFC500]/15 text-[#FFC500] border border-[#FFC500]/30 text-[10px] font-black flex items-center gap-1 hover:bg-[#FFC500] hover:text-black transition cursor-pointer"
+                      className="px-2 py-0.5 rounded-full bg-[#E5B800]/15 text-[#E5B800] border border-[#E5B800]/30 text-[10px] font-black flex items-center gap-1 hover:bg-[#E5B800] hover:text-black transition cursor-pointer"
                       title="الانتقال إلى إعدادات هذا القسم"
                     >
                       <span>{item.sectionLabel}</span>
@@ -289,7 +289,7 @@ export const TabContentModerationPanel: React.FC<TabContentModerationPanelProps>
                       )}
                       {item.city && <span>· {item.city}</span>}
                       {item.price !== null && item.price !== undefined && (
-                        <span className="text-[#FFC500] font-bold">
+                        <span className="text-[#E5B800] font-bold">
                           · {Number(item.price).toLocaleString()} {item.currency || 'YER'}
                         </span>
                       )}

@@ -1,8 +1,9 @@
+import { OwnerMarketProductsTab } from '../../components/owner/OwnerMarketProductsTab';
+import { OwnerCompetitorsTab } from '../../components/owner/OwnerCompetitorsTab';
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { RatingStars } from '../../components/common/RatingStars';
 import { VerifiedBadge } from '../../components/common/VerifiedBadge';
-import { SupportModal } from '../../components/support/SupportModal';
 import { ReportPage } from '../../components/community/ReportPage';
 import { AdSubscriptionWizardModal } from '../../components/ads/AdSubscriptionWizardModal';
 import {
@@ -24,18 +25,22 @@ import {
   ExternalLink,
   Eye,
   Flag,
+  Ban,
   Megaphone,
   MessageCircle,
   MessageSquare,
   TrendingUp,
+  Trophy,
   X,
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { getAccess } from '../../lib/access';
 import { getCachedCommunitySections, fetchCommunitySections } from '../../services/sectionsService';
+import { toggleBlockUser } from '../../services/socialService';
 
 interface Review {
   id: string;
+  user_id?: string;
   user_name?: string;
   user_avatar?: string;
   stars: number;
@@ -117,35 +122,99 @@ const formatAdCurrency = (currency?: string) => {
 
 export const OwnerDashboardPage: React.FC = () => {
   const navigate = useNavigate();
+  const routerLocation = useLocation();
+  const ownerNavState = (routerLocation.state as any) || {};
+  const ownerUrlId = new URLSearchParams(window.location.search).get('id');
+
+  const ownerDashCache = React.useMemo<any>(() => {
+    const passedBiz = ownerNavState?.businessCache;
+    if (passedBiz?.id && (!ownerUrlId || passedBiz.id === ownerUrlId)) {
+      return {
+        businessData: {
+          id: passedBiz.id,
+          name: passedBiz.name || '',
+          logo_url: passedBiz.avatarUrl || passedBiz.logo_url || '',
+          cover_url: passedBiz.coverUrl || passedBiz.cover_url || '',
+          slug: passedBiz.username || passedBiz.slug || '',
+          views_count: Number(passedBiz.viewsCount || passedBiz.views_count || 0),
+          call_clicks: 0,
+          whatsapp_clicks: 0,
+          website_clicks: 0,
+          rating: Number(passedBiz.rating || 0),
+          review_count: Number(passedBiz.reviewCount || passedBiz.review_count || 0),
+          is_verified: Boolean(passedBiz.isVerified || (passedBiz.verificationType && passedBiz.verificationType !== 'none')),
+          badge_type: passedBiz.verificationType || passedBiz.badge_type || 'blue',
+        },
+      };
+    }
+    try {
+      const key = ownerUrlId ? `yr_owner_dashboard_cache_${ownerUrlId}` : 'yr_owner_dashboard_cache_latest';
+      const raw = localStorage.getItem(key) || localStorage.getItem('yr_owner_dashboard_cache_latest');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed?.businessData?.id && (!ownerUrlId || parsed.businessData.id === ownerUrlId)) {
+          return parsed;
+        }
+      }
+    } catch {}
+    try {
+      const rawBiz = localStorage.getItem('yr_my_business_cache');
+      if (rawBiz) {
+        const b = JSON.parse(rawBiz);
+        if (b?.id && (!ownerUrlId || b.id === ownerUrlId)) {
+          return {
+            businessData: {
+              id: b.id,
+              name: b.name || '',
+              logo_url: b.avatarUrl || '',
+              cover_url: b.coverUrl || '',
+              slug: b.username || '',
+              views_count: 0,
+              call_clicks: 0,
+              whatsapp_clicks: 0,
+              website_clicks: 0,
+              rating: Number(b.rating || 0),
+              review_count: Number(b.reviewCount || 0),
+              is_verified: Boolean(b.verificationType && b.verificationType !== 'none'),
+              badge_type: b.verificationType || 'blue',
+            },
+          };
+        }
+      }
+    } catch {}
+    return null;
+  }, []);
   const [activeTab, setActiveTab] = useState<string>('overview');
+  const [ownerStoreStats, setOwnerStoreStats] = useState<{ products: number; offers: number }>({ products: 0, offers: 0 });
   const [reviewFilter, setReviewFilter] = useState<'all' | 'unanswered' | 'answered'>('all');
   const [currentUser, setCurrentUser] = useState<{ id: string; name: string } | null>(null);
-  const [businessData, setBusinessData] = useState<any>({
-    id: null,
-    name: '',
-    logo_url: '',
-    cover_url: '',
-    slug: '',
-    views_count: 0,
-    call_clicks: 0,
-    whatsapp_clicks: 0,
-    website_clicks: 0,
-    rating: 0,
-    review_count: 0,
-    is_verified: false,
-    badge_type: 'blue',
-  });
-  const [reviewsList, setReviewsList] = useState<Review[]>([]);
+  const [businessData, setBusinessData] = useState<any>(
+    ownerDashCache?.businessData || {
+      id: null,
+      name: '',
+      logo_url: '',
+      cover_url: '',
+      slug: '',
+      views_count: 0,
+      call_clicks: 0,
+      whatsapp_clicks: 0,
+      website_clicks: 0,
+      rating: 0,
+      review_count: 0,
+      is_verified: false,
+      badge_type: 'blue',
+    }
+  );
+  const [reviewsList, setReviewsList] = useState<Review[]>(ownerDashCache?.reviewsList || []);
   const [statsData, setStatsData] = useState<StatsData | null>(null);
   const [statsPeriod, setStatsPeriod] = useState<number>(30);
-  const [loading, setLoading] = useState(true);
-  const [accessStatus, setAccessStatus] = useState<'loading' | 'allowed' | 'unauthenticated' | 'forbidden' | 'not_found'>('loading');
+  const [loading, setLoading] = useState(() => !ownerDashCache?.businessData?.id);
+  const [accessStatus, setAccessStatus] = useState<'loading' | 'allowed' | 'unauthenticated' | 'forbidden' | 'not_found'>(() => (ownerDashCache?.businessData?.id ? 'allowed' : 'loading'));
   const [isAdminPreview, setIsAdminPreview] = useState(false);
   const [loadingStats, setLoadingStats] = useState(false);
   const [replyInput, setReplyInput] = useState<Record<string, string>>({});
   const [submittingReply, setSubmittingReply] = useState<string | null>(null);
 
-  const [isSupportOpen, setIsSupportOpen] = useState(false);
   const [reportTarget, setReportTarget] = useState<{ name: string; context: string } | null>(null);
 
   const [isAdWizardOpen, setIsAdWizardOpen] = useState(false);
@@ -154,12 +223,15 @@ export const OwnerDashboardPage: React.FC = () => {
   const [ownerPublishedAds, setOwnerPublishedAds] = useState<any[]>([]);
   const [ownerPhoneAds, setOwnerPhoneAds] = useState<any[]>([]);
   const [adsInsightModalFilter, setAdsInsightModalFilter] = useState<'all' | 'banner' | 'sponsor' | 'featured' | null>(null);
-  const [extraCounts, setExtraCounts] = useState({
-    support: 0,
-    reports: 0,
-    badgeVerified: 0,
-    unreadNotifs: 0,
-  });
+  const [extraCounts, setExtraCounts] = useState(
+    ownerDashCache?.extraCounts || {
+      support: 0,
+      reports: 0,
+      blocks: 0,
+      badgeVerified: 0,
+      unreadNotifs: 0,
+    }
+  );
 
   useEffect(() => {
     const fetchData = async () => {
@@ -179,7 +251,7 @@ export const OwnerDashboardPage: React.FC = () => {
         const urlParams = new URLSearchParams(window.location.search);
         const targetId = urlParams.get('id');
         const tabParam = urlParams.get('tab');
-        if (tabParam && ['overview', 'stats', 'reviews', 'ads'].includes(tabParam)) {
+        if (tabParam && ['overview', 'stats', 'reviews', 'products', 'competitors', 'ads'].includes(tabParam)) {
           setActiveTab(tabParam);
         }
 
@@ -246,11 +318,16 @@ export const OwnerDashboardPage: React.FC = () => {
         setAccessStatus('allowed');
         setBusinessData(biz);
 
-        const [revsRes, ordersRes, msgsRes, notifRes] = await Promise.allSettled([
+        const [revsRes, ordersRes, msgsRes, notifRes, reportsTableRes, userBlocksCntRes, bizBlocksCntRes, prodCntRes, offCntRes] = await Promise.allSettled([
           supabase.from('reviews').select('*').eq('entity_id', biz.id).order('created_at', { ascending: false }),
           adSubscriptionsService.getMyOrders(session.user.id),
           supabase.from('user_support_messages').select('id, message, metadata, unread_for_user, scope').eq('user_id', session.user.id),
           supabase.from('notifications').select('id, title, message, read').eq('user_id', session.user.id).eq('read', false).limit(100),
+          supabase.from('reports').select('id, reporter_scope, reporter_business_id').eq('reporter_id', session.user.id),
+          supabase.from('user_blocks').select('id, blocker_scope, blocker_business_id').eq('blocker_id', session.user.id),
+          supabase.from('business_blocks').select('id, blocker_scope, blocker_business_id').eq('blocker_id', session.user.id),
+          supabase.from('market_listings').select('id', { count: 'exact', head: true }).eq('business_id', biz.id).eq('publish_status', 'published').eq('is_banned', false),
+          supabase.from('market_offers').select('id', { count: 'exact', head: true }).eq('business_id', biz.id).eq('status', 'active').gt('ends_at', new Date().toISOString()),
         ]);
 
         if (revsRes.status === 'fulfilled' && !revsRes.value.error) {
@@ -259,6 +336,10 @@ export const OwnerDashboardPage: React.FC = () => {
         if (ordersRes.status === 'fulfilled') {
           setMyAdOrders((ordersRes.value || []).filter((o) => o.business_id === biz.id));
         }
+        setOwnerStoreStats({
+          products: prodCntRes.status === 'fulfilled' ? Number(prodCntRes.value.count || 0) : 0,
+          offers: offCntRes.status === 'fulfilled' ? Number(offCntRes.value.count || 0) : 0,
+        });
 
         let supportCnt = 0;
         let repCnt = 0;
@@ -287,12 +368,36 @@ export const OwnerDashboardPage: React.FC = () => {
           }).length;
         }
 
-        setExtraCounts({
+        const dbReportsCnt =
+          reportsTableRes.status === 'fulfilled' && !reportsTableRes.value.error
+            ? (reportsTableRes.value.data || []).filter((r: any) => r.reporter_scope === 'business' && (!r.reporter_business_id || r.reporter_business_id === biz.id)).length
+            : 0;
+        const userBlkCnt =
+          userBlocksCntRes.status === 'fulfilled' && !userBlocksCntRes.value.error
+            ? (userBlocksCntRes.value.data || []).filter((b: any) => b.blocker_scope === 'business' && (!b.blocker_business_id || b.blocker_business_id === biz.id)).length
+            : 0;
+        const bizBlkCnt =
+          bizBlocksCntRes.status === 'fulfilled' && !bizBlocksCntRes.value.error
+            ? (bizBlocksCntRes.value.data || []).filter((b: any) => b.blocker_scope === 'business' && (!b.blocker_business_id || b.blocker_business_id === biz.id)).length
+            : 0;
+
+        const nextExtraCounts = {
           support: supportCnt,
-          reports: repCnt,
+          reports: Math.max(repCnt, dbReportsCnt),
+          blocks: userBlkCnt + bizBlkCnt,
           badgeVerified: biz?.is_verified ? 1 : 0,
           unreadNotifs: unreadBizNotif + unreadSupportBiz,
-        });
+        };
+        setExtraCounts(nextExtraCounts);
+        try {
+          const snap = JSON.stringify({
+            businessData: biz,
+            reviewsList: revsRes.status === 'fulfilled' && !revsRes.value.error ? (revsRes.value.data || []) : [],
+            extraCounts: nextExtraCounts,
+          });
+          localStorage.setItem(`yr_owner_dashboard_cache_${biz.id}`, snap);
+          localStorage.setItem('yr_owner_dashboard_cache_latest', snap);
+        } catch {}
       } catch (err) {
         console.error(err);
       } finally {
@@ -527,11 +632,25 @@ export const OwnerDashboardPage: React.FC = () => {
       const msg = `[بلاغ من لوحة المالك]\nالمنشأة: ${businessData.name} (${businessData.id})\nالمُبلّغ عنه: ${reportTarget?.context || ''}\nالسبب: ${reason}`;
       await supabase.from('user_support_messages').insert({
         user_id: currentUser?.id || null,
-        user_name: currentUser?.name || businessData.name || 'مالك منشأة',
+        user_name: businessData.name || currentUser?.name || 'مالك منشأة',
         message: msg,
         status: 'PENDING',
         scope: 'business',
+        business_id: businessData.id,
+        business_name: businessData.name || null,
         metadata: { scope: 'business', kind: 'report', business_id: businessData.id, business_name: businessData.name },
+      });
+      await supabase.from('reports').insert({
+        reported_item_type: 'review',
+        reported_item_id: businessData.id,
+        reported_user_id: null,
+        reporter_id: currentUser?.id || null,
+        reporter_name: businessData.name || currentUser?.name || 'مالك منشأة',
+        reporter_scope: 'business',
+        reporter_business_id: businessData.id,
+        reason: `${reportTarget?.context ? reportTarget.context + ' — ' : ''}${reason}`,
+        status: 'PENDING',
+        created_at: new Date().toISOString(),
       });
       setExtraCounts((p) => ({ ...p, reports: p.reports + 1 }));
     } catch (err) {
@@ -541,6 +660,67 @@ export const OwnerDashboardPage: React.FC = () => {
 
   const publicBusinessPath = `/business-page/${businessData.id || businessData.slug || ''}`;
   const editBusinessPath = `/business-page/${businessData.id || businessData.slug || ''}?edit=1`;
+
+  const toBusinessRecordState = () =>
+    businessData?.id
+      ? {
+          id: businessData.id,
+          ownerId: businessData.owner_id || currentUser?.id || '',
+          name: businessData.name || '',
+          username: businessData.slug || 'business',
+          avatarUrl: businessData.logo_url || '',
+          coverUrl: businessData.cover_url || '',
+          description: businessData.description || '',
+          city: businessData.city || businessData.governorate || '',
+          phone: businessData.phone || '',
+          rating: Number(statsData?.avg_rating ?? businessData.rating ?? 0),
+          reviewCount: Number(statsData?.total_reviews ?? reviewsList.length ?? businessData.review_count ?? 0),
+          followersCount: Number(businessData.followers_count || 0),
+          verificationType: businessData.is_verified ? (businessData.badge_type || 'gold') : 'none',
+        }
+      : null;
+
+  const openReportsPage = (defaultTab: 'reports' | 'blocks' = 'reports') => {
+    if (businessData?.id) {
+      navigate(
+        `/reports?scope=business&businessId=${businessData.id}&businessName=${encodeURIComponent(businessData.name || '')}&tab=${defaultTab}`,
+        {
+          state: {
+            reportsContext: {
+              scope: 'business',
+              userId: currentUser?.id || '',
+              businessId: businessData.id,
+              name: businessData.name || 'صفحة المنشأة',
+              avatarUrl: businessData.logo_url || '',
+            },
+          },
+        }
+      );
+    } else {
+      navigate(`/reports?tab=${defaultTab}`);
+    }
+  };
+
+  const openSupportPage = () => {
+    if (businessData?.id) {
+      navigate(
+        `/support?scope=business&businessId=${businessData.id}&businessName=${encodeURIComponent(businessData.name || '')}`,
+        {
+          state: {
+            supportContext: {
+              scope: 'business',
+              userId: currentUser?.id || '',
+              businessId: businessData.id,
+              name: businessData.name || 'صفحة المنشأة',
+              avatarUrl: businessData.logo_url || '',
+            },
+          },
+        }
+      );
+    } else {
+      navigate('/support');
+    }
+  };
 
   const unansweredCount = reviewsList.filter((r) => !r.owner_reply).length;
   const answeredCount = reviewsList.filter((r) => Boolean(r.owner_reply)).length;
@@ -573,15 +753,15 @@ export const OwnerDashboardPage: React.FC = () => {
       <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-28" preserveAspectRatio="none">
         <defs>
           <linearGradient id="lineGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#E7E9EA" stopOpacity="0.28" />
-            <stop offset="100%" stopColor="#E7E9EA" stopOpacity="0" />
+            <stop offset="0%" stopColor="#38BDF8" stopOpacity="0.22" />
+            <stop offset="100%" stopColor="#38BDF8" stopOpacity="0" />
           </linearGradient>
         </defs>
         <path d={areaD} fill="url(#lineGrad)" />
-        <path d={pathD} fill="none" stroke="#E7E9EA" strokeWidth="2" />
+        <path d={pathD} fill="none" stroke="#38BDF8" strokeWidth="2" strokeLinecap="round" />
         {points.map((p, i) => (
           <g key={i}>
-            <circle cx={p.x} cy={p.y} r="3" fill="#FFFFFF" />
+            <circle cx={p.x} cy={p.y} r="2.5" fill="#38BDF8" stroke="#0D0F12" strokeWidth="1" />
             <title>
               {p.date}: {p.count}
             </title>
@@ -598,36 +778,43 @@ export const OwnerDashboardPage: React.FC = () => {
     distribution: Record<string, number>;
     total: number;
   }) => {
-    const colors = ['#FFC500', '#E7E9EA', '#A1A1AA', '#52525B', '#3F3F46'];
+    const colors = ['#10B981', '#38BDF8', '#A78BFA', '#F59E0B', '#F43F5E'];
     let cumulative = 0;
-    const radius = 40;
+    const radius = 38;
     const circumference = 2 * Math.PI * radius;
 
     return (
-      <div className="flex items-center justify-between gap-5 py-2">
-        <svg viewBox="0 0 100 100" className="w-24 h-24 -rotate-90 shrink-0">
-          {[5, 4, 3, 2, 1].map((star, idx) => {
-            const count = distribution?.[String(star)] || 0;
-            const pct = total > 0 ? count / total : 0;
-            const dash = pct * circumference;
-            const offset = -cumulative * circumference;
-            cumulative += pct;
-            return (
-              <circle
-                key={star}
-                cx="50"
-                cy="50"
-                r={radius}
-                fill="none"
-                stroke={colors[idx]}
-                strokeWidth="10"
-                strokeDasharray={`${dash} ${circumference}`}
-                strokeDashoffset={offset}
-              />
-            );
-          })}
-          <circle cx="50" cy="50" r="30" fill="#000" />
-        </svg>
+      <div className="flex items-center justify-between gap-5 py-1.5">
+        <div className="relative w-24 h-24 shrink-0 flex items-center justify-center">
+          <svg viewBox="0 0 100 100" className="w-24 h-24 -rotate-90">
+            <circle cx="50" cy="50" r={radius} fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth="8" />
+            {[5, 4, 3, 2, 1].map((star, idx) => {
+              const count = distribution?.[String(star)] || 0;
+              const pct = total > 0 ? count / total : 0;
+              const dash = pct * circumference;
+              const offset = -cumulative * circumference;
+              cumulative += pct;
+              return (
+                <circle
+                  key={star}
+                  cx="50"
+                  cy="50"
+                  r={radius}
+                  fill="none"
+                  stroke={colors[idx]}
+                  strokeWidth="8"
+                  strokeLinecap={pct > 0.02 ? 'round' : 'butt'}
+                  strokeDasharray={`${dash} ${circumference}`}
+                  strokeDashoffset={offset}
+                />
+              );
+            })}
+          </svg>
+          <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+            <span className="text-sm font-black text-white tabular-nums leading-none">{total}</span>
+            <span className="text-[9.5px] text-zinc-400 mt-0.5">تقييم</span>
+          </div>
+        </div>
         <div className="flex-1 space-y-1.5">
           {[5, 4, 3, 2, 1].map((star, idx) => (
             <div key={star} className="flex items-center justify-between text-xs">
@@ -645,7 +832,7 @@ export const OwnerDashboardPage: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-black flex items-center justify-center text-white text-sm font-bold">
+      <div className="yr-admin-light min-h-screen bg-[#F2F3F5] flex items-center justify-center text-white text-sm font-bold">
         جاري تحميل لوحة المالك...
       </div>
     );
@@ -653,7 +840,7 @@ export const OwnerDashboardPage: React.FC = () => {
 
   if (accessStatus === 'unauthenticated') {
     return (
-      <div className="min-h-screen bg-black text-white flex flex-col items-center justify-center p-6 text-center space-y-4" dir="rtl">
+      <div className="yr-admin-light min-h-screen bg-[#F2F3F5] text-white flex flex-col items-center justify-center p-6 text-center space-y-4" dir="rtl">
         <Building2 size={34} className="text-white" />
         <p className="text-base font-black">يجب تسجيل الدخول أولاً</p>
         <p className="text-xs text-[#71767B]">لوحة إدارة المنشأة متاحة فقط لمالك المنشأة المسجل أو الإدارة المعتمدة</p>
@@ -677,7 +864,7 @@ export const OwnerDashboardPage: React.FC = () => {
 
   if (accessStatus === 'forbidden') {
     return (
-      <div className="min-h-screen bg-black text-white flex flex-col items-center justify-center p-6 text-center space-y-4" dir="rtl">
+      <div className="yr-admin-light min-h-screen bg-[#F2F3F5] text-white flex flex-col items-center justify-center p-6 text-center space-y-4" dir="rtl">
         <Building2 size={34} className="text-rose-400" />
         <p className="text-base font-black">غير مصرح لك بالوصول إلى هذه المنشأة</p>
         <p className="text-xs text-[#71767B]">لا تملك صلاحية ملكية أو تفويض إدارة لهذه الصفحة</p>
@@ -693,7 +880,7 @@ export const OwnerDashboardPage: React.FC = () => {
 
   if (accessStatus !== 'allowed' || !businessData.id) {
     return (
-      <div className="min-h-screen bg-black text-white flex flex-col items-center justify-center p-6 text-center space-y-4" dir="rtl">
+      <div className="yr-admin-light min-h-screen bg-[#F2F3F5] text-white flex flex-col items-center justify-center p-6 text-center space-y-4" dir="rtl">
         <Building2 size={34} className="text-white" />
         <p className="text-base font-black">لم يتم العثور على المنشأة المطلوبة</p>
         <p className="text-xs text-[#71767B]">تأكد من تسجيل الدخول بحساب المالك أو صحة رابط المنشأة</p>
@@ -713,20 +900,30 @@ export const OwnerDashboardPage: React.FC = () => {
         <div className="py-10 text-center text-xs text-[#71767B]">لا توجد تقييمات في هذا التصنيف حالياً</div>
       ) : (
         items.map((rev) => (
-          <div key={rev.id} className="py-3.5 hover:bg-white/[0.02] transition">
+          <div key={rev.id} className="py-2.5 hover:bg-white/[0.02] transition">
             <div className="flex items-start gap-3">
-              {rev.user_avatar ? (
-                <img src={rev.user_avatar} alt="" className="w-9 h-9 rounded-full object-cover shrink-0 border border-[#2F3336]/60" />
-              ) : (
-                <div className="w-9 h-9 rounded-full bg-[#16181C] flex items-center justify-center font-bold text-xs text-white shrink-0">
-                  {(rev.user_name || 'م').charAt(0)}
-                </div>
-              )}
+              <button
+                type="button"
+                onClick={() => rev.user_id && navigate(`/account?id=${rev.user_id}`)}
+                className="shrink-0 cursor-pointer hover:opacity-85 transition"
+                title={rev.user_name || 'عرض الحساب'}
+              >
+                {rev.user_avatar ? (
+                  <img src={rev.user_avatar} alt="" className="w-7 h-7 rounded-full object-cover border border-white/10" />
+                ) : (
+                  <div className="w-7 h-7 rounded-full bg-[#16181C] flex items-center justify-center font-bold text-[10px] text-white">
+                    {(rev.user_name || 'م').charAt(0)}
+                  </div>
+                )}
+              </button>
 
               <div className="flex-1 min-w-0">
                 <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
-                    <span className="font-bold text-[13px] text-[#E7E9EA] truncate max-w-[140px]">
+                  <div
+                    onClick={() => rev.user_id && navigate(`/account?id=${rev.user_id}`)}
+                    className="flex items-center gap-1.5 min-w-0 flex-wrap cursor-pointer hover:opacity-85"
+                  >
+                    <span className="font-bold text-xs text-[#E7E9EA] truncate max-w-[130px]">
                       {rev.user_name || 'مستخدم'}
                     </span>
                     <span className="text-[11.5px] text-[#71767B] truncate max-w-[95px]" dir="ltr">
@@ -736,38 +933,60 @@ export const OwnerDashboardPage: React.FC = () => {
                       · {new Date(rev.created_at).toLocaleDateString('ar-YE')}
                     </span>
                   </div>
-                  <button
-                    onClick={() =>
-                      setReportTarget({
-                        name: rev.user_name || 'مستخدم',
-                        context: `تقييم (${rev.id}): ${rev.comment || ''}`,
-                      })
-                    }
-                    className="text-[#71767B] hover:text-rose-400 p-1 rounded-full transition shrink-0 cursor-pointer"
-                    title="إبلاغ عن التقييم"
-                  >
-                    <Flag size={13} />
-                  </button>
+                  <div className="flex items-center gap-1 shrink-0">
+                    {rev.user_id && rev.user_id !== currentUser?.id && (
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          if (!currentUser?.id || !rev.user_id) return;
+                          const nowBlocked = await toggleBlockUser(currentUser.id, rev.user_id, {
+                            scope: 'business',
+                            businessId: businessData.id,
+                          });
+                          setExtraCounts((p: any) => ({
+                            ...p,
+                            blocks: Math.max(0, Number(p.blocks || 0) + (nowBlocked ? 1 : -1)),
+                          }));
+                        }}
+                        className="text-[#71767B] hover:text-amber-400 p-1 rounded-full transition cursor-pointer"
+                        title="حظر الحساب من المنشأة"
+                      >
+                        <Ban size={13} />
+                      </button>
+                    )}
+                    <button
+                      onClick={() =>
+                        setReportTarget({
+                          name: rev.user_name || 'مستخدم',
+                          context: `تقييم (${rev.id}): ${rev.comment || ''}`,
+                        })
+                      }
+                      className="text-[#71767B] hover:text-rose-400 p-1 rounded-full transition cursor-pointer"
+                      title="إبلاغ عن التقييم"
+                    >
+                      <Flag size={13} />
+                    </button>
+                  </div>
                 </div>
 
                 <div className="flex items-center gap-1.5 mt-0.5">
-                  <RatingStars rating={Number(rev.stars) || 0} size={11} emptyColorClass="text-zinc-700" />
+                  <RatingStars rating={Number(rev.stars) || 0} size={10} emptyColorClass="text-zinc-700" />
                   <span className="text-[11px] text-[#71767B] tabular-nums">{Number(rev.stars || 0).toFixed(1)}</span>
                 </div>
 
-                <p className="text-[13px] text-[#D6D9DB] mt-1.5 leading-snug line-clamp-3">
+                <p className="text-xs text-[#D6D9DB] mt-1 leading-snug line-clamp-2">
                   {rev.comment || 'تقييم بدون تعليق'}
                 </p>
 
                 {rev.owner_reply ? (
-                  <div className="mt-2.5 pr-3 border-r-2 border-white/25">
+                  <div className="mt-1.5 pr-2.5 border-r border-emerald-500/40">
                     <div className="flex items-center gap-1.5 text-[11px] text-[#E7E9EA] font-bold">
                       <span>رد المنشأة</span>
                       <span className="text-[#71767B] font-normal">
                         · {rev.owner_reply_at ? new Date(rev.owner_reply_at).toLocaleDateString('ar-YE') : ''}
                       </span>
                     </div>
-                    <p className="text-xs text-[#A1A1AA] mt-0.5 leading-relaxed">{rev.owner_reply}</p>
+                    <p className="text-[11px] text-[#A1A1AA] mt-0.5 leading-snug">{rev.owner_reply}</p>
                   </div>
                 ) : (
                   <div className="mt-2.5 flex items-center gap-2">
@@ -782,7 +1001,7 @@ export const OwnerDashboardPage: React.FC = () => {
                         }
                       }}
                       placeholder="اكتب ردك المختصر..."
-                      className="flex-1 bg-[#16181C] border border-[#2F3336]/60 rounded-full px-3.5 py-1.5 text-xs text-white placeholder-[#71767B] focus:outline-none focus:border-white/50"
+                      className="flex-1 bg-[#16181C] border border-white/[0.08] rounded-full px-3 py-1 text-[11px] text-white placeholder-[#71767B] focus:outline-none focus:border-white/40"
                     />
                     <button
                       onClick={() => handleOwnerReply(rev.id)}
@@ -837,6 +1056,13 @@ export const OwnerDashboardPage: React.FC = () => {
         ),
     },
     {
+      id: 'competitors',
+      label: 'أدائي والمنافسون',
+      icon: Trophy,
+      badgeCount: 0,
+      onClick: () => setActiveTab('competitors'),
+    },
+    {
       id: 'ads',
       label: 'الإعلانات',
       icon: Megaphone,
@@ -860,26 +1086,34 @@ export const OwnerDashboardPage: React.FC = () => {
       label: 'الدعم',
       icon: MessageCircle,
       badgeCount: 0,
-      onClick: () => setIsSupportOpen(true),
+      onClick: openSupportPage,
     },
     {
       id: 'reports',
-      label: 'البلاغات',
+      label: 'البلاغات والحظر',
       icon: Flag,
       badgeCount: 0,
-      onClick: () => setReportTarget({ name: businessData.name, context: 'بلاغ عام من لوحة المنشأة' }),
+      onClick: () => openReportsPage('reports'),
     },
   ];
 
   return (
-    <div className="min-h-screen bg-black text-[#E7E9EA] flex flex-col pb-20" dir="rtl">
+    <div className="yr-admin-light min-h-screen bg-[#F2F3F5] text-[#E7E9EA] flex flex-col pb-20" dir="rtl">
       {/* إظهار الهيدر في الصفحة الرئيسية فقط وإخفاؤه في الصفحات الفرعية */}
       {(activeTab === 'overview' || activeTab === 'stats') && (
         <header className="sticky top-0 z-30 bg-black/95 backdrop-blur-md border-b border-[#2F3336]/50">
           <div className="max-w-3xl mx-auto px-3.5 py-2.5 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5 min-w-0">
               <button
-                onClick={() => navigate(`${publicBusinessPath}${publicBusinessPath.includes('?') ? '&' : '?'}visitor=1`)}
+                onClick={() => {
+                  if (window.history.length > 1) {
+                    navigate(-1);
+                  } else {
+                    navigate(publicBusinessPath, {
+                      state: { businessCache: toBusinessRecordState(), isOwner: true },
+                    });
+                  }
+                }}
                 className="w-9 h-9 rounded-full bg-[#1F2429] hover:bg-[#2A3036] text-white flex items-center justify-center shrink-0 transition cursor-pointer"
                 title="رجوع"
               >
@@ -900,7 +1134,7 @@ export const OwnerDashboardPage: React.FC = () => {
         </header>
       )}
 
-      <main className="flex-1 max-w-3xl w-full mx-auto px-3.5">
+      <main className={`flex-1 max-w-3xl w-full mx-auto ${activeTab === 'products' ? 'px-0 sm:px-3.5' : 'px-3.5'}`}>
         {activeTab === 'overview' && (
           <>
             {/* ملف المنشأة بشكل X مسطح بدون بطاقة */}
@@ -947,7 +1181,7 @@ export const OwnerDashboardPage: React.FC = () => {
 
               <div className="flex items-center gap-2">
                 <button
-                  onClick={() => navigate(editBusinessPath)}
+                  onClick={() => navigate(editBusinessPath, { state: { businessCache: toBusinessRecordState(), isOwner: true, openEdit: true } })}
                   className="flex-1 py-2 px-3 rounded-full bg-white hover:bg-zinc-200 text-black text-xs font-black flex items-center justify-center gap-1.5 transition cursor-pointer"
                 >
                   <Edit3 size={13} />
@@ -1010,7 +1244,7 @@ export const OwnerDashboardPage: React.FC = () => {
                   <button
                     key={p.days}
                     onClick={() => setStatsPeriod(p.days)}
-                    className={`flex-shrink-0 px-3 py-1 rounded-full text-[11px] font-bold transition cursor-pointer ${
+                    className={`flex-shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold transition cursor-pointer ${
                       statsPeriod === p.days
                         ? 'bg-white text-black font-black'
                         : 'text-[#71767B] hover:text-white'
@@ -1026,69 +1260,68 @@ export const OwnerDashboardPage: React.FC = () => {
               <div className="text-center text-[#71767B] py-10 text-xs">جاري تحميل الإحصائيات...</div>
             ) : (
               <>
-                {/* المؤشرات الرئيسية بدون بطاقات وبأرقام ملونة واضحة */}
-                <div className="divide-y divide-[#2F3336]/50 border-t border-b border-[#2F3336]/50">
-                  <div className="grid grid-cols-3 py-3 gap-2">
-                    <div className="px-1 text-right">
-                      <p className="text-[11px] text-[#71767B]">مشاهدات الصفحة</p>
-                      <p className="text-xl font-black text-sky-400 tabular-nums mt-0.5">
+                {/* بطاقات صغيرة متناسقة لكل الإحصائيات بحدود رفيعة وهادئة */}
+                <div className="space-y-2">
+                  <div className="grid grid-cols-3 gap-2">
+                    <div className="rounded-xl bg-[#0D0F12] border border-white/[0.06] px-2.5 py-2 text-right">
+                      <p className="text-[10.5px] text-[#71767B] truncate">مشاهدات الصفحة</p>
+                      <p className="text-base font-black text-sky-400 tabular-nums mt-0.5">
                         {Number(statsData?.page_views ?? businessData.views_count ?? 0).toLocaleString('en-US')}
                       </p>
-                      <p className="text-[10px] text-[#71767B] tabular-nums">
-                        زيارات صفحة المنشأة
-                      </p>
+                      <p className="text-[9.5px] text-[#71767B] truncate">زيارات الصفحة</p>
                     </div>
                     <button
                       type="button"
                       onClick={() => setActiveTab('reviews')}
-                      className="px-1 text-right cursor-pointer"
+                      className="rounded-xl bg-[#0D0F12] border border-white/[0.06] hover:border-white/[0.14] px-2.5 py-2 text-right transition cursor-pointer"
                     >
-                      <p className="text-[11px] text-[#71767B]">إجمالي التقييمات</p>
-                      <p className="text-xl font-black text-[#FFC500] tabular-nums mt-0.5">
+                      <p className="text-[10.5px] text-[#71767B] truncate">إجمالي التقييمات</p>
+                      <p className="text-base font-black text-[#E5B800] tabular-nums mt-0.5">
                         {Number(statsData?.total_reviews ?? reviewsList.length).toLocaleString('en-US')}
                       </p>
-                      <p className="text-[10px] text-[#71767B] tabular-nums">
+                      <p className="text-[9.5px] text-[#71767B] tabular-nums truncate">
                         جديدة: {Number(statsData?.new_reviews ?? 0).toLocaleString('en-US')}
                       </p>
                     </button>
                     <button
                       type="button"
                       onClick={() => setActiveTab('ads')}
-                      className="px-1 text-right cursor-pointer"
+                      className="rounded-xl bg-[#0D0F12] border border-white/[0.06] hover:border-white/[0.14] px-2.5 py-2 text-right transition cursor-pointer"
                     >
-                      <p className="text-[11px] text-[#71767B]">الاشتراكات</p>
-                      <p className="text-xl font-black text-emerald-400 tabular-nums mt-0.5">
+                      <p className="text-[10.5px] text-[#71767B] truncate">الاشتراكات</p>
+                      <p className="text-base font-black text-emerald-400 tabular-nums mt-0.5">
                         {activeSubsCount.toLocaleString('en-US')}
                       </p>
-                      <p className="text-[10px] text-[#71767B]">
+                      <p className="text-[9.5px] text-[#71767B] truncate">
                         {businessData.is_verified ? 'موثقة' : 'إدارة الباقات'}
                       </p>
                     </button>
                   </div>
 
-                  {/* تفصيل مشاهدات الإعلانات والمنشورات والإجمالي */}
-                  <div className="grid grid-cols-3 py-3 gap-2">
-                    <StatRowItem label="مشاهدات الإعلانات" value={statsData?.ad_views ?? 0} colorClass="text-amber-400" onClick={() => setAdsInsightModalFilter('all')} />
-                    <StatRowItem label="مشاهدات المنشورات" value={statsData?.post_views ?? 0} colorClass="text-cyan-400" />
-                    <StatRowItem label="إجمالي المشاهدات" value={statsData?.views ?? businessData.views_count ?? 0} colorClass="text-sky-400" />
+                  <div className="grid grid-cols-3 gap-2">
+                    <StatRowItem label="مشاهدات الإعلانات" value={statsData?.ad_views ?? 0} colorClass="text-amber-400" compact onClick={() => setAdsInsightModalFilter('all')} />
+                    <StatRowItem label="مشاهدات المنشورات" value={statsData?.post_views ?? 0} colorClass="text-cyan-400" compact />
+                    <StatRowItem label="إجمالي المشاهدات" value={statsData?.views ?? businessData.views_count ?? 0} colorClass="text-sky-400" compact />
                   </div>
 
-                  {/* النقرات والتفاعلات */}
-                  <div className="grid grid-cols-3 py-3 gap-2">
-                    <StatRowItem label="نقر الواتساب" value={statsData?.whatsapp_clicks ?? businessData.whatsapp_clicks ?? 0} colorClass="text-emerald-400" />
-                    <StatRowItem label="نقر اتصال" value={statsData?.phone_clicks ?? businessData.call_clicks ?? 0} colorClass="text-sky-400" />
-                    <StatRowItem label="زيارات الموقع" value={statsData?.website_clicks ?? businessData.website_clicks ?? 0} colorClass="text-violet-400" />
+                  <div className="grid grid-cols-3 gap-2">
+                    <StatRowItem label="نقر الواتساب" value={statsData?.whatsapp_clicks ?? businessData.whatsapp_clicks ?? 0} colorClass="text-emerald-400" compact />
+                    <StatRowItem label="نقر اتصال" value={statsData?.phone_clicks ?? businessData.call_clicks ?? 0} colorClass="text-sky-400" compact />
+                    <StatRowItem label="زيارات الموقع" value={statsData?.website_clicks ?? businessData.website_clicks ?? 0} colorClass="text-violet-400" compact />
                   </div>
 
-                  {/* الإعلانات */}
-                  <div className="grid grid-cols-3 py-3 gap-2">
-                    <StatRowItem label="إعلان بانر" value={bannerAdsCount} colorClass="text-amber-400" onClick={() => setAdsInsightModalFilter('banner')} />
-                    <StatRowItem label="إعلان راعي" value={sponsorAdsCount} colorClass="text-cyan-400" onClick={() => setAdsInsightModalFilter('sponsor')} />
-                    <StatRowItem label="إعلان مميز" value={featuredAdsCount} colorClass="text-fuchsia-400" onClick={() => setAdsInsightModalFilter('featured')} />
+                  <div className="grid grid-cols-2 gap-2">
+                    <StatRowItem label="الأصناف / المنتجات" value={ownerStoreStats.products} colorClass="text-[#E5B800]" compact onClick={() => setActiveTab('products')} />
+                    <StatRowItem label="العروض النشطة" value={ownerStoreStats.offers} colorClass="text-emerald-400" compact onClick={() => setActiveTab('products')} />
                   </div>
 
-                  {/* التقييمات والزوار والدعم */}
-                  <div className="grid grid-cols-4 py-3 gap-2">
+                  <div className="grid grid-cols-3 gap-2">
+                    <StatRowItem label="إعلان بانر" value={bannerAdsCount} colorClass="text-amber-400" compact onClick={() => setAdsInsightModalFilter('banner')} />
+                    <StatRowItem label="إعلان راعي" value={sponsorAdsCount} colorClass="text-cyan-400" compact onClick={() => setAdsInsightModalFilter('sponsor')} />
+                    <StatRowItem label="إعلان مميز" value={featuredAdsCount} colorClass="text-fuchsia-400" compact onClick={() => setAdsInsightModalFilter('featured')} />
+                  </div>
+
+                  <div className="grid grid-cols-4 gap-2">
                     <StatRowItem label="زوار مميزون" value={statsData?.unique_views ?? 0} colorClass="text-white" compact />
                     <StatRowItem
                       label="بدون رد"
@@ -1113,13 +1346,13 @@ export const OwnerDashboardPage: React.FC = () => {
                     <StatRowItem
                       label="توثيق الشارة"
                       value={extraCounts.badgeVerified}
-                      colorClass="text-[#FFC500]"
+                      colorClass="text-[#E5B800]"
                       compact
                       badge={
                         businessData.is_verified ? (
                           <VerifiedBadge
                             type={(businessData.badge_type && businessData.badge_type !== 'none' ? businessData.badge_type : 'gold') as any}
-                            size={14}
+                            size={13}
                           />
                         ) : undefined
                       }
@@ -1129,13 +1362,21 @@ export const OwnerDashboardPage: React.FC = () => {
                     />
                   </div>
 
-                  <div className="grid grid-cols-2 py-3 gap-2">
-                    <StatRowItem label="رسائل الدعم" value={extraCounts.support} colorClass="text-sky-400" onClick={() => setIsSupportOpen(true)} />
+                  <div className="grid grid-cols-3 gap-2">
+                    <StatRowItem label="رسائل الدعم" value={extraCounts.support} colorClass="text-sky-400" compact onClick={openSupportPage} />
                     <StatRowItem
                       label="البلاغات"
                       value={extraCounts.reports}
                       colorClass="text-rose-400"
-                      onClick={() => setReportTarget({ name: businessData.name, context: 'بلاغ عام من لوحة المنشأة' })}
+                      compact
+                      onClick={() => openReportsPage('reports')}
+                    />
+                    <StatRowItem
+                      label="الحظر"
+                      value={extraCounts.blocks || 0}
+                      colorClass="text-amber-400"
+                      compact
+                      onClick={() => openReportsPage('blocks')}
                     />
                   </div>
                 </div>
@@ -1161,15 +1402,15 @@ export const OwnerDashboardPage: React.FC = () => {
 
                 {/* الرسوم البيانية بدون بطاقات */}
                 {statsData && (
-                  <div className="divide-y divide-[#2F3336]/50 border-t border-[#2F3336]/50">
-                    <div className="py-4">
+                  <div className="space-y-3 pt-2">
+                    <div className="rounded-2xl bg-[#0D0F12] border border-white/[0.06] p-3.5">
                       <h3 className="text-xs font-black text-white mb-2">توزيع التقييمات</h3>
                       <DonutChart
                         distribution={statsData.rating_distribution || {}}
                         total={statsData.total_reviews || reviewsList.length}
                       />
                     </div>
-                    <div className="py-4">
+                    <div className="rounded-2xl bg-[#0D0F12] border border-white/[0.06] p-3.5">
                       <h3 className="text-xs font-black text-white mb-2">تطور الزيارات</h3>
                       <LineChart data={statsData.views_trend || []} />
                     </div>
@@ -1220,6 +1461,26 @@ export const OwnerDashboardPage: React.FC = () => {
         )}
 
         {/* تبويب الإعلانات بأسلوب X الصافي */}
+        {activeTab === 'products' && (
+          <OwnerMarketProductsTab
+            businessData={businessData}
+            onBack={() => setActiveTab('overview')}
+            onOpenAdsSubscriptionTab={() => setActiveTab('ads')}
+          />
+        )}
+
+        {activeTab === 'competitors' && (
+          <OwnerCompetitorsTab
+            businessData={businessData}
+            onNavigateTab={setActiveTab}
+            onEditBusinessPage={() =>
+              navigate(editBusinessPath, {
+                state: { businessCache: toBusinessRecordState(), isOwner: true, openEdit: true },
+              })
+            }
+          />
+        )}
+
         {activeTab === 'ads' && (
           <div className="py-4 space-y-5">
             {/* رأس التبويب المسطح */}
@@ -1455,12 +1716,6 @@ export const OwnerDashboardPage: React.FC = () => {
         }}
       />
 
-      <SupportModal
-        isOpen={isSupportOpen}
-        onClose={() => setIsSupportOpen(false)}
-        currentUser={currentUser}
-        businessContext={businessData?.id ? { id: businessData.id, name: businessData.name } : null}
-      />
 
       {/* نافذة عرض إعلانات المالك الفعلية كما تظهر للمستخدمين مع المشاهدات والنقرات الحقيقية */}
       {adsInsightModalFilter !== null && (
@@ -1553,7 +1808,7 @@ export const OwnerDashboardPage: React.FC = () => {
                           )}
                           <div className={`${mediaUrl ? 'absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent' : ''} p-3 flex flex-col justify-end gap-1`}>
                             {isSponsor && d.sponsorTag && (
-                              <span className="self-start px-2 py-0.5 rounded-full bg-white/15 text-[#FFC500] text-[9px] font-bold">
+                              <span className="self-start px-2 py-0.5 rounded-full bg-white/15 text-[#E5B800] text-[9px] font-bold">
                                 {d.sponsorTag}
                               </span>
                             )}
@@ -1631,7 +1886,7 @@ export const OwnerDashboardPage: React.FC = () => {
                             {title}
                           </p>
                           {Number(priceVal) > 0 && (
-                            <p className="text-xs font-bold text-[#FFC500] tabular-nums">
+                            <p className="text-xs font-bold text-[#E5B800] tabular-nums">
                               {Number(priceVal).toLocaleString('en-US')} {currencyVal}
                             </p>
                           )}
@@ -1697,24 +1952,32 @@ const StatRowItem: React.FC<{
   badge?: React.ReactNode;
   onClick?: () => void;
 }> = ({ label, value, colorClass = 'text-white', compact, badge, onClick }) => {
-  const content = (
-    <div className="px-1 text-right">
-      <p className="text-[11px] text-[#71767B] truncate">{label}</p>
+  const inner = (
+    <>
+      <p className="text-[10.5px] text-[#71767B] truncate">{label}</p>
       <div className="flex items-center gap-1.5 mt-0.5">
         <p className={`${compact ? 'text-base' : 'text-lg'} font-black tabular-nums ${colorClass}`}>
           {Number(value || 0).toLocaleString('en-US')}
         </p>
         {badge}
       </div>
-    </div>
+    </>
   );
 
   if (onClick) {
     return (
-      <button type="button" onClick={onClick} className="text-right hover:opacity-80 transition cursor-pointer">
-        {content}
+      <button
+        type="button"
+        onClick={onClick}
+        className="w-full rounded-xl bg-[#0D0F12] border border-white/[0.06] hover:border-white/[0.14] px-2.5 py-2 text-right transition cursor-pointer"
+      >
+        {inner}
       </button>
     );
   }
-  return content;
+  return (
+    <div className="rounded-xl bg-[#0D0F12] border border-white/[0.06] px-2.5 py-2 text-right">
+      {inner}
+    </div>
+  );
 };

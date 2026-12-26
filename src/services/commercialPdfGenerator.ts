@@ -114,22 +114,22 @@ function buildCoverPageHtml(doc: BuiltCommercialDocument): string {
 
   return `<div class="yr-a4-page" dir="rtl" style="background:linear-gradient(160deg,#0b0f17 0%,#111827 55%,#1e293b 100%);color:#f8fafc;justify-content:space-between;">
     <div style="padding:36px 40px;">
-      <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #FFC500;padding-bottom:18px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #E5B800;padding-bottom:18px;">
         <div style="display:flex;align-items:center;gap:12px;">
-          <div style="width:46px;height:46px;border-radius:12px;background:#FFC500;color:#000;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px;">YR</div>
+          <div style="width:46px;height:46px;border-radius:12px;background:#E5B800;color:#000;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px;">YR</div>
           <div>
-            <div style="font-size:18px;font-weight:700;color:#FFC500;">يمن ريتنج — Yemen Rating</div>
+            <div style="font-size:18px;font-weight:700;color:#E5B800;">يمن ريتنج — Yemen Rating</div>
             <div style="font-size:11px;color:#cbd5e1;">قسم ذكاء السوق اليمني | Market Intelligence</div>
           </div>
         </div>
         <div style="text-align:left;font-size:10px;color:#cbd5e1;" dir="ltr">
-          <div style="color:#FFC500;font-weight:700;">${esc(doc.reportNumber)}</div>
+          <div style="color:#E5B800;font-weight:700;">${esc(doc.reportNumber)}</div>
           <div>Version ${doc.versionNumber}</div>
         </div>
       </div>
 
       <div style="margin-top:52px;">
-        <div style="display:inline-block;padding:5px 12px;border-radius:20px;background:rgba(255,197,0,0.15);border:1px solid rgba(255,197,0,0.4);color:#FFC500;font-size:11px;font-weight:700;margin-bottom:14px;">
+        <div style="display:inline-block;padding:5px 12px;border-radius:20px;background:rgba(255,197,0,0.15);border:1px solid rgba(255,197,0,0.4);color:#E5B800;font-size:11px;font-weight:700;margin-bottom:14px;">
           ${c.classification === 'custom' ? 'دراسة تجارية مخصصة' : 'دراسة سوقية تجارية'} • ${esc(tierLabel)}
         </div>
         <h1 style="font-size:26px;line-height:1.45;font-weight:700;margin:0 0 12px;color:#ffffff;">${esc(c.title)}</h1>
@@ -143,14 +143,14 @@ function buildCoverPageHtml(doc: BuiltCommercialDocument): string {
           <div><span style="color:#94a3b8;">النطاق الجغرافي:</span><div style="font-weight:700;margin-top:3px;">${esc(geoScope)}</div></div>
           <div><span style="color:#94a3b8;">الفترة الزمنية للتحليل:</span><div style="font-weight:700;margin-top:3px;" dir="ltr">${esc(c.periodStart)} → ${esc(c.periodEnd)}</div></div>
           <div><span style="color:#94a3b8;">تاريخ إعداد التقرير:</span><div style="font-weight:700;margin-top:3px;">${esc(preparedDate)}</div></div>
-          <div><span style="color:#94a3b8;">حالة جاهزية البيانات:</span><div style="font-weight:700;margin-top:3px;color:#FFC500;">${esc(readiness.label)} (${raw.readiness.available_records} سجل)</div></div>
+          <div><span style="color:#94a3b8;">حالة جاهزية البيانات:</span><div style="font-weight:700;margin-top:3px;color:#E5B800;">${esc(readiness.label)} (${raw.readiness.available_records} سجل)</div></div>
           ${c.clientName ? `<div style="grid-column:span 2;border-top:1px solid rgba(255,255,255,0.1);padding-top:10px;"><span style="color:#94a3b8;">أُعدت لصالح:</span><div style="font-weight:700;margin-top:3px;">${esc(c.clientName)}${c.clientCompany ? ` — ${esc(c.clientCompany)}` : ''}</div></div>` : ''}
         </div>
       </div>
     </div>
 
     <div style="padding:20px 40px;background:rgba(0,0,0,0.35);border-top:1px solid rgba(255,255,255,0.1);font-size:10px;color:#cbd5e1;line-height:1.6;">
-      <strong style="color:#FFC500;">بيان المنهجية والمصدر:</strong>
+      <strong style="color:#E5B800;">بيان المنهجية والمصدر:</strong>
       هذا التقرير مبني حصراً على البيانات الفعلية المرصودة ضمن منصة يمن ريتنج${raw.external.google_trends_connected ? ' والمصادر الخارجية المستوردة والمنفصلة' : ''}، مع الالتزام الكامل بالخصوصية وإخفاء هوية المستخدمين والتجار وعدم استخدام أي أرقام افتراضية.
     </div>
   </div>`;
@@ -324,11 +324,11 @@ function buildClosingPagesHtml(doc: BuiltCommercialDocument): Array<{ title: str
 
 const PDF_CSS = `
   .yr-a4-page{width:794px;height:1123px;box-sizing:border-box;background:#ffffff;color:#0f172a;font-family:'IBM Plex Sans Arabic',Tahoma,Arial,sans-serif;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;position:relative;}
-  .yr-hdr{padding:16px 28px 10px;border-bottom:2px solid #FFC500;display:flex;justify-content:space-between;align-items:center;}
-  .yr-badge{width:28px;height:28px;border-radius:6px;background:#0f172a;color:#FFC500;font-weight:700;font-size:11px;display:inline-flex;align-items:center;justify-content:center;}
+  .yr-hdr{padding:16px 28px 10px;border-bottom:2px solid #E5B800;display:flex;justify-content:space-between;align-items:center;}
+  .yr-badge{width:28px;height:28px;border-radius:6px;background:#0f172a;color:#E5B800;font-weight:700;font-size:11px;display:inline-flex;align-items:center;justify-content:center;}
   .yr-body{padding:14px 28px;flex:1;overflow:hidden;}
   .yr-ftr{padding:10px 28px 14px;border-top:1px solid #e2e8f0;display:flex;justify-content:space-between;font-size:9px;color:#64748b;}
-  .sec-h{font-size:13px;font-weight:700;color:#0f172a;border-right:4px solid #FFC500;padding-right:8px;margin:0 0 8px;}
+  .sec-h{font-size:13px;font-weight:700;color:#0f172a;border-right:4px solid #E5B800;padding-right:8px;margin:0 0 8px;}
   .sub-h{font-size:11px;font-weight:700;color:#0f172a;margin:10px 0 4px;}
   .info-box{background:#fefce8;border:1px solid #fde047;border-radius:8px;padding:8px 10px;font-size:10px;color:#713f12;}
   .src-note{font-size:9px;color:#64748b;margin-top:5px;}

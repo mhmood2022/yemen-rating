@@ -82,10 +82,10 @@ const CustomDarkSelect: React.FC<CustomSelectProps> = ({ label, value, options, 
       <button
         type="button"
         onClick={() => setOpen(!open)}
-        className="w-full p-2.5 bg-black border border-[#2F3336] hover:border-[#FFC500]/50 rounded-xl text-white flex items-center justify-between text-xs outline-none transition"
+        className="w-full p-2.5 bg-black border border-[#2F3336] hover:border-[#E5B800]/50 rounded-xl text-white flex items-center justify-between text-xs outline-none transition"
       >
         <span className="truncate">{selectedLabel}</span>
-        <ChevronDown size={14} className={`text-gray-400 transition-transform ${open ? 'rotate-180 text-[#FFC500]' : ''}`} />
+        <ChevronDown size={14} className={`text-gray-400 transition-transform ${open ? 'rotate-180 text-[#E5B800]' : ''}`} />
       </button>
 
       {open && (
@@ -114,8 +114,8 @@ const CustomDarkSelect: React.FC<CustomSelectProps> = ({ label, value, options, 
                 }}
                 className={`w-full text-right px-3 py-2 rounded-lg text-xs flex items-center justify-between transition-colors ${
                   isSelected
-                    ? 'bg-[#FFC500] text-black font-black'
-                    : 'text-gray-200 hover:bg-black hover:text-[#FFC500]'
+                    ? 'bg-[#E5B800] text-black font-black'
+                    : 'text-gray-200 hover:bg-black hover:text-[#E5B800]'
                 }`}
               >
                 <span className="truncate">{opt.label}</span>
@@ -143,7 +143,7 @@ const CustomDarkSelect: React.FC<CustomSelectProps> = ({ label, value, options, 
                     value={newCatName}
                     onChange={(e) => setNewCatName(e.target.value)}
                     placeholder="اكتب اسم الصنف الجديد..."
-                    className="w-full p-2 bg-black border border-[#2F3336] focus:border-[#FFC500] rounded-lg text-white text-xs outline-none"
+                    className="w-full p-2 bg-black border border-[#2F3336] focus:border-[#E5B800] rounded-lg text-white text-xs outline-none"
                     autoFocus
                     onKeyDown={(e) => {
                       if (e.key === 'Enter') {
@@ -163,7 +163,7 @@ const CustomDarkSelect: React.FC<CustomSelectProps> = ({ label, value, options, 
                     <button
                       type="button"
                       onClick={handleAddNewCategory}
-                      className="px-4 py-2 rounded-xl bg-black border border-zinc-700 text-white text-xs font-bold hover:border-[#FFC500] transition active:scale-95"
+                      className="px-4 py-2 rounded-xl bg-black border border-zinc-700 text-white text-xs font-bold hover:border-[#E5B800] transition active:scale-95"
                     >
                       تأكيد
                     </button>
@@ -529,7 +529,7 @@ export const UnifiedFacilityEditor: React.FC<UnifiedFacilityEditorProps> = ({ bu
 
       <div className="flex items-center justify-between pb-4 border-b border-[#2F3336] mb-4">
         <div className="flex items-center gap-2.5">
-          <div className="p-2 rounded-xl bg-[#FFC500]/10 text-[#FFC500]">
+          <div className="p-2 rounded-xl bg-[#E5B800]/10 text-[#E5B800]">
             <Edit3 size={18} />
           </div>
           <div>
@@ -552,7 +552,7 @@ export const UnifiedFacilityEditor: React.FC<UnifiedFacilityEditorProps> = ({ bu
             onClick={() => setActiveTab(tab.id as any)}
             className={`py-2.5 px-3.5 rounded-xl whitespace-nowrap transition-all ${
               activeTab === tab.id
-                ? 'bg-[#FFC500] text-black font-black shadow-md'
+                ? 'bg-[#E5B800] text-black font-black shadow-md'
                 : 'text-gray-400 hover:text-white hover:bg-black'
             }`}
           >
@@ -580,7 +580,7 @@ export const UnifiedFacilityEditor: React.FC<UnifiedFacilityEditorProps> = ({ bu
                   value={formData.name}
                   onChange={(e) => setFormData(p => ({ ...p, name: e.target.value }))}
                   placeholder="أدخل اسم المنشأة (شركة، مصنع، بنك، فندق)..."
-                  className="w-full p-2.5 bg-black border border-[#2F3336] rounded-xl text-white outline-none focus:border-[#FFC500]"
+                  className="w-full p-2.5 bg-black border border-[#2F3336] rounded-xl text-white outline-none focus:border-[#E5B800]"
                 />
               </div>
 
@@ -683,7 +683,7 @@ export const UnifiedFacilityEditor: React.FC<UnifiedFacilityEditorProps> = ({ bu
             <div className="p-4 rounded-2xl bg-black border border-[#2F3336] space-y-3">
               <div className="flex items-center justify-between pb-2 border-b border-[#2F3336]">
                 <label className="text-white font-bold flex items-center gap-2 text-xs sm:text-sm">
-                  <span className="w-2 h-2 rounded-full bg-[#FFC500]"></span>
+                  <span className="w-2 h-2 rounded-full bg-[#E5B800]"></span>
                   <span>فروع المنشأة (Branches)</span>
                 </label>
                 <span className="text-[10px] text-gray-400">أضف فروعك في المحافظات لتظهر في نافذة الفروع</span>
@@ -694,7 +694,7 @@ export const UnifiedFacilityEditor: React.FC<UnifiedFacilityEditorProps> = ({ bu
                   type="text"
                   id="new-branch-name"
                   placeholder="اسم الفرع والحي (مثال: فرع حدة)"
-                  className="p-2.5 bg-black border border-[#2F3336] rounded-xl text-white text-xs outline-none focus:border-[#FFC500]"
+                  className="p-2.5 bg-black border border-[#2F3336] rounded-xl text-white text-xs outline-none focus:border-[#E5B800]"
                 />
                 <input
                   type="text"
@@ -728,7 +728,7 @@ export const UnifiedFacilityEditor: React.FC<UnifiedFacilityEditorProps> = ({ bu
                       phoneInput.value = '';
                       mapInput.value = '';
                     }}
-                    className="px-3.5 py-2 bg-[#FFC500] hover:bg-amber-400 text-black font-black text-xs rounded-xl shadow transition active:scale-95"
+                    className="px-3.5 py-2 bg-[#E5B800] hover:bg-amber-400 text-black font-black text-xs rounded-xl shadow transition active:scale-95"
                   >
                     + إضافة
                   </button>
@@ -740,7 +740,7 @@ export const UnifiedFacilityEditor: React.FC<UnifiedFacilityEditorProps> = ({ bu
                   {formData.branches.map((br, bIdx) => (
                     <div key={bIdx} className="flex items-center justify-between p-2.5 bg-zinc-950 border border-[#2F3336] rounded-xl text-xs">
                       <div className="flex items-center gap-3">
-                        <span className="font-bold text-[#FFC500]">📍 {br.name}</span>
+                        <span className="font-bold text-[#E5B800]">📍 {br.name}</span>
                         {br.phone && <span className="text-gray-400 font-mono">📞 {br.phone}</span>}
                         {br.map_url && <span className="text-emerald-400 text-[10px]">🗺️ خريطة مضافة</span>}
                       </div>
@@ -787,7 +787,7 @@ export const UnifiedFacilityEditor: React.FC<UnifiedFacilityEditorProps> = ({ bu
                       <Building2 className="w-7 h-7 text-gray-500" />
                     )}
                   </div>
-                  <label className="cursor-pointer px-4 py-2.5 rounded-xl bg-[#FFC500] text-black font-black text-xs flex items-center gap-2 shadow-md">
+                  <label className="cursor-pointer px-4 py-2.5 rounded-xl bg-[#E5B800] text-black font-black text-xs flex items-center gap-2 shadow-md">
                     <Upload size={14} />
                     {uploadingTarget === 'logo' ? 'جاري الرفع...' : 'اختر من الهاتف'}
                     <input type="file" accept="image/*" className="hidden" onChange={(e) => handleUploadFile('logo', e)} />
@@ -805,7 +805,7 @@ export const UnifiedFacilityEditor: React.FC<UnifiedFacilityEditorProps> = ({ bu
                       <ImageIcon className="w-7 h-7 text-gray-500" />
                     )}
                   </div>
-                  <label className="cursor-pointer px-4 py-2.5 rounded-xl bg-black hover:bg-[#FFC500] hover:text-black border border-[#2F3336] text-white font-bold text-xs flex items-center gap-2 transition-all">
+                  <label className="cursor-pointer px-4 py-2.5 rounded-xl bg-black hover:bg-[#E5B800] hover:text-black border border-[#2F3336] text-white font-bold text-xs flex items-center gap-2 transition-all">
                     <Upload size={14} />
                     {uploadingTarget === 'cover' ? 'جاري الرفع...' : 'رفع غلاف من الهاتف'}
                     <input type="file" accept="image/*" className="hidden" onChange={(e) => handleUploadFile('cover', e)} />
@@ -816,7 +816,7 @@ export const UnifiedFacilityEditor: React.FC<UnifiedFacilityEditorProps> = ({ bu
 
             <div className="p-4 rounded-2xl bg-black border border-[#2F3336] space-y-3">
               <label className="text-white font-bold flex items-center gap-2">
-                <ImageIcon size={16} className="text-[#FFC500]" />
+                <ImageIcon size={16} className="text-[#E5B800]" />
                 معرض المنشأة (أربع صور للعرض من استوديو الهاتف)
               </label>
 
@@ -845,7 +845,7 @@ export const UnifiedFacilityEditor: React.FC<UnifiedFacilityEditorProps> = ({ bu
                           <span className="text-gray-500 text-xs font-mono">صورة #{slotIdx + 1}</span>
                         )}
                       </div>
-                      <label className="cursor-pointer block py-2 px-2 rounded-xl bg-black hover:bg-[#FFC500] hover:text-black text-gray-300 text-xs font-bold border border-[#2F3336] transition-all">
+                      <label className="cursor-pointer block py-2 px-2 rounded-xl bg-black hover:bg-[#E5B800] hover:text-black text-gray-300 text-xs font-bold border border-[#2F3336] transition-all">
                         {uploadingTarget === String(slotIdx) ? 'جاري التحميل...' : 'اختر صورة'}
                         <input type="file" accept="image/*" className="hidden" onChange={(e) => handleUploadFile(slotIdx, e)} />
                       </label>
@@ -862,7 +862,7 @@ export const UnifiedFacilityEditor: React.FC<UnifiedFacilityEditorProps> = ({ bu
           <div className="space-y-4">
             <div className="p-4 rounded-2xl bg-black border border-[#2F3336] space-y-2.5">
               <label className="text-white font-bold flex items-center gap-2">
-                <Bed size={15} className="text-[#FFC500]" />
+                <Bed size={15} className="text-[#E5B800]" />
                 سعة وحجم المنشأة / نطاق العمل (اسحب واختر):
               </label>
               <div className="flex gap-2 overflow-x-auto no-scrollbar py-1">
@@ -873,7 +873,7 @@ export const UnifiedFacilityEditor: React.FC<UnifiedFacilityEditorProps> = ({ bu
                     onClick={() => setFormData(p => ({ ...p, rooms_count: chip }))}
                     className={`px-4 py-2 rounded-xl text-xs whitespace-nowrap font-bold transition-all ${
                       formData.rooms_count === chip
-                        ? 'bg-[#FFC500] text-black shadow-md'
+                        ? 'bg-[#E5B800] text-black shadow-md'
                         : 'bg-black text-gray-300 border border-[#2F3336]'
                     }`}
                   >
@@ -905,8 +905,8 @@ export const UnifiedFacilityEditor: React.FC<UnifiedFacilityEditorProps> = ({ bu
             <div className="p-4 sm:p-5 rounded-2xl bg-black border border-[#2F3336] space-y-4 shadow-xl">
               <div className="flex items-center justify-between">
                 <label className="text-white font-bold flex items-center gap-2 text-sm">
-                  <span className="w-2.5 h-2.5 rounded-full bg-[#FFC500]"></span>
-                  <span className="text-[#FFC500] font-black">العروض الترويجية والخصومات (لكافة التصنيفات):</span>
+                  <span className="w-2.5 h-2.5 rounded-full bg-[#E5B800]"></span>
+                  <span className="text-[#E5B800] font-black">العروض الترويجية والخصومات (لكافة التصنيفات):</span>
                 </label>
                 <span className="text-[11px] text-zinc-400">تظهر في تبويب العروض بالقالب الفردي الموحد</span>
               </div>
@@ -916,18 +916,18 @@ export const UnifiedFacilityEditor: React.FC<UnifiedFacilityEditorProps> = ({ bu
                   type="text"
                   placeholder="عنوان العرض (مثال: خصم خاص، عرض الموسم)..."
                   id="admin-offer-title"
-                  className="bg-black border border-[#2F3336] focus:border-[#FFC500] text-white text-xs sm:text-sm rounded-xl px-4 py-3 outline-none transition"
+                  className="bg-black border border-[#2F3336] focus:border-[#E5B800] text-white text-xs sm:text-sm rounded-xl px-4 py-3 outline-none transition"
                 />
                 <div className="flex gap-2">
                   <input
                     type="text"
                     placeholder="تفاصيل الخصم أو العرض (مثال: خصم 15% على الكشف أو التوصيل)..."
                     id="admin-offer-desc"
-                    className="flex-1 bg-black border border-[#2F3336] focus:border-[#FFC500] text-white text-xs sm:text-sm rounded-xl px-4 py-3 outline-none transition"
+                    className="flex-1 bg-black border border-[#2F3336] focus:border-[#E5B800] text-white text-xs sm:text-sm rounded-xl px-4 py-3 outline-none transition"
                   />
                   <button
                       type="button"
-                      className="flex-shrink-0 px-4 py-2 rounded-xl bg-[#FFC500] text-black text-xs font-bold hover:bg-amber-400 transition active:scale-95"
+                      className="flex-shrink-0 px-4 py-2 rounded-xl bg-[#E5B800] text-black text-xs font-bold hover:bg-amber-400 transition active:scale-95"
                     >
                       + إضافة
                     </button>
@@ -944,8 +944,8 @@ export const UnifiedFacilityEditor: React.FC<UnifiedFacilityEditorProps> = ({ bu
                       className="flex items-center justify-between gap-3 bg-black border border-amber-500/30 p-3.5 rounded-xl shadow-md"
                     >
                       <div className="space-y-0.5">
-                        <h4 className="text-[#FFC500] font-black text-xs sm:text-sm flex items-center gap-1.5">
-                          <span className="w-1.5 h-1.5 rounded-full bg-[#FFC500]"></span>
+                        <h4 className="text-[#E5B800] font-black text-xs sm:text-sm flex items-center gap-1.5">
+                          <span className="w-1.5 h-1.5 rounded-full bg-[#E5B800]"></span>
                           <span>{title}</span>
                         </h4>
                         {desc && <p className="text-white text-xs font-normal pr-3">{desc}</p>}
@@ -1001,7 +1001,7 @@ export const UnifiedFacilityEditor: React.FC<UnifiedFacilityEditorProps> = ({ bu
                     onClick={() => setFormData(p => ({ ...p, working_hours: shift }))}
                     className={`px-3.5 py-2 rounded-xl text-xs whitespace-nowrap font-bold transition-all ${
                       formData.working_hours === shift
-                        ? 'bg-[#FFC500] text-black'
+                        ? 'bg-[#E5B800] text-black'
                         : 'bg-black text-gray-400 border border-[#2F3336]'
                     }`}
                   >
@@ -1019,7 +1019,7 @@ export const UnifiedFacilityEditor: React.FC<UnifiedFacilityEditorProps> = ({ bu
             <div className="p-4 rounded-2xl bg-black border border-[#2F3336] space-y-3">
               <div className="flex items-center justify-between pb-2 border-b border-[#2F3336]">
                 <h4 className="font-bold text-white flex items-center gap-2">
-                  <Megaphone size={16} className="text-[#FFC500]" />
+                  <Megaphone size={16} className="text-[#E5B800]" />
                   تفعيل الوحدات الإعلانية الثلاث (YR Ads) في هذا القسم
                 </h4>
                 <span className="text-[10px] text-amber-400 font-bold">معتمدة للموقع العام</span>
@@ -1040,7 +1040,7 @@ export const UnifiedFacilityEditor: React.FC<UnifiedFacilityEditorProps> = ({ bu
                       type="checkbox"
                       checked={(formData as any)[ad.key]}
                       onChange={e => setFormData(p => ({ ...p, [ad.key]: e.target.checked }))}
-                      className="w-5 h-5 accent-[#FFC500]"
+                      className="w-5 h-5 accent-[#E5B800]"
                     />
                   </label>
                 ))}
@@ -1100,7 +1100,7 @@ export const UnifiedFacilityEditor: React.FC<UnifiedFacilityEditorProps> = ({ bu
           <button
             type="submit"
             disabled={saving}
-            className="px-8 py-3 rounded-xl bg-[#FFC500] hover:bg-amber-400 text-black font-black text-xs sm:text-sm flex items-center justify-center gap-2 shadow-lg transition active:scale-95 disabled:opacity-50"
+            className="px-8 py-3 rounded-xl bg-[#E5B800] hover:bg-amber-400 text-black font-black text-xs sm:text-sm flex items-center justify-center gap-2 shadow-lg transition active:scale-95 disabled:opacity-50"
           >
             {saving ? 'جاري الحفظ بالسيرفر...' : 'حفظ كافة التعديلات'}
           </button>

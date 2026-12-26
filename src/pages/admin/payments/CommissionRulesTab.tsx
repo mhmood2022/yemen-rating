@@ -91,10 +91,10 @@ const CustomDropdown: React.FC<DropdownProps> = ({ value, options, onChange }) =
       <button
         type="button"
         onClick={() => setOpen(!open)}
-        className="w-full flex items-center justify-between bg-black border border-[#71767B] rounded-lg p-2 text-white text-sm hover:border-[#FFC500] transition"
+        className="w-full flex items-center justify-between bg-black border border-[#71767B] rounded-lg p-2 text-white text-sm hover:border-[#E5B800] transition"
       >
         <span>{current?.label || 'اختر...'}</span>
-        <ChevronDown className={`w-4 h-4 text-[#FFC500] transition-transform ${open ? 'rotate-180' : ''}`} />
+        <ChevronDown className={`w-4 h-4 text-[#E5B800] transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
       {open && (
         <>
@@ -109,7 +109,7 @@ const CustomDropdown: React.FC<DropdownProps> = ({ value, options, onChange }) =
                   onClick={() => { onChange(opt.value); setOpen(false); }}
                   className="w-full text-right px-3 py-2.5 text-sm transition"
                   style={{
-                    background: isActive ? '#FFC500' : 'transparent',
+                    background: isActive ? '#E5B800' : 'transparent',
                     color: isActive ? '#000' : '#FFF',
                     fontWeight: isActive ? 700 : 400,
                   }}
@@ -284,11 +284,11 @@ export const CommissionRulesTab: React.FC = () => {
 
       <div className="flex items-center justify-between mb-4">
         <h2 className="text-lg font-bold flex items-center gap-2">
-          <Percent className="w-5 h-5 text-[#FFC500]" /> قواعد العمولات
+          <Percent className="w-5 h-5 text-[#E5B800]" /> قواعد العمولات
         </h2>
         <button
           onClick={() => setEditing({ ...EMPTY_RULE })}
-          className="px-4 py-2 rounded-lg bg-[#FFC500] text-black text-xs font-bold flex items-center gap-1 active:scale-95 transition"
+          className="px-4 py-2 rounded-lg bg-[#E5B800] text-black text-xs font-bold flex items-center gap-1 active:scale-95 transition"
         >
           <Plus className="w-4 h-4" /> إضافة قاعدة
         </button>
@@ -315,7 +315,7 @@ export const CommissionRulesTab: React.FC = () => {
                   <p className="text-xs text-zinc-500 mb-2">{SERVICE_LABELS[rule.service_type] || rule.service_type}</p>
                   
                   <div className="flex flex-wrap items-center gap-2 text-xs">
-                    <span className="px-2 py-0.5 rounded-md bg-[#FFC500]/10 text-[#FFC500] font-bold">
+                    <span className="px-2 py-0.5 rounded-md bg-[#E5B800]/10 text-[#E5B800] font-bold">
                       {getCommissionText(rule)}
                     </span>
                     {rule.show_to_seller && <span className="text-green-400">👁️ للبائع</span>}
@@ -324,10 +324,10 @@ export const CommissionRulesTab: React.FC = () => {
                 </div>
 
                 <div className="flex flex-col gap-1 shrink-0">
-                  <button onClick={() => handleToggleActive(rule)} className="p-1.5 text-zinc-400 hover:text-[#FFC500]" title={rule.is_active ? 'إيقاف' : 'تفعيل'}>
+                  <button onClick={() => handleToggleActive(rule)} className="p-1.5 text-zinc-400 hover:text-[#E5B800]" title={rule.is_active ? 'إيقاف' : 'تفعيل'}>
                     {rule.is_active ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
                   </button>
-                  <button onClick={() => setEditing(rule)} className="p-1.5 text-zinc-400 hover:text-[#FFC500]" title="تعديل">
+                  <button onClick={() => setEditing(rule)} className="p-1.5 text-zinc-400 hover:text-[#E5B800]" title="تعديل">
                     <Edit2 className="w-4 h-4" />
                   </button>
                   <button onClick={() => handleDelete(rule.id)} className="p-1.5 text-zinc-400 hover:text-red-500" title="حذف">
@@ -346,7 +346,7 @@ export const CommissionRulesTab: React.FC = () => {
                 </button>
                 <button
                   onClick={() => setEditing(rule)}
-                  className="flex-1 py-1.5 rounded-lg bg-[#FFC500]/10 text-[#FFC500] border border-[#FFC500]/30 text-xs font-bold"
+                  className="flex-1 py-1.5 rounded-lg bg-[#E5B800]/10 text-[#E5B800] border border-[#E5B800]/30 text-xs font-bold"
                 >
                   تعديل النسب
                 </button>
@@ -367,7 +367,7 @@ export const CommissionRulesTab: React.FC = () => {
 
             <div className="space-y-3">
               <div>
-                <label className="text-xs text-[#FFC500] font-bold block mb-1">الخدمة</label>
+                <label className="text-xs text-[#E5B800] font-bold block mb-1">الخدمة</label>
                 <CustomDropdown
                   value={editing.service_type}
                   options={SERVICE_OPTIONS}
@@ -375,11 +375,11 @@ export const CommissionRulesTab: React.FC = () => {
                 />
               </div>
               <div>
-                <label className="text-xs text-[#FFC500] font-bold block mb-1">اسم القاعدة</label>
-                <input type="text" value={editing.name} onChange={e => setEditing({...editing, name: e.target.value})} className="w-full bg-black border border-[#71767B] rounded-lg p-2 text-white text-sm focus:border-[#FFC500] outline-none" />
+                <label className="text-xs text-[#E5B800] font-bold block mb-1">اسم القاعدة</label>
+                <input type="text" value={editing.name} onChange={e => setEditing({...editing, name: e.target.value})} className="w-full bg-black border border-[#71767B] rounded-lg p-2 text-white text-sm focus:border-[#E5B800] outline-none" />
               </div>
               <div>
-                <label className="text-xs text-[#FFC500] font-bold block mb-1">من يدفع؟</label>
+                <label className="text-xs text-[#E5B800] font-bold block mb-1">من يدفع؟</label>
                 <CustomDropdown
                   value={editing.payer}
                   options={PAYER_OPTIONS}
@@ -387,7 +387,7 @@ export const CommissionRulesTab: React.FC = () => {
                 />
               </div>
               <div>
-                <label className="text-xs text-[#FFC500] font-bold block mb-1">طريقة الحساب</label>
+                <label className="text-xs text-[#E5B800] font-bold block mb-1">طريقة الحساب</label>
                 <CustomDropdown
                   value={editing.calculation_type}
                   options={CALC_OPTIONS}
@@ -395,7 +395,7 @@ export const CommissionRulesTab: React.FC = () => {
                 />
               </div>
               <div>
-                <label className="text-xs text-[#FFC500] font-bold block mb-1">العملة</label>
+                <label className="text-xs text-[#E5B800] font-bold block mb-1">العملة</label>
                 <CustomDropdown
                   value={editing.currency}
                   options={CURRENCY_OPTIONS}
@@ -408,13 +408,13 @@ export const CommissionRulesTab: React.FC = () => {
                   {editing.payer !== 'buyer' && (
                     <div>
                       <label className="text-xs text-zinc-400 block mb-1">نسبة البائع (%)</label>
-                      <input type="number" step="0.01" value={editing.seller_percentage || 0} onChange={e => setEditing({...editing, seller_percentage: Number(e.target.value)})} className="w-full bg-black border border-[#71767B] rounded-lg p-2 text-white text-sm focus:border-[#FFC500] outline-none" />
+                      <input type="number" step="0.01" value={editing.seller_percentage || 0} onChange={e => setEditing({...editing, seller_percentage: Number(e.target.value)})} className="w-full bg-black border border-[#71767B] rounded-lg p-2 text-white text-sm focus:border-[#E5B800] outline-none" />
                     </div>
                   )}
                   {editing.payer !== 'seller' && (
                     <div>
                       <label className="text-xs text-zinc-400 block mb-1">نسبة المشتري (%)</label>
-                      <input type="number" step="0.01" value={editing.buyer_percentage || 0} onChange={e => setEditing({...editing, buyer_percentage: Number(e.target.value)})} className="w-full bg-black border border-[#71767B] rounded-lg p-2 text-white text-sm focus:border-[#FFC500] outline-none" />
+                      <input type="number" step="0.01" value={editing.buyer_percentage || 0} onChange={e => setEditing({...editing, buyer_percentage: Number(e.target.value)})} className="w-full bg-black border border-[#71767B] rounded-lg p-2 text-white text-sm focus:border-[#E5B800] outline-none" />
                     </div>
                   )}
                 </>
@@ -425,13 +425,13 @@ export const CommissionRulesTab: React.FC = () => {
                   {editing.payer !== 'buyer' && (
                     <div>
                       <label className="text-xs text-zinc-400 block mb-1">مبلغ ثابت للبائع</label>
-                      <input type="number" value={editing.seller_fixed_amount || 0} onChange={e => setEditing({...editing, seller_fixed_amount: Number(e.target.value)})} className="w-full bg-black border border-[#71767B] rounded-lg p-2 text-white text-sm focus:border-[#FFC500] outline-none" />
+                      <input type="number" value={editing.seller_fixed_amount || 0} onChange={e => setEditing({...editing, seller_fixed_amount: Number(e.target.value)})} className="w-full bg-black border border-[#71767B] rounded-lg p-2 text-white text-sm focus:border-[#E5B800] outline-none" />
                     </div>
                   )}
                   {editing.payer !== 'seller' && (
                     <div>
                       <label className="text-xs text-zinc-400 block mb-1">مبلغ ثابت للمشتري</label>
-                      <input type="number" value={editing.buyer_fixed_amount || 0} onChange={e => setEditing({...editing, buyer_fixed_amount: Number(e.target.value)})} className="w-full bg-black border border-[#71767B] rounded-lg p-2 text-white text-sm focus:border-[#FFC500] outline-none" />
+                      <input type="number" value={editing.buyer_fixed_amount || 0} onChange={e => setEditing({...editing, buyer_fixed_amount: Number(e.target.value)})} className="w-full bg-black border border-[#71767B] rounded-lg p-2 text-white text-sm focus:border-[#E5B800] outline-none" />
                     </div>
                   )}
                 </>
@@ -439,15 +439,15 @@ export const CommissionRulesTab: React.FC = () => {
 
               <div className="flex items-center gap-4 pt-2">
                 <label className="flex items-center gap-2 text-xs text-white">
-                  <input type="checkbox" checked={editing.show_to_seller} onChange={e => setEditing({...editing, show_to_seller: e.target.checked})} className="accent-[#FFC500]" />
+                  <input type="checkbox" checked={editing.show_to_seller} onChange={e => setEditing({...editing, show_to_seller: e.target.checked})} className="accent-[#E5B800]" />
                   إظهار للبائع
                 </label>
                 <label className="flex items-center gap-2 text-xs text-white">
-                  <input type="checkbox" checked={editing.show_to_buyer} onChange={e => setEditing({...editing, show_to_buyer: e.target.checked})} className="accent-[#FFC500]" />
+                  <input type="checkbox" checked={editing.show_to_buyer} onChange={e => setEditing({...editing, show_to_buyer: e.target.checked})} className="accent-[#E5B800]" />
                   إظهار للمشتري
                 </label>
                 <label className="flex items-center gap-2 text-xs text-white">
-                  <input type="checkbox" checked={editing.is_active} onChange={e => setEditing({...editing, is_active: e.target.checked})} className="accent-[#FFC500]" />
+                  <input type="checkbox" checked={editing.is_active} onChange={e => setEditing({...editing, is_active: e.target.checked})} className="accent-[#E5B800]" />
                   نشطة
                 </label>
               </div>
@@ -455,7 +455,7 @@ export const CommissionRulesTab: React.FC = () => {
 
             <div className="flex gap-2 pt-3 border-t border-[#2A2B30]">
               <button onClick={() => setEditing(null)} className="flex-1 py-2.5 rounded-lg bg-zinc-900 text-white text-xs font-bold border border-[#71767B]">إلغاء</button>
-              <button onClick={handleSave} disabled={isSaving} className="flex-1 py-2.5 rounded-lg bg-[#FFC500] text-black text-xs font-bold disabled:opacity-50">
+              <button onClick={handleSave} disabled={isSaving} className="flex-1 py-2.5 rounded-lg bg-[#E5B800] text-black text-xs font-bold disabled:opacity-50">
                 {isSaving ? 'جاري الحفظ...' : 'حفظ'}
               </button>
             </div>

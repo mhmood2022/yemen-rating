@@ -72,7 +72,7 @@ export const MenuSection: React.FC<{ business: BusinessItem }> = ({ business }) 
               )}
             </div>
 
-            <span className="text-xs sm:text-sm font-black text-[#16A34A] dark:text-[#22C55E] shrink-0">
+            <span className="text-xs sm:text-sm font-black text-[#C8102E] dark:text-[#22C55E] shrink-0">
               {item.price}
             </span>
           </Card>

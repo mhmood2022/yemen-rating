@@ -153,7 +153,7 @@ export const SettingsAuditManager: React.FC = () => {
     <div dir="rtl" className="space-y-5 font-['Cairo',sans-serif] max-w-full overflow-x-hidden">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#2F3336]">
         <div className="flex items-center gap-3">
-          <div className="w-11 h-11 rounded-2xl bg-[#FFC500]/10 border border-[#FFC500]/30 flex items-center justify-center text-[#FFC500] shrink-0">
+          <div className="w-11 h-11 rounded-2xl bg-[#E5B800]/10 border border-[#E5B800]/30 flex items-center justify-center text-[#E5B800] shrink-0">
             <ShieldCheck size={22} />
           </div>
           <div>
@@ -162,10 +162,10 @@ export const SettingsAuditManager: React.FC = () => {
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <button onClick={() => setTab('logs')} className={`px-3.5 py-2 rounded-xl text-xs font-black flex items-center gap-1.5 cursor-pointer ${tab === 'logs' ? 'bg-[#FFC500] text-black' : 'bg-[#0B0F17] border border-[#2F3336] text-gray-300'}`}>
+          <button onClick={() => setTab('logs')} className={`px-3.5 py-2 rounded-xl text-xs font-black flex items-center gap-1.5 cursor-pointer ${tab === 'logs' ? 'bg-[#E5B800] text-black' : 'bg-[#0B0F17] border border-[#2F3336] text-gray-300'}`}>
             <History size={14} /> السجل ({logs.length})
           </button>
-          <button onClick={() => setTab('settings')} className={`px-3.5 py-2 rounded-xl text-xs font-black flex items-center gap-1.5 cursor-pointer ${tab === 'settings' ? 'bg-[#FFC500] text-black' : 'bg-[#0B0F17] border border-[#2F3336] text-gray-300'}`}>
+          <button onClick={() => setTab('settings')} className={`px-3.5 py-2 rounded-xl text-xs font-black flex items-center gap-1.5 cursor-pointer ${tab === 'settings' ? 'bg-[#E5B800] text-black' : 'bg-[#0B0F17] border border-[#2F3336] text-gray-300'}`}>
             <Settings size={14} /> الإعدادات
           </button>
         </div>
@@ -176,13 +176,13 @@ export const SettingsAuditManager: React.FC = () => {
           <div className="flex flex-col sm:flex-row gap-2">
             <div className="relative flex-1">
               <Search size={15} className="absolute right-3 top-3 text-[#9CA3AF]" />
-              <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="بحث في السجل الرقابي..." className="w-full bg-[#0B0F17] border border-[#2F3336] rounded-xl pr-9 pl-3 py-2 text-xs text-white focus:border-[#FFC500]" />
+              <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="بحث في السجل الرقابي..." className="w-full bg-[#0B0F17] border border-[#2F3336] rounded-xl pr-9 pl-3 py-2 text-xs text-white focus:border-[#E5B800]" />
             </div>
             <div className="flex gap-2">
               <button onClick={loadLogs} className="px-3 py-2 rounded-xl bg-[#0B0F17] border border-[#2F3336] text-xs font-bold text-white flex items-center gap-1.5 cursor-pointer">
                 <RefreshCw size={14} className={loadingLogs ? 'animate-spin' : ''} /> تحديث
               </button>
-              <button onClick={exportCsv} disabled={filteredLogs.length === 0} className="px-3 py-2 rounded-xl bg-[#FFC500] text-black text-xs font-black flex items-center gap-1.5 disabled:opacity-40 cursor-pointer">
+              <button onClick={exportCsv} disabled={filteredLogs.length === 0} className="px-3 py-2 rounded-xl bg-[#E5B800] text-black text-xs font-black flex items-center gap-1.5 disabled:opacity-40 cursor-pointer">
                 <Download size={14} /> CSV
               </button>
             </div>
@@ -198,7 +198,7 @@ export const SettingsAuditManager: React.FC = () => {
                 {filteredLogs.map((l) => (
                   <div key={l.id} className="p-3.5 rounded-2xl bg-[#0B0F17] border border-[#2F3336] space-y-1.5 text-xs">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-bold text-[#FFC500]">{l.action}</span>
+                      <span className="font-bold text-[#E5B800]">{l.action}</span>
                       <span className="text-[10px] text-[#9CA3AF]">{new Date(l.createdAt).toLocaleString('ar-YE')}</span>
                     </div>
                     <div className="text-white font-semibold">{l.target}</div>
@@ -224,7 +224,7 @@ export const SettingsAuditManager: React.FC = () => {
                       <tr key={l.id} className="hover:bg-black/50">
                         <td className="py-3 px-4 font-bold">{l.actor}</td>
                         <td className="py-3 px-4 text-[#9CA3AF]">{l.source}</td>
-                        <td className="py-3 px-4 text-[#FFC500] font-bold">{l.action}</td>
+                        <td className="py-3 px-4 text-[#E5B800] font-bold">{l.action}</td>
                         <td className="py-3 px-4">{l.target}</td>
                         <td className="py-3 px-4 text-[#9CA3AF]">{l.details}</td>
                         <td className="py-3 px-4 text-[11px] text-[#9CA3AF]">{new Date(l.createdAt).toLocaleString('ar-YE')}</td>
@@ -250,16 +250,16 @@ export const SettingsAuditManager: React.FC = () => {
             <>
               <div className="space-y-1">
                 <label className="text-xs font-bold text-gray-300">اسم المنصة</label>
-                <input value={config.site_name} onChange={(e) => setConfig({ ...config, site_name: e.target.value })} className="w-full bg-black border border-[#2F3336] rounded-xl px-3 py-2 text-xs text-white focus:border-[#FFC500]" />
+                <input value={config.site_name} onChange={(e) => setConfig({ ...config, site_name: e.target.value })} className="w-full bg-black border border-[#2F3336] rounded-xl px-3 py-2 text-xs text-white focus:border-[#E5B800]" />
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1">
                   <label className="text-xs font-bold text-gray-300">بريد الدعم</label>
-                  <input dir="ltr" value={config.support_email} onChange={(e) => setConfig({ ...config, support_email: e.target.value })} className="w-full bg-black border border-[#2F3336] rounded-xl px-3 py-2 text-xs text-white focus:border-[#FFC500]" />
+                  <input dir="ltr" value={config.support_email} onChange={(e) => setConfig({ ...config, support_email: e.target.value })} className="w-full bg-black border border-[#2F3336] rounded-xl px-3 py-2 text-xs text-white focus:border-[#E5B800]" />
                 </div>
                 <div className="space-y-1">
                   <label className="text-xs font-bold text-gray-300">هاتف الدعم</label>
-                  <input dir="ltr" value={config.support_phone} onChange={(e) => setConfig({ ...config, support_phone: e.target.value })} className="w-full bg-black border border-[#2F3336] rounded-xl px-3 py-2 text-xs text-white focus:border-[#FFC500]" />
+                  <input dir="ltr" value={config.support_phone} onChange={(e) => setConfig({ ...config, support_phone: e.target.value })} className="w-full bg-black border border-[#2F3336] rounded-xl px-3 py-2 text-xs text-white focus:border-[#E5B800]" />
                 </div>
               </div>
               <div className="space-y-2.5 pt-2">
@@ -271,11 +271,11 @@ export const SettingsAuditManager: React.FC = () => {
                 ] as const).map(([key, label]) => (
                   <label key={key} className="flex items-center justify-between p-3 rounded-xl bg-black border border-[#2F3336] text-xs text-white cursor-pointer">
                     <span>{label}</span>
-                    <input type="checkbox" checked={config[key]} onChange={(e) => setConfig({ ...config, [key]: e.target.checked })} className="accent-[#FFC500] w-4 h-4" />
+                    <input type="checkbox" checked={config[key]} onChange={(e) => setConfig({ ...config, [key]: e.target.checked })} className="accent-[#E5B800] w-4 h-4" />
                   </label>
                 ))}
               </div>
-              <button type="submit" disabled={saving} className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-[#FFC500] text-black text-xs font-black flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer">
+              <button type="submit" disabled={saving} className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-[#E5B800] text-black text-xs font-black flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer">
                 <Save size={15} /> {saving ? 'جارٍ الحفظ...' : 'حفظ الإعدادات في قاعدة البيانات'}
               </button>
             </>

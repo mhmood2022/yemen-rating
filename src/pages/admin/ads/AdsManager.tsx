@@ -983,7 +983,7 @@ export const AdsManager: React.FC = () => {
       const bg = styles.bgColor || sp.bgColor || '#0B0B0B';
       const accent = styles.accentColor || sp.accentColor || '#F5C400';
       const textCol = styles.textColor || sp.textColor || '#FFFFFF';
-      const btnBg = styles.btnBgColor || sp.btnBgColor || '#16A34A';
+      const btnBg = styles.btnBgColor || sp.btnBgColor || '#C8102E';
       const btnTxt = styles.btnTextColor || sp.btnTextColor || '#FFFFFF';
       const height = Math.min(Math.max(Number(styles.customHeight || sp.customHeight || 104), 80), 150);
       const showTagFlag = (styles.showTag ?? sp.showTag) === true;
@@ -1137,7 +1137,7 @@ export const AdsManager: React.FC = () => {
           <div className="relative z-10 mt-auto flex items-center justify-between gap-2 pt-2">
             {item.title ? <span className="text-xs font-bold text-white truncate drop-shadow">{item.title}</span> : <span />}
             {ctaText && (
-              <span className="px-2 py-[2px] rounded-full bg-[#FFC500] text-black font-bold text-[9px] shrink-0">
+              <span className="px-2 py-[2px] rounded-full bg-[#E5B800] text-black font-bold text-[9px] shrink-0">
                 {ctaText}
               </span>
             )}
@@ -1213,7 +1213,7 @@ export const AdsManager: React.FC = () => {
           <div className="flex items-center justify-between gap-2 pt-1">
             <span className="text-[10px] text-[#71767B] truncate" dir="ltr">{linkUrl}</span>
             {ctaText && (
-              <span className="px-2.5 py-1 rounded-full bg-[#16A34A] text-white font-bold text-[10px] inline-flex items-center gap-1 shrink-0">
+              <span className="px-2.5 py-1 rounded-full bg-[#C8102E] text-white font-bold text-[10px] inline-flex items-center gap-1 shrink-0">
                 <MessageCircle size={11} />
                 <span>{ctaText}</span>
               </span>

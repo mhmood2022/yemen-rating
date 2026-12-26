@@ -20,10 +20,12 @@ import {
   Calendar,
   X,
   Sparkles,
-  ShieldCheck
+  ShieldCheck,
+  Trophy
 } from 'lucide-react';
 import { supabase } from '../../../lib/supabase';
 import { OFFICIAL_CATEGORIES } from '../../../data/categories';
+import { DirectoryCompetitionAdminTab } from '../../../components/admin/DirectoryCompetitionAdminTab';
 
 export const RatingsManager: React.FC = () => {
   const [businesses, setBusinesses] = useState<any[]>([]);
@@ -32,7 +34,7 @@ export const RatingsManager: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [filterType, setFilterType] = useState<'all' | 'unrated' | 'rated'>('all');
-  const [activeTab, setActiveTab] = useState<'businesses' | 'reviews'>('businesses');
+  const [activeTab, setActiveTab] = useState<'businesses' | 'reviews' | 'competition'>('businesses');
   const [actionLoadingId, setActionLoadingId] = useState<string | null>(null);
   const [notification, setNotification] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
 
@@ -278,8 +280,8 @@ export const RatingsManager: React.FC = () => {
       {/* الرأس الرئيسي للصفحة */}
       <div className="bg-[#0B101D] border border-[#1B253A] rounded-2xl p-4 sm:p-5 shadow-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <div className="w-11 h-11 rounded-xl bg-[#070B13] border border-[#1E293B] text-[#FFC500] flex items-center justify-center shrink-0 shadow-inner">
-            <Star className="w-6 h-6 fill-[#FFC500]" />
+          <div className="w-11 h-11 rounded-xl bg-[#070B13] border border-[#1E293B] text-[#E5B800] flex items-center justify-center shrink-0 shadow-inner">
+            <Star className="w-6 h-6 fill-[#E5B800]" />
           </div>
           <div>
             <h1 className="text-lg sm:text-xl font-black text-white">التحكم بالتقييمات والمراجعات</h1>
@@ -293,7 +295,7 @@ export const RatingsManager: React.FC = () => {
             onClick={() => setActiveTab('businesses')}
             className={`flex-1 md:flex-initial h-11 px-5 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 cursor-pointer ${
               activeTab === 'businesses'
-                ? 'bg-[#FFC500] text-black shadow-lg shadow-[#FFC500]/10 font-black'
+                ? 'bg-[#E5B800] text-black shadow-lg shadow-[#E5B800]/10 font-black'
                 : 'bg-[#070B13] border border-[#1E293B] text-slate-300 hover:text-white'
             }`}
           >
@@ -305,12 +307,24 @@ export const RatingsManager: React.FC = () => {
             onClick={() => setActiveTab('reviews')}
             className={`flex-1 md:flex-initial h-11 px-5 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 cursor-pointer ${
               activeTab === 'reviews'
-                ? 'bg-[#FFC500] text-black shadow-lg shadow-[#FFC500]/10 font-black'
+                ? 'bg-[#E5B800] text-black shadow-lg shadow-[#E5B800]/10 font-black'
                 : 'bg-[#070B13] border border-[#1E293B] text-slate-300 hover:text-white'
             }`}
           >
             <MessageSquare className="w-4 h-4" />
             <span>التعليقات المباشرة ({reviews.length})</span>
+          </button>
+
+          <button
+            onClick={() => setActiveTab('competition')}
+            className={`flex-1 md:flex-initial h-11 px-5 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 cursor-pointer ${
+              activeTab === 'competition'
+                ? 'bg-[#E5B800] text-black shadow-lg shadow-[#E5B800]/10 font-black'
+                : 'bg-[#070B13] border border-[#1E293B] text-slate-300 hover:text-white'
+            }`}
+          >
+            <Trophy className="w-4 h-4" />
+            <span>معايير المنافسة والأدلة</span>
           </button>
         </div>
       </div>
@@ -326,7 +340,7 @@ export const RatingsManager: React.FC = () => {
                 placeholder="ابحث باسم المنشأة، المدينة..."
                 value={searchQuery}
                 onChange={e => setSearchQuery(e.target.value)}
-                className="w-full h-11 bg-[#050811] border border-[#1E293B] focus:border-[#FFC500] rounded-xl pr-10 pl-3.5 text-xs text-white placeholder:text-slate-500 outline-none transition"
+                className="w-full h-11 bg-[#050811] border border-[#1E293B] focus:border-[#E5B800] rounded-xl pr-10 pl-3.5 text-xs text-white placeholder:text-slate-500 outline-none transition"
               />
               <Search className="w-4 h-4 text-slate-500 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             </div>
@@ -336,7 +350,7 @@ export const RatingsManager: React.FC = () => {
               <button
                 onClick={() => setFilterType('all')}
                 className={`flex-1 text-[11px] font-bold rounded-lg transition ${
-                  filterType === 'all' ? 'bg-[#FFC500] text-black' : 'text-slate-400 hover:text-white'
+                  filterType === 'all' ? 'bg-[#E5B800] text-black' : 'text-slate-400 hover:text-white'
                 }`}
               >
                 الكل
@@ -344,7 +358,7 @@ export const RatingsManager: React.FC = () => {
               <button
                 onClick={() => setFilterType('rated')}
                 className={`flex-1 text-[11px] font-bold rounded-lg transition ${
-                  filterType === 'rated' ? 'bg-[#FFC500] text-black' : 'text-slate-400 hover:text-white'
+                  filterType === 'rated' ? 'bg-[#E5B800] text-black' : 'text-slate-400 hover:text-white'
                 }`}
               >
                 المقيمة
@@ -352,7 +366,7 @@ export const RatingsManager: React.FC = () => {
               <button
                 onClick={() => setFilterType('unrated')}
                 className={`flex-1 text-[11px] font-bold rounded-lg transition ${
-                  filterType === 'unrated' ? 'bg-[#FFC500] text-black' : 'text-slate-400 hover:text-white'
+                  filterType === 'unrated' ? 'bg-[#E5B800] text-black' : 'text-slate-400 hover:text-white'
                 }`}
               >
                 بدون تقييم
@@ -406,8 +420,8 @@ export const RatingsManager: React.FC = () => {
 
                       {/* شارة التقييم الإجمالي */}
                       <div className="text-left bg-[#050811] border border-[#1E293B] px-3 py-1.5 rounded-xl shrink-0">
-                        <div className="flex items-center gap-1 text-[#FFC500] font-black text-sm">
-                          <Star className="w-4 h-4 fill-[#FFC500]" />
+                        <div className="flex items-center gap-1 text-[#E5B800] font-black text-sm">
+                          <Star className="w-4 h-4 fill-[#E5B800]" />
                           <span>{rating > 0 ? rating.toFixed(1) : '0.0'}</span>
                         </div>
                         <span className="text-[10px] text-slate-400 block">{count} تقييم</span>
@@ -417,7 +431,7 @@ export const RatingsManager: React.FC = () => {
                     {/* شريط نسبة التقييم */}
                     <div className="w-full h-1.5 bg-[#050811] rounded-full overflow-hidden border border-[#1E293B]">
                       <div
-                        className="h-full bg-gradient-to-l from-[#FFC500] to-amber-500 rounded-full transition-all duration-300"
+                        className="h-full bg-gradient-to-l from-[#E5B800] to-amber-500 rounded-full transition-all duration-300"
                         style={{ width: `${percent}%` }}
                       />
                     </div>
@@ -446,7 +460,7 @@ export const RatingsManager: React.FC = () => {
                           <Minus className="w-3.5 h-3.5" />
                         </button>
 
-                        <span className="px-2.5 text-xs font-black text-[#FFC500] min-w-[45px] text-center">
+                        <span className="px-2.5 text-xs font-black text-[#E5B800] min-w-[45px] text-center">
                           {rating.toFixed(1)}★
                         </span>
 
@@ -467,7 +481,7 @@ export const RatingsManager: React.FC = () => {
                           setCustomRating(rating || 5);
                           setCustomReviewsCount(count || 1);
                         }}
-                        className="mr-auto h-10 px-4 bg-[#FFC500] hover:bg-[#E6B200] text-black rounded-xl text-xs font-black transition flex items-center gap-1.5 shadow-md shadow-[#FFC500]/10 cursor-pointer"
+                        className="mr-auto h-10 px-4 bg-[#E5B800] hover:bg-[#E6B200] text-black rounded-xl text-xs font-black transition flex items-center gap-1.5 shadow-md shadow-[#E5B800]/10 cursor-pointer"
                       >
                         <Sliders className="w-3.5 h-3.5" />
                         <span>ضبط التقييم</span>
@@ -531,6 +545,8 @@ export const RatingsManager: React.FC = () => {
         </div>
       )}
 
+      {activeTab === 'competition' && <DirectoryCompetitionAdminTab />}
+
       {/* نافذة ضبط التقييم والمراجعة (Modal) - نفس نمط الهوية تماماً */}
       {editingBiz && (
         <div
@@ -562,9 +578,9 @@ export const RatingsManager: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => applyPreset(editingBiz.id, 5.0, 15)}
-                  className="h-11 px-3 rounded-xl bg-[#070B13] hover:bg-[#0E1527] border border-[#1E293B] text-xs font-black text-[#FFC500] flex items-center justify-center gap-1.5 transition"
+                  className="h-11 px-3 rounded-xl bg-[#070B13] hover:bg-[#0E1527] border border-[#1E293B] text-xs font-black text-[#E5B800] flex items-center justify-center gap-1.5 transition"
                 >
-                  <Star className="w-3.5 h-3.5 fill-[#FFC500]" />
+                  <Star className="w-3.5 h-3.5 fill-[#E5B800]" />
                   <span>ممتاز (5.0★ • 15)</span>
                 </button>
 
@@ -611,7 +627,7 @@ export const RatingsManager: React.FC = () => {
                     max="5"
                     value={customRating}
                     onChange={e => setCustomRating(Number(e.target.value))}
-                    className="w-full h-11 bg-[#050811] border border-[#1E293B] focus:border-[#FFC500] text-white px-3 rounded-xl text-xs outline-none transition"
+                    className="w-full h-11 bg-[#050811] border border-[#1E293B] focus:border-[#E5B800] text-white px-3 rounded-xl text-xs outline-none transition"
                   />
                 </div>
                 <div>
@@ -623,7 +639,7 @@ export const RatingsManager: React.FC = () => {
                     min="0"
                     value={customReviewsCount}
                     onChange={e => setCustomReviewsCount(Number(e.target.value))}
-                    className="w-full h-11 bg-[#050811] border border-[#1E293B] focus:border-[#FFC500] text-white px-3 rounded-xl text-xs outline-none transition"
+                    className="w-full h-11 bg-[#050811] border border-[#1E293B] focus:border-[#E5B800] text-white px-3 rounded-xl text-xs outline-none transition"
                   />
                 </div>
               </div>
@@ -638,7 +654,7 @@ export const RatingsManager: React.FC = () => {
                     placeholder="مثال: محمد العمري (مقيم موثق)"
                     value={customAuthor}
                     onChange={e => setCustomAuthor(e.target.value)}
-                    className="w-full h-11 bg-[#050811] border border-[#1E293B] focus:border-[#FFC500] text-white pr-9 pl-3 rounded-xl text-xs outline-none transition"
+                    className="w-full h-11 bg-[#050811] border border-[#1E293B] focus:border-[#E5B800] text-white pr-9 pl-3 rounded-xl text-xs outline-none transition"
                   />
                   <User className="w-4 h-4 text-slate-500 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 </div>
@@ -653,7 +669,7 @@ export const RatingsManager: React.FC = () => {
                   placeholder="اكتب نص المراجعة لاعتماده في جدول التقييمات..."
                   value={customComment}
                   onChange={e => setCustomComment(e.target.value)}
-                  className="w-full bg-[#050811] border border-[#1E293B] focus:border-[#FFC500] text-white p-3 rounded-xl text-xs outline-none transition resize-none leading-relaxed"
+                  className="w-full bg-[#050811] border border-[#1E293B] focus:border-[#E5B800] text-white p-3 rounded-xl text-xs outline-none transition resize-none leading-relaxed"
                 />
               </div>
 
@@ -662,7 +678,7 @@ export const RatingsManager: React.FC = () => {
                 type="button"
                 onClick={handleSaveWithReview}
                 disabled={actionLoadingId !== null}
-                className="w-full h-11 bg-[#FFC500] hover:bg-[#E6B200] active:scale-[0.98] text-black font-black rounded-xl text-xs flex items-center justify-center gap-2 shadow-lg shadow-[#FFC500]/10 transition cursor-pointer"
+                className="w-full h-11 bg-[#E5B800] hover:bg-[#E6B200] active:scale-[0.98] text-black font-black rounded-xl text-xs flex items-center justify-center gap-2 shadow-lg shadow-[#E5B800]/10 transition cursor-pointer"
               >
                 {actionLoadingId !== null ? (
                   <>

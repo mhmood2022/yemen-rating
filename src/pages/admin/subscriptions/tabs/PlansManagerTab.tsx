@@ -149,7 +149,7 @@ export const PlansManagerTab: React.FC = () => {
       )}
 
       <h2 className="text-lg font-bold flex items-center gap-2 mb-4">
-        <Package className="w-5 h-5 text-[#FFC500]" /> إدارة الباقات
+        <Package className="w-5 h-5 text-[#E5B800]" /> إدارة الباقات
       </h2>
 
       {plans.length === 0 ? (
@@ -167,7 +167,7 @@ export const PlansManagerTab: React.FC = () => {
                   <span className={`text-xs px-2 py-0.5 rounded-full ${plan.is_active ? 'bg-green-500/20 text-green-400' : 'bg-red-500/20 text-red-400'}`}>
                     {plan.is_active ? 'نشطة' : 'موقوفة'}
                   </span>
-                  <button onClick={() => handleEditClick(plan)} className="p-1 text-zinc-400 hover:text-[#FFC500]">
+                  <button onClick={() => handleEditClick(plan)} className="p-1 text-zinc-400 hover:text-[#E5B800]">
                     <Edit2 className="w-4 h-4" />
                   </button>
                 </div>
@@ -179,7 +179,7 @@ export const PlansManagerTab: React.FC = () => {
                 ))}
               </div>
               <div className="flex justify-between items-center border-t border-[#2A2B30] pt-3 text-sm">
-                <span className="font-black text-[#FFC500]">{plan.price} {plan.currency}</span>
+                <span className="font-black text-[#E5B800]">{plan.price} {plan.currency}</span>
                 <span className="text-zinc-400">{getDurationLabel(plan.duration_days)}</span>
               </div>
             </div>
@@ -195,7 +195,7 @@ export const PlansManagerTab: React.FC = () => {
             <div className="flex items-center justify-between border-b border-[#2A2B30] pb-3">
               <div>
                 <h3 className="text-base font-bold text-white">تعديل الباقة</h3>
-                <p className="text-sm text-[#FFC500] font-bold">{editingPlan.name}</p>
+                <p className="text-sm text-[#E5B800] font-bold">{editingPlan.name}</p>
               </div>
               <button onClick={() => { setEditingPlan(null); setCurrencyOpen(false); setDurationOpen(false); }} className="p-1 text-zinc-400 hover:text-white"><X className="w-5 h-5" /></button>
             </div>
@@ -203,22 +203,22 @@ export const PlansManagerTab: React.FC = () => {
             <div className="space-y-3">
               <div>
                 <label className="text-xs text-zinc-400 block mb-1">اسم الباقة</label>
-                <input type="text" value={editingPlan.name} onChange={e => setEditingPlan({...editingPlan, name: e.target.value})} className="w-full bg-[#111] border border-[#2A2B30] rounded-lg p-2 text-white text-sm focus:border-[#FFC500] outline-none" />
+                <input type="text" value={editingPlan.name} onChange={e => setEditingPlan({...editingPlan, name: e.target.value})} className="w-full bg-[#111] border border-[#2A2B30] rounded-lg p-2 text-white text-sm focus:border-[#E5B800] outline-none" />
               </div>
               <div>
                 <label className="text-xs text-zinc-400 block mb-1">الوصف</label>
-                <textarea value={editingPlan.description || ''} onChange={e => setEditingPlan({...editingPlan, description: e.target.value})} rows={2} className="w-full bg-[#111] border border-[#2A2B30] rounded-lg p-2 text-white text-sm focus:border-[#FFC500] outline-none" />
+                <textarea value={editingPlan.description || ''} onChange={e => setEditingPlan({...editingPlan, description: e.target.value})} rows={2} className="w-full bg-[#111] border border-[#2A2B30] rounded-lg p-2 text-white text-sm focus:border-[#E5B800] outline-none" />
               </div>
               
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="text-xs text-zinc-400 block mb-1">السعر</label>
-                  <input type="number" value={editingPlan.price} onChange={e => setEditingPlan({...editingPlan, price: Number(e.target.value)})} className="w-full bg-[#111] border border-[#2A2B30] rounded-lg p-2 text-white text-sm focus:border-[#FFC500] outline-none" />
+                  <input type="number" value={editingPlan.price} onChange={e => setEditingPlan({...editingPlan, price: Number(e.target.value)})} className="w-full bg-[#111] border border-[#2A2B30] rounded-lg p-2 text-white text-sm focus:border-[#E5B800] outline-none" />
                 </div>
                 
                 <div className="relative">
                   <label className="text-xs text-zinc-400 block mb-1">العملة</label>
-                  <button type="button" onClick={() => setCurrencyOpen(!currencyOpen)} className="w-full flex items-center justify-between bg-[#111] border border-[#2A2B30] rounded-lg p-2 text-white text-sm focus:border-[#FFC500] outline-none">
+                  <button type="button" onClick={() => setCurrencyOpen(!currencyOpen)} className="w-full flex items-center justify-between bg-[#111] border border-[#2A2B30] rounded-lg p-2 text-white text-sm focus:border-[#E5B800] outline-none">
                     <span>{currencyOptions.find(o => o.value === editingPlan.currency)?.label || editingPlan.currency}</span>
                     <ChevronDown className="w-4 h-4 text-zinc-400" />
                   </button>
@@ -239,7 +239,7 @@ export const PlansManagerTab: React.FC = () => {
 
               <div className="relative">
                 <label className="text-xs text-zinc-400 block mb-1">المدة</label>
-                <button type="button" onClick={() => setDurationOpen(!durationOpen)} className="w-full flex items-center justify-between bg-[#111] border border-[#2A2B30] rounded-lg p-2 text-white text-sm focus:border-[#FFC500] outline-none">
+                <button type="button" onClick={() => setDurationOpen(!durationOpen)} className="w-full flex items-center justify-between bg-[#111] border border-[#2A2B30] rounded-lg p-2 text-white text-sm focus:border-[#E5B800] outline-none">
                   <span>{durationOptions.find(o => o.value === editingPlan.duration_days)?.label || `${editingPlan.duration_days} يوم`}</span>
                   <ChevronDown className="w-4 h-4 text-zinc-400" />
                 </button>
@@ -258,7 +258,7 @@ export const PlansManagerTab: React.FC = () => {
               </div>
 
               <div className="flex items-center gap-2 pt-2">
-                <input type="checkbox" checked={editingPlan.is_active} onChange={e => setEditingPlan({...editingPlan, is_active: e.target.checked})} className="accent-[#FFC500] w-4 h-4" />
+                <input type="checkbox" checked={editingPlan.is_active} onChange={e => setEditingPlan({...editingPlan, is_active: e.target.checked})} className="accent-[#E5B800] w-4 h-4" />
                 <span className="text-sm text-white">الباقة نشطة (تظهر للمستخدمين)</span>
               </div>
               
@@ -271,21 +271,21 @@ export const PlansManagerTab: React.FC = () => {
                         const newArr = [...editFeatures];
                         newArr[index] = e.target.value;
                         setEditFeatures(newArr);
-                      }} className="flex-1 bg-[#111] border border-[#2A2B30] rounded-lg p-2 text-white text-sm focus:border-[#FFC500] outline-none" />
+                      }} className="flex-1 bg-[#111] border border-[#2A2B30] rounded-lg p-2 text-white text-sm focus:border-[#E5B800] outline-none" />
                       <button type="button" onClick={() => handleRemoveFeature(index)} className="p-2 text-red-500 hover:text-red-400 bg-red-500/10 rounded-lg"><Trash2 className="w-4 h-4" /></button>
                     </div>
                   ))}
                 </div>
                 <div className="flex gap-2">
-                  <input type="text" value={newFeature} onChange={e => setNewFeature(e.target.value)} placeholder="أضف ميزة جديدة..." className="flex-1 bg-[#111] border border-[#2A2B30] rounded-lg p-2 text-white text-sm focus:border-[#FFC500] outline-none" onKeyDown={e => e.key === 'Enter' && handleAddFeature()} />
-                  <button type="button" onClick={handleAddFeature} className="px-3 py-2 bg-[#FFC500] text-black font-bold rounded-lg text-sm flex items-center justify-center"><Plus className="w-4 h-4" /></button>
+                  <input type="text" value={newFeature} onChange={e => setNewFeature(e.target.value)} placeholder="أضف ميزة جديدة..." className="flex-1 bg-[#111] border border-[#2A2B30] rounded-lg p-2 text-white text-sm focus:border-[#E5B800] outline-none" onKeyDown={e => e.key === 'Enter' && handleAddFeature()} />
+                  <button type="button" onClick={handleAddFeature} className="px-3 py-2 bg-[#E5B800] text-black font-bold rounded-lg text-sm flex items-center justify-center"><Plus className="w-4 h-4" /></button>
                 </div>
               </div>
             </div>
 
             <div className="flex gap-2 pt-4 border-t border-[#2A2B30]">
               <button onClick={() => { setEditingPlan(null); setCurrencyOpen(false); setDurationOpen(false); }} className="flex-1 py-2.5 rounded-lg bg-zinc-800 text-white text-xs font-bold active:scale-95 transition">إلغاء</button>
-              <button onClick={handleSaveEdit} disabled={isSaving} className="flex-1 py-2.5 rounded-lg bg-[#FFC500] text-black text-xs font-bold disabled:opacity-50 active:scale-95 transition">
+              <button onClick={handleSaveEdit} disabled={isSaving} className="flex-1 py-2.5 rounded-lg bg-[#E5B800] text-black text-xs font-bold disabled:opacity-50 active:scale-95 transition">
                 {isSaving ? 'جاري الحفظ...' : 'حفظ التعديلات'}
               </button>
             </div>

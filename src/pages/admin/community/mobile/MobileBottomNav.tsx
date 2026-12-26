@@ -44,7 +44,7 @@ export const MobileBottomNav: React.FC<Props> = ({ active, onChange, reportsCoun
               onClick={() => onChange(item.id)}
               className="relative flex flex-col items-center justify-center gap-1 transition-colors duration-150 active:opacity-70"
               style={{
-                color: isActive ? '#FFC500' : '#9CA3AF',
+                color: isActive ? '#E5B800' : '#9CA3AF',
               }}
             >
               <div className="relative">
@@ -61,7 +61,7 @@ export const MobileBottomNav: React.FC<Props> = ({ active, onChange, reportsCoun
               <span className="text-[10px] leading-none" style={{ fontWeight: isActive ? 700 : 500 }}>
                 {item.label}
               </span>
-              {isActive && <span className="absolute top-0 w-8 h-0.5 rounded-b" style={{ backgroundColor: '#FFC500' }} />}
+              {isActive && <span className="absolute top-0 w-8 h-0.5 rounded-b" style={{ backgroundColor: '#E5B800' }} />}
             </button>
           );
         })}

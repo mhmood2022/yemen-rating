@@ -69,7 +69,7 @@ export const ReportPage: React.FC<ReportPageProps> = ({ onClose, onSubmit, autho
                   {/* الدائرة: صفراء بالكامل وعلامة صح بيضاء عند الاختيار، أو رمادية رفيعة عند عدم الاختيار */}
                   <div className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 ${
                     selectedReason === reason 
-                      ? 'bg-[#FFC500]' 
+                      ? 'bg-[#E5B800]' 
                       : 'border border-zinc-500'
                   }`}>
                     {selectedReason === reason && <CheckCircle2 size={14} className="text-white" />}
@@ -107,7 +107,7 @@ export const ReportPage: React.FC<ReportPageProps> = ({ onClose, onSubmit, autho
               </button>
               <button
                 onClick={handleSubmit}
-                className="flex-1 py-3 rounded-full bg-[#FFC500] text-black font-bold text-sm hover:bg-[#E5B200] transition"
+                className="flex-1 py-3 rounded-full bg-[#E5B800] text-black font-bold text-sm hover:bg-[#E5B800] transition"
               >
                 تم
               </button>
@@ -117,8 +117,8 @@ export const ReportPage: React.FC<ReportPageProps> = ({ onClose, onSubmit, autho
 
         {step === 3 && (
           <div className="space-y-6 text-center pt-8">
-            <div className="w-20 h-20 mx-auto bg-[#FFC500]/10 rounded-full flex items-center justify-center mb-4">
-              <CheckCircle2 size={40} className="text-[#FFC500]" />
+            <div className="w-20 h-20 mx-auto bg-[#E5B800]/10 rounded-full flex items-center justify-center mb-4">
+              <CheckCircle2 size={40} className="text-[#E5B800]" />
             </div>
             <h3 className="text-xl font-bold text-white">شكرًا لك على المساهمة في تحسين تجربة الجميع</h3>
             <p className="text-sm text-zinc-400 leading-relaxed">

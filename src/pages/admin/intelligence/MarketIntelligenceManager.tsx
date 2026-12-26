@@ -101,7 +101,7 @@ export const MarketIntelligenceManager: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#2F3336]">
         <div>
           <h1 className="text-lg sm:text-xl font-black text-white flex items-center gap-2">
-            <TrendingUp className="text-[#FFC500]" size={22} />
+            <TrendingUp className="text-[#E5B800]" size={22} />
             <span>نظام ذكاء السوق اليمني (Yemen Rating)</span>
           </h1>
           <p className="text-xs text-[#9CA3AF] mt-1">
@@ -112,7 +112,7 @@ export const MarketIntelligenceManager: React.FC = () => {
           type="button"
           onClick={() => loadAll(true)}
           disabled={loading}
-          className="px-4 py-2 rounded-xl bg-[#FFC500] text-black font-black text-xs flex items-center gap-2 self-start cursor-pointer"
+          className="px-4 py-2 rounded-xl bg-[#E5B800] text-black font-black text-xs flex items-center gap-2 self-start cursor-pointer"
         >
           <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
           <span>تحديث وتجميع المؤشرات</span>
@@ -128,7 +128,7 @@ export const MarketIntelligenceManager: React.FC = () => {
         </div>
         <div className="text-[11px] text-[#9CA3AF] flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-1.5">
-            <Calendar size={12} className="text-[#FFC500]" />
+            <Calendar size={12} className="text-[#E5B800]" />
             <span>
               بداية جمع البيانات الفعلية:{' '}
               <strong className="text-white">
@@ -148,7 +148,7 @@ export const MarketIntelligenceManager: React.FC = () => {
             type="button"
             onClick={() => setTab(t.id)}
             className={`px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap cursor-pointer transition ${
-              tab === t.id ? 'bg-[#FFC500] text-black font-black' : 'bg-[#0B0F17] text-[#9CA3AF] border border-[#2F3336] hover:text-white'
+              tab === t.id ? 'bg-[#E5B800] text-black font-black' : 'bg-[#0B0F17] text-[#9CA3AF] border border-[#2F3336] hover:text-white'
             }`}
           >
             {t.label}
