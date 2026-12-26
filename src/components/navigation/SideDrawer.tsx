@@ -19,7 +19,7 @@ import {
   Home,
   Globe,
   ShoppingBag,
-  Tag, GraduationCap, School, Hospital } from 'lucide-react';
+  Tag, GraduationCap, School, Hospital, Landmark, Stethoscope, Cog, BadgePercent } from 'lucide-react';
 import { fetchCommunitySections, getCachedCommunitySections, isCommunityVisible, isSectionVisible, SECTIONS_UPDATED_EVENT, type CommunitySection } from '../../services/sectionsService';
 import { supabase } from '../../lib/supabase';
 import {
@@ -193,6 +193,9 @@ export const SideDrawer: React.FC<SideDrawerProps> = ({ isOpen, onClose, onRequi
   const universitiesVisible = isSectionVisible('universities', sectionsList);
   const schoolsVisible = isSectionVisible('schools', sectionsList);
   const hospitalsVisible = isSectionVisible('hospitals', sectionsList);
+  const banksVisible = isSectionVisible('banks', sectionsList);
+  const educationVisible = isSectionVisible('education', sectionsList);
+  const autoServicesVisible = isSectionVisible('auto-services', sectionsList);
   const phonesVisible = isSectionVisible('phones', sectionsList);
   const carsVisible = isSectionVisible('cars', sectionsList);
   const energyVisible = isSectionVisible('energy', sectionsList);
@@ -202,13 +205,14 @@ export const SideDrawer: React.FC<SideDrawerProps> = ({ isOpen, onClose, onRequi
     ...(marketVisible ? [{ id: 'market', label: 'السوق المركزي', icon: ShoppingBag, path: '/market', requiresUser: false }] : []),
     ...(offersVisible ? [{ id: 'offers', label: 'العروض والتخفيضات', icon: Tag, path: '/offers', requiresUser: false }] : []),
     { id: 'businesses', label: 'دليل المنشآت', icon: Building2, path: '/businesses', requiresUser: false },
+    ...(banksVisible ? [{ id: 'banks', label: 'دليل البنوك والصرافة', icon: Landmark, path: '/banks', requiresUser: false }] : []),
+    ...(educationVisible ? [{ id: 'education', label: 'دليل التعليم (جامعات·مدارس·معاهد)', icon: GraduationCap, path: '/education', requiresUser: false }] : []),
+    ...(hospitalsVisible ? [{ id: 'hospitals', label: 'الدليل الطبي والمستشفيات', icon: Stethoscope, path: '/hospitals', requiresUser: false }] : []),
+    ...(restaurantsVisible ? [{ id: 'restaurants', label: 'دليل المطاعم والكافيهات', icon: Utensils, path: '/restaurants', requiresUser: false }] : []),
+    ...(autoServicesVisible ? [{ id: 'auto-services', label: 'دليل السيارات وخدماتها', icon: Cog, path: '/auto-services', requiresUser: false }] : []),
+    ...(transportVisible ? [{ id: 'transport', label: 'دليل النقل والشحن', icon: Truck, path: '/transport', requiresUser: false }] : []),
     ...(factoriesVisible ? [{ id: 'factories', label: 'دليل المصانع', icon: Factory, path: '/factories', requiresUser: false }] : []),
     ...(workshopsVisible ? [{ id: 'workshops', label: 'دليل الورش والخدمات', icon: Wrench, path: '/workshops', requiresUser: false }] : []),
-    ...(transportVisible ? [{ id: 'transport', label: 'دليل النقل', icon: Truck, path: '/transport', requiresUser: false }] : []),
-    ...(restaurantsVisible ? [{ id: 'restaurants', label: 'دليل المطاعم', icon: Utensils, path: '/restaurants', requiresUser: false }] : []),
-    ...(universitiesVisible ? [{ id: 'universities', label: 'دليل الجامعات', icon: GraduationCap, path: '/universities', requiresUser: false }] : []),
-    ...(schoolsVisible ? [{ id: 'schools', label: 'دليل المدارس', icon: School, path: '/schools', requiresUser: false }] : []),
-    ...(hospitalsVisible ? [{ id: 'hospitals', label: 'دليل المستشفيات', icon: Hospital, path: '/hospitals', requiresUser: false }] : []),
     ...(phonesVisible ? [{ id: 'phones', label: 'سوق الهاتف', icon: Smartphone, path: '/phones', requiresUser: false }] : []),
     ...(carsVisible ? [{ id: 'cars', label: 'سوق السيارات', icon: Car, path: '/cars', requiresUser: false }] : []),
     ...(energyVisible ? [{ id: 'energy', label: 'سوق الطاقة', icon: Zap, path: '/energy', requiresUser: false }] : []),

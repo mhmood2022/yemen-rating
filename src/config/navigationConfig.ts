@@ -34,13 +34,13 @@ export const PLATFORM_NAVIGATION: NavItem[] = [
   { id: 'hospitals', name: 'المستشفيات', slug: 'hospitals', path: '/hospitals', icon: Building2 },
   
   // 5. العيادات
-  { id: 'clinics', name: 'العيادات', slug: 'clinics', path: '/businesses?category=clinics', icon: Stethoscope },
+  { id: 'clinics', name: 'العيادات', slug: 'clinics', path: '/hospitals?category=clinics', icon: Stethoscope },
   
   // 6. المختبرات
-  { id: 'laboratories', name: 'المختبرات', slug: 'laboratories', path: '/businesses?category=laboratories', icon: Microscope },
+  { id: 'laboratories', name: 'المختبرات', slug: 'laboratories', path: '/hospitals?category=laboratories', icon: Microscope },
   
   // 7. الصيدليات
-  { id: 'pharmacies', name: 'الصيدليات', slug: 'pharmacies', path: '/businesses?category=pharmacies', icon: Pill },
+  { id: 'pharmacies', name: 'الصيدليات', slug: 'pharmacies', path: '/hospitals?category=pharmacies', icon: Pill },
   
   // 8. الجامعات
   { id: 'universities', name: 'الجامعات', slug: 'universities', path: '/universities', icon: GraduationCap },
@@ -70,10 +70,10 @@ export const PLATFORM_NAVIGATION: NavItem[] = [
   { id: 'saunas', name: 'الحمامات البخارية', slug: 'saunas', path: '/businesses?category=saunas', icon: Bath },
   
   // 17. الكافيهات
-  { id: 'cafes', name: 'الكافيهات', slug: 'cafes', path: '/businesses?category=cafes', icon: Coffee },
+  { id: 'cafes', name: 'الكافيهات', slug: 'cafes', path: '/restaurants?category=cafes', icon: Coffee },
   
   // 18. البوفيهات
-  { id: 'buffets', name: 'البوفيهات', slug: 'buffets', path: '/businesses?category=buffets', icon: UtensilsCrossed },
+  { id: 'buffets', name: 'البوفيهات', slug: 'buffets', path: '/restaurants?category=buffets', icon: UtensilsCrossed },
   
   // 19. المطاعم والأغذية
   { id: 'restaurants', name: 'المطاعم والأغذية', slug: 'restaurants', path: '/restaurants', icon: Utensils },
@@ -106,7 +106,7 @@ export const PLATFORM_NAVIGATION: NavItem[] = [
   { id: 'cleaning-companies', name: 'شركات التنظيف', slug: 'cleaning-companies', path: '/businesses?category=cleaning-companies', icon: Brush },
   
   // 29. معارض السيارات
-  { id: 'car-dealerships', name: 'معارض السيارات', slug: 'car-dealerships', path: '/businesses?category=car-dealerships', icon: Car },
+  { id: 'car-dealerships', name: 'معارض السيارات', slug: 'car-dealerships', path: '/auto-services?category=car-dealerships', icon: Car },
   
   // 30. معارض الدراجات النارية
   { id: 'motorcycle-dealerships', name: 'معارض الدراجات النارية', slug: 'motorcycle-dealerships', path: '/businesses?category=motorcycle-dealerships', icon: Bike },
@@ -121,5 +121,5 @@ export const PLATFORM_NAVIGATION: NavItem[] = [
   { id: 'poultry-farms', name: 'مزارع الدواجن', slug: 'poultry-farms', path: '/businesses?category=poultry-farms', icon: Egg },
   
   // 34. البصريات والسمعيات
-  { id: 'optics-hearing', name: 'البصريات والسمعيات', slug: 'optics-hearing', path: '/businesses?category=optics-hearing', icon: Glasses },
+  { id: 'optics-hearing', name: 'البصريات والسمعيات', slug: 'optics-hearing', path: '/hospitals?category=optics-hearing', icon: Glasses },
 ];

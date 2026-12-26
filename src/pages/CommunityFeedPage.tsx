@@ -401,16 +401,16 @@ export const CommunityFeedPage: React.FC = () => {
     .filter((s) => s.isOpen && !s.isArchived && s.isVisiblePublic !== false)
     .sort((a, b) => a.sortOrder - b.sortOrder);
   const INDEPENDENT_COMMERCIAL_IDS = new Set([
-    'market', 'offers', 'wedding_guide', 'factories', 'workshops', 'transport', 'restaurants', 'universities', 'schools', 'hospitals', 'phones', 'cars', 'energy',
+    'market', 'offers', 'wedding_guide', 'factories', 'workshops', 'transport', 'restaurants', 'universities', 'schools', 'hospitals', 'banks', 'education', 'auto-services', 'phones', 'cars', 'energy',
   ]);
   const topLevelOpenSections = openCommunitySections.filter((s) => {
     if (s.parentId) return false;
     const idLow = String(s.id || '').toLowerCase();
     const labelLow = String(s.label || '').toLowerCase();
     if (INDEPENDENT_COMMERCIAL_IDS.has(idLow)) return false;
-    if (/طاقة|شمس|سيار|هاتف|هواتف|مصانع|ورش|نقل|مطاعم|جامع|مدارس|مدرس|مستشف/.test(labelLow)) return false;
+    if (/طاقة|شمس|سيار|هاتف|هواتف|مصانع|ورش|نقل|مطاعم|جامع|مدارس|مدرس|مستشف|بنوك|بنك|معاهد|معهد|تعليم/.test(labelLow)) return false;
     const route = String(s.targetRoute || '').toLowerCase();
-    if (/^\/(market|offers|wedding-guide|factories|workshops|transport|restaurants|universities|schools|hospitals|phones|cars|energy)/.test(route)) return false;
+    if (/^\/(market|offers|wedding-guide|factories|workshops|transport|restaurants|universities|schools|hospitals|banks|education|auto-services|phones|cars|energy)/.test(route)) return false;
     return true;
   });
   const validDynamicSectionIds = openCommunitySections.map((s) => s.id);

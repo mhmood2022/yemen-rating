@@ -50,7 +50,7 @@ interface ComparisonModalProps {
   onRemoveItem?: (id: string) => void;
   onClearItems?: () => void;
   onOpenBusiness?: (id: string) => void;
-  mode?: 'factories' | 'workshops' | 'transport' | 'restaurants' | 'universities' | 'schools' | 'hospitals';
+  mode?: 'factories' | 'workshops' | 'transport' | 'restaurants' | 'universities' | 'schools' | 'hospitals' | 'banks' | 'education' | 'auto-services';
   trackLabel?: string;
 }
 
@@ -159,7 +159,7 @@ export const ComparisonModal: React.FC<ComparisonModalProps> = ({
             </button>
             <div className="min-w-0">
               <h3 className="text-sm font-black text-[#111827] truncate">
-                {mode === 'factories' ? 'مقارنة المصانع' : mode === 'transport' ? 'مقارنة شركات النقل' : mode === 'restaurants' ? 'مقارنة المطاعم' : mode === 'universities' ? 'مقارنة الجامعات' : mode === 'schools' ? 'مقارنة المدارس' : mode === 'hospitals' ? 'مقارنة المستشفيات' : 'مقارنة الورش والخدمات'} ({list.length})
+                {mode === 'banks' ? 'مقارنة البنوك والمالية' : mode === 'education' ? 'مقارنة المؤسسات التعليمية' : mode === 'auto-services' ? 'مقارنة خدمات السيارات' : mode === 'factories' ? 'مقارنة المصانع' : mode === 'transport' ? 'مقارنة شركات النقل' : mode === 'restaurants' ? 'مقارنة المطاعم' : mode === 'universities' ? 'مقارنة الجامعات' : mode === 'schools' ? 'مقارنة المدارس' : mode === 'hospitals' ? 'مقارنة المستشفيات' : 'مقارنة الورش والخدمات'} ({list.length})
               </h3>
               <p className="text-[10.5px] text-[#6B7280] truncate">
                 {trackLabel ? `المسار: ${trackLabel} • ` : ''}

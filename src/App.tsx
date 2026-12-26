@@ -402,10 +402,15 @@ export function App() {
         <Route path="/factories" element={<SpecializedDirectoryView mode="factories" />} />
         <Route path="/workshops" element={<SpecializedDirectoryView mode="workshops" />} />
         <Route path="/transport" element={<SpecializedDirectoryView mode="transport" />} />
+        <Route path="/banks" element={<SpecializedDirectoryView mode="banks" />} />
         <Route path="/restaurants" element={<SpecializedDirectoryView mode="restaurants" />} />
-        <Route path="/universities" element={<SpecializedDirectoryView mode="universities" />} />
-        <Route path="/schools" element={<SpecializedDirectoryView mode="schools" />} />
+        <Route path="/education" element={<SpecializedDirectoryView mode="education" />} />
+        <Route path="/universities" element={<SpecializedDirectoryView mode="education" initialCategorySlug="universities" />} />
+        <Route path="/schools" element={<SpecializedDirectoryView mode="education" initialCategorySlug="schools" />} />
+        <Route path="/institutes" element={<SpecializedDirectoryView mode="education" initialCategorySlug="language-institutes" />} />
         <Route path="/hospitals" element={<SpecializedDirectoryView mode="hospitals" />} />
+        <Route path="/medical" element={<SpecializedDirectoryView mode="hospitals" />} />
+        <Route path="/auto-services" element={<SpecializedDirectoryView mode="auto-services" />} />
         <Route path="/wedding-guide" element={<WeddingGuideView />} />
         <Route path="/market/product/:productId" element={<MarketProductDetailPage />} />
         <Route path="/market/listing/:listingId" element={<MarketListingDetailPage />} />

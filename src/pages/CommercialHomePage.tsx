@@ -27,7 +27,7 @@ import {
   Utensils,
   Wrench,
   X,
-  Zap, GraduationCap, School, Hospital } from 'lucide-react';
+  Zap, GraduationCap, School, Hospital, Landmark, Stethoscope, Cog } from 'lucide-react';
 import { MobileBottomNav } from '../components/navigation/MobileBottomNav';
 import { VerifiedBadge } from '../components/common/VerifiedBadge';
 import { MarketSponsorSlot } from '../components/ads/MarketSponsorSlot';
@@ -97,6 +97,9 @@ export const CommercialHomePage: React.FC = () => {
   const universitiesVisible = useMemo(() => isSectionVisible('universities', sections), [sections]);
   const schoolsVisible = useMemo(() => isSectionVisible('schools', sections), [sections]);
   const hospitalsVisible = useMemo(() => isSectionVisible('hospitals', sections), [sections]);
+  const banksVisible = useMemo(() => isSectionVisible('banks', sections), [sections]);
+  const educationVisible = useMemo(() => isSectionVisible('education', sections), [sections]);
+  const autoServicesVisible = useMemo(() => isSectionVisible('auto-services', sections), [sections]);
   const phonesVisible = useMemo(() => isSectionVisible('phones', sections), [sections]);
   const carsVisible = useMemo(() => isSectionVisible('cars', sections), [sections]);
   const energyVisible = useMemo(() => isSectionVisible('energy', sections), [sections]);
@@ -259,20 +262,21 @@ export const CommercialHomePage: React.FC = () => {
     return [
       { id: 'businesses', title: 'دليل المنشآت', route: '/businesses', Icon: Building2 },
       ...(marketVisible ? [{ id: 'market', title: 'السوق المركزي', route: '/market', Icon: ShoppingBag }] : []),
-      ...(offersVisible ? [{ id: 'offers', title: 'العروض', route: '/offers', Icon: Tag }] : []),
+      ...(offersVisible ? [{ id: 'offers', title: 'العروض', route: '/offers', Icon: BadgePercent }] : []),
+      ...(banksVisible ? [{ id: 'banks', title: 'دليل البنوك', route: '/banks', Icon: Landmark }] : []),
+      ...(educationVisible ? [{ id: 'education', title: 'دليل التعليم', route: '/education', Icon: GraduationCap }] : []),
+      ...(hospitalsVisible ? [{ id: 'hospitals', title: 'الدليل الطبي', route: '/hospitals', Icon: Stethoscope }] : []),
+      ...(restaurantsVisible ? [{ id: 'restaurants', title: 'دليل المطاعم', route: '/restaurants', Icon: Utensils }] : []),
+      ...(autoServicesVisible ? [{ id: 'auto-services', title: 'خدمات السيارات', route: '/auto-services', Icon: Cog }] : []),
+      ...(transportVisible ? [{ id: 'transport', title: 'دليل النقل', route: '/transport', Icon: Truck }] : []),
       ...(factoriesVisible ? [{ id: 'factories', title: 'دليل المصانع', route: '/factories', Icon: Factory }] : []),
       ...(workshopsVisible ? [{ id: 'workshops', title: 'دليل الورش', route: '/workshops', Icon: Wrench }] : []),
-      ...(transportVisible ? [{ id: 'transport', title: 'دليل النقل', route: '/transport', Icon: Truck }] : []),
-      ...(restaurantsVisible ? [{ id: 'restaurants', title: 'دليل المطاعم', route: '/restaurants', Icon: Utensils }] : []),
-      ...(universitiesVisible ? [{ id: 'universities', title: 'دليل الجامعات', route: '/universities', Icon: GraduationCap }] : []),
-      ...(schoolsVisible ? [{ id: 'schools', title: 'دليل المدارس', route: '/schools', Icon: School }] : []),
-      ...(hospitalsVisible ? [{ id: 'hospitals', title: 'دليل المستشفيات', route: '/hospitals', Icon: Hospital }] : []),
       ...(weddingVisible ? [{ id: 'wedding', title: 'دليل الأعراس', route: '/wedding-guide', Icon: HeartHandshake }] : []),
       ...(phonesVisible ? [{ id: 'phones', title: 'سوق الهاتف', route: '/phones', Icon: Smartphone }] : []),
       ...(carsVisible ? [{ id: 'cars', title: 'سوق السيارات', route: '/cars', Icon: Car }] : []),
       ...(energyVisible ? [{ id: 'energy', title: 'سوق الطاقة', route: '/energy', Icon: Zap }] : []),
     ];
-  }, [marketVisible, offersVisible, factoriesVisible, workshopsVisible, transportVisible, restaurantsVisible, universitiesVisible, schoolsVisible, hospitalsVisible, weddingVisible, phonesVisible, carsVisible, energyVisible]);
+  }, [marketVisible, offersVisible, banksVisible, educationVisible, hospitalsVisible, restaurantsVisible, autoServicesVisible, transportVisible, factoriesVisible, workshopsVisible, weddingVisible, phonesVisible, carsVisible, energyVisible]);
 
   return (
     <div className="yr-commercial-light min-h-screen bg-[#F2F3F5] text-[#111827] pb-24 font-['Cairo',sans-serif]" dir="rtl">
@@ -425,39 +429,7 @@ export const CommercialHomePage: React.FC = () => {
           </div>
         </section>
 
-        {/* 3. شريط أقسام السوق بمربعات بيضاء ناصعة */}
-        {departments.length > 0 && (
-          <section className="px-3">
-            <div className="flex items-start gap-2.5 overflow-x-auto hide-scrollbar pb-1">
-              <button
-                type="button"
-                onClick={() => navigate('/market')}
-                className="flex flex-col items-center gap-1.5 shrink-0"
-              >
-                <div className="w-12 h-12 rounded-2xl bg-[#E01923] text-white shadow-xs flex items-center justify-center">
-                  <LayoutGrid size={20} />
-                </div>
-                <span className="text-[10.5px] font-extrabold text-[#E01923]">الكل</span>
-              </button>
-
-              {departments.map((dept) => (
-                <button
-                  key={dept.id}
-                  type="button"
-                  onClick={() => navigate(`/market?dept=${encodeURIComponent(dept.id)}`)}
-                  className="flex flex-col items-center gap-1.5 shrink-0 group"
-                >
-                  <div className="w-12 h-12 rounded-2xl bg-[#FFFFFF] shadow-[0_2px_8px_rgba(15,23,42,0.05)] text-[#E01923] flex items-center justify-center transition">
-                    <Tag size={18} />
-                  </div>
-                  <span className="text-[10.5px] font-semibold text-[#111827] max-w-[66px] truncate">
-                    {dept.name_ar}
-                  </span>
-                </button>
-              ))}
-            </div>
-          </section>
-        )}
+        
 
         {loading ? (
           <div className="px-3 space-y-3">

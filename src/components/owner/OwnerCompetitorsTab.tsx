@@ -23,7 +23,7 @@ import {
   Truck,
   Users,
   Utensils,
-  Wrench, GraduationCap, School, Hospital } from 'lucide-react';
+  Wrench, GraduationCap, School, Hospital, Landmark, Stethoscope, Cog } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { VerifiedBadge } from '../common/VerifiedBadge';
 
@@ -57,7 +57,7 @@ interface CompetitorItem {
 interface InsightsPayload {
   ok: boolean;
   reason?: string;
-  directory_mode?: 'factories' | 'workshops' | 'transport' | 'restaurants' | 'universities' | 'schools' | 'hospitals';
+  directory_mode?: 'factories' | 'workshops' | 'transport' | 'restaurants' | 'universities' | 'schools' | 'hospitals' | 'banks' | 'education' | 'auto-services';
   category?: { id?: string; name?: string; slug?: string };
   settings?: {
     min_reviews_for_rank: number;
@@ -313,9 +313,9 @@ export const OwnerCompetitorsTab: React.FC<Props> = ({
   const deltaWeek = formatDelta(curr.rank_quality, week?.rank_quality);
   const deltaMonth = formatDelta(curr.rank_quality, month?.rank_quality);
 
-  const ModeIcon = mode === 'factories' ? Factory : mode === 'transport' ? Truck : mode === 'restaurants' ? Utensils : mode === 'universities' ? GraduationCap : mode === 'schools' ? School : mode === 'hospitals' ? Hospital : Wrench;
-  const dirRoute = mode === 'factories' ? '/factories' : mode === 'transport' ? '/transport' : mode === 'restaurants' ? '/restaurants' : mode === 'universities' ? '/universities' : mode === 'schools' ? '/schools' : mode === 'hospitals' ? '/hospitals' : '/workshops';
-  const modeLabel = mode === 'factories' ? 'دليل المصانع' : mode === 'transport' ? 'دليل النقل' : mode === 'restaurants' ? 'دليل المطاعم' : mode === 'universities' ? 'دليل الجامعات' : mode === 'schools' ? 'دليل المدارس' : mode === 'hospitals' ? 'دليل المستشفيات' : 'دليل الورش';
+  const ModeIcon = mode === 'banks' ? Landmark : mode === 'education' ? GraduationCap : mode === 'auto-services' ? Cog : mode === 'factories' ? Factory : mode === 'transport' ? Truck : mode === 'restaurants' ? Utensils : mode === 'universities' ? GraduationCap : mode === 'schools' ? School : mode === 'hospitals' ? Hospital : Wrench;
+  const dirRoute = mode === 'banks' ? '/banks' : mode === 'education' ? '/education' : mode === 'auto-services' ? '/auto-services' : mode === 'factories' ? '/factories' : mode === 'transport' ? '/transport' : mode === 'restaurants' ? '/restaurants' : mode === 'universities' ? '/universities' : mode === 'schools' ? '/schools' : mode === 'hospitals' ? '/hospitals' : '/workshops';
+  const modeLabel = mode === 'banks' ? 'دليل البنوك' : mode === 'education' ? 'دليل التعليم' : mode === 'auto-services' ? 'دليل السيارات وخدماتها' : mode === 'factories' ? 'دليل المصانع' : mode === 'transport' ? 'دليل النقل' : mode === 'restaurants' ? 'دليل المطاعم' : mode === 'universities' ? 'دليل الجامعات' : mode === 'schools' ? 'دليل المدارس' : mode === 'hospitals' ? 'دليل المستشفيات' : 'دليل الورش';
 
   return (
     <div className="py-4 space-y-5">

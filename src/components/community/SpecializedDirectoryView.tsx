@@ -21,7 +21,7 @@ import {
   Truck,
   Utensils,
   Wrench,
-  X, GraduationCap, School, Hospital } from 'lucide-react';
+  X, GraduationCap, School, Hospital, Landmark, Stethoscope, Cog, Coins, Wallet, ShieldCheck, BookOpen, Pill, Microscope, Glasses, Coffee, UtensilsCrossed, KeyRound, Disc, Fuel, Car } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { MarketSponsorSlot } from '../ads/MarketSponsorSlot';
 import { AdBanner } from '../common/AdBanner';
@@ -37,12 +37,13 @@ import {
   type CommunitySection,
 } from '../../services/sectionsService';
 
-export type SpecializedDirectoryMode = 'factories' | 'workshops' | 'transport' | 'restaurants' | 'universities' | 'schools' | 'hospitals';
+export type SpecializedDirectoryMode = 'factories' | 'workshops' | 'transport' | 'restaurants' | 'universities' | 'schools' | 'hospitals' | 'banks' | 'education' | 'auto-services';
 type CompetitionTrack = 'quality' | 'growth' | 'views';
 
 interface Props {
   mode: SpecializedDirectoryMode;
   embedded?: boolean;
+  initialCategorySlug?: string;
 }
 
 interface DirectoryBoardRow {
@@ -131,12 +132,56 @@ const RESTAURANT_SLUGS = new Set([
   'restaurants-cafes',
   'cafes',
   'buffets',
-  'bakeries',
+  'bakeries', 'sweets-shops', 'restaurants-traditional', 'restaurants-grills', 'restaurants-fastfood', 'restaurants-seafood', 'restaurants-cafes',
 ]);
 
-const UNIVERSITY_SLUGS = new Set(['universities', 'colleges', 'higher-institutes']);
-const SCHOOL_SLUGS = new Set(['schools']);
-const HOSPITAL_SLUGS = new Set(['hospitals', 'clinics', 'medical-centers']);
+const BANK_SLUGS = new Set(['banks', 'exchanges', 'wallets', 'insurance-offices', 'cat-mx6xiida']);
+const EDUCATION_SLUGS = new Set([
+  'universities', 'schools', 'language-institutes', 'vocational-training',
+  'technical-training', 'educational-courses', 'e-learning-centers', 'driving-schools',
+  'colleges', 'higher-institutes',
+]);
+const HOSPITAL_SLUGS = new Set([
+  'hospitals', 'clinics', 'pharmacies', 'laboratories', 'dental-centers',
+  'radiology-centers', 'physiotherapy', 'medical-rehab', 'nutrition-centers',
+  'alternative-medicine', 'optics-hearing', 'hearing-centers', 'medical-centers',
+]);
+const AUTO_SERVICE_SLUGS = new Set([
+  'car-dealerships', 'car-parts', 'car-rental', 'oil-change', 'cat-my0uwnfm',
+  'car-maintenance', 'car-inspection', 'car-electrical', 'car-mechanics',
+  'workshops-auto-electric', 'workshops-auto-mechanic', 'workshops-body-paint',
+  'car-accessories', 'car-wash', 'fuel-stations',
+  'motorcycle-dealerships', 'motorcycle-parts', 'car-market', 'car-auction',
+]);
+
+const getCategoryTabIcon = (slugRaw: string) => {
+  const s = String(slugRaw || '').toLowerCase();
+  if (s === 'banks') return Landmark;
+  if (s === 'exchanges') return Coins;
+  if (s === 'wallets') return Wallet;
+  if (s === 'insurance-offices') return ShieldCheck;
+  if (s.startsWith('universities')) return GraduationCap;
+  if (s.startsWith('schools')) return School;
+  if (s.includes('institute') || s.includes('training') || s.includes('course') || s.includes('learning')) return BookOpen;
+  if (s === 'driving-schools') return Car;
+  if (s.startsWith('hospitals')) return Hospital;
+  if (s === 'clinics' || s === 'dental-centers' || s === 'medical-rehab') return Stethoscope;
+  if (s === 'pharmacies') return Pill;
+  if (s === 'laboratories' || s === 'radiology-centers') return Microscope;
+  if (s === 'optics-hearing' || s === 'hearing-centers') return Glasses;
+  if (s.includes('cafe')) return Coffee;
+  if (s === 'buffets') return UtensilsCrossed;
+  if (s.startsWith('restaurants') || s === 'bakeries' || s === 'sweets-shops') return Utensils;
+  if (s === 'car-dealerships' || s === 'car-market' || s === 'car-auction') return Car;
+  if (s === 'car-parts' || s === 'motorcycle-parts' || s === 'car-accessories') return Cog;
+  if (s === 'car-rental') return KeyRound;
+  if (s === 'oil-change' || s === 'cat-my0uwnfm') return Disc;
+  if (s === 'fuel-stations') return Fuel;
+  if (s.includes('car-') || s.includes('workshops-')) return Wrench;
+  if (s.startsWith('transport') || s === 'shipping-delivery') return Truck;
+  if (s.startsWith('factories') || s.endsWith('-factories')) return Factory;
+  return Wrench;
+};
 
 const normText = (s: string) =>
   String(s || '')
@@ -165,10 +210,10 @@ const formatDeltaArabic = (delta: number) => {
   return abs <= 10 ? `تراجع ${abs} مراكز` : `تراجع ${abs} مركزاً`;
 };
 
-export const SpecializedDirectoryView: React.FC<Props> = ({ mode, embedded = false }) => {
+export const SpecializedDirectoryView: React.FC<Props> = ({ mode, embedded = false, initialCategorySlug }) => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const initialCat = searchParams.get('category') || 'all';
+  const initialCat = searchParams.get('category') || initialCategorySlug || 'all';
   const initialTrack = (searchParams.get('track') as CompetitionTrack) || 'quality';
 
   const [sections, setSections] = useState<CommunitySection[]>(() => getCachedCommunitySections());
@@ -202,7 +247,8 @@ export const SpecializedDirectoryView: React.FC<Props> = ({ mode, embedded = fal
   useEffect(() => {
     setCompareIds([]);
     setCompareNotice(null);
-  }, [mode]);
+    setSelectedCatId(searchParams.get('category') || initialCategorySlug || 'all');
+  }, [mode, initialCategorySlug, searchParams]);
 
   const sectionVisible = useMemo(() => isSectionVisible(sectionId, sections), [sectionId, sections]);
 
@@ -269,29 +315,32 @@ export const SpecializedDirectoryView: React.FC<Props> = ({ mode, embedded = fal
       const parentSlug = String(catById.get(c.parent_id)?.slug || '').toLowerCase();
       const nameN = normText(c.name || '');
       if (mode === 'factories') {
-        return FACTORY_SLUGS.has(slug) || slug.startsWith('factories-') || parentSlug === 'factories' || nameN.includes('مصنع') || nameN.includes('مصانع');
+        return FACTORY_SLUGS.has(slug) || slug.startsWith('factories-') || slug.endsWith('-factories') || parentSlug === 'factories' || nameN.includes('مصنع') || nameN.includes('مصانع');
       }
-      if (mode === 'transport') {
-        return TRANSPORT_SLUGS.has(slug) || slug.startsWith('transport-') || parentSlug === 'transport' || /نقل|شحن|توصيل|لوجست|سفريات/.test(nameN);
+      if (mode === 'banks') {
+        return BANK_SLUGS.has(slug) || parentSlug === 'main-finance' || /بنك|مصرف|صراف|محفظ|تامين/.test(nameN);
       }
-      if (mode === 'restaurants') {
-        return RESTAURANT_SLUGS.has(slug) || slug.startsWith('restaurants-') || parentSlug === 'restaurants' || /مطعم|مطاعم|كافيه|مقاهي|مشويات|مطبخ/.test(nameN);
-      }
-      if (mode === 'universities') {
-        return UNIVERSITY_SLUGS.has(slug) || slug.startsWith('universities-') || parentSlug === 'universities' || /جامع|كلي|اكاديمي|معهد عالي/.test(nameN);
-      }
-      if (mode === 'schools') {
-        if (slug === 'driving-schools') return false;
-        return SCHOOL_SLUGS.has(slug) || slug.startsWith('schools-') || parentSlug === 'schools' || /مدرس|مدارس|ثانوي|ابتدائي|اعدادي|روض|تمهيدي/.test(nameN);
+      if (mode === 'education' || mode === 'universities' || mode === 'schools') {
+        return EDUCATION_SLUGS.has(slug) || parentSlug === 'main-education' || slug.startsWith('universities-') || slug.startsWith('schools-') || /جامع|مدرس|معهد|تدريب|تعليم|اكاديمي/.test(nameN);
       }
       if (mode === 'hospitals') {
-        return HOSPITAL_SLUGS.has(slug) || slug.startsWith('hospitals-') || parentSlug === 'hospitals' || /مستشف|عياد|مركز طبي|مجمع طبي|مستوصف/.test(nameN);
+        return HOSPITAL_SLUGS.has(slug) || slug.startsWith('hospitals-') || parentSlug === 'main-health' || /مستشف|عياد|صيدل|مختبر|اسنان|اشعه|بصريات|علاج طبيعي|مركز طبي|مجمع طبي|مستوصف/.test(nameN);
+      }
+      if (mode === 'restaurants') {
+        return RESTAURANT_SLUGS.has(slug) || slug.startsWith('restaurants-') || parentSlug === 'restaurants' || /مطعم|مطاعم|كافيه|مقاهي|مشويات|مطبخ|بوفيه|مخبز|حلوي/.test(nameN);
+      }
+      if (mode === 'auto-services') {
+        return AUTO_SERVICE_SLUGS.has(slug) || /معرض سيار|معارض سيار|قطع غيار|تاجير سيار|بنشر|بناشر|تغيير زيوت|اطارات|سمكر|ميكانيك|كهرباء سيار|فحص سيار|زينه سيار|غسيل سيار|محطات الوقود|دراجات/.test(nameN);
+      }
+      if (mode === 'transport') {
+        return (TRANSPORT_SLUGS.has(slug) || slug.startsWith('transport-') || parentSlug === 'transport' || slug === 'shipping-delivery') && !AUTO_SERVICE_SLUGS.has(slug);
       }
       return (
-        WORKSHOP_SLUGS.has(slug) ||
-        slug.startsWith('workshops-') ||
-        parentSlug.startsWith('workshops') ||
-        /ورشه|ورش|سمكر|ميكانيك|نجار|المنيوم|تكييف|تبريد|صيانه|خدمات/.test(nameN)
+        !AUTO_SERVICE_SLUGS.has(slug) &&
+        (WORKSHOP_SLUGS.has(slug) ||
+          slug.startsWith('workshops-') ||
+          parentSlug.startsWith('workshops') ||
+          /ورشه|ورش|نجار|مناجر|المنيوم|تكييف|تبريد|صيانه/.test(nameN))
       );
     });
   }, [categories, rows, mode, catById]);
@@ -418,32 +467,44 @@ export const SpecializedDirectoryView: React.FC<Props> = ({ mode, embedded = fal
     mode === 'factories'
       ? 'دليل المصانع والمنافسة'
       : mode === 'transport'
-        ? 'دليل النقل واللوجستيات'
+        ? 'دليل النقل والشحن'
         : mode === 'restaurants'
-        ? 'دليل المطاعم والمأكولات'
-        : mode === 'universities'
-          ? 'دليل الجامعات والكليات'
-          : mode === 'schools'
-            ? 'دليل المدارس والتعليم'
-            : mode === 'hospitals'
-              ? 'دليل المستشفيات والمراكز الطبية'
-              : 'دليل الورش والخدمات';
+          ? 'دليل المطاعم والكافيهات'
+          : mode === 'banks'
+            ? 'دليل البنوك والخدمات المالية'
+            : mode === 'education' || mode === 'universities' || mode === 'schools'
+              ? 'دليل التعليم (الجامعات · المدارس · المعاهد)'
+              : mode === 'hospitals'
+                ? 'الدليل الطبي والمستشفيات'
+                : mode === 'auto-services'
+                  ? 'دليل السيارات وخدماتها'
+                  : 'دليل الورش والخدمات';
   const pageSubtitle =
     mode === 'factories'
       ? 'ساحة المنافسة بين المصانع اليمنية حسب التخصص والجودة والنمو'
       : mode === 'transport'
-        ? 'مقارنة ومنافسة شركات النقل والشحن والتوصيل حسب التقييم والأداء'
+        ? 'مقارنة شركات النقل والشحن والتوصيل حسب التقييم والأداء'
         : mode === 'restaurants'
-        ? 'اكتشف وقارن المطاعم والكافيهات حسب التقييم الحقيقي والإقبال'
-        : mode === 'universities'
-          ? 'مقارنة الجامعات والكليات حسب التقييم الأكاديمي وجودة الخدمات'
-          : mode === 'schools'
-            ? 'استكشف وقارن المدارس حسب التقييم وجودة التعليم والأداء'
-            : mode === 'hospitals'
-              ? 'دليل المستشفيات والمراكز الطبية حسب التقييم وجودة الرعاية'
-              : 'قارن بين الورش الفنية حسب التخصص والتقييم والأداء الحقيقي';
+          ? 'المطاعم والبوفيهات والكافيهات والمخابز حسب التقييم الحقيقي'
+          : mode === 'banks'
+            ? 'البنوك وشركات الصرافة والمحافظ الإلكترونية ومكاتب التأمين'
+            : mode === 'education' || mode === 'universities' || mode === 'schools'
+              ? 'الجامعات والمدارس والمعاهد ومراكز التدريب حسب الجودة والتقييم'
+              : mode === 'hospitals'
+                ? 'المستشفيات والعيادات والصيدليات والمختبرات والمراكز الطبية'
+                : mode === 'auto-services'
+                  ? 'معارض السيارات، قطع الغيار، التأجير، البناشرة والزيوت وورش السيارات'
+                  : 'قارن بين الورش الفنية حسب التخصص والتقييم والأداء الحقيقي';
   const HeaderIcon =
-    mode === 'factories' ? Factory : mode === 'transport' ? Truck : mode === 'restaurants' ? Utensils : mode === 'universities' ? GraduationCap : mode === 'schools' ? School : mode === 'hospitals' ? Hospital : Wrench;
+    mode === 'factories' ? Factory
+      : mode === 'transport' ? Truck
+      : mode === 'restaurants' ? Utensils
+      : mode === 'banks' ? Landmark
+      : mode === 'education' || mode === 'universities' ? GraduationCap
+      : mode === 'schools' ? School
+      : mode === 'hospitals' ? Stethoscope
+      : mode === 'auto-services' ? Cog
+      : Wrench;
 
   const trackTitle =
     track === 'quality' ? 'الأعلى تقييماً' : track === 'growth' ? 'الأكثر نمواً' : 'الأكثر مشاهدة';
@@ -547,7 +608,7 @@ export const SpecializedDirectoryView: React.FC<Props> = ({ mode, embedded = fal
             searchQuery={searchQuery}
             onSearchChange={setSearchQuery}
             placeholder={
-              mode === 'factories'
+              mode === 'banks' ? 'ابحث باسم البنك، الصرافة، المحفظة، أو المدينة...' : mode === 'education' ? 'ابحث باسم الجامعة، المدرسة، المعهد، أو المدينة...' : mode === 'auto-services' ? 'ابحث عن معرض، محل قطع غيار، تأجير، بنشر، أو ورشة...' : mode === 'factories'
                 ? 'ابحث باسم المصنع، النشاط، المنتج، المحافظة أو المدينة...'
                 : mode === 'transport'
                   ? 'ابحث باسم شركة النقل، الخدمة، الخط، أو المدينة...'
@@ -621,18 +682,20 @@ export const SpecializedDirectoryView: React.FC<Props> = ({ mode, embedded = fal
             </button>
             {directoryCategories.map((cat) => {
               const cnt = countsByCat.get(cat.id) || 0;
-              const active = selectedCatId === cat.id;
+              const active = selectedCatId === cat.id || selectedCatId === cat.slug;
+              const TabIcon = getCategoryTabIcon(cat.slug);
               return (
                 <button
                   key={cat.id}
                   type="button"
                   onClick={() => setSelectedCatId(active ? 'all' : cat.id)}
-                  className={`px-3 py-1 rounded-full text-[11px] font-bold whitespace-nowrap transition ${
+                  className={`px-3 py-1.5 rounded-full text-[11px] font-bold whitespace-nowrap inline-flex items-center gap-1.5 transition ${
                     active ? 'bg-[#E01923] text-white' : 'bg-[#F2F3F5] text-[#111827]'
                   }`}
                 >
-                  {cat.name}
-                  {cnt > 0 ? ` (${cnt})` : ''}
+                  <TabIcon size={12.5} className={active ? 'text-white shrink-0' : 'text-[#E01923] shrink-0'} />
+                  <span>{cat.name}</span>
+                  {cnt > 0 ? <span>({cnt})</span> : null}
                 </button>
               );
             })}
@@ -871,7 +934,7 @@ export const SpecializedDirectoryView: React.FC<Props> = ({ mode, embedded = fal
                           className="w-full py-1.5 px-2 rounded-full bg-[#E01923] hover:bg-[#C4141D] text-white text-[10.5px] font-extrabold flex items-center justify-center gap-1 transition"
                         >
                           <ChevronLeft size={12} />
-                          <span>{mode === 'factories' ? 'تفاصيل المصنع' : mode === 'transport' ? 'تفاصيل الشركة' : mode === 'restaurants' ? 'صفحة المطعم' : mode === 'universities' ? 'صفحة الجامعة' : mode === 'schools' ? 'صفحة المدرسة' : mode === 'hospitals' ? 'صفحة المستشفى' : 'تفاصيل الورشة'}</span>
+                          <span>{mode === 'banks' ? 'تفاصيل المنشأة المالية' : mode === 'education' ? 'صفحة المؤسسة التعليمية' : mode === 'auto-services' ? 'التفاصيل والخدمات' : mode === 'factories' ? 'تفاصيل المصنع' : mode === 'transport' ? 'تفاصيل الشركة' : mode === 'restaurants' ? 'صفحة المطعم' : mode === 'universities' ? 'صفحة الجامعة' : mode === 'schools' ? 'صفحة المدرسة' : mode === 'hospitals' ? 'صفحة المستشفى' : 'تفاصيل الورشة'}</span>
                         </button>
 
                         <div className={`grid gap-1 ${mode !== 'factories' && biz.phone ? 'grid-cols-2' : 'grid-cols-1'}`}>
@@ -964,7 +1027,7 @@ export const SpecializedDirectoryView: React.FC<Props> = ({ mode, embedded = fal
         theme="light"
         isOpen={filterOpen}
         onClose={() => setFilterOpen(false)}
-        title={mode === 'factories' ? 'تصفية دليل المصانع' : mode === 'transport' ? 'تصفية دليل النقل' : mode === 'restaurants' ? 'تصفية دليل المطاعم' : mode === 'universities' ? 'تصفية دليل الجامعات' : mode === 'schools' ? 'تصفية دليل المدارس' : mode === 'hospitals' ? 'تصفية دليل المستشفيات' : 'تصفية دليل الورش والخدمات'}
+        title={mode === 'banks' ? 'تصفية دليل البنوك' : mode === 'education' ? 'تصفية دليل التعليم' : mode === 'auto-services' ? 'تصفية دليل السيارات وخدماتها' : mode === 'hospitals' ? 'تصفية الدليل الطبي' : mode === 'restaurants' ? 'تصفية دليل المطاعم' : mode === 'transport' ? 'تصفية دليل النقل' : mode === 'factories' ? 'تصفية دليل المصانع' : 'تصفية دليل الورش والخدمات'}
         activeFiltersCount={activeFiltersCount}
         onReset={() => {
           setSelectedCatId('all');
