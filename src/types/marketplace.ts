@@ -386,6 +386,7 @@ export type MarketSortBy =
   | 'available_first';
 
 export interface MarketSearchParams {
+  specializedMarket?: 'cars' | 'phones' | 'energy';
   query?: string;
   departmentId?: string;
   listingKind?: 'all' | MarketListingKind;

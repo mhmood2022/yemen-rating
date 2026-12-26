@@ -90,10 +90,15 @@ const SORT_OPTIONS: Array<{ value: MarketSortBy; label: string }> = [
 
 export const ComprehensiveMarketView: React.FC<Props> = ({ embedded = false, initialDeptSlug, customTitle, onOpenOffers }) => {
   const navigate = useNavigate();
-  const saved = useMemo(() => loadMarketBrowseState(), []);
+  const specializedMarketMode: 'cars' | 'phones' | 'energy' | undefined =
+    initialDeptSlug === 'cars' || initialDeptSlug === 'phones' || initialDeptSlug === 'energy'
+      ? initialDeptSlug
+      : undefined;
+  const isIsolatedMarket = Boolean(initialDeptSlug && initialDeptSlug !== 'market');
+  const saved = useMemo(() => (initialDeptSlug ? null : loadMarketBrowseState()), [initialDeptSlug]);
   const restoredScrollRef = useRef(false);
 
-  const [viewMode, setViewMode] = useState<'feed' | 'catalog' | 'favorites'>(initialDeptSlug ? 'catalog' : (saved?.viewMode || 'feed'));
+  const [viewMode, setViewMode] = useState<'feed' | 'catalog' | 'favorites'>(!initialDeptSlug && saved?.viewMode === 'favorites' ? 'favorites' : 'feed');
   const [showCategoriesBar, setShowCategoriesBar] = useState(false);
   const [departments, setDepartments] = useState<MarketDepartment[]>([]);
   const [communitySections, setCommunitySections] = useState<CommunitySection[]>(() => getCachedCommunitySections());
@@ -175,7 +180,7 @@ export const ComprehensiveMarketView: React.FC<Props> = ({ embedded = false, ini
       if (qParam) {
         setQuery(qParam);
         setDebouncedQuery(qParam);
-        setViewMode('catalog');
+        setViewMode('feed');
       }
       const slugParam = (initialDeptSlug || sp.get('dept') || '').toLowerCase();
       if (slugParam && departments.length > 0 && slugParam !== 'market') {
@@ -204,7 +209,7 @@ export const ComprehensiveMarketView: React.FC<Props> = ({ embedded = false, ini
             setSelectedMainDeptId(found.id);
             setSelectedSubDeptId('all');
           }
-          setViewMode('catalog');
+          setViewMode('feed');
         }
       }
     } catch {}
@@ -366,7 +371,8 @@ export const ComprehensiveMarketView: React.FC<Props> = ({ embedded = false, ini
     try {
       const res = await fetchMarketplaceListings({
         query: debouncedQuery,
-        departmentId: activeDeptId,
+        departmentId: specializedMarketMode ? 'all' : activeDeptId,
+        specializedMarket: specializedMarketMode,
         listingKind,
         saleType,
         productTypeKey: selectedProductType,
@@ -394,6 +400,7 @@ export const ComprehensiveMarketView: React.FC<Props> = ({ embedded = false, ini
   }, [
     debouncedQuery,
     activeDeptId,
+    specializedMarketMode,
     listingKind,
     saleType,
     selectedProductType,
@@ -415,6 +422,7 @@ export const ComprehensiveMarketView: React.FC<Props> = ({ embedded = false, ini
 
   // حفظ حالة التصفح وموضع التمرير واستعادتها عند الرجوع
   useEffect(() => {
+    if (initialDeptSlug) return;
     const persist = () => {
       saveMarketBrowseState({
         viewMode,
@@ -562,6 +570,7 @@ export const ComprehensiveMarketView: React.FC<Props> = ({ embedded = false, ini
 
   const insertBannerEvery = Math.max(4, rankingConfig?.sponsoredInsertEvery || 6);
   const showHomeSections =
+    !isIsolatedMarket &&
     viewMode === 'feed' &&
     selectedMainDeptId === 'all' &&
     !debouncedQuery &&
@@ -628,7 +637,7 @@ export const ComprehensiveMarketView: React.FC<Props> = ({ embedded = false, ini
         </header>
       )}
 
-      <MarketSponsorSlot section="market" />
+      <MarketSponsorSlot section={initialDeptSlug || "market"} />
 
       {/* شريط البحث الذكي + التبويبات + التصنيفات */}
       <div className="px-3 pt-2.5 pb-2 border-b border-[#E5E7EB]/50 space-y-2 relative">
@@ -642,11 +651,19 @@ export const ComprehensiveMarketView: React.FC<Props> = ({ embedded = false, ini
                 setShowSuggestions(true);
                 setPage(1);
               }}
-              placeholder="ابحث بمنتج، ماركة، موديل أو مواصفة..."
+              placeholder={
+                specializedMarketMode === 'cars'
+                  ? 'ابحث عن سيارة (ماركة، موديل، مدينة)...'
+                  : specializedMarketMode === 'phones'
+                    ? 'ابحث عن هاتف (سامسونج، آيفون، هواوي...)...'
+                    : specializedMarketMode === 'energy'
+                      ? 'ابحث عن ألواح شمسية، بطاريات، إنفرترات...'
+                      : 'ابحث بمنتج، ماركة، موديل أو مواصفة...'
+              }
               activeFiltersCount={activeFiltersCount}
               onOpenFilter={() => setFilterModalOpen(true)}
               sectionIcon={<ShoppingBag size={18} className="text-[#171717]" />}
-              trackingSection="market"
+              trackingSection={initialDeptSlug || "market"}
               trackingCategory={activeDeptId}
               trackingGovernorate={governorate}
               trackingResultsCount={totalCount}
@@ -685,6 +702,7 @@ export const ComprehensiveMarketView: React.FC<Props> = ({ embedded = false, ini
           </div>
         )}
 
+        {!isIsolatedMarket ? (
         <div className="flex items-center border-b border-[#E5E7EB]/60 -mx-3 px-1">
           {[
             {
@@ -705,7 +723,7 @@ export const ComprehensiveMarketView: React.FC<Props> = ({ embedded = false, ini
               active: !showCategoriesBar && viewMode !== 'favorites' && listingKind === 'product' && !offersOnly,
               onClick: () => {
                 setShowCategoriesBar(false);
-                setViewMode('catalog');
+                setViewMode('feed');
                 setListingKind('product');
                 setOffersOnly(false);
                 setPage(1);
@@ -717,7 +735,7 @@ export const ComprehensiveMarketView: React.FC<Props> = ({ embedded = false, ini
               active: !showCategoriesBar && viewMode !== 'favorites' && offersOnly,
               onClick: () => {
                 setShowCategoriesBar(false);
-                setViewMode('catalog');
+                setViewMode('feed');
                 setListingKind('all');
                 setOffersOnly(true);
                 setPage(1);
@@ -729,7 +747,7 @@ export const ComprehensiveMarketView: React.FC<Props> = ({ embedded = false, ini
               active: !showCategoriesBar && viewMode !== 'favorites' && listingKind === 'service' && !offersOnly,
               onClick: () => {
                 setShowCategoriesBar(false);
-                setViewMode('catalog');
+                setViewMode('feed');
                 setListingKind('service');
                 setOffersOnly(false);
                 setPage(1);
@@ -741,7 +759,7 @@ export const ComprehensiveMarketView: React.FC<Props> = ({ embedded = false, ini
               active: showCategoriesBar,
               onClick: () => {
                 setShowCategoriesBar((v) => !v);
-                if (viewMode === 'favorites') setViewMode('catalog');
+                if (viewMode === 'favorites') setViewMode('feed');
               },
             },
           ].map((t) => (
@@ -758,7 +776,51 @@ export const ComprehensiveMarketView: React.FC<Props> = ({ embedded = false, ini
             </button>
           ))}
         </div>
+        ) : (
+        <div className="flex items-center border-b border-[#E5E7EB]/60 -mx-3 px-1">
+          {[
+            {
+              id: 'all',
+              label: `الكل (${totalCount})`,
+              active: viewMode !== 'favorites' && !offersOnly,
+              onClick: () => {
+                setShowCategoriesBar(false);
+                setViewMode('feed');
+                setListingKind('all');
+                setOffersOnly(false);
+                setPage(1);
+              },
+            },
+            {
+              id: 'offers',
+              label: 'العروض',
+              active: viewMode !== 'favorites' && offersOnly,
+              onClick: () => {
+                setShowCategoriesBar(false);
+                setViewMode('feed');
+                setListingKind('all');
+                setOffersOnly(true);
+                setPage(1);
+              },
+            },
+          ].map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={t.onClick}
+              className={`flex-1 py-2 text-[11px] font-bold relative text-center whitespace-nowrap transition ${
+                t.active ? 'text-[#E01923] font-black' : 'text-[#6B7280] hover:text-[#171717]'
+              }`}
+            >
+              {t.label}
+              {t.active && <span className="absolute bottom-0 left-2 right-2 h-[2px] rounded-full bg-[#E01923]" />}
+            </button>
+          ))}
+        </div>
+        )}
 
+        {!isIsolatedMarket && (
+        <>
         <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pt-0.5">
           <button
             type="button"
@@ -821,6 +883,7 @@ export const ComprehensiveMarketView: React.FC<Props> = ({ embedded = false, ini
             ))}
           </div>
         )}
+        </>)}
       </div>
 
       {viewMode === 'favorites' ? (
@@ -961,7 +1024,7 @@ export const ComprehensiveMarketView: React.FC<Props> = ({ embedded = false, ini
       ) : (
         <>
           
-      {showCategoriesBar && (
+      {!isIsolatedMarket && showCategoriesBar && (
         <div className="px-3 py-3 border-b border-[#E5E7EB] bg-[#F9FAFB] space-y-2">
           <div className="flex items-center justify-between">
             <span className="text-xs font-black text-[#171717]">جميع تصنيفات السوق المركزي</span>
@@ -983,7 +1046,7 @@ export const ComprehensiveMarketView: React.FC<Props> = ({ embedded = false, ini
                   setSelectedSubDeptId('all');
                   setSelectedProductType('all');
                   setSpecFilters({});
-                  setViewMode('catalog');
+                  setViewMode('feed');
                   setShowCategoriesBar(false);
                   setPage(1);
                 }}
@@ -1053,11 +1116,9 @@ export const ComprehensiveMarketView: React.FC<Props> = ({ embedded = false, ini
                 <div className="flex items-center justify-center gap-2 pt-1">
                   <button
                     type="button"
-                    onClick={() => setViewMode('catalog')}
+                    onClick={() => setViewMode('feed')}
                     className="px-4 py-1.5 rounded-full bg-[#E01923] text-white text-xs font-black"
-                  >
-                    تصفح الكتالوج
-                  </button>
+                  >عرض جميع المنتجات</button>
                   {(activeFiltersCount > 0 || query) && (
                     <button
                       type="button"

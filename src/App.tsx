@@ -411,7 +411,7 @@ export function App() {
         <Route path="/market/listing/:listingId" element={<MarketListingDetailPage />} />
         <Route path="/market/section/:sectionId" element={<SpecializedMarketShell />} />
         <Route path="/phones" element={<MarketPage initialDeptSlug="phones" customTitle="سوق الهواتف والإلكترونيات" sectionId="phones" />} />
-        <Route path="/cars" element={<MarketPage initialDeptSlug="cars" customTitle="سوق السيارات وقطع الغيار" sectionId="cars" />} />
+        <Route path="/cars" element={<MarketPage initialDeptSlug="cars" customTitle="سوق السيارات" sectionId="cars" />} />
         <Route path="/energy" element={<MarketPage initialDeptSlug="energy" customTitle="سوق الطاقة الشمسية والكهرباء" sectionId="energy" />} />
         <Route path="/jobs" element={<SpecializedMarketShell marketId="jobs" />} />
         <Route path="/properties" element={<SpecializedMarketShell marketId="properties" />} />

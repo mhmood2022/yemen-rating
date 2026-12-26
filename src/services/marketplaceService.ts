@@ -918,7 +918,7 @@ export async function fetchMarketplaceListings(params: MarketSearchParams = {}):
   const cached = getCached<{ items: MarketListing[]; totalCount: number; rankingConfig: MarketRankingConfig }>(cacheKey, FEED_TTL_MS);
   if (cached) return cached;
 
-  const deptsPromise = params.departmentId && params.departmentId !== 'all' ? fetchMarketDepartments(false) : Promise.resolve([]);
+  const deptsPromise = (params.departmentId && params.departmentId !== 'all' && !params.specializedMarket) ? fetchMarketDepartments(false) : Promise.resolve([]);
   const [config, allDepts] = await Promise.all([fetchRankingConfig(), deptsPromise]);
 
   let q = supabase
@@ -927,7 +927,7 @@ export async function fetchMarketplaceListings(params: MarketSearchParams = {}):
     .eq('publish_status', 'published')
     .eq('is_banned', false);
 
-  if (params.departmentId && params.departmentId !== 'all') {
+  if (params.departmentId && params.departmentId !== 'all' && !params.specializedMarket) {
     const childIds = allDepts.filter((d) => d.parent_id === params.departmentId).map((d) => d.id);
     if (childIds.length > 0) {
       q = q.in('department_id', [params.departmentId, ...childIds]);
@@ -972,6 +972,51 @@ export async function fetchMarketplaceListings(params: MarketSearchParams = {}):
   let items = ((listingsRes.data || []) as any[])
     .filter((r) => !r.market_catalog_products?.is_banned && isBusinessVisibleInMarket(r.businesses))
     .map((r) => hydrateListingRow(r, offersMap));
+
+  if (params.specializedMarket) {
+    items = items.filter((i) => {
+      const text = normalizeArabicText(
+        `${i.title || ''} ${i.description || ''} ${i.catalog_product?.title || ''} ${i.catalog_product?.brand_name || ''}`
+      );
+      const ptKey = String(i.catalog_product?.product_type_key || '').toLowerCase();
+      const deptSlug = String(i.department?.slug || '').toLowerCase();
+
+      if (params.specializedMarket === 'cars') {
+        const isNonCarOrSpare =
+          /قطع غيار|اسبير|بيرنج|رمان|فحمات|اقمش|بواجي|فلتر|فلاتر|سير|سيور|طرمب|رديتر|مساعدات|كفر|اطار|جنط|بطاري|زيت|زيوت|شمعات|انوار|مراي|صدام|رفرف|اكسسوار|عطر|ملاعق|منظف|مطعم|احذي|هاتف|جوال|هواوي|سامسونج|ايفون|ليثيوم|انفرتر|لوح شمس|لابتوب/.test(text) ||
+          ['smartphones', 'laptops', 'batteries', 'solar_panels', 'inverters', 'perfumes', 'apparel', 'clothing', 'بيرنجات_رمان'].includes(ptKey);
+        const isCar =
+          ptKey === 'cars' ||
+          /سيار|نيسان|تويوتا|صالون|لاندكروزر|برادو|هايلوكس|كامري|كورولا|هونداي|هيونداي|النترا|سوناتا|اكسنت|كيا|لكزس|مرسيدس|فورد|شفروليه|جمس|جيب|باص|شاحن|دينا|هوندا|car|toyota|nissan|hyundai|kia|lexus|honda/.test(text) ||
+          (deptSlug === 'auto_spare_parts' && !isNonCarOrSpare);
+        return !isNonCarOrSpare && isCar;
+      }
+
+      if (params.specializedMarket === 'energy') {
+        const isNonEnergy =
+          /هاتف|هواتف|جوال|موبايل|سيار|بيرنج|عطور|ملاعق|منظف|مطعم|احذي|ملابس/.test(text) ||
+          ['smartphones', 'laptops', 'cars', 'perfumes', 'apparel', 'clothing'].includes(ptKey);
+        const isEnergy =
+          deptSlug === 'solar_electricity' ||
+          ['solar_panels', 'batteries', 'inverters'].includes(ptKey) ||
+          /طاقه شمس|لوح شمس|الواح شمس|انفرتر|محول كهرب|بطاري|ليثيوم|جل|انبوبي|منظوم|مولد|solar|inverter|lithium/.test(text);
+        return !isNonEnergy && isEnergy;
+      }
+
+      if (params.specializedMarket === 'phones') {
+        const isNonPhone =
+          /سيار|هوندا|نيسان|تويوتا|بيرنج|عطور|ملاعق|منظف|مطعم|احذي|ملابس|ليثيوم|لوح شمس|انفرتر|لابتوب|laptop/.test(text) ||
+          ['cars', 'solar_panels', 'batteries', 'inverters', 'laptops', 'perfumes', 'apparel', 'clothing'].includes(ptKey);
+        const isPhone =
+          ptKey === 'smartphones' ||
+          /هاتف|هواتف|جوال|موبايل|ايفون|سامسونج|جالكسي|شاومي|ريدمي|هواوي|اوبو|فيفو|ريلمي|انفنكس|تكنو|نوكيا|الترا|s24|iphone|samsung|xiaomi|huawei|oppo|vivo|realme|smartphone/.test(text) ||
+          (deptSlug === 'electronics_phones_pc' && !isNonPhone);
+        return !isNonPhone && isPhone;
+      }
+
+      return true;
+    });
+  }
 
   if (params.productTypeKey && params.productTypeKey !== 'all') {
     items = items.filter((i) => i.catalog_product?.product_type_key === params.productTypeKey);
