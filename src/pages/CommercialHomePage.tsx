@@ -1,120 +1,56 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  BadgePercent,
-  Building2,
-  Car,
-  Factory,
-  ChevronLeft,
-  Eye,
-  Globe,
-  HeartHandshake,
-  LayoutGrid,
-  MapPin,
-  Megaphone,
-  Menu,
-  Navigation,
-  Phone,
-  Search,
-  ShoppingBag,
-  Smartphone,
-  SlidersHorizontal,
-  Star,
-  Store,
-  Tag,
-  TrendingUp,
-  Truck,
-  Utensils,
-  Wrench,
-  X,
-  Zap, GraduationCap, School, Hospital, Landmark, Stethoscope, Cog, Compass, ArrowUpLeft, Check } from 'lucide-react';
+  BadgePercent, Building2, Car, ChevronLeft, Eye, Factory, HeartHandshake,
+  Landmark, MapPin, Megaphone, Menu, PlaySquare, Search, ShoppingBag,
+  ShoppingCart, Smartphone, Star, Store, Tag, Truck, Utensils, X, Zap,
+  Hospital, GraduationCap, Wrench
+} from 'lucide-react';
 import { MobileBottomNav } from '../components/navigation/MobileBottomNav';
 import { VerifiedBadge } from '../components/common/VerifiedBadge';
 import { MarketSponsorSlot } from '../components/ads/MarketSponsorSlot';
 import { AdBanner } from '../components/common/AdBanner';
-import { MarketListingCard } from '../components/market/MarketListingCard';
 import {
   fetchCommercialHomeData,
   formatMarketPrice,
   type CommercialBusinessCard,
   type CommercialHomeData,
 } from '../services/commercialHomeService';
-import { fetchMarketDepartments, getEffectivePrice } from '../services/marketplaceService';
-import { runGlobalSearch, type GlobalSearchResult, type GlobalSearchScope } from '../services/globalSearchService';
+import { fetchMyCartItems, getEffectivePrice, isListingPromotionActive } from '../services/marketplaceService';
+import { runGlobalSearch, type GlobalSearchResult } from '../services/globalSearchService';
 import { YEMEN_GOV_FILTER_OPTIONS } from '../components/common/XMarketUI';
-import { YRSelect } from '../components/common/YRSelect';
-import type { MarketDepartment } from '../types/marketplace';
-import {
-  fetchCommunitySections,
-  getCachedCommunitySections,
-  isCommunityVisible,
-  isSectionVisible,
-  SECTIONS_UPDATED_EVENT,
-  type CommunitySection,
-} from '../services/sectionsService';
+import type { MarketListing, MarketOffer } from '../types/marketplace';
+import type { HomeLayoutSection } from '../types/commercePhase2';
 
 export const CommercialHomePage: React.FC = () => {
   const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState('');
   const [searchGov, setSearchGov] = useState('all');
-  const [searchScope, setSearchScope] = useState<GlobalSearchScope>('all');
-  const [searchFilterOpen, setSearchFilterOpen] = useState(false);
+  const [govPickerOpen, setGovPickerOpen] = useState(false);
   const [liveResults, setLiveResults] = useState<GlobalSearchResult | null>(null);
   const [liveSearching, setLiveSearching] = useState(false);
   const [searchFocused, setSearchFocused] = useState(false);
   const searchBoxRef = useRef<HTMLDivElement | null>(null);
+
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState<CommercialHomeData | null>(null);
-  const [departments, setDepartments] = useState<MarketDepartment[]>([]);
-  const [sections, setSections] = useState<CommunitySection[]>(() => getCachedCommunitySections());
-  const [slot1HasAd, setSlot1HasAd] = useState<boolean>(false);
-  const [slot2HasAd, setSlot2HasAd] = useState<boolean>(false);
+  const [cartCount, setCartCount] = useState(0);
+  const [slot1HasAd, setSlot1HasAd] = useState(false);
+  const [slot2HasAd, setSlot2HasAd] = useState(false);
 
   useEffect(() => {
     let alive = true;
-    fetchCommunitySections().then((list) => {
-      if (alive) setSections(list);
-    });
-    const onSecUpdate = () => setSections(getCachedCommunitySections());
-    window.addEventListener(SECTIONS_UPDATED_EVENT, onSecUpdate);
+    fetchCommercialHomeData()
+      .then((res) => { if (alive) setData(res); })
+      .catch(() => {})
+      .finally(() => { if (alive) setLoading(false); });
 
-    fetchMarketDepartments(false)
-      .then((depts) => {
-        if (alive) setDepartments(depts.filter((d) => !d.parent_id).slice(0, 8));
-      })
+    fetchMyCartItems()
+      .then((items) => { if (alive) setCartCount(items?.length || 0); })
       .catch(() => {});
 
-    fetchCommercialHomeData()
-      .then((res) => {
-        if (alive) setData(res);
-      })
-      .finally(() => {
-        if (alive) setLoading(false);
-      });
-
-    return () => {
-      alive = false;
-      window.removeEventListener(SECTIONS_UPDATED_EVENT, onSecUpdate);
-    };
+    return () => { alive = false; };
   }, []);
-
-  const communityEnabled = useMemo(() => isCommunityVisible(sections), [sections]);
-  const marketVisible = useMemo(() => isSectionVisible('market', sections), [sections]);
-  const factoriesVisible = useMemo(() => isSectionVisible('factories', sections), [sections]);
-  const workshopsVisible = useMemo(() => isSectionVisible('workshops', sections), [sections]);
-  const transportVisible = useMemo(() => isSectionVisible('transport', sections), [sections]);
-  const restaurantsVisible = useMemo(() => isSectionVisible('restaurants', sections), [sections]);
-  const universitiesVisible = useMemo(() => isSectionVisible('universities', sections), [sections]);
-  const schoolsVisible = useMemo(() => isSectionVisible('schools', sections), [sections]);
-  const hospitalsVisible = useMemo(() => isSectionVisible('hospitals', sections), [sections]);
-  const banksVisible = useMemo(() => isSectionVisible('banks', sections), [sections]);
-  const educationVisible = useMemo(() => isSectionVisible('education', sections), [sections]);
-  const autoServicesVisible = useMemo(() => isSectionVisible('auto-services', sections), [sections]);
-  const phonesVisible = useMemo(() => isSectionVisible('phones', sections), [sections]);
-  const carsVisible = useMemo(() => isSectionVisible('cars', sections), [sections]);
-  const energyVisible = useMemo(() => isSectionVisible('energy', sections), [sections]);
-  const offersVisible = useMemo(() => isSectionVisible('offers', sections), [sections]);
-  const weddingVisible = useMemo(() => isSectionVisible('wedding_guide', sections), [sections]);
 
   useEffect(() => {
     const onDocClick = (ev: MouseEvent) => {
@@ -136,917 +72,807 @@ export const CommercialHomePage: React.FC = () => {
     let alive = true;
     setLiveSearching(true);
     const t = setTimeout(() => {
-      runGlobalSearch({ query: q, governorate: searchGov, scope: searchScope, limitPerGroup: 6 })
-        .then((res) => {
-          if (alive) setLiveResults(res);
-        })
+      runGlobalSearch({ query: q, governorate: searchGov, scope: 'all', limitPerGroup: 6 })
+        .then((res) => { if (alive) setLiveResults(res); })
         .catch(() => {})
-        .finally(() => {
-          if (alive) setLiveSearching(false);
-        });
-    }, 240);
-    return () => {
-      alive = false;
-      clearTimeout(t);
-    };
-  }, [searchQuery, searchGov, searchScope]);
-
-  const activeSearchFilterCount = (searchGov !== 'all' ? 1 : 0) + (searchScope !== 'all' ? 1 : 0);
+        .finally(() => { if (alive) setLiveSearching(false); });
+    }, 220);
+    return () => { alive = false; clearTimeout(t); };
+  }, [searchQuery, searchGov]);
 
   const openFullSearch = (customQ?: string) => {
     const q = (customQ ?? searchQuery).trim();
     const sp = new URLSearchParams();
     if (q) sp.set('q', q);
     if (searchGov !== 'all') sp.set('gov', searchGov);
-    if (searchScope !== 'all') sp.set('filter', searchScope);
     setSearchFocused(false);
     navigate(`/search?${sp.toString()}`);
   };
 
-  const handleSearchSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const q = searchQuery.trim();
-    if (!q) {
-      setSearchFilterOpen(true);
-      return;
-    }
-    openFullSearch(q);
-  };
+  // بوابات الدخول السريعة بنمط Mercado Libre الدائري
+  const quickShortcuts = [
+    { id: 'offers', title: 'عروض اليوم', route: '/offers', Icon: Tag, pill: 'خصم', pillCls: 'bg-[#00A650] text-white' },
+    { id: 'market', title: 'السوق المركزي', route: '/market', Icon: ShoppingBag },
+    { id: 'clips', title: 'كليبس', route: '/clips', Icon: PlaySquare, pill: 'جديد', pillCls: 'bg-[#3483FA] text-white' },
+    { id: 'phones', title: 'الهواتف', route: '/phones', Icon: Smartphone },
+    { id: 'energy', title: 'الطاقة الشمسية', route: '/energy', Icon: Zap },
+    { id: 'cars', title: 'السيارات', route: '/cars', Icon: Car },
+    { id: 'properties', title: 'العقارات', route: '/properties', Icon: Building2 },
+    { id: 'stores', title: 'المتاجر الرسمية', route: '/stores', Icon: Store },
+    { id: 'factories', title: 'المصانع', route: '/factories', Icon: Factory },
+    { id: 'transport', title: 'النقل والشحن', route: '/transport', Icon: Truck },
+    { id: 'wedding', title: 'الأعراس', route: '/wedding-guide', Icon: HeartHandshake },
+    { id: 'banks', title: 'البنوك والصرافة', route: '/banks', Icon: Landmark },
+    { id: 'hospitals', title: 'المستشفيات', route: '/hospitals', Icon: Hospital },
+    { id: 'education', title: 'التعليم', route: '/education', Icon: GraduationCap },
+    { id: 'restaurants', title: 'المطاعم', route: '/restaurants', Icon: Utensils },
+    { id: 'workshops', title: 'الورش', route: '/workshops', Icon: Wrench },
+  ];
 
-  const openBizMap = (e: React.MouseEvent, biz: CommercialBusinessCard) => {
-    e.stopPropagation();
-    const url =
-      biz.mapUrl && String(biz.mapUrl).trim()
-        ? biz.mapUrl
-        : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${biz.name} ${biz.address || ''} ${biz.city || 'اليمن'}`)}`;
-    window.open(url, '_blank', 'noopener,noreferrer');
-  };
-
-  const renderBusinessCard = (biz: CommercialBusinessCard, fullWidth = false) => {
-    const hasRating = biz.reviewCount > 0 && biz.rating > 0;
-    const hasCover = Boolean(biz.coverUrl);
-    const img = biz.coverUrl || biz.logoUrl;
-    const viewsCount = Number(biz.viewsCount || 0);
+  // بطاقة منتج مطابقة لأبعاد وهوية Mercado Libre (صورة بيضاء مربعة + عنوان + سعر + خصم أخضر + توصيل أخضر)
+  const renderMlProductCard = (item: MarketListing, isSponsored = false) => {
+    const eff = getEffectivePrice(item);
+    const img = item.thumbnail_urls?.[0] || item.images?.[0] || item.catalog_product?.images?.[0] || '';
+    const targetPath =
+      item.listing_kind === 'product' && item.catalog_product_id
+        ? `/market/product/${item.catalog_product_id}`
+        : `/market/listing/${item.id}`;
+    const discountPct =
+      eff.hasActiveOffer && eff.previousPrice && eff.price && eff.previousPrice > eff.price
+        ? Math.round(((eff.previousPrice - eff.price) / eff.previousPrice) * 100)
+        : 0;
 
     return (
       <article
-        key={biz.id}
-        onClick={() => navigate(`/business-page/${biz.id}`)}
-        className={`${
-          fullWidth ? 'w-full' : 'w-[47vw] sm:w-[210px] shrink-0'
-        } rounded-2xl overflow-hidden bg-[#FFFFFF] shadow-[0_2px_10px_rgba(15,23,42,0.05)] hover:shadow-[0_6px_16px_rgba(224,25,35,0.10)] transition cursor-pointer flex flex-col justify-between`}
+        key={item.id}
+        onClick={() => navigate(targetPath)}
+        className="w-[158px] sm:w-[216px] shrink-0 bg-white rounded-md shadow-[0_1px_2px_rgba(0,0,0,0.12)] hover:shadow-[0_4px_12px_rgba(0,0,0,0.15)] transition cursor-pointer overflow-hidden flex flex-col"
       >
-        <div className="relative h-24 sm:h-28 w-full bg-[#FFFFFF] border-b border-[#F2F3F5] overflow-hidden flex items-center justify-center">
+        <div className="relative aspect-square w-full bg-white border-b border-[#F0F0F0] flex items-center justify-center overflow-hidden p-2">
           {img ? (
-            <img
-              src={img}
-              alt={biz.name}
-              loading="lazy"
-              decoding="async"
-              className={hasCover ? 'w-full h-full object-cover' : 'w-full h-full object-contain p-2.5 bg-white'}
-            />
+            <img src={img} alt={item.title} loading="lazy" className="w-full h-full object-contain" />
           ) : (
-            <span className="text-[#E01923] font-black text-xl">{biz.name[0] || 'ي'}</span>
+            <Store size={28} className="text-[#CCCCCC]" />
           )}
-          <span className="absolute top-1.5 right-1.5 px-2 py-0.5 rounded-full bg-[#E01923] text-white text-[9px] font-black flex items-center gap-0.5 shadow-xs">
-            <Star size={8.5} className="fill-white text-white" />
-            مميز
-          </span>
+          {isSponsored && (
+            <span className="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded bg-[#E3EDFB] text-[#3483FA] text-[9px] font-bold">
+              مموّل
+            </span>
+          )}
         </div>
-
-        <div className="p-2 space-y-2 bg-[#FFFFFF] flex-1 flex flex-col justify-between">
-          <div className="flex items-start gap-2">
-            <div className="w-10 h-10 rounded-xl bg-[#FFFFFF] border border-[#ECEEF2] overflow-hidden shrink-0 flex items-center justify-center">
-              {biz.logoUrl ? (
-                <img src={biz.logoUrl} alt={biz.name} loading="lazy" className="w-full h-full object-contain p-0.5" />
-              ) : (
-                <span className="text-xs font-black text-[#E01923]">{biz.name[0] || 'ي'}</span>
+        <div className="p-2.5 sm:p-3 flex-1 flex flex-col justify-between gap-1.5">
+          <h3 className="text-[12px] sm:text-[13px] font-normal text-[#333333] line-clamp-2 leading-[1.35] min-h-[34px]">
+            {item.title}
+          </h3>
+          <div className="space-y-0.5">
+            {eff.hasActiveOffer && eff.previousPrice !== null && (
+              <p className="text-[11px] text-[#999999] line-through tabular-nums">
+                {formatMarketPrice(eff.previousPrice, item.currency)}
+              </p>
+            )}
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <span className="text-[16px] sm:text-[18px] font-semibold text-[#333333] tabular-nums leading-none">
+                {item.allow_quote_request && !eff.price
+                  ? 'عرض سعر'
+                  : formatMarketPrice(eff.price, item.currency)}
+              </span>
+              {discountPct > 0 && (
+                <span className="text-[11px] sm:text-[12px] font-semibold text-[#00A650]">
+                  {discountPct}% OFF
+                </span>
               )}
             </div>
-
-            <div className="min-w-0 flex-1 space-y-0.5">
-              <div className="flex items-center gap-1 min-w-0">
-                <h3 className="text-[11px] font-black text-[#111827] truncate">{biz.name}</h3>
-                {biz.isVerified && (
-                  <VerifiedBadge type={biz.badgeType === 'none' ? 'blue' : biz.badgeType} size={10.5} />
-                )}
-              </div>
-
-              <div className="flex items-center gap-1 text-[8.5px] text-[#6B7280]">
-                <div className="flex items-center gap-[1px] shrink-0">
-                  {[1, 2, 3, 4, 5].map((n) => (
-                    <Star
-                      key={n}
-                      size={8}
-                      className={n <= Math.round(biz.rating) ? 'fill-[#E01923] text-[#E01923]' : 'text-[#E5E7EB]'}
-                    />
-                  ))}
-                </div>
-                <span className="font-bold text-[#111827]">{hasRating ? biz.rating.toFixed(1) : 'جديد'}</span>
-                <span>({biz.reviewCount})</span>
-              </div>
-
-              <div className="flex items-center justify-between gap-1 text-[9px] text-[#6B7280]">
-                <span className="inline-flex items-center gap-0.5 truncate min-w-0">
-                  <MapPin size={9} className="text-[#E01923] shrink-0" />
-                  <span className="truncate">{biz.city}</span>
-                </span>
-                <span className="inline-flex items-center gap-0.5 shrink-0 font-mono" dir="ltr">
-                  <Eye size={10} className="shrink-0" />
-                  <span>{viewsCount.toLocaleString('en-US')}</span>
-                </span>
-              </div>
-            </div>
+            {item.delivery_available && (
+              <p className="text-[11px] font-semibold text-[#00A650]">توصيل متاح</p>
+            )}
+            {(item.governorate || item.business?.city) && (
+              <p className="text-[10px] text-[#999999] truncate">
+                {item.governorate || item.business?.city}
+              </p>
+            )}
           </div>
 
-          <div className="space-y-1">
+          {/* الشريط الأخضر للتوصيل المطابق لصورة Mercado Libre 4 */}
+          <div className="max-w-[1200px] mx-auto px-3 pt-1">
             <button
               type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                navigate(`/business-page/${biz.id}`);
-              }}
-              className="w-full py-1.5 px-2 rounded-full bg-[#E01923] hover:bg-[#C4141D] text-white text-[10px] font-black flex items-center justify-center gap-0.5 transition"
+              onClick={() => navigate('/market')}
+              className="w-full py-2 px-3 rounded-[6px] bg-[#00A650] hover:bg-[#009446] text-white text-xs font-bold flex items-center justify-between shadow-xs transition"
             >
-              <ChevronLeft size={11} />
-              <span>تفاصيل المحل</span>
+              <span className="flex items-center gap-1.5 truncate">
+                <Truck size={15} className="shrink-0" />
+                <span className="truncate">توصيل متوفر في المحافظات اليمنية عبر شركائنا والتجار</span>
+              </span>
+              <ChevronLeft size={15} className="shrink-0" />
             </button>
-
-            <div className="grid grid-cols-2 gap-1">
-              <button
-                type="button"
-                onClick={(e) => openBizMap(e, biz)}
-                className="py-1 px-1.5 rounded-full bg-[#F2F3F5] hover:bg-[#E5E7EB] text-[#111827] text-[9.5px] font-bold flex items-center justify-center gap-0.5 transition"
-              >
-                <Navigation size={9.5} className="text-[#E01923]" />
-                <span>الموقع</span>
-              </button>
-
-              {biz.phone ? (
-                <a
-                  href={`tel:${biz.phone}`}
-                  onClick={(e) => e.stopPropagation()}
-                  className="py-1 px-1.5 rounded-full bg-[#F2F3F5] hover:bg-[#E5E7EB] text-[#111827] text-[9.5px] font-bold flex items-center justify-center gap-0.5 transition"
-                >
-                  <Phone size={9.5} className="text-[#E01923]" />
-                  <span>اتصل</span>
-                </a>
-              ) : (
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    navigate(`/business-page/${biz.id}`);
-                  }}
-                  className="py-1 px-1.5 rounded-full bg-[#F2F3F5] text-[#6B7280] text-[9.5px] font-bold"
-                >
-                  تواصل
-                </button>
-              )}
-            </div>
           </div>
         </div>
       </article>
     );
   };
 
-  const featuredMarketItems = useMemo(() => {
-    if (!data) return [];
-    return [...data.featuredProducts, ...data.featuredServices].slice(0, 9);
-  }, [data]);
+  // بطاقة عرض يومي / خاطف بنمط Mercado Libre
+  const renderMlOfferCard = (off: MarketOffer) => {
+    const img =
+      off.listing?.thumbnail_urls?.[0] ||
+      off.listing?.images?.[0] ||
+      off.listing?.catalog_product?.images?.[0] ||
+      (off as any)?.images?.[0] ||
+      off.business?.logo_url ||
+      '';
+    const targetPath = off.listing?.catalog_product_id
+      ? `/market/product/${off.listing.catalog_product_id}`
+      : off.listing_id
+      ? `/market/listing/${off.listing_id}`
+      : off.business_id
+      ? `/business-page/${off.business_id}`
+      : '/offers';
 
-  const quickEntrances = useMemo(() => {
+    return (
+      <article
+        key={off.id}
+        onClick={() => navigate(targetPath)}
+        className="w-[158px] sm:w-[216px] shrink-0 bg-white rounded-md shadow-[0_1px_2px_rgba(0,0,0,0.12)] hover:shadow-[0_4px_12px_rgba(0,0,0,0.15)] transition cursor-pointer overflow-hidden flex flex-col"
+      >
+        <div className="relative aspect-square w-full bg-white border-b border-[#F0F0F0] flex items-center justify-center overflow-hidden p-2">
+          {img ? (
+            <img src={img} alt={off.title} loading="lazy" className="w-full h-full object-contain" />
+          ) : (
+            <BadgePercent size={28} className="text-[#CCCCCC]" />
+          )}
+          <span className="absolute top-1.5 right-1.5 px-2 py-0.5 rounded bg-[#3483FA] text-white text-[9.5px] font-bold">
+            عرض اليوم
+          </span>
+        </div>
+        <div className="p-2.5 sm:p-3 flex-1 flex flex-col justify-between gap-1.5">
+          <h3 className="text-[12px] sm:text-[13px] text-[#333333] line-clamp-2 leading-[1.35] min-h-[34px]">
+            {off.title}
+          </h3>
+          <div className="space-y-0.5">
+            {off.previous_price !== null && (
+              <p className="text-[11px] text-[#999999] line-through tabular-nums">
+                {formatMarketPrice(off.previous_price, off.currency)}
+              </p>
+            )}
+            <div className="flex items-center gap-1.5 flex-wrap">
+              {off.offer_price !== null && (
+                <span className="text-[16px] sm:text-[18px] font-semibold text-[#333333] tabular-nums leading-none">
+                  {formatMarketPrice(off.offer_price, off.currency)}
+                </span>
+              )}
+              {off.discount_percent > 0 && (
+                <span className="text-[11px] font-semibold text-[#00A650]">
+                  -{off.discount_percent}%
+                </span>
+              )}
+            </div>
+            {off.business?.name && (
+              <p className="text-[10.5px] text-[#666666] truncate">{off.business.name}</p>
+            )}
+          </div>
+        </div>
+      </article>
+    );
+  };
+
+  // بطاقة متجر رسمي / منشأة / مصنع بنمط Mercado Libre Official Stores
+  const renderMlBusinessCard = (biz: CommercialBusinessCard, badgeLabel?: string) => {
+    const hasRating = biz.reviewCount > 0 && biz.rating > 0;
+    return (
+      <article
+        key={biz.id}
+        onClick={() => navigate(`/business-page/${biz.id}`)}
+        className="w-[164px] sm:w-[224px] shrink-0 bg-white rounded-md shadow-[0_1px_2px_rgba(0,0,0,0.12)] hover:shadow-[0_4px_12px_rgba(0,0,0,0.15)] transition cursor-pointer overflow-hidden flex flex-col"
+      >
+        <div className="relative h-20 sm:h-24 w-full bg-[#F5F5F5] overflow-hidden">
+          {biz.coverUrl ? (
+            <img src={biz.coverUrl} alt={biz.name} loading="lazy" className="w-full h-full object-cover" />
+          ) : (
+            <div className="w-full h-full bg-gradient-to-l from-[#3483FA]/15 to-[#FFE600]/30" />
+          )}
+          {badgeLabel && (
+            <span className="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded bg-white/95 text-[#3483FA] text-[9px] font-bold shadow-xs">
+              {badgeLabel}
+            </span>
+          )}
+        </div>
+        <div className="px-3 pb-3 -mt-6 relative flex-1 flex flex-col items-center text-center">
+          <div className="w-12 h-12 rounded-md bg-white border border-[#E6E6E6] shadow-xs overflow-hidden flex items-center justify-center mb-1.5">
+            {biz.logoUrl ? (
+              <img src={biz.logoUrl} alt={biz.name} loading="lazy" className="w-full h-full object-contain p-1" />
+            ) : (
+              <span className="text-base font-black text-[#3483FA]">{biz.name[0] || 'ي'}</span>
+            )}
+          </div>
+          <div className="flex items-center justify-center gap-1 w-full">
+            <h3 className="text-[12.5px] font-bold text-[#333333] truncate">{biz.name}</h3>
+            {biz.isVerified && (
+              <VerifiedBadge type={biz.badgeType === 'none' ? 'blue' : biz.badgeType} size={11} />
+            )}
+          </div>
+          <p className="text-[10.5px] text-[#666666] truncate w-full mt-0.5">
+            {biz.categoryName} • {biz.city}
+          </p>
+          <div className="mt-1.5 flex items-center justify-center gap-2 text-[10.5px] text-[#666666]">
+            {hasRating ? (
+              <span className="inline-flex items-center gap-0.5 font-semibold text-[#333333]">
+                <Star size={11} className="fill-[#3483FA] text-[#3483FA]" />
+                {biz.rating.toFixed(1)} ({biz.reviewCount})
+              </span>
+            ) : (
+              <span>منشأة مسجلة</span>
+            )}
+            <span className="inline-flex items-center gap-0.5">
+              <Eye size={10} /> {biz.viewsCount || 0}
+            </span>
+          </div>
+        </div>
+      </article>
+    );
+  };
+
+  const orderedSections = useMemo<HomeLayoutSection[]>(() => {
+    const raw = data?.layoutSections || [];
+    if (raw.length > 0) return raw.filter((s) => s.is_enabled);
     return [
-      { id: 'businesses', title: 'دليل المنشآت', route: '/businesses', Icon: Building2 },
-      ...(marketVisible ? [{ id: 'market', title: 'السوق المركزي', route: '/market', Icon: ShoppingBag }] : []),
-      ...(offersVisible ? [{ id: 'offers', title: 'العروض', route: '/offers', Icon: BadgePercent }] : []),
-      ...(banksVisible ? [{ id: 'banks', title: 'دليل البنوك', route: '/banks', Icon: Landmark }] : []),
-      ...(educationVisible ? [{ id: 'education', title: 'دليل التعليم', route: '/education', Icon: GraduationCap }] : []),
-      ...(hospitalsVisible ? [{ id: 'hospitals', title: 'الدليل الطبي', route: '/hospitals', Icon: Stethoscope }] : []),
-      ...(restaurantsVisible ? [{ id: 'restaurants', title: 'دليل المطاعم', route: '/restaurants', Icon: Utensils }] : []),
-      ...(autoServicesVisible ? [{ id: 'auto-services', title: 'خدمات السيارات', route: '/auto-services', Icon: Cog }] : []),
-      ...(transportVisible ? [{ id: 'transport', title: 'دليل النقل', route: '/transport', Icon: Truck }] : []),
-      ...(factoriesVisible ? [{ id: 'factories', title: 'دليل المصانع', route: '/factories', Icon: Factory }] : []),
-      ...(workshopsVisible ? [{ id: 'workshops', title: 'دليل الورش', route: '/workshops', Icon: Wrench }] : []),
-      ...(weddingVisible ? [{ id: 'wedding', title: 'دليل الأعراس', route: '/wedding-guide', Icon: HeartHandshake }] : []),
-      ...(phonesVisible ? [{ id: 'phones', title: 'سوق الهاتف', route: '/phones', Icon: Smartphone }] : []),
-      ...(carsVisible ? [{ id: 'cars', title: 'سوق السيارات', route: '/cars', Icon: Car }] : []),
-      ...(energyVisible ? [{ id: 'energy', title: 'سوق الطاقة', route: '/energy', Icon: Zap }] : []),
+      { id: '1', section_key: 'hero_ad_main', title_ar: 'حملات مميزة', subtitle_ar: '', section_type: 'ad_slot', max_items: 3, sort_order: 1, is_enabled: true, hide_when_empty: false, config: {} },
+      { id: '2', section_key: 'promoted_offers', title_ar: 'عروض اليوم', subtitle_ar: '', section_type: 'promoted_offers', max_items: 8, sort_order: 2, is_enabled: true, hide_when_empty: true, config: {} },
+      { id: '3', section_key: 'promoted_products', title_ar: 'منتجات قد تهمك', subtitle_ar: '', section_type: 'promoted_products', max_items: 10, sort_order: 3, is_enabled: true, hide_when_empty: true, config: {} },
+      { id: '4', section_key: 'promoted_businesses', title_ar: 'المتاجر الرسمية والمنشآت', subtitle_ar: '', section_type: 'promoted_businesses', max_items: 8, sort_order: 4, is_enabled: true, hide_when_empty: true, config: {} },
+      { id: '5', section_key: 'directory_factories', title_ar: 'دليل المصانع والشركات', subtitle_ar: '', section_type: 'directory_factories', max_items: 6, sort_order: 5, is_enabled: true, hide_when_empty: true, config: {} },
+      { id: '6', section_key: 'directory_transport', title_ar: 'دليل النقل والشحن', subtitle_ar: '', section_type: 'directory_transport', max_items: 6, sort_order: 6, is_enabled: true, hide_when_empty: true, config: {} },
+      { id: '7', section_key: 'directory_wedding', title_ar: 'دليل الأعراس', subtitle_ar: '', section_type: 'directory_wedding', max_items: 6, sort_order: 7, is_enabled: true, hide_when_empty: true, config: {} },
+      { id: '8', section_key: 'top_rated', title_ar: 'الأعلى تقييماً', subtitle_ar: '', section_type: 'top_rated', max_items: 8, sort_order: 8, is_enabled: true, hide_when_empty: true, config: {} },
+      { id: '9', section_key: 'advertiser_cta', title_ar: 'روّج وبِع على Yemen Rating', subtitle_ar: '', section_type: 'advertiser_cta', max_items: 1, sort_order: 9, is_enabled: true, hide_when_empty: false, config: {} },
     ];
-  }, [marketVisible, offersVisible, banksVisible, educationVisible, hospitalsVisible, restaurantsVisible, autoServicesVisible, transportVisible, factoriesVisible, workshopsVisible, weddingVisible, phonesVisible, carsVisible, energyVisible]);
+  }, [data?.layoutSections]);
+
+  const selectedGovLabel = useMemo(() => {
+    if (searchGov === 'all') return 'كل المحافظات اليمنية';
+    return YEMEN_GOV_FILTER_OPTIONS.find((o) => o.value === searchGov)?.label || searchGov;
+  }, [searchGov]);
+
+  const renderSectionBlock = (sec: HomeLayoutSection) => {
+    if (!data) return null;
+
+    switch (sec.section_type) {
+      case 'ad_slot':
+        return (
+          <section key={sec.id} className="max-w-[1200px] mx-auto px-3">
+            {sec.section_key === 'hero_ad_main' ? (
+              <>
+                <AdBanner
+                  section="home"
+                  slot="slot_1"
+                  onAdResolved={(id) => setSlot1HasAd(Boolean(id))}
+                  className="rounded-md overflow-hidden shadow-[0_1px_2px_rgba(0,0,0,0.12)] bg-white max-h-40 sm:max-h-60"
+                />
+                {!slot1HasAd && (
+                  <div
+                    onClick={() => navigate('/offers')}
+                    className="rounded-md bg-gradient-to-l from-[#2D3277] via-[#3483FA] to-[#1D4ED8] text-white p-4 sm:p-6 flex items-center justify-between gap-4 cursor-pointer shadow-[0_1px_2px_rgba(0,0,0,0.14)]"
+                  >
+                    <div className="space-y-1.5">
+                      <span className="inline-block px-2 py-0.5 rounded bg-[#FFE600] text-[#333333] text-[10px] font-black">
+                        عروض وتجارة اليمن
+                      </span>
+                      <h2 className="text-base sm:text-2xl font-black leading-tight">
+                        تسوق المنتجات، قارن البائعين، وتواصل مع المصانع والخدمات
+                      </h2>
+                      <div className="pt-1 flex items-center gap-2">
+                        <span className="px-3.5 py-1.5 rounded bg-white text-[#3483FA] text-xs font-bold">
+                          تصفح العروض
+                        </span>
+                        <button
+                          type="button"
+                          onClick={(e) => { e.stopPropagation(); navigate('/subscriptions'); }}
+                          className="px-3.5 py-1.5 rounded bg-white/15 hover:bg-white/25 text-white text-xs font-bold"
+                        >
+                          احجز هذه المساحة
+                        </button>
+                      </div>
+                    </div>
+                    <div className="w-16 h-16 sm:w-24 sm:h-24 rounded-full bg-white/15 flex items-center justify-center shrink-0">
+                      <BadgePercent className="w-9 h-9 sm:w-12 sm:h-12 text-[#FFE600]" />
+                    </div>
+                  </div>
+                )}
+              </>
+            ) : (
+              <AdBanner
+                section="home"
+                slot="slot_2"
+                onAdResolved={(id) => setSlot2HasAd(Boolean(id))}
+                className="rounded-md overflow-hidden shadow-[0_1px_2px_rgba(0,0,0,0.12)] bg-white"
+              />
+            )}
+          </section>
+        );
+
+      case 'promoted_offers': {
+        const list = (data.featuredOffers.length > 0 ? data.featuredOffers : data.latestOffers).slice(0, sec.max_items);
+        if (list.length === 0 && sec.hide_when_empty) return null;
+        const flashList = list.slice(0, 3);
+        const gridOffers = list.slice(0, 6);
+        return (
+          <section key={sec.id} className="max-w-[1200px] mx-auto px-3 space-y-2.5">
+            <div className="flex items-center justify-between">
+              <h2 className="text-[16px] sm:text-[20px] font-semibold text-[#333333]">{sec.title_ar}</h2>
+              <button onClick={() => navigate('/offers')} className="text-[12px] sm:text-[13px] font-medium text-[#3483FA] flex items-center gap-0.5">
+                <span>عرض الكل</span>
+                <ChevronLeft size={14} />
+              </button>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2">
+              {/* بطاقة عروض خاطفة ذات الإطار الأصفر والعداد المطابقة لصورة 1 */}
+              {flashList.length > 0 && (
+                <div
+                  onClick={() => navigate('/offers')}
+                  className="bg-white rounded-[8px] border-2 border-[#FFE600] overflow-hidden shadow-[0_1px_2px_rgba(0,0,0,0.10)] cursor-pointer flex flex-col"
+                >
+                  <div className="bg-[#FFE600] px-2.5 py-2 flex items-center justify-between gap-1">
+                    <span className="text-[11px] font-black text-[#333333] leading-tight">عروض خاطفة</span>
+                    <span className="bg-white px-1.5 py-0.5 rounded text-[10px] font-bold text-[#333333] tabular-nums">
+                      02:30:00
+                    </span>
+                  </div>
+                  <div className="p-2 divide-y divide-[#F0F0F0] flex-1 flex flex-col justify-between">
+                    {flashList.map((f) => {
+                      const fImg = f.listing?.thumbnail_urls?.[0] || f.listing?.images?.[0] || f.listing?.catalog_product?.images?.[0] || f.business?.logo_url || '';
+                      return (
+                        <div key={f.id} className="py-1.5 flex items-center gap-2">
+                          <div className="w-12 h-12 rounded bg-[#F8F8F8] shrink-0 overflow-hidden flex items-center justify-center p-0.5">
+                            {fImg ? <img src={fImg} alt={f.title} className="w-full h-full object-contain" /> : <BadgePercent size={16} className="text-[#CCCCCC]" />}
+                          </div>
+                          <div className="min-w-0 flex-1 space-y-0.5">
+                            {f.discount_percent > 0 && (
+                              <span className="inline-block px-1.5 py-[1px] rounded bg-[#FFE600]/75 text-[#333333] text-[9px] font-bold">
+                                {f.discount_percent}% OFF
+                              </span>
+                            )}
+                            {f.previous_price !== null && (
+                              <p className="text-[9.5px] text-[#999999] line-through leading-none tabular-nums">
+                                {formatMarketPrice(f.previous_price, f.currency)}
+                              </p>
+                            )}
+                            {f.offer_price !== null && (
+                              <p className="text-[12px] font-bold text-[#333333] leading-none tabular-nums">
+                                {formatMarketPrice(f.offer_price, f.currency)}
+                              </p>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+              {gridOffers.map((off) => {
+                const img = off.listing?.thumbnail_urls?.[0] || off.listing?.images?.[0] || off.listing?.catalog_product?.images?.[0] || (off as any)?.images?.[0] || off.business?.logo_url || '';
+                const targetPath = off.listing?.catalog_product_id ? `/market/product/${off.listing.catalog_product_id}` : off.listing_id ? `/market/listing/${off.listing_id}` : off.business_id ? `/business-page/${off.business_id}` : '/offers';
+                return (
+                  <article
+                    key={off.id}
+                    onClick={() => navigate(targetPath)}
+                    className="bg-white rounded-[6px] shadow-[0_1px_2px_rgba(0,0,0,0.10)] overflow-hidden cursor-pointer flex flex-col"
+                  >
+                    <div className="relative aspect-square bg-white p-2 flex items-center justify-center border-b border-[#F5F5F5]">
+                      {img ? <img src={img} alt={off.title} className="w-full h-full object-contain" /> : <BadgePercent size={24} className="text-[#CCCCCC]" />}
+                      <span className="absolute bottom-2 right-2 px-2 py-0.5 rounded-[4px] bg-[#3483FA] text-white text-[9.5px] font-bold">
+                        عرض اليوم
+                      </span>
+                    </div>
+                    <div className="p-2.5 space-y-1 flex-1 flex flex-col justify-between">
+                      <h3 className="text-[12.5px] text-[#333333] line-clamp-2 leading-[1.3]">{off.title}</h3>
+                      <div className="space-y-0.5">
+                        {off.previous_price !== null && <p className="text-[10.5px] text-[#999999] line-through tabular-nums">{formatMarketPrice(off.previous_price, off.currency)}</p>}
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          {off.offer_price !== null && <span className="text-[16px] font-normal text-[#333333] tabular-nums">{formatMarketPrice(off.offer_price, off.currency)}</span>}
+                          {off.discount_percent > 0 && <span className="px-1.5 py-0.5 rounded bg-[#00A650] text-white text-[10px] font-bold">{off.discount_percent}% OFF</span>}
+                        </div>
+                        <p className="text-[10.5px] text-[#00A650] font-bold">توصيل متاح</p>
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          </section>
+        );
+      }
+
+      case 'promoted_products': {
+        const paidIds = new Set(data.featuredProducts.map((p) => p.id));
+        const combined = [...data.featuredProducts, ...data.latestProducts.filter((p) => !paidIds.has(p.id))].slice(0, sec.max_items);
+        if (combined.length === 0 && sec.hide_when_empty) return null;
+        return (
+          <section key={sec.id} className="max-w-[1200px] mx-auto space-y-2.5">
+            <div className="px-3 flex items-center justify-between">
+              <h2 className="text-[16px] sm:text-[20px] font-semibold text-[#333333]">{sec.title_ar}</h2>
+              <button onClick={() => navigate('/market')} className="text-[12px] sm:text-[13px] font-medium text-[#3483FA] flex items-center gap-0.5">
+                <span>السوق المركزي</span>
+                <ChevronLeft size={14} />
+              </button>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 px-3">
+              {combined.map((item) => (
+                <div key={item.id} className="[&>article]:w-full">
+                  {renderMlProductCard(item, paidIds.has(item.id) || isListingPromotionActive(item))}
+                </div>
+              ))}
+            </div>
+          </section>
+        );
+      }
+
+      case 'promoted_businesses': {
+        const list = (data.featuredBusinesses.length > 0 ? data.featuredBusinesses : data.latestBusinesses).slice(0, sec.max_items);
+        if (list.length === 0 && sec.hide_when_empty) return null;
+        return (
+          <section key={sec.id} className="max-w-[1200px] mx-auto space-y-2.5">
+            <div className="px-3 flex items-center justify-between">
+              <h2 className="text-[16px] sm:text-[20px] font-semibold text-[#333333]">{sec.title_ar}</h2>
+              <button onClick={() => navigate('/businesses')} className="text-[12px] sm:text-[13px] font-medium text-[#3483FA] flex items-center gap-0.5">
+                <span>كافة المنشآت</span>
+                <ChevronLeft size={14} />
+              </button>
+            </div>
+            <div className="flex gap-2.5 overflow-x-auto hide-scrollbar px-3 pb-1">
+              {list.map((b) => renderMlBusinessCard(b, b.isPaidSubscriber ? 'مروّج' : b.isVerified ? 'متجر رسمي' : undefined))}
+            </div>
+          </section>
+        );
+      }
+
+      case 'market_sponsors':
+        return (
+          <section key={sec.id} className="max-w-[1200px] mx-auto px-3">
+            <MarketSponsorSlot section="home" />
+          </section>
+        );
+
+      case 'directory_factories': {
+        const list = data.factoriesBusinesses.slice(0, sec.max_items);
+        if (list.length === 0 && sec.hide_when_empty) return null;
+        return (
+          <section key={sec.id} className="max-w-[1200px] mx-auto space-y-2.5">
+            <div className="px-3 flex items-center justify-between">
+              <h2 className="text-[16px] sm:text-[20px] font-semibold text-[#333333]">{sec.title_ar}</h2>
+              <button onClick={() => navigate('/factories')} className="text-[12px] sm:text-[13px] font-medium text-[#3483FA] flex items-center gap-0.5">
+                <span>دليل المصانع</span>
+                <ChevronLeft size={14} />
+              </button>
+            </div>
+            <div className="flex gap-2.5 overflow-x-auto hide-scrollbar px-3 pb-1">
+              {list.map((b) => renderMlBusinessCard(b, 'مصنع'))}
+            </div>
+          </section>
+        );
+      }
+
+      case 'directory_transport': {
+        const list = data.transportBusinesses.slice(0, sec.max_items);
+        if (list.length === 0 && sec.hide_when_empty) return null;
+        return (
+          <section key={sec.id} className="max-w-[1200px] mx-auto space-y-2.5">
+            <div className="px-3 flex items-center justify-between">
+              <h2 className="text-[16px] sm:text-[20px] font-semibold text-[#333333]">{sec.title_ar}</h2>
+              <button onClick={() => navigate('/transport')} className="text-[12px] sm:text-[13px] font-medium text-[#3483FA] flex items-center gap-0.5">
+                <span>دليل النقل</span>
+                <ChevronLeft size={14} />
+              </button>
+            </div>
+            <div className="flex gap-2.5 overflow-x-auto hide-scrollbar px-3 pb-1">
+              {list.map((b) => renderMlBusinessCard(b, 'نقل وشحن'))}
+            </div>
+          </section>
+        );
+      }
+
+      case 'directory_wedding': {
+        const list = data.weddingBusinesses.slice(0, sec.max_items);
+        if (list.length === 0 && sec.hide_when_empty) return null;
+        return (
+          <section key={sec.id} className="max-w-[1200px] mx-auto space-y-2.5">
+            <div className="px-3 flex items-center justify-between">
+              <h2 className="text-[16px] sm:text-[20px] font-semibold text-[#333333]">{sec.title_ar}</h2>
+              <button onClick={() => navigate('/wedding-guide')} className="text-[12px] sm:text-[13px] font-medium text-[#3483FA] flex items-center gap-0.5">
+                <span>دليل الأعراس</span>
+                <ChevronLeft size={14} />
+              </button>
+            </div>
+            <div className="flex gap-2.5 overflow-x-auto hide-scrollbar px-3 pb-1">
+              {list.map((b) => renderMlBusinessCard(b))}
+            </div>
+          </section>
+        );
+      }
+
+      case 'top_rated': {
+        const list = data.topRatedBusinesses.slice(0, sec.max_items);
+        if (list.length === 0 && sec.hide_when_empty) return null;
+        return (
+          <section key={sec.id} className="max-w-[1200px] mx-auto space-y-2.5">
+            <div className="px-3 flex items-center justify-between">
+              <h2 className="text-[16px] sm:text-[20px] font-semibold text-[#333333]">{sec.title_ar}</h2>
+              <button onClick={() => navigate('/businesses')} className="text-[12px] sm:text-[13px] font-medium text-[#3483FA] flex items-center gap-0.5">
+                <span>الترتيب الطبيعي</span>
+                <ChevronLeft size={14} />
+              </button>
+            </div>
+            <div className="flex gap-2.5 overflow-x-auto hide-scrollbar px-3 pb-1">
+              {list.map((b) => renderMlBusinessCard(b))}
+            </div>
+          </section>
+        );
+      }
+
+      case 'most_visited': {
+        const list = data.mostVisitedBusinesses.slice(0, sec.max_items);
+        if (list.length === 0 && sec.hide_when_empty) return null;
+        return (
+          <section key={sec.id} className="max-w-[1200px] mx-auto space-y-2.5">
+            <div className="px-3 flex items-center justify-between">
+              <h2 className="text-[16px] sm:text-[20px] font-semibold text-[#333333]">{sec.title_ar}</h2>
+            </div>
+            <div className="flex gap-2.5 overflow-x-auto hide-scrollbar px-3 pb-1">
+              {list.map((b) => renderMlBusinessCard(b))}
+            </div>
+          </section>
+        );
+      }
+
+      case 'advertiser_cta':
+        return (
+          <section key={sec.id} className="max-w-[1200px] mx-auto px-3">
+            {!slot2HasAd && (
+              <div className="mb-3 rounded-md overflow-hidden">
+                <AdBanner section="home" slot="slot_2" onAdResolved={(id) => setSlot2HasAd(Boolean(id))} />
+              </div>
+            )}
+            <div className="bg-white rounded-md shadow-[0_1px_2px_rgba(0,0,0,0.12)] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="space-y-1">
+                <div className="flex items-center gap-1.5 text-[#3483FA] text-xs font-bold">
+                  <Megaphone size={15} />
+                  <span>بِع وروّج منتجاتك ومنشأتك على Yemen Rating</span>
+                </div>
+                <p className="text-xs text-[#666666]">
+                  مساحات ظهور مدفوعة في الرئيسية والأسواق، أو انشر إعلانك المبوب كفرد أو تاجر أو مصنع.
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => navigate('/subscriptions')}
+                  className="px-4 py-2 rounded-md bg-[#3483FA] hover:bg-[#2968C8] text-white text-xs font-semibold transition"
+                >
+                  باقات الظهور والإعلان
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigate('/owner')}
+                  className="px-4 py-2 rounded-md bg-[#E3EDFB] hover:bg-[#D2E3FA] text-[#3483FA] text-xs font-semibold transition"
+                >
+                  مركز البائعين
+                </button>
+              </div>
+            </div>
+          </section>
+        );
+
+      default:
+        return null;
+    }
+  };
 
   return (
-    <div className="yr-commercial-light min-h-screen bg-[#F2F3F5] text-[#111827] pb-24 font-['Cairo',sans-serif]" dir="rtl">
-      {/* الترويسة البيضاء النظيفة مع أيقونة القائمة الحمراء */}
-      <header className="sticky top-0 z-30 bg-[#FFFFFF] border-b border-[#E5E7EB] px-3 py-2.5">
-        <div className="flex items-center justify-between gap-2 max-w-5xl mx-auto">
-          <div className="flex items-center gap-2.5 min-w-0">
+    <div className="yr-commercial-light min-h-screen bg-[#EBEBEB] text-[#333333] pb-20 font-['Cairo',sans-serif]" dir="rtl">
+      {/* شريط Mercado Libre الأصفر العلوي الثابت */}
+      <header className="sticky top-0 z-40 bg-[#FFE600] shadow-[0_1px_2px_rgba(0,0,0,0.10)]">
+        <div className="max-w-[1200px] mx-auto px-3 pt-2.5 pb-2 space-y-1.5" ref={searchBoxRef}>
+          <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={() => window.dispatchEvent(new CustomEvent('yr-open-side-drawer'))}
               aria-label="القائمة"
-              className="w-9 h-9 rounded-xl bg-[#F2F3F5] hover:bg-[#E5E7EB] flex items-center justify-center text-[#E01923] shrink-0 transition"
+              className="w-9 h-9 rounded-full hover:bg-black/5 flex items-center justify-center text-[#333333] shrink-0"
             >
-              <Menu size={20} />
+              <Menu size={21} />
             </button>
-            <div className="min-w-0">
-              <h1 className="text-[15px] sm:text-base font-black text-[#111827] truncate leading-tight">
-                يمن ريتنج <span className="text-[#E01923]">التجاري</span>
-              </h1>
-              <p className="text-[10px] text-[#6B7280] truncate">الدليل الوطني والسوق التجاري الموحد</p>
-            </div>
-          </div>
 
-          <div className="flex items-center gap-1.5 shrink-0">
-            {communityEnabled && (
-              <button
-                type="button"
-                onClick={() => navigate('/community')}
-                aria-label="المجتمع"
-                className="w-9 h-9 rounded-full bg-[#F2F3F5] hover:bg-[#E5E7EB] text-[#111827] flex items-center justify-center transition"
-              >
-                <Globe size={17} />
-              </button>
-            )}
             <button
               type="button"
-              onClick={() => navigate('/market')}
-              aria-label="السوق المركزي"
-              className="w-9 h-9 rounded-full bg-[#E01923] hover:bg-[#C4141D] text-white flex items-center justify-center shadow-xs transition"
+              onClick={() => navigate('/')}
+              className="hidden sm:flex items-center gap-1.5 shrink-0 px-1"
             >
-              <ShoppingBag size={17} />
-            </button>
-          </div>
-        </div>
-      </header>
-
-      <main className="max-w-5xl mx-auto space-y-3.5 pt-2.5">
-        {/* صف البحث الشامل الفوري مع الفلاتر */}
-        <section className="px-3 relative z-30" ref={searchBoxRef}>
-          <form onSubmit={handleSearchSubmit} className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => navigate('/market')}
-              aria-label="السوق المركزي"
-              className="w-9 h-9 rounded-xl bg-[#FFFFFF] shadow-[0_1px_4px_rgba(0,0,0,0.05)] flex items-center justify-center text-[#111827] shrink-0"
-            >
-              <ShoppingBag size={17} />
+              <span className="text-sm font-black tracking-tight text-[#2D3277]">Yemen Rating</span>
             </button>
 
-            <div className="flex-1 flex items-center h-10 bg-[#FFFFFF] border border-[#E5E7EB] focus-within:border-[#E01923] rounded-full px-3 gap-2 shadow-[0_1px_4px_rgba(0,0,0,0.04)] transition">
-              <Search size={16} className="text-[#E01923] shrink-0" />
+            {/* حقل البحث الدائري الأبيض المطابق لـ Mercado Libre */}
+            <form
+              onSubmit={(e) => { e.preventDefault(); openFullSearch(); }}
+              className="flex-1 flex items-center h-9 sm:h-10 bg-white rounded-full shadow-[0_1px_2px_rgba(0,0,0,0.15)] px-3.5 gap-2"
+            >
               <input
                 type="text"
                 value={searchQuery}
                 onFocus={() => setSearchFocused(true)}
-                onChange={(e) => {
-                  setSearchQuery(e.target.value);
-                  setSearchFocused(true);
-                }}
-                placeholder="ابحث عن أي شيء: منشأة، منتج، عرض، بنك، مستشفى، بنشر..."
-                className="flex-1 min-w-0 h-full bg-transparent text-[12px] text-[#111827] placeholder-[#6B7280] caret-[#E01923] outline-none"
+                onChange={(e) => { setSearchQuery(e.target.value); setSearchFocused(true); }}
+                placeholder="ابحث عن منتجات، ماركات، متاجر أو خدمات..."
+                className="flex-1 min-w-0 h-full bg-transparent text-[13px] text-[#333333] placeholder-[#999999] outline-none"
               />
               {searchQuery && (
                 <button
                   type="button"
-                  onClick={() => {
-                    setSearchQuery('');
-                    setLiveResults(null);
-                  }}
-                  aria-label="مسح"
-                  className="text-[#6B7280] hover:text-[#111827]"
+                  onClick={() => { setSearchQuery(''); setLiveResults(null); }}
+                  className="text-[#999999] hover:text-[#333333]"
                 >
-                  <X size={14} />
+                  <X size={15} />
                 </button>
               )}
-            </div>
+              <button type="submit" aria-label="بحث" className="text-[#666666] hover:text-[#333333] shrink-0">
+                <Search size={17} />
+              </button>
+            </form>
 
             <button
               type="button"
-              onClick={() => setSearchFilterOpen((v) => !v)}
-              aria-label="فلترة البحث"
-              className={`relative w-9 h-9 rounded-xl shadow-[0_1px_4px_rgba(0,0,0,0.05)] flex items-center justify-center shrink-0 transition ${
-                activeSearchFilterCount > 0 || searchFilterOpen
-                  ? 'bg-[#E01923] text-white'
-                  : 'bg-[#FFFFFF] text-[#111827]'
-              }`}
+              onClick={() => navigate('/cart')}
+              aria-label="سلة المشتريات"
+              className="relative w-9 h-9 rounded-full hover:bg-black/5 flex items-center justify-center text-[#333333] shrink-0"
             >
-              <SlidersHorizontal size={16} />
-              {activeSearchFilterCount > 0 && (
-                <span className="absolute -top-1 -right-1 min-w-[15px] h-[15px] rounded-full bg-[#111827] text-white text-[9px] font-black flex items-center justify-center">
-                  {activeSearchFilterCount}
+              <ShoppingCart size={20} />
+              {cartCount > 0 && (
+                <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-[16px] rounded-full bg-[#3483FA] text-white text-[9.5px] font-bold flex items-center justify-center px-1">
+                  {cartCount}
                 </span>
               )}
             </button>
-          </form>
+          </div>
 
-          {searchFilterOpen && (
-            <div className="mt-2 p-3 rounded-2xl bg-[#FFFFFF] border border-[#E5E7EB] shadow-lg space-y-2.5">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-black text-[#111827]">تصفية البحث الشامل</span>
-                {activeSearchFilterCount > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSearchGov('all');
-                      setSearchScope('all');
-                    }}
-                    className="text-[11px] font-bold text-[#E01923]"
-                  >
-                    إعادة ضبط
-                  </button>
-                )}
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                <div>
-                  <label className="text-[11px] font-bold text-[#6B7280] block mb-1">المحافظة</label>
-                  <YRSelect variant="light" compact searchable value={searchGov} onChange={setSearchGov} options={YEMEN_GOV_FILTER_OPTIONS} />
-                </div>
-                <div>
-                  <label className="text-[11px] font-bold text-[#6B7280] block mb-1">نطاق البحث</label>
-                  <YRSelect
-                    variant="light"
-                    compact
-                    value={searchScope}
-                    onChange={(v) => setSearchScope(v as GlobalSearchScope)}
-                    options={[
-                      { value: 'all', label: 'الكل (شامل)' },
-                      { value: 'businesses', label: 'المنشآت والخدمات' },
-                      { value: 'products', label: 'المنتجات والأسواق' },
-                      { value: 'offers', label: 'العروض والتخفيضات' },
-                      { value: 'routes', label: 'الأدلة والأقسام' },
-                      { value: 'properties', label: 'العقارات' },
-                      { value: 'jobs', label: 'الوظائف' },
-                      { value: 'auctions', label: 'المزادات' },
-                    ]}
-                  />
-                </div>
-              </div>
-              <div className="flex items-center justify-between pt-1">
+          {/* شريط المحافظة + روابط التنقل السريعة */}
+          <div className="flex items-center justify-between gap-2 text-[11.5px] text-[#333333]">
+            <button
+              type="button"
+              onClick={() => setGovPickerOpen((v) => !v)}
+              className="inline-flex items-center gap-1 hover:opacity-80 font-medium truncate"
+            >
+              <MapPin size={13} className="shrink-0" />
+              <span className="truncate">التصفح في: <b>{selectedGovLabel}</b></span>
+            </button>
+
+            <nav className="hidden md:flex items-center gap-4 text-[12px] font-medium">
+              <button onClick={() => navigate('/market')} className="hover:text-black">الأقسام</button>
+              <button onClick={() => navigate('/offers')} className="hover:text-black">العروض</button>
+              <button onClick={() => navigate('/clips')} className="hover:text-black">كليبس</button>
+              <button onClick={() => navigate('/cars')} className="hover:text-black">السيارات</button>
+              <button onClick={() => navigate('/properties')} className="hover:text-black">العقارات</button>
+              <button onClick={() => navigate('/factories')} className="hover:text-black">المصانع</button>
+              <button onClick={() => navigate('/owner')} className="hover:text-black">بِع معنا</button>
+            </nav>
+          </div>
+
+          {/* محدد المحافظة */}
+          {govPickerOpen && (
+            <div className="bg-white rounded-md shadow-lg border border-[#E6E6E6] p-2.5 flex flex-wrap gap-1.5">
+              {YEMEN_GOV_FILTER_OPTIONS.map((opt) => (
                 <button
+                  key={opt.value}
                   type="button"
-                  onClick={() => setSearchFilterOpen(false)}
-                  className="px-3 py-1.5 rounded-full border border-[#E5E7EB] text-[11px] font-bold text-[#374151]"
+                  onClick={() => { setSearchGov(opt.value); setGovPickerOpen(false); }}
+                  className={`px-2.5 py-1 rounded-full text-[11px] font-semibold transition ${
+                    searchGov === opt.value
+                      ? 'bg-[#3483FA] text-white'
+                      : 'bg-[#F5F5F5] text-[#333333] hover:bg-[#E6E6E6]'
+                  }`}
                 >
-                  إغلاق
+                  {opt.label}
                 </button>
-                <button
-                  type="button"
-                  onClick={() => openFullSearch()}
-                  className="px-4 py-1.5 rounded-full bg-[#E01923] text-white text-[11px] font-black"
-                >
-                  فتح صفحة البحث المتقدم
-                </button>
-              </div>
+              ))}
             </div>
           )}
 
+          {/* نتائج البحث الفوري */}
           {searchFocused && searchQuery.trim().length > 0 && (
-            <div className="absolute left-3 right-3 mt-1.5 rounded-2xl bg-[#FFFFFF] border border-[#E5E7EB] shadow-2xl max-h-[70vh] overflow-y-auto divide-y divide-[#F3F4F6] z-50">
-              {liveSearching && !liveResults ? (
-                <div className="py-6 text-center text-xs text-[#6B7280] font-bold">جارٍ البحث في المنصة...</div>
-              ) : !liveResults || liveResults.totalCount === 0 ? (
-                <div className="py-6 px-4 text-center space-y-2">
-                  <p className="text-xs font-bold text-[#4B5563]">لا توجد نتائج مطابقة لـ "{searchQuery}"</p>
-                  <button
-                    type="button"
-                    onClick={() => openFullSearch()}
-                    className="px-4 py-1.5 rounded-full bg-[#E01923] text-white text-[11px] font-black"
-                  >
-                    جرب في البحث المتقدم
-                  </button>
-                </div>
+            <div className="bg-white rounded-md shadow-xl border border-[#E6E6E6] max-h-80 overflow-y-auto divide-y divide-[#F0F0F0]">
+              {liveSearching ? (
+                <div className="p-3 text-xs text-[#666666]">جارٍ البحث...</div>
+              ) : !liveResults || (liveResults.businesses.length === 0 && liveResults.products.length === 0) ? (
+                <div className="p-3 text-xs text-[#666666]">لا توجد نتائج مطابقة لـ "{searchQuery}"</div>
               ) : (
                 <>
-                  {liveResults.routes.length > 0 && (
-                    <div className="p-2.5 space-y-1">
-                      <p className="px-1.5 text-[10.5px] font-black text-[#E01923]">الأدلة والأسواق المباشرة</p>
-                      {liveResults.routes.map((rt) => (
-                        <button
-                          key={rt.id}
-                          type="button"
-                          onClick={() => {
-                            setSearchFocused(false);
-                            navigate(rt.route);
-                          }}
-                          className="w-full px-2.5 py-2 rounded-xl hover:bg-[#F9FAFB] flex items-center justify-between gap-2 text-right transition"
-                        >
-                          <div className="flex items-center gap-2 min-w-0">
-                            <div className="w-8 h-8 rounded-lg bg-[#FEF2F2] text-[#E01923] flex items-center justify-center shrink-0">
-                              <Compass size={15} />
-                            </div>
-                            <div className="min-w-0">
-                              <p className="text-xs font-black text-[#111827] truncate">{rt.title}</p>
-                              <p className="text-[10.5px] text-[#6B7280] truncate">{rt.subtitle}</p>
-                            </div>
-                          </div>
-                          <span className="px-2 py-0.5 rounded-full bg-[#F3F4F6] text-[10px] font-bold text-[#374151] shrink-0">
-                            {rt.badge}
-                          </span>
-                        </button>
-                      ))}
-                    </div>
-                  )}
-
-                  {liveResults.businesses.length > 0 && (
-                    <div className="p-2.5 space-y-1">
-                      <p className="px-1.5 text-[10.5px] font-black text-[#E01923]">المنشآت والخدمات</p>
-                      {liveResults.businesses.map((bz) => (
-                        <button
-                          key={bz.id}
-                          type="button"
-                          onClick={() => {
-                            setSearchFocused(false);
-                            navigate(`/business-page/${bz.id}`);
-                          }}
-                          className="w-full px-2.5 py-2 rounded-xl hover:bg-[#F9FAFB] flex items-center justify-between gap-2 text-right transition"
-                        >
-                          <div className="flex items-center gap-2 min-w-0">
-                            <div className="w-9 h-9 rounded-full bg-[#F3F4F6] border border-[#E5E7EB] overflow-hidden flex items-center justify-center shrink-0">
-                              {bz.logoUrl ? <img src={bz.logoUrl} alt="" className="w-full h-full object-contain" /> : <Building2 size={15} className="text-[#6B7280]" />}
-                            </div>
-                            <div className="min-w-0">
-                              <div className="flex items-center gap-1">
-                                <span className="text-xs font-black text-[#111827] truncate">{bz.name}</span>
-                                {bz.isVerified && <Check size={12} className="text-[#E01923] shrink-0" />}
-                              </div>
-                              <p className="text-[10.5px] text-[#6B7280] truncate">
-                                {bz.categoryLabel} · {bz.city}
-                                {bz.matchedService ? ` · ${bz.matchedService}` : ''}
-                              </p>
-                            </div>
-                          </div>
-                          {bz.reviewCount > 0 && (
-                            <span className="text-[10.5px] font-black text-[#E01923] shrink-0">★ {bz.rating.toFixed(1)}</span>
-                          )}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-
-                  {liveResults.products.length > 0 && (
-                    <div className="p-2.5 space-y-1">
-                      <p className="px-1.5 text-[10.5px] font-black text-[#E01923]">المنتجات والعروض</p>
-                      {liveResults.products.map((pr) => (
-                        <button
-                          key={pr.id}
-                          type="button"
-                          onClick={() => {
-                            setSearchFocused(false);
-                            navigate(pr.targetPath);
-                          }}
-                          className="w-full px-2.5 py-2 rounded-xl hover:bg-[#F9FAFB] flex items-center justify-between gap-2 text-right transition"
-                        >
-                          <div className="flex items-center gap-2 min-w-0">
-                            <div className="w-9 h-9 rounded-lg bg-[#F3F4F6] border border-[#E5E7EB] overflow-hidden flex items-center justify-center shrink-0">
-                              {pr.imageUrl ? <img src={pr.imageUrl} alt="" className="w-full h-full object-cover" /> : <ShoppingBag size={15} className="text-[#E01923]" />}
-                            </div>
-                            <div className="min-w-0">
-                              <div className="flex items-center gap-1.5">
-                                <span className="text-xs font-black text-[#111827] truncate">{pr.title}</span>
-                                <span className={`px-1.5 py-0.2 rounded-full text-[9px] font-bold shrink-0 ${pr.hasOffer ? 'bg-[#E01923] text-white' : 'bg-[#F3F4F6] text-[#374151]'}`}>
-                                  {pr.kindLabel}
-                                </span>
-                              </div>
-                              <p className="text-[10.5px] text-[#6B7280] truncate">
-                                {pr.subtitle}{pr.city ? ` · ${pr.city}` : ''}
-                              </p>
-                            </div>
-                          </div>
-                          {pr.priceText && <span className="text-[10.5px] font-black text-[#E01923] font-mono shrink-0">{pr.priceText}</span>}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-
+                  {liveResults.products.slice(0, 5).map((l: any) => (
+                    <button
+                      key={l.id}
+                      type="button"
+                      onClick={() => {
+                        setSearchFocused(false);
+                        navigate(l.catalog_product_id ? `/market/product/${l.catalog_product_id}` : `/market/listing/${l.id}`);
+                      }}
+                      className="w-full px-3 py-2 text-right hover:bg-[#F5F5F5] flex items-center justify-between text-xs"
+                    >
+                      <span className="font-medium text-[#333333] truncate">{l.title}</span>
+                      <span className="text-[#3483FA] font-semibold shrink-0">{formatMarketPrice(l.price, l.currency)}</span>
+                    </button>
+                  ))}
+                  {liveResults.businesses.slice(0, 4).map((b: any) => (
+                    <button
+                      key={b.id}
+                      type="button"
+                      onClick={() => { setSearchFocused(false); navigate(`/business-page/${b.id}`); }}
+                      className="w-full px-3 py-2 text-right hover:bg-[#F5F5F5] flex items-center justify-between text-xs"
+                    >
+                      <span className="font-semibold text-[#333333] truncate">{b.name}</span>
+                      <span className="text-[11px] text-[#666666] shrink-0">{b.city}</span>
+                    </button>
+                  ))}
                   <button
                     type="button"
                     onClick={() => openFullSearch()}
-                    className="w-full py-2.5 px-3 bg-[#F9FAFB] hover:bg-[#F3F4F6] text-xs font-black text-[#E01923] flex items-center justify-center gap-1.5"
+                    className="w-full py-2.5 text-center text-xs font-bold text-[#3483FA] hover:bg-[#F5F5F5]"
                   >
-                    <span>عرض كل النتائج في البحث الشامل</span>
-                    <ArrowUpLeft size={14} />
+                    عرض كل نتائج البحث ←
                   </button>
                 </>
               )}
             </div>
           )}
-        </section>
+        </div>
+      </header>
 
-        {/* 1. البانر الرئيسي المدمج */}
-        <section className="px-3 space-y-2">
-          <MarketSponsorSlot section="home" />
-          <AdBanner
-            section="home"
-            slot="slot_1"
-            onAdResolved={(id) => setSlot1HasAd(Boolean(id))}
-            className="rounded-2xl overflow-hidden shadow-[0_2px_10px_rgba(15,23,42,0.05)] bg-[#FFFFFF] max-h-28 sm:max-h-36"
-          />
-          {!slot1HasAd && (
-            <div
-              onClick={() => navigate('/offers')}
-              className="relative overflow-hidden rounded-2xl bg-gradient-to-l from-[#C4141D] to-[#E01923] p-4 text-white flex items-center justify-between gap-3 cursor-pointer shadow-sm"
-            >
-              <div className="space-y-1 z-10">
-                <span className="inline-block px-2 py-0.5 rounded-full bg-white/20 text-white text-[9.5px] font-bold">
-                  أقوى العروض الحصرية
-                </span>
-                <h2 className="text-base sm:text-lg font-black leading-tight">عروض الموسم في اليمن</h2>
-                <div className="pt-1 flex items-center gap-2">
-                  <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#FFFFFF] text-[#E01923] text-[11px] font-extrabold">
-                    <span>تسوق الآن</span>
-                    <ChevronLeft size={13} />
+      <main className="space-y-5">
+        {/* تدرج Mercado Libre المميز من الأصفر أعلى الصفحة إلى الخلفية الرمادية */}
+        <div className="bg-gradient-to-b from-[#FFE600] via-[#FFE600]/45 to-[#EBEBEB] pt-2 pb-3 space-y-4">
+          {/* أول مساحة إعلانية (البانر الرئيسي) */}
+          {orderedSections
+            .filter((s) => s.section_key === 'hero_ad_main')
+            .map(renderSectionBlock)}
+
+          {/* صف الاختصارات الدائرية المطابق لتطبيق Mercado Libre */}
+          <div className="max-w-[1200px] mx-auto">
+            <div className="flex gap-3 sm:gap-4 overflow-x-auto hide-scrollbar px-3 py-1">
+              {quickShortcuts.map(({ id, title, route, Icon, pill, pillCls }: any) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => navigate(route)}
+                  className="flex flex-col items-center gap-1.5 shrink-0 w-[64px] sm:w-[74px] group relative"
+                >
+                  <div className="relative w-[54px] h-[54px] sm:w-[58px] sm:h-[58px] rounded-full bg-white shadow-[0_1px_3px_rgba(0,0,0,0.14)] group-hover:shadow-md flex items-center justify-center text-[#333333] group-hover:text-[#3483FA] transition">
+                    <Icon size={22} strokeWidth={1.6} />
+                    {pill && (
+                      <span className={`absolute -top-1 left-1/2 -translate-x-1/2 px-1.5 py-[1px] rounded-full text-[8.5px] font-bold shadow-xs ${pillCls}`}>
+                        {pill}
+                      </span>
+                    )}
+                  </div>
+                  <span className="text-[10.5px] sm:text-[11px] font-medium text-[#333333] text-center leading-tight line-clamp-2">
+                    {title}
                   </span>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      navigate('/subscriptions');
-                    }}
-                    className="px-3 py-1 rounded-full bg-white/20 text-white text-[10.5px] font-bold"
-                  >
-                    احجز البانر
-                  </button>
-                </div>
-              </div>
-              <div className="w-16 h-16 rounded-full bg-white/15 flex items-center justify-center shrink-0">
-                <BadgePercent size={32} className="text-white" />
-              </div>
+                </button>
+              ))}
             </div>
-          )}
-        </section>
-
-        {/* 2. المداخل الـ 4 الرئيسية بأيقونات حمراء في مربعات بيضاء ناصعة */}
-        <section className="px-3">
-          <div className="grid grid-cols-4 gap-2">
-            {quickEntrances.map(({ id, title, route, Icon }) => (
-              <button
-                key={id}
-                type="button"
-                onClick={() => navigate(route)}
-                className="py-3 px-1.5 rounded-2xl bg-[#FFFFFF] shadow-[0_2px_8px_rgba(15,23,42,0.05)] hover:shadow-[0_4px_12px_rgba(224,25,35,0.10)] flex flex-col items-center text-center gap-1.5 transition active:scale-[0.98]"
-              >
-                <Icon size={20} className="text-[#E01923]" />
-                <span className="text-[10px] sm:text-[11px] font-bold text-[#111827] leading-tight line-clamp-1">
-                  {title}
-                </span>
-              </button>
-            ))}
           </div>
-        </section>
-
-        
+        </div>
 
         {loading ? (
-          <div className="px-3 space-y-3">
-            <div className="h-32 rounded-2xl bg-[#FFFFFF] animate-pulse" />
-            <div className="grid grid-cols-3 gap-2">
-              <div className="h-36 rounded-2xl bg-[#FFFFFF] animate-pulse" />
-              <div className="h-36 rounded-2xl bg-[#FFFFFF] animate-pulse" />
-              <div className="h-36 rounded-2xl bg-[#FFFFFF] animate-pulse" />
+          <div className="max-w-[1200px] mx-auto px-3 space-y-4">
+            <div className="h-44 rounded-md bg-white animate-pulse" />
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div className="h-52 rounded-md bg-white animate-pulse" />
+              <div className="h-52 rounded-md bg-white animate-pulse" />
+              <div className="h-52 rounded-md bg-white animate-pulse hidden sm:block" />
+              <div className="h-52 rounded-md bg-white animate-pulse hidden sm:block" />
             </div>
           </div>
         ) : (
-          <>
-            {/* 4. منشآت مميزة بنفس بطاقة دليل الأعراس الصغيرة المتكاملة */}
-            {data && data.featuredBusinesses.length > 0 && (
-              <section className="space-y-2">
-                <div className="px-3 flex items-center justify-between">
-                  <h2 className="text-[14px] sm:text-base font-black text-[#111827]">منشآت مميزة</h2>
-                  <button
-                    type="button"
-                    onClick={() => navigate('/businesses')}
-                    className="text-[11.5px] font-bold text-[#E01923] flex items-center gap-0.5"
-                  >
-                    <span>عرض الكل</span>
-                    <ChevronLeft size={14} />
-                  </button>
-                </div>
-
-                {data.featuredBusinesses.length === 1 ? (
-                  <div className="px-3">{renderBusinessCard(data.featuredBusinesses[0], true)}</div>
-                ) : (
-                  <div className="flex gap-2 overflow-x-auto hide-scrollbar px-3 pb-1">
-                    {data.featuredBusinesses.map((biz) => renderBusinessCard(biz, false))}
-                  </div>
-                )}
-              </section>
-            )}
-
-            {/* 5. عروض مميزة */}
-            {data && data.featuredOffers.length > 0 && (
-              <section className="space-y-2">
-                <div className="px-3 flex items-center justify-between">
-                  <h2 className="text-[14px] sm:text-base font-black text-[#111827]">عروض مميزة</h2>
-                  <button
-                    type="button"
-                    onClick={() => navigate('/offers')}
-                    className="text-[11.5px] font-bold text-[#E01923] flex items-center gap-0.5"
-                  >
-                    <span>عرض الكل</span>
-                    <ChevronLeft size={14} />
-                  </button>
-                </div>
-
-                {data.featuredOffers.length === 1 ? (() => {
-                  const off = data.featuredOffers[0];
-                  const img =
-                    off.listing?.thumbnail_urls?.[0] ||
-                    off.listing?.images?.[0] ||
-                    off.listing?.catalog_product?.images?.[0] ||
-                    '';
-                  const targetPath = off.listing?.catalog_product_id
-                    ? `/market/product/${off.listing.catalog_product_id}`
-                    : off.listing_id
-                    ? `/market/listing/${off.listing_id}`
-                    : '/offers';
-                  const rating = Number(off.business?.rating || 0);
-                  const revCount = Number(off.business?.review_count || 0);
-
-                  return (
-                    <div className="px-3">
-                      <article
-                        onClick={() => navigate(targetPath)}
-                        className="flex items-center gap-3 p-2.5 rounded-2xl bg-[#FFFFFF] shadow-[0_2px_10px_rgba(15,23,42,0.05)] cursor-pointer transition active:scale-[0.99]"
-                      >
-                        <div className="relative w-24 h-24 shrink-0 rounded-xl bg-[#F2F3F5] overflow-hidden flex items-center justify-center">
-                          {img ? (
-                            <img src={img} alt={off.title} className="w-full h-full object-cover" />
-                          ) : (
-                            <Store size={22} className="text-[#9CA3AF]" />
-                          )}
-                          {off.discount_percent > 0 && (
-                            <span className="absolute bottom-1 right-1 px-1.5 py-0.5 rounded-full bg-[#FACC15] text-[#E01923] text-[9px] font-extrabold shadow-xs">
-                              -{off.discount_percent}%
-                            </span>
-                          )}
-                        </div>
-                        <div className="min-w-0 flex-1 space-y-1">
-                          <div className="flex items-center gap-2">
-                            <span className="px-2 py-0.5 rounded-full bg-[#FACC15] text-[#E01923] text-[9.5px] font-extrabold">
-                              عرض مميز
-                            </span>
-                            {revCount > 0 && rating > 0 && (
-                              <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[#111827]">
-                                <span className="inline-flex items-center gap-[1px]">
-                                  {[1, 2, 3, 4, 5].map((n) => (
-                                    <Star key={n} size={8.5} className={n <= Math.round(rating) ? "fill-[#E01923] text-[#E01923]" : "text-[#D1D5DB]"} />
-                                  ))}
-                                </span>
-                                {rating.toFixed(1)}
-                              </span>
-                            )}
-                          </div>
-                          <h3 className="text-sm font-extrabold text-[#111827] line-clamp-2 leading-snug">{off.title}</h3>
-                          {off.offer_price !== null && (
-                            <div className="flex items-baseline gap-2">
-                              <span className="text-base font-black text-[#E01923] tabular-nums">
-                                {formatMarketPrice(off.offer_price, off.currency)}
-                              </span>
-                              {off.previous_price !== null && (
-                                <span className="text-xs text-[#9CA3AF] line-through tabular-nums">
-                                  {formatMarketPrice(off.previous_price, off.currency)}
-                                </span>
-                              )}
-                            </div>
-                          )}
-                        </div>
-                      </article>
-                    </div>
-                  );
-                })() : (
-                  <div
-                    className={`grid gap-2 px-3 ${
-                      data.featuredOffers.length === 2 ? 'grid-cols-2' : 'grid-cols-3 sm:grid-cols-4 lg:grid-cols-5'
-                    }`}
-                  >
-                    {data.featuredOffers.slice(0, 6).map((off) => {
-                      const img =
-                        off.listing?.thumbnail_urls?.[0] ||
-                        off.listing?.images?.[0] ||
-                        off.listing?.catalog_product?.images?.[0] ||
-                        '';
-                      const targetPath = off.listing?.catalog_product_id
-                        ? `/market/product/${off.listing.catalog_product_id}`
-                        : off.listing_id
-                        ? `/market/listing/${off.listing_id}`
-                        : '/offers';
-                      const rating = Number(off.business?.rating || 0);
-                      const revCount = Number(off.business?.review_count || 0);
-
-                      return (
-                        <article
-                          key={off.id}
-                          onClick={() => navigate(targetPath)}
-                          className="bg-[#FFFFFF] rounded-2xl shadow-[0_2px_10px_rgba(15,23,42,0.05)] overflow-hidden cursor-pointer flex flex-col transition"
-                        >
-                          <div className="relative aspect-square bg-[#FFFFFF] border-b border-[#F2F3F5] overflow-hidden flex items-center justify-center">
-                            {img ? (
-                              <img src={img} alt={off.title} loading="lazy" className="w-full h-full object-cover" />
-                            ) : (
-                              <Store size={18} className="text-[#9CA3AF]" />
-                            )}
-                            {off.discount_percent > 0 && (
-                              <span className="absolute bottom-1.5 right-1.5 px-2 py-0.5 rounded-full bg-[#FACC15] text-[#E01923] text-[9px] font-extrabold shadow-xs">
-                                -{off.discount_percent}%
-                              </span>
-                            )}
-                            <span className="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded-full bg-[#E01923] text-white text-[8px] font-bold">
-                              مميز
-                            </span>
-                          </div>
-                          <div className="p-2 flex flex-col flex-1 gap-1 bg-[#FFFFFF]">
-                            <h3 className="text-[11px] font-bold text-[#111827] line-clamp-2 leading-tight min-h-[28px]">
-                              {off.title}
-                            </h3>
-                            <div className="flex items-center gap-1">
-                              <div className="flex items-center gap-[1px] shrink-0">
-                                {[1, 2, 3, 4, 5].map((n) => (
-                                  <Star
-                                    key={n}
-                                    size={8}
-                                    className={
-                                      revCount > 0 && n <= Math.round(rating)
-                                        ? "fill-[#E01923] text-[#E01923]"
-                                        : "text-[#D1D5DB]"
-                                    }
-                                  />
-                                ))}
-                              </div>
-                              <span className="text-[8.5px] font-bold text-[#111827] tabular-nums">
-                                {revCount > 0 && rating > 0 ? rating.toFixed(1) : "جديد"}
-                              </span>
-                            </div>
-                            <div className="mt-auto">
-                              {off.offer_price !== null && (
-                                <div className="flex items-baseline gap-1 flex-wrap">
-                                  <span className="text-[11.5px] font-extrabold text-[#E01923] leading-tight tabular-nums">
-                                    {formatMarketPrice(off.offer_price, off.currency)}
-                                  </span>
-                                  {off.previous_price !== null && (
-                                    <span className="text-[9px] text-[#9CA3AF] line-through leading-tight tabular-nums">
-                                      {formatMarketPrice(off.previous_price, off.currency)}
-                                    </span>
-                                  )}
-                                </div>
-                              )}
-                            </div>
-                          </div>
-                        </article>
-                      );
-                    })}
-                  </div>
-                )}
-              </section>
-            )}
-
-            {/* 6. منتجات مميزة */}
-            {featuredMarketItems.length > 0 && (
-              <section className="space-y-2">
-                <div className="px-3 flex items-center justify-between">
-                  <div className="flex items-center gap-1.5">
-                    <TrendingUp size={15} className="text-[#E01923]" />
-                    <h2 className="text-[14px] sm:text-base font-black text-[#111827]">منتجات مميزة</h2>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => navigate('/market')}
-                    className="text-[11.5px] font-bold text-[#E01923] flex items-center gap-0.5"
-                  >
-                    <span>عرض الكل</span>
-                    <ChevronLeft size={14} />
-                  </button>
-                </div>
-
-                {featuredMarketItems.length === 1 ? (() => {
-                  const item = featuredMarketItems[0];
-                  const eff = getEffectivePrice(item);
-                  const img =
-                    item.thumbnail_urls?.[0] ||
-                    item.images?.[0] ||
-                    item.catalog_product?.images?.[0] ||
-                    '';
-                  const targetPath =
-                    item.listing_kind === 'product' && item.catalog_product_id
-                      ? `/market/product/${item.catalog_product_id}`
-                      : `/market/listing/${item.id}`;
-                  const rating = Number(item.business?.rating || 0);
-                  const revCount = Number(item.business?.review_count || 0);
-                  const city = item.governorate || item.business?.city || '';
-
-                  return (
-                    <div className="px-3">
-                      <article
-                        onClick={() => navigate(targetPath)}
-                        className="flex items-center gap-3 p-2.5 rounded-2xl bg-[#FFFFFF] shadow-[0_2px_10px_rgba(15,23,42,0.05)] cursor-pointer transition active:scale-[0.99]"
-                      >
-                        <div className="relative w-24 h-24 shrink-0 rounded-xl bg-[#F2F3F5] overflow-hidden flex items-center justify-center">
-                          {img ? (
-                            <img src={img} alt={item.title} className="w-full h-full object-cover" />
-                          ) : (
-                            <Store size={22} className="text-[#9CA3AF]" />
-                          )}
-                          <span className="absolute top-1 right-1 px-1.5 py-0.5 rounded-full bg-[#E01923] text-white text-[8.5px] font-bold">
-                            VIP
-                          </span>
-                        </div>
-                        <div className="min-w-0 flex-1 space-y-1">
-                          <p className="text-[10.5px] text-[#6B7280] truncate">{item.business?.name || 'منشأة تجارية'}</p>
-                          <h3 className="text-sm font-extrabold text-[#111827] line-clamp-2 leading-snug">{item.title}</h3>
-                          <div className="flex items-center justify-between gap-2 pt-0.5">
-                            <div className="flex items-baseline gap-1.5">
-                              <span className="text-base font-black text-[#E01923] tabular-nums">
-                                {item.allow_quote_request && !eff.price
-                                  ? 'عرض سعر'
-                                  : formatMarketPrice(eff.price, item.currency)}
-                              </span>
-                              {eff.hasActiveOffer && eff.previousPrice !== null && (
-                                <span className="text-xs text-[#9CA3AF] line-through tabular-nums">
-                                  {formatMarketPrice(eff.previousPrice, item.currency)}
-                                </span>
-                              )}
-                            </div>
-                            <div className="flex items-center gap-2 text-[10.5px] text-[#6B7280]">
-                              {revCount > 0 && rating > 0 && (
-                                <span className="inline-flex items-center gap-0.5 font-bold text-[#111827]">
-                                  <Star size={10} className="fill-[#E01923] text-[#E01923]" />
-                                  {rating.toFixed(1)}
-                                </span>
-                              )}
-                              {city && <span>{city}</span>}
-                            </div>
-                          </div>
-                        </div>
-                      </article>
-                    </div>
-                  );
-                })() : (
-                  <div
-                    className={`grid gap-2 px-3 ${
-                      featuredMarketItems.length === 2
-                        ? 'grid-cols-2'
-                        : 'grid-cols-3 sm:grid-cols-4 lg:grid-cols-5'
-                    }`}
-                  >
-                    {featuredMarketItems.map((item) => (
-                      <MarketListingCard key={item.id} listing={item} />
-                    ))}
-                  </div>
-                )}
-              </section>
-            )}
-
-            {/* 7. البانر الإعلاني الثاني */}
-            <section className="px-3">
-              <AdBanner
-                section="home"
-                slot="slot_2"
-                onAdResolved={(id) => setSlot2HasAd(Boolean(id))}
-                className="rounded-2xl overflow-hidden shadow-[0_2px_10px_rgba(15,23,42,0.05)] bg-[#FFFFFF]"
-              />
-              {!slot2HasAd && (
-                <div className="p-3.5 rounded-2xl bg-[#FFFFFF] shadow-[0_2px_10px_rgba(15,23,42,0.05)] flex items-center justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="text-xs font-extrabold text-[#111827] truncate">مساحة إعلانية مدفوعة</p>
-                    <p className="text-[10.5px] text-[#6B7280] truncate">مساحة رعاية تجارية مستقلة قابلة للإدارة</p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => navigate('/subscriptions')}
-                    className="px-3.5 py-1.5 rounded-full bg-[#E01923] hover:bg-[#C4141D] text-white text-[11px] font-bold shrink-0 transition"
-                  >
-                    احجز مساحتك
-                  </button>
-                </div>
-              )}
-            </section>
-
-            {/* 8. بطاقة الترويج للتجار */}
-            <section className="px-3">
-              <div className="p-4 rounded-2xl bg-[#FFFFFF] shadow-[0_2px_10px_rgba(15,23,42,0.05)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="space-y-1">
-                  <div className="flex items-center gap-1.5 text-[#E01923] text-xs font-black">
-                    <Megaphone size={15} />
-                    <span>روّج لمنشأتك ومنتجاتك في Yemen Rating</span>
-                  </div>
-                  <p className="text-[11px] text-[#6B7280]">
-                    اختر باقة الظهور المناسبة لمنشأتك في الصفحة الرئيسية أو السوق المركزي.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => navigate('/subscriptions')}
-                  className="px-4 py-2 rounded-full bg-[#E01923] hover:bg-[#C4141D] text-white text-xs font-bold shrink-0 transition shadow-xs"
-                >
-                  باقات الظهور والاشتراك
-                </button>
-              </div>
-            </section>
-          </>
+          orderedSections
+            .filter((s) => s.section_key !== 'hero_ad_main' && s.section_type !== 'hero_search' && s.section_type !== 'market_gateways' && s.section_type !== 'footer')
+            .map(renderSectionBlock)
         )}
       </main>
 
-      <MobileBottomNav variant="light" />
+      <MobileBottomNav />
     </div>
   );
 };

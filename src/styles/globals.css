@@ -387,7 +387,7 @@ html.dark .yr-commercial-light select,
 .yr-commercial-light select {
   color: #111827 !important;
   -webkit-text-fill-color: #111827 !important;
-  caret-color: #E01923 !important;
+  caret-color: #3483FA !important;
   color-scheme: light !important;
 }
 html.dark .yr-commercial-light input:not(.bg-transparent):not([type="checkbox"]):not([type="radio"]),
@@ -418,7 +418,7 @@ html.dark .bg-white select,
 html.dark .clean-tweet-textarea {
   color: #111827 !important;
   -webkit-text-fill-color: #111827 !important;
-  caret-color: #E01923 !important;
+  caret-color: #3483FA !important;
   color-scheme: light !important;
 }
 html.dark .bg-white input:not(.bg-transparent):not([type="checkbox"]):not([type="radio"]),
@@ -612,7 +612,7 @@ html.dark .bg-white input:-webkit-autofill {
   background-color: #FFFFFF !important;
   color: #111827 !important;
   border-color: #D1D5DB !important;
-  caret-color: #E01923 !important;
+  caret-color: #3483FA !important;
   color-scheme: light !important;
 }
 
@@ -632,3 +632,17 @@ html.dark .bg-white input:-webkit-autofill {
   color: #111827 !important;
 }
 /* === yr-admin-light-end === */
+
+/* Mercado Libre Design Tokens */
+:root {
+  --ml-yellow: #FFE600;
+  --ml-yellow-dark: #F5DC00;
+  --ml-blue: #3483FA;
+  --ml-blue-hover: #2968C8;
+  --ml-green: #00A650;
+  --ml-bg: #EBEBEB;
+  --ml-surface: #FFFFFF;
+  --ml-text: #333333;
+  --ml-muted: #666666;
+  --ml-border: #E6E6E6;
+}

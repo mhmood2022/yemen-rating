@@ -1,4 +1,8 @@
 import { OwnerMarketProductsTab } from '../../components/owner/OwnerMarketProductsTab';
+import { OwnerServicesAndRoutesTab } from '../../components/owner/OwnerServicesAndRoutesTab';
+import { OwnerOffersManagerTab } from '../../components/owner/OwnerOffersManagerTab';
+import { OwnerCampaignMetricsBar } from '../../components/owner/OwnerCampaignMetricsBar';
+import { DEFAULT_CATEGORY_POLICY, fetchCategoryPolicy } from '../../services/categoryPoliciesService';
 import { OwnerCompetitorsTab } from '../../components/owner/OwnerCompetitorsTab';
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
@@ -31,6 +35,7 @@ import {
   MessageSquare,
   TrendingUp,
   Trophy,
+  BadgePercent,
   X,
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
@@ -185,6 +190,7 @@ export const OwnerDashboardPage: React.FC = () => {
     return null;
   }, []);
   const [activeTab, setActiveTab] = useState<string>('overview');
+  const [categoryPolicy, setCategoryPolicy] = useState(DEFAULT_CATEGORY_POLICY);
   const [ownerStoreStats, setOwnerStoreStats] = useState<{ products: number; offers: number }>({ products: 0, offers: 0 });
   const [reviewFilter, setReviewFilter] = useState<'all' | 'unanswered' | 'answered'>('all');
   const [currentUser, setCurrentUser] = useState<{ id: string; name: string } | null>(null);
@@ -251,7 +257,7 @@ export const OwnerDashboardPage: React.FC = () => {
         const urlParams = new URLSearchParams(window.location.search);
         const targetId = urlParams.get('id');
         const tabParam = urlParams.get('tab');
-        if (tabParam && ['overview', 'stats', 'reviews', 'products', 'competitors', 'ads'].includes(tabParam)) {
+        if (tabParam && ['overview', 'stats', 'reviews', 'products', 'services', 'offers', 'competitors', 'ads'].includes(tabParam)) {
           setActiveTab(tabParam);
         }
 
@@ -1020,6 +1026,12 @@ export const OwnerDashboardPage: React.FC = () => {
     </div>
   );
 
+  useEffect(() => {
+    if (businessData?.category_id) {
+      fetchCategoryPolicy(businessData.category_id).then(setCategoryPolicy).catch(() => {});
+    }
+  }, [businessData?.category_id]);
+
   const realBannerAds = ownerPublishedAds.filter((a) => (a.ad_kind || a.data?.adKind) !== 'sponsor');
   const realSponsorAds = ownerPublishedAds.filter((a) => (a.ad_kind || a.data?.adKind) === 'sponsor');
   const bannerAdsCount = Math.max(realBannerAds.length, myAdOrders.filter((o) => o.ad_type === 'banner').length);
@@ -1031,6 +1043,33 @@ export const OwnerDashboardPage: React.FC = () => {
   const activeSubsCount = myAdOrders.filter((o) => o.status === 'active').length;
 
   const quickActions = [
+    ...(categoryPolicy.supports_products
+      ? [{
+          id: 'products',
+          label: 'المنتجات والمخزون',
+          icon: Smartphone,
+          badgeCount: 0,
+          onClick: () => setActiveTab('products'),
+        }]
+      : []),
+    ...(categoryPolicy.supports_services || categoryPolicy.supports_routes
+      ? [{
+          id: 'services',
+          label: categoryPolicy.supports_routes ? 'الخدمات والمسارات' : 'الخدمات والأنشطة',
+          icon: Sparkles,
+          badgeCount: 0,
+          onClick: () => setActiveTab('services'),
+        }]
+      : []),
+    ...(categoryPolicy.supports_offers
+      ? [{
+          id: 'offers',
+          label: 'العروض الترويجية',
+          icon: BadgePercent,
+          badgeCount: 0,
+          onClick: () => setActiveTab('offers'),
+        }]
+      : []),
     {
       id: 'notifications',
       label: 'الإشعارات',
@@ -1461,6 +1500,55 @@ export const OwnerDashboardPage: React.FC = () => {
         )}
 
         {/* تبويب الإعلانات بأسلوب X الصافي */}
+        {activeTab === 'services' && (
+          <div className="py-4 space-y-4">
+            <div className="bg-white rounded-2xl border border-slate-200 p-3.5 flex items-center justify-between gap-2 shadow-sm">
+              <div className="flex items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('overview')}
+                  className="w-9 h-9 rounded-full bg-red-50 hover:bg-red-100 text-red-600 flex items-center justify-center shrink-0 transition"
+                >
+                  <ArrowRight className="w-[18px] h-[18px]" strokeWidth={2.2} />
+                </button>
+                <div>
+                  <h2 className="text-sm font-black text-slate-900">
+                    {categoryPolicy.supports_routes ? 'إدارة الخدمات ومسارات النقل' : 'إدارة خدمات المنشأة'}
+                  </h2>
+                  <p className="text-[11px] text-slate-500">مرتبطة تلقائياً بصفحة المنشأة ودليلها</p>
+                </div>
+              </div>
+            </div>
+            <OwnerServicesAndRoutesTab
+              businessId={businessData.id}
+              categoryId={businessData.category_id}
+              policy={categoryPolicy}
+              commercialProfile={businessData.commercial_profile}
+            />
+          </div>
+        )}
+
+        {activeTab === 'offers' && (
+          <div className="py-4 space-y-4">
+            <div className="bg-white rounded-2xl border border-slate-200 p-3.5 flex items-center justify-between gap-2 shadow-sm">
+              <div className="flex items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('overview')}
+                  className="w-9 h-9 rounded-full bg-red-50 hover:bg-red-100 text-red-600 flex items-center justify-center shrink-0 transition"
+                >
+                  <ArrowRight className="w-[18px] h-[18px]" strokeWidth={2.2} />
+                </button>
+                <div>
+                  <h2 className="text-sm font-black text-slate-900">إدارة العروض الترويجية</h2>
+                  <p className="text-[11px] text-slate-500">عروض عامة، عروض خدمات، وعروض منتجات</p>
+                </div>
+              </div>
+            </div>
+            <OwnerOffersManagerTab businessId={businessData.id} />
+          </div>
+        )}
+
         {activeTab === 'products' && (
           <OwnerMarketProductsTab
             businessData={businessData}
@@ -1510,6 +1598,8 @@ export const OwnerDashboardPage: React.FC = () => {
                 + اشتراك جديد
               </button>
             </div>
+
+            <OwnerCampaignMetricsBar orders={myAdOrders} />
 
             {/* صف مسطح لمعاينة المشاهدات الحقيقية بدون بطاقة */}
             {(myAdOrders.length > 0 || ownerPublishedAds.length > 0 || ownerPhoneAds.length > 0) && (

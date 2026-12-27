@@ -18,11 +18,11 @@ export const PaymentsManager: React.FC = () => {
   ];
 
   return (
-    <div className="min-h-screen bg-black text-white" dir="rtl">
+    <div className="min-h-screen bg-[#EBEBEB] text-[#333333]" dir="rtl">
       {/* Header */}
       <div className="px-4 pt-4 pb-2">
         <h1 className="text-2xl font-black mb-1">إدارة المدفوعات والمالية</h1>
-        <p className="text-zinc-400 text-sm">إدارة المحافظ الإلكترونية، الحسابات البنكية، ومراجعة السندات</p>
+        <p className="text-[#666666] text-sm">إدارة المحافظ الإلكترونية، الحسابات البنكية، ومراجعة السندات</p>
       </div>
 
       {/* Tabs Navigation - Horizontal Scrollable */}
@@ -39,8 +39,8 @@ export const PaymentsManager: React.FC = () => {
               onClick={() => setActiveTab(tab.id as TabType)}
               className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold transition whitespace-nowrap shrink-0 ${
                 isActive
-                  ? 'bg-[#E5B800] text-black shadow-lg'
-                  : 'bg-black text-zinc-400 hover:text-white border border-[#2A2B30]'
+                  ? 'bg-[#3483FA] text-white shadow-sm'
+                  : 'bg-white text-[#666666] hover:text-[#333333] border border-[#E6E6E6]'
               }`}
             >
               <Icon className="w-4 h-4" />
@@ -52,7 +52,7 @@ export const PaymentsManager: React.FC = () => {
 
       {/* Content - Full Width */}
       <div className="w-full px-2 pb-4">
-        <div className="bg-black border border-[#2A2B30] rounded-2xl p-2 w-full">
+        <div className="bg-white border border-[#E6E6E6] rounded-xl p-3 w-full shadow-xs">
           {activeTab === 'methods' && <PaymentMethodsTab />}
           {activeTab === 'proofs' && <PaymentProofsTab />}
           {activeTab === 'commissions' && <CommissionRulesTab />}

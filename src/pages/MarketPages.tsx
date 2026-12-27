@@ -25,6 +25,7 @@ import { XToast, XToastState, toArabicMarketError, toWaLink } from '../component
 import { ComprehensiveMarketView } from '../components/market/ComprehensiveMarketView';
 import { UnifiedOffersView } from '../components/market/UnifiedOffersView';
 import { MarketListingCard } from '../components/market/MarketListingCard';
+import { ProductQuestionsSection } from '../components/market/ProductQuestionsSection';
 import { trackMarketEvent } from '../services/marketIntelligenceTracker';
 import { fetchCommunitySections, getCachedCommunitySections, isSectionVisible, SECTIONS_UPDATED_EVENT } from '../services/sectionsService';
 import {
@@ -67,7 +68,7 @@ export const MarketPage: React.FC<{ initialDeptSlug?: string; customTitle?: stri
     return () => window.removeEventListener(SECTIONS_UPDATED_EVENT, onSec);
   }, [sectionId]);
   return (
-    <div className="yr-commercial-light min-h-screen bg-[#F2F3F5] text-[#171717] pb-20" dir="rtl">
+    <div className="yr-commercial-light min-h-screen bg-[#EBEBEB] text-[#171717] pb-20" dir="rtl">
       {visible ? (
         <ComprehensiveMarketView
           initialDeptSlug={initialDeptSlug}
@@ -76,9 +77,9 @@ export const MarketPage: React.FC<{ initialDeptSlug?: string; customTitle?: stri
         />
       ) : (
         <div className="min-h-[70vh] flex flex-col items-center justify-center p-6 text-center gap-3">
-          <ShoppingBag size={36} className="text-[#E01923]" />
+          <ShoppingBag size={36} className="text-[#3483FA]" />
           <p className="text-sm font-black">{customTitle || 'السوق المركزي'} مخفي مؤقتاً من الإدارة العامة</p>
-          <button onClick={() => navigate('/')} className="px-5 py-2 rounded-xl bg-[#E01923] text-white text-xs font-extrabold">
+          <button onClick={() => navigate('/')} className="px-5 py-2 rounded-xl bg-[#3483FA] text-white text-xs font-extrabold">
             العودة للرئيسية
           </button>
         </div>
@@ -98,14 +99,14 @@ export const OffersPage: React.FC = () => {
     return () => window.removeEventListener(SECTIONS_UPDATED_EVENT, onSec);
   }, []);
   return (
-    <div className="yr-commercial-light min-h-screen bg-[#F2F3F5] text-[#171717] pb-20" dir="rtl">
+    <div className="yr-commercial-light min-h-screen bg-[#EBEBEB] text-[#171717] pb-20" dir="rtl">
       {visible ? (
         <UnifiedOffersView onBackToMarket={() => navigate('/market')} />
       ) : (
         <div className="min-h-[70vh] flex flex-col items-center justify-center p-6 text-center gap-3">
-          <BadgePercent size={36} className="text-[#E01923]" />
+          <BadgePercent size={36} className="text-[#3483FA]" />
           <p className="text-sm font-black">قسم العروض مخفي مؤقتاً من الإدارة العامة</p>
-          <button onClick={() => navigate('/')} className="px-5 py-2 rounded-xl bg-[#E01923] text-white text-xs font-extrabold">
+          <button onClick={() => navigate('/')} className="px-5 py-2 rounded-xl bg-[#3483FA] text-white text-xs font-extrabold">
             العودة للرئيسية
           </button>
         </div>
@@ -306,7 +307,7 @@ export const MarketProductDetailPage: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="yr-commercial-light min-h-screen bg-[#F2F3F5] text-[#171717] p-4 space-y-3" dir="rtl">
+      <div className="yr-commercial-light min-h-screen bg-[#EBEBEB] text-[#171717] p-4 space-y-3" dir="rtl">
         <div className="h-56 rounded-xl bg-[#F3F4F6] animate-pulse" />
         <div className="h-20 rounded-xl bg-[#F3F4F6] animate-pulse" />
       </div>
@@ -315,10 +316,10 @@ export const MarketProductDetailPage: React.FC = () => {
 
   if (!product) {
     return (
-      <div className="yr-commercial-light min-h-screen bg-[#F2F3F5] text-[#171717] flex flex-col items-center justify-center p-6 text-center gap-3" dir="rtl">
+      <div className="yr-commercial-light min-h-screen bg-[#EBEBEB] text-[#171717] flex flex-col items-center justify-center p-6 text-center gap-3" dir="rtl">
         <ShoppingBag size={32} className="text-[#6B7280]" />
         <p className="text-sm font-bold">المنتج غير موجود</p>
-        <button onClick={() => navigate('/market')} className="px-5 py-2 rounded-full bg-[#E01923] text-white text-xs font-black">
+        <button onClick={() => navigate('/market')} className="px-5 py-2 rounded-full bg-[#3483FA] text-white text-xs font-black">
           العودة للسوق
         </button>
       </div>
@@ -329,7 +330,7 @@ export const MarketProductDetailPage: React.FC = () => {
   const activeImg = gallery[activeImageIdx] || gallery[0] || '';
 
   return (
-    <div className="yr-commercial-light min-h-screen bg-[#F2F3F5] text-[#171717] pb-24 font-['Cairo',sans-serif]" dir="rtl">
+    <div className="yr-commercial-light min-h-screen bg-[#EBEBEB] text-[#171717] pb-24 font-['Cairo',sans-serif]" dir="rtl">
       <XToast toast={toast} />
       <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-[#E5E7EB]/60 px-3 py-2 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
@@ -372,7 +373,7 @@ export const MarketProductDetailPage: React.FC = () => {
               <Store size={42} className="text-[#6B7280]" />
             )}
             {selectedSeller && getEffectivePrice(selectedSeller).hasActiveOffer && (
-              <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-[#E01923] text-white text-[11px] font-black flex items-center gap-1 shadow">
+              <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-[#3483FA] text-white text-[11px] font-black flex items-center gap-1 shadow">
                 <BadgePercent size={12} />
                 {getEffectivePrice(selectedSeller).discountPercent > 0
                   ? `عرض · خصم ${getEffectivePrice(selectedSeller).discountPercent}%`
@@ -439,7 +440,7 @@ export const MarketProductDetailPage: React.FC = () => {
             <div className="px-3.5 py-3 space-y-3">
               <div className="flex items-baseline justify-between gap-2">
                 <div className="flex items-baseline gap-2">
-                  <span className={`text-xl font-black font-mono ${calc.hasActiveOffer ? 'text-[#A30B24]' : 'text-[#E01923]'}`}>
+                  <span className={`text-xl font-black font-mono ${calc.hasActiveOffer ? 'text-[#00A650]' : 'text-[#3483FA]'}`}>
                     {formatMarketPrice(calc.unitPrice, selectedSeller.currency)}
                   </span>
                   {calc.hasActiveOffer && calc.previousPrice !== null && (
@@ -449,7 +450,7 @@ export const MarketProductDetailPage: React.FC = () => {
                   )}
                 </div>
                 {calc.hasActiveOffer && (
-                  <span className="px-2.5 py-0.5 rounded-full bg-[#E01923] text-white text-[10px] font-black">
+                  <span className="px-2.5 py-0.5 rounded-full bg-[#3483FA] text-white text-[10px] font-black">
                     {calc.discountPercent > 0 ? `عرض · خصم ${calc.discountPercent}%` : 'عرض'}
                   </span>
                 )}
@@ -459,10 +460,10 @@ export const MarketProductDetailPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => navigate(`/business-page/${selectedSeller.business_id}`)}
-                  className="w-full py-2 px-3 rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] hover:border-[#E01923] flex items-center justify-between text-right transition"
+                  className="w-full py-2 px-3 rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] hover:border-[#3483FA] flex items-center justify-between text-right transition"
                 >
                   <div className="flex items-center gap-2 min-w-0">
-                    <Store size={15} className="text-[#E01923] shrink-0" />
+                    <Store size={15} className="text-[#3483FA] shrink-0" />
                     <div className="min-w-0">
                       <p className="text-xs font-black text-[#171717] flex items-center gap-1 truncate">
                         <span>{selectedSeller.business?.name || 'صفحة المنشأة'}</span>
@@ -492,10 +493,10 @@ export const MarketProductDetailPage: React.FC = () => {
                           onClick={() => setSelectedVariant(v)}
                           className={`px-3 py-1.5 rounded-xl border text-[11px] font-bold flex items-center gap-1.5 transition ${
                             active
-                              ? 'bg-[#E01923] text-white border-white'
+                              ? 'bg-[#3483FA] text-white border-white'
                               : out
                                 ? 'border-[#E5E7EB]/40 text-[#6B7280] line-through'
-                                : 'border-[#E5E7EB] text-[#171717] hover:border-[#E01923]'
+                                : 'border-[#E5E7EB] text-[#171717] hover:border-[#3483FA]'
                           }`}
                         >
                           {active && <Check size={11} />}
@@ -511,11 +512,11 @@ export const MarketProductDetailPage: React.FC = () => {
               {tiers.length > 0 && (
                 <div className="p-2.5 rounded-xl border border-[#E5E7EB]/70 bg-[#F9FAFB] space-y-1.5">
                   <p className="text-[11px] font-black text-[#171717]">أسعار الكميات والجملة:</p>
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+                  <div className="grid grid-cols-2 sm:grid-cols-2 gap-1.5">
                     {tiers.map((t, idx) => (
                       <div key={idx} className="px-2.5 py-1.5 rounded-lg border border-[#E5E7EB] text-[11px] flex justify-between">
                         <span className="text-[#4B5563]">{t.min_qty}+ قطعة</span>
-                        <span className="font-black text-[#E01923] font-mono">{formatMarketPrice(t.unit_price, selectedSeller.currency)}</span>
+                        <span className="font-black text-[#3483FA] font-mono">{formatMarketPrice(t.unit_price, selectedSeller.currency)}</span>
                       </div>
                     ))}
                   </div>
@@ -524,7 +525,7 @@ export const MarketProductDetailPage: React.FC = () => {
 
               <div className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-[#4B5563]">
                 <span>الحالة: <strong className="text-[#171717]">{CONDITION_LABELS[selectedSeller.condition]}</strong></span>
-                <span>التوفر: <strong className="text-[#E01923]">{AVAILABILITY_LABELS[selectedSeller.availability_status]}</strong></span>
+                <span>التوفر: <strong className="text-[#3483FA]">{AVAILABILITY_LABELS[selectedSeller.availability_status]}</strong></span>
                 {activeStock !== null && activeStock !== undefined && (
                   <span>المخزون: <strong className="text-[#171717]">{activeStock}</strong></span>
                 )}
@@ -534,7 +535,7 @@ export const MarketProductDetailPage: React.FC = () => {
                 )}
                 {selectedSeller.warranty_text && <span>الضمان: <strong className="text-[#171717]">{selectedSeller.warranty_text}</strong></span>}
                 {selectedSeller.delivery_available && (
-                  <span className="inline-flex items-center gap-1 text-[#171717]"><Truck size={12} className="text-[#E01923]" /> توصيل متاح</span>
+                  <span className="inline-flex items-center gap-1 text-[#171717]"><Truck size={12} className="text-[#3483FA]" /> توصيل متاح</span>
                 )}
                 {selectedSeller.pickup_available !== false && (
                   <span className="text-[#171717]">استلام من المنشأة متاح</span>
@@ -546,7 +547,7 @@ export const MarketProductDetailPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => openOrderModal(selectedSeller, selectedSeller.sale_type === 'wholesale' ? 'bulk_order' : 'product_order')}
-                    className="flex-1 min-w-[120px] py-2.5 rounded-full bg-[#E01923] text-white text-xs font-black"
+                    className="flex-1 min-w-[120px] py-2.5 rounded-full bg-[#3483FA] text-white text-xs font-black"
                   >
                     {selectedSeller.sale_type === 'wholesale' ? 'طلب كمية جملة' : 'طلب المنتج'}
                   </button>
@@ -555,7 +556,7 @@ export const MarketProductDetailPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => openOrderModal(selectedSeller, 'quote_request')}
-                    className="px-4 py-2.5 rounded-full border border-[#E01923] text-[#E01923] text-xs font-black flex items-center gap-1"
+                    className="px-4 py-2.5 rounded-full border border-[#3483FA] text-[#3483FA] text-xs font-black flex items-center gap-1"
                   >
                     <FileText size={13} />
                     طلب عرض سعر
@@ -576,7 +577,7 @@ export const MarketProductDetailPage: React.FC = () => {
                   <ShoppingCart size={13} /> للسلة
                 </button>
                 {waHref && (
-                  <a href={waHref} target="_blank" rel="noreferrer" onClick={() => { void trackMarketEvent({ eventType: 'contact_click', sectionSlug: selectedSeller.department?.slug || 'market', entityType: 'listing', entityId: selectedSeller.id, productKey: product.title, governorate: selectedSeller.governorate || selectedSeller.business?.city || null, source: 'product_detail', dedupWindow: 'hour', metadata: { channel: 'whatsapp', business_id: selectedSeller.business_id } }); }} className="p-2.5 rounded-full border border-[#E5E7EB] text-[#E01923] hover:border-[#E01923] hover:bg-[#FFF1F2] transition" aria-label="واتساب">
+                  <a href={waHref} target="_blank" rel="noreferrer" onClick={() => { void trackMarketEvent({ eventType: 'contact_click', sectionSlug: selectedSeller.department?.slug || 'market', entityType: 'listing', entityId: selectedSeller.id, productKey: product.title, governorate: selectedSeller.governorate || selectedSeller.business?.city || null, source: 'product_detail', dedupWindow: 'hour', metadata: { channel: 'whatsapp', business_id: selectedSeller.business_id } }); }} className="p-2.5 rounded-full border border-[#E5E7EB] text-[#3483FA] hover:border-[#3483FA] hover:bg-[#E3EDFB] transition" aria-label="واتساب">
                     <MessageCircle size={15} />
                   </a>
                 )}
@@ -606,7 +607,7 @@ export const MarketProductDetailPage: React.FC = () => {
                   <div
                     key={s.id}
                     onClick={() => setSelectedSeller(s)}
-                    className={`py-2.5 flex items-center justify-between gap-2 cursor-pointer ${picked ? 'bg-[#FFF1F2] -mx-2 px-2 rounded-xl' : ''}`}
+                    className={`py-2.5 flex items-center justify-between gap-2 cursor-pointer ${picked ? 'bg-[#E3EDFB] -mx-2 px-2 rounded-xl' : ''}`}
                   >
                     <div className="min-w-0">
                       <div className="flex items-center gap-1">
@@ -627,7 +628,7 @@ export const MarketProductDetailPage: React.FC = () => {
                       </p>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
-                      <span className={`text-xs font-black font-mono ${eff.hasActiveOffer ? 'text-[#A30B24]' : 'text-[#E01923]'}`}>
+                      <span className={`text-xs font-black font-mono ${eff.hasActiveOffer ? 'text-[#00A650]' : 'text-[#3483FA]'}`}>
                         {formatMarketPrice(eff.price, s.currency)}
                       </span>
                       <button
@@ -636,7 +637,7 @@ export const MarketProductDetailPage: React.FC = () => {
                           e.stopPropagation();
                           openOrderModal(s, 'product_order');
                         }}
-                        className="px-3 py-1 rounded-full bg-[#E01923] text-white text-[10.5px] font-black"
+                        className="px-3 py-1 rounded-full bg-[#3483FA] text-white text-[10.5px] font-black"
                       >
                         طلب
                       </button>
@@ -671,7 +672,11 @@ export const MarketProductDetailPage: React.FC = () => {
 
         <AdBanner section="market" slot="slot_2" />
 
-        {moreFromSelectedBiz.length > 0 && (
+        <div className="px-3.5 py-2">
+        <ProductQuestionsSection catalogProductId={product.id} businessId={selectedSeller?.business_id} sellerUserId={(selectedSeller as any)?.seller_user_id} />
+      </div>
+
+      {moreFromSelectedBiz.length > 0 && (
           <section className="px-3.5 py-3 space-y-2">
             <div className="flex items-center justify-between">
               <h3 className="text-xs font-black text-[#171717]">من نفس المتجر</h3>
@@ -679,13 +684,13 @@ export const MarketProductDetailPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => navigate(`/business-page/${selectedSeller.business_id}`)}
-                  className="text-[11px] font-bold text-[#E01923]"
+                  className="text-[11px] font-bold text-[#3483FA]"
                 >
                   كل منتجات المتجر
                 </button>
               )}
             </div>
-            <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+            <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-4 gap-2">
               {moreFromSelectedBiz.map((m) => (
                 <MarketListingCard key={m.id} listing={m} />
               ))}
@@ -732,7 +737,7 @@ export const MarketProductDetailPage: React.FC = () => {
           </div>
 
           {selectedVariant && (
-            <p className="text-[11px] text-[#E01923] font-bold">الخيار المحدد: {selectedVariant.label}</p>
+            <p className="text-[11px] text-[#3483FA] font-bold">الخيار المحدد: {selectedVariant.label}</p>
           )}
 
           <div className="grid grid-cols-2 gap-2 text-xs">
@@ -740,7 +745,7 @@ export const MarketProductDetailPage: React.FC = () => {
               type="button"
               onClick={() => setReqFulfillment('delivery')}
               className={`py-2 rounded-xl border font-bold ${
-                reqFulfillment === 'delivery' ? 'bg-[#E01923] text-white border-white' : 'border-[#E5E7EB] text-[#4B5563]'
+                reqFulfillment === 'delivery' ? 'bg-[#3483FA] text-white border-white' : 'border-[#E5E7EB] text-[#4B5563]'
               }`}
             >
               توصيل للعنوان
@@ -749,7 +754,7 @@ export const MarketProductDetailPage: React.FC = () => {
               type="button"
               onClick={() => setReqFulfillment('pickup')}
               className={`py-2 rounded-xl border font-bold ${
-                reqFulfillment === 'pickup' ? 'bg-[#E01923] text-white border-white' : 'border-[#E5E7EB] text-[#4B5563]'
+                reqFulfillment === 'pickup' ? 'bg-[#3483FA] text-white border-white' : 'border-[#E5E7EB] text-[#4B5563]'
               }`}
             >
               استلام من المنشأة
@@ -762,7 +767,7 @@ export const MarketProductDetailPage: React.FC = () => {
             placeholder="الاسم الكامل / اسم الجهة *"
             value={reqName}
             onChange={(e) => setReqName(e.target.value)}
-            className="w-full !bg-white !text-[#171717] !border !border-[#E5E7EB] focus:!border-[#E01923] !rounded-2xl !px-3.5 !py-2.5 text-xs"
+            className="w-full !bg-white !text-[#171717] !border !border-[#E5E7EB] focus:!border-[#3483FA] !rounded-2xl !px-3.5 !py-2.5 text-xs"
           />
           <div className="grid grid-cols-2 gap-2">
             <input
@@ -771,7 +776,7 @@ export const MarketProductDetailPage: React.FC = () => {
               placeholder="رقم الهاتف *"
               value={reqPhone}
               onChange={(e) => setReqPhone(e.target.value)}
-              className="w-full !bg-white !text-[#171717] !border !border-[#E5E7EB] focus:!border-[#E01923] !rounded-2xl !px-3.5 !py-2.5 text-xs"
+              className="w-full !bg-white !text-[#171717] !border !border-[#E5E7EB] focus:!border-[#3483FA] !rounded-2xl !px-3.5 !py-2.5 text-xs"
             />
             <input
               type="number"
@@ -779,7 +784,7 @@ export const MarketProductDetailPage: React.FC = () => {
               value={reqQty}
               onChange={(e) => setReqQty(Math.max(requestSeller?.min_order_qty || 1, Number(e.target.value)))}
               placeholder="الكمية"
-              className="w-full !bg-white !text-[#171717] !border !border-[#E5E7EB] focus:!border-[#E01923] !rounded-2xl !px-3.5 !py-2.5 text-xs"
+              className="w-full !bg-white !text-[#171717] !border !border-[#E5E7EB] focus:!border-[#3483FA] !rounded-2xl !px-3.5 !py-2.5 text-xs"
             />
           </div>
           {reqFulfillment === 'delivery' && (
@@ -788,7 +793,7 @@ export const MarketProductDetailPage: React.FC = () => {
               placeholder="عنوان التوصيل (المحافظة والشارع)"
               value={reqAddress}
               onChange={(e) => setReqAddress(e.target.value)}
-              className="w-full !bg-white !text-[#171717] !border !border-[#E5E7EB] focus:!border-[#E01923] !rounded-2xl !px-3.5 !py-2.5 text-xs"
+              className="w-full !bg-white !text-[#171717] !border !border-[#E5E7EB] focus:!border-[#3483FA] !rounded-2xl !px-3.5 !py-2.5 text-xs"
             />
           )}
           <textarea
@@ -796,9 +801,9 @@ export const MarketProductDetailPage: React.FC = () => {
             placeholder={reqKind === 'quote_request' ? 'تفاصيل الكمية والمواصفات المطلوبة لعرض السعر...' : 'ملاحظات إضافية...'}
             value={reqNotes}
             onChange={(e) => setReqNotes(e.target.value)}
-            className="w-full !bg-white !text-[#171717] !border !border-[#E5E7EB] focus:!border-[#E01923] !rounded-2xl !px-3.5 !py-2.5 text-xs"
+            className="w-full !bg-white !text-[#171717] !border !border-[#E5E7EB] focus:!border-[#3483FA] !rounded-2xl !px-3.5 !py-2.5 text-xs"
           />
-          <button type="submit" disabled={submittingReq} className="w-full py-2.5 rounded-full bg-[#E01923] text-white text-xs font-black">
+          <button type="submit" disabled={submittingReq} className="w-full py-2.5 rounded-full bg-[#3483FA] text-white text-xs font-black">
             {submittingReq ? 'جارٍ الإرسال...' : reqKind === 'quote_request' ? 'إرسال طلب عرض السعر' : 'تأكيد الطلب'}
           </button>
         </form>
@@ -930,7 +935,7 @@ export const MarketListingDetailPage: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="yr-commercial-light min-h-screen bg-[#F2F3F5] text-[#171717] p-4 space-y-3" dir="rtl">
+      <div className="yr-commercial-light min-h-screen bg-[#EBEBEB] text-[#171717] p-4 space-y-3" dir="rtl">
         <div className="h-56 rounded-xl bg-[#F3F4F6] animate-pulse" />
       </div>
     );
@@ -938,10 +943,10 @@ export const MarketListingDetailPage: React.FC = () => {
 
   if (!listing) {
     return (
-      <div className="yr-commercial-light min-h-screen bg-[#F2F3F5] text-[#171717] flex flex-col items-center justify-center p-6 text-center gap-3" dir="rtl">
+      <div className="yr-commercial-light min-h-screen bg-[#EBEBEB] text-[#171717] flex flex-col items-center justify-center p-6 text-center gap-3" dir="rtl">
         <Info size={32} className="text-[#6B7280]" />
         <p className="text-sm font-bold">الإدراج غير موجود</p>
-        <button onClick={() => navigate('/market')} className="px-5 py-2 rounded-full bg-[#E01923] text-white text-xs font-black">
+        <button onClick={() => navigate('/market')} className="px-5 py-2 rounded-full bg-[#3483FA] text-white text-xs font-black">
           العودة للسوق
         </button>
       </div>
@@ -966,7 +971,7 @@ export const MarketListingDetailPage: React.FC = () => {
   const isHealthDept = listing.department?.slug === 'health_medical';
 
   return (
-    <div className="yr-commercial-light min-h-screen bg-[#F2F3F5] text-[#171717] pb-24 font-['Cairo',sans-serif]" dir="rtl">
+    <div className="yr-commercial-light min-h-screen bg-[#EBEBEB] text-[#171717] pb-24 font-['Cairo',sans-serif]" dir="rtl">
       <XToast toast={toast} />
       <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-[#E5E7EB]/60 px-3 py-2 flex items-center gap-2">
         <button
@@ -986,7 +991,7 @@ export const MarketListingDetailPage: React.FC = () => {
             <div className="relative h-64 sm:h-80 bg-[#FFFFFF] overflow-hidden">
               <img src={activeImg} alt={listing.title} loading="eager" onError={() => setImgError(true)} className="w-full h-full object-contain" />
               {eff.hasActiveOffer && (
-                <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-[#E01923] text-white text-[11px] font-black shadow">
+                <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-[#3483FA] text-white text-[11px] font-black shadow">
                   {eff.discountPercent > 0 ? `عرض · خصم ${eff.discountPercent}%` : 'عرض'}
                 </span>
               )}
@@ -994,7 +999,7 @@ export const MarketListingDetailPage: React.FC = () => {
             {imgs.length > 1 && (
               <div className="flex items-center justify-center gap-1.5 py-2">
                 {imgs.map((_, i) => (
-                  <button key={i} type="button" onClick={() => setActiveImgIdx(i)} className={`h-1 ${i === activeImgIdx ? 'w-5 bg-[#E01923]' : 'w-1.5 bg-[#D1D5DB]'}`} />
+                  <button key={i} type="button" onClick={() => setActiveImgIdx(i)} className={`h-1 ${i === activeImgIdx ? 'w-5 bg-[#3483FA]' : 'w-1.5 bg-[#D1D5DB]'}`} />
                 ))}
               </div>
             )}
@@ -1005,11 +1010,11 @@ export const MarketListingDetailPage: React.FC = () => {
           <div className="flex items-center gap-2 text-[11px] text-[#6B7280]">
             <span>{listing.department?.name_ar}</span>
             <span>·</span>
-            <span className="text-[#E01923] font-bold">{AVAILABILITY_LABELS[listing.availability_status]}</span>
+            <span className="text-[#3483FA] font-bold">{AVAILABILITY_LABELS[listing.availability_status]}</span>
           </div>
           <h2 className="text-base font-black text-[#171717]">{listing.title}</h2>
           <div className="flex items-baseline gap-2">
-            <span className={`text-xl font-black font-mono ${eff.hasActiveOffer ? 'text-[#A30B24]' : 'text-[#E01923]'}`}>
+            <span className={`text-xl font-black font-mono ${eff.hasActiveOffer ? 'text-[#00A650]' : 'text-[#3483FA]'}`}>
               {formatMarketPrice(eff.price, listing.currency)}
             </span>
             {eff.hasActiveOffer && eff.previousPrice !== null && (
@@ -1026,7 +1031,7 @@ export const MarketListingDetailPage: React.FC = () => {
               className="w-full py-2 px-3 rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] flex items-center justify-between text-right"
             >
               <span className="text-xs font-bold text-[#171717] flex items-center gap-1.5">
-                <Store size={14} className="text-[#E01923]" />
+                <Store size={14} className="text-[#3483FA]" />
                 {listing.business.name}
                 {listing.business.is_verified && <VerifiedBadge type={(listing.business.badge_type as any) || 'blue'} size={13} />}
               </span>
@@ -1038,7 +1043,7 @@ export const MarketListingDetailPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setReqOpen(true)}
-              className="flex-1 py-2.5 rounded-full bg-[#E01923] text-white text-xs font-black"
+              className="flex-1 py-2.5 rounded-full bg-[#3483FA] text-white text-xs font-black"
             >
               {reqType === 'booking_request' ? 'طلب حجز / موعد' : 'طلب الخدمة'}
             </button>
@@ -1049,13 +1054,13 @@ export const MarketListingDetailPage: React.FC = () => {
                   setReqType('quote_request');
                   setReqOpen(true);
                 }}
-                className="px-4 py-2.5 rounded-full border border-[#E01923] text-[#E01923] text-xs font-black"
+                className="px-4 py-2.5 rounded-full border border-[#3483FA] text-[#3483FA] text-xs font-black"
               >
                 عرض سعر
               </button>
             )}
             {waHref && Boolean(listing.business?.is_verified || (listing.business?.badge_type && listing.business.badge_type !== 'none') || listing.ad_tier !== 'free') && (
-              <a href={waHref} target="_blank" rel="noreferrer" onClick={() => { void trackMarketEvent({ eventType: 'contact_click', sectionSlug: listing.department?.slug || 'market', entityType: 'listing', entityId: listing.id, productKey: listing.title, governorate: listing.governorate || listing.business?.city || null, source: 'listing_detail', dedupWindow: 'hour', metadata: { channel: 'whatsapp', business_id: listing.business_id } }); }} className="p-2.5 rounded-full border border-[#E5E7EB] text-[#E01923] hover:border-[#E01923] hover:bg-[#FFF1F2] transition" aria-label="واتساب">
+              <a href={waHref} target="_blank" rel="noreferrer" onClick={() => { void trackMarketEvent({ eventType: 'contact_click', sectionSlug: listing.department?.slug || 'market', entityType: 'listing', entityId: listing.id, productKey: listing.title, governorate: listing.governorate || listing.business?.city || null, source: 'listing_detail', dedupWindow: 'hour', metadata: { channel: 'whatsapp', business_id: listing.business_id } }); }} className="p-2.5 rounded-full border border-[#E5E7EB] text-[#3483FA] hover:border-[#3483FA] hover:bg-[#E3EDFB] transition" aria-label="واتساب">
                 <MessageCircle size={15} />
               </a>
             )}
@@ -1103,7 +1108,11 @@ export const MarketListingDetailPage: React.FC = () => {
             ))}
           </div>
         )}
-        {moreFromBusiness.length > 0 && (
+        <div className="px-3.5 py-2">
+        <ProductQuestionsSection listingId={listing.id} catalogProductId={listing.catalog_product_id} businessId={listing.business_id} sellerUserId={(listing as any)?.seller_user_id} />
+      </div>
+
+      {moreFromBusiness.length > 0 && (
           <div className="px-3.5 py-3 space-y-2">
             <h3 className="text-xs font-black text-[#171717]">المزيد من {listing.business?.name}</h3>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -1141,7 +1150,7 @@ export const MarketListingDetailPage: React.FC = () => {
             placeholder="الاسم الكامل *"
             value={reqName}
             onChange={(e) => setReqName(e.target.value)}
-            className="w-full !bg-white !text-[#171717] !border !border-[#E5E7EB] focus:!border-[#E01923] !rounded-2xl !px-3.5 !py-2.5 text-xs"
+            className="w-full !bg-white !text-[#171717] !border !border-[#E5E7EB] focus:!border-[#3483FA] !rounded-2xl !px-3.5 !py-2.5 text-xs"
           />
           <div className="grid grid-cols-2 gap-2">
             <input
@@ -1150,7 +1159,7 @@ export const MarketListingDetailPage: React.FC = () => {
               placeholder="رقم الهاتف / واتساب *"
               value={reqPhone}
               onChange={(e) => setReqPhone(e.target.value)}
-              className="w-full !bg-white !text-[#171717] !border !border-[#E5E7EB] focus:!border-[#E01923] !rounded-2xl !px-3.5 !py-2.5 text-xs"
+              className="w-full !bg-white !text-[#171717] !border !border-[#E5E7EB] focus:!border-[#3483FA] !rounded-2xl !px-3.5 !py-2.5 text-xs"
             />
             <input
               type="number"
@@ -1158,7 +1167,7 @@ export const MarketListingDetailPage: React.FC = () => {
               value={reqQty}
               onChange={(e) => setReqQty(Math.max(1, Number(e.target.value)))}
               placeholder="الكمية"
-              className="w-full !bg-white !text-[#171717] !border !border-[#E5E7EB] focus:!border-[#E01923] !rounded-2xl !px-3.5 !py-2.5 text-xs"
+              className="w-full !bg-white !text-[#171717] !border !border-[#E5E7EB] focus:!border-[#3483FA] !rounded-2xl !px-3.5 !py-2.5 text-xs"
             />
           </div>
           {reqType === 'booking_request' && (
@@ -1167,7 +1176,7 @@ export const MarketListingDetailPage: React.FC = () => {
               placeholder="الموعد المفضل"
               value={reqDate}
               onChange={(e) => setReqDate(e.target.value)}
-              className="w-full !bg-white !text-[#171717] !border !border-[#E5E7EB] focus:!border-[#E01923] !rounded-2xl !px-3.5 !py-2.5 text-xs"
+              className="w-full !bg-white !text-[#171717] !border !border-[#E5E7EB] focus:!border-[#3483FA] !rounded-2xl !px-3.5 !py-2.5 text-xs"
             />
           )}
           <textarea
@@ -1175,9 +1184,9 @@ export const MarketListingDetailPage: React.FC = () => {
             placeholder="ملاحظات..."
             value={reqNotes}
             onChange={(e) => setReqNotes(e.target.value)}
-            className="w-full !bg-white !text-[#171717] !border !border-[#E5E7EB] focus:!border-[#E01923] !rounded-2xl !px-3.5 !py-2.5 text-xs"
+            className="w-full !bg-white !text-[#171717] !border !border-[#E5E7EB] focus:!border-[#3483FA] !rounded-2xl !px-3.5 !py-2.5 text-xs"
           />
-          <button type="submit" disabled={submitting} className="w-full py-2.5 rounded-full bg-[#E01923] text-white text-xs font-black">
+          <button type="submit" disabled={submitting} className="w-full py-2.5 rounded-full bg-[#3483FA] text-white text-xs font-black">
             {submitting ? 'جارٍ الإرسال...' : 'إرسال الطلب'}
           </button>
         </form>

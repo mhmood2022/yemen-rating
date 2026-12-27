@@ -4,6 +4,15 @@ import type { MarketListing } from '../types/marketplace';
 import { MarketListingCard } from '../components/market/MarketListingCard';
 import { BusinessProductsSection } from '../components/market/BusinessProductsSection';
 import { fetchBusinessMarketListings } from '../services/marketplaceService';
+import {
+  DEFAULT_CATEGORY_POLICY,
+  fetchBusinessServices,
+  fetchCategoryPolicy,
+  fetchTransportRoutes,
+  type BusinessServiceItem,
+} from '../services/categoryPoliciesService';
+import { fetchBusinessOffersV2, type OfferV2Record } from '../services/offersV2Service';
+import type { BusinessTransportRoute, CategoryPolicyRecord } from '../types/commercePhase2';
 import { XBottomSheet } from '../components/ui/XBottomSheet';
 import { ReplyBar } from '../components/community/ReplyBar';
 import { RatingStars } from '../components/common/RatingStars';
@@ -546,9 +555,14 @@ export const BusinessPage: React.FC = () => {
   const [dmContent, setDmContent] = useState("");
 
   // المنشورات
-  const [activeTab, setActiveTab] = useState<'posts' | 'replies' | 'reposts' | 'media' | 'reviews' | 'products' | 'offers' | 'services' | 'about' | 'likes'>('products');
+  const [activeTab, setActiveTab] = useState<'posts' | 'replies' | 'reposts' | 'media' | 'reviews' | 'products' | 'offers' | 'services' | 'routes' | 'about' | 'likes'>('about');
   const [bizMarketListings, setBizMarketListings] = useState<MarketListing[]>([]);
   const [isMarketStoreHidden, setIsMarketStoreHidden] = useState(false);
+  const [categoryPolicy, setCategoryPolicy] = useState<Omit<CategoryPolicyRecord, 'id' | 'category_id'>>(DEFAULT_CATEGORY_POLICY);
+  const [standaloneServices, setStandaloneServices] = useState<BusinessServiceItem[]>([]);
+  const [transportRoutes, setTransportRoutes] = useState<BusinessTransportRoute[]>([]);
+  const [offersV2, setOffersV2] = useState<OfferV2Record[]>([]);
+  const [commercialProfile, setCommercialProfile] = useState<Record<string, any>>({});
 
   const [touchStart, setTouchStart] = useState<number | null>(null);
   const [touchEnd, setTouchEnd] = useState<number | null>(null);
@@ -594,7 +608,7 @@ export const BusinessPage: React.FC = () => {
         if (cancelled) return;
         if (biz) {
           setProfileId(biz.ownerId || uid);
-          const { data: vis } = await supabase.from('businesses').select('is_hidden, market_store_hidden, status, owner_id').eq('id', biz.id).maybeSingle();
+          const { data: vis } = await supabase.from('businesses').select('is_hidden, market_store_hidden, status, owner_id, category_id, commercial_profile').eq('id', biz.id).maybeSingle();
           if (cancelled) return;
           if (vis?.is_hidden || String(vis?.status || '').toLowerCase() === 'hidden') {
             let ok = Boolean(uid && vis?.owner_id === uid);
@@ -644,21 +658,42 @@ export const BusinessPage: React.FC = () => {
           const storeHiddenByAdmin = Boolean((vis as any)?.market_store_hidden);
           setIsMarketStoreHidden(storeHiddenByAdmin);
           const canManageStore = Boolean((uid && biz.ownerId === uid) || adminAllowed);
-          const [posts, revs, following, marketList] = await Promise.all([
+          const catId = (vis as any)?.category_id || (biz as any)?.categoryId || null;
+          const [posts, revs, following, marketList, pol, svcs, offsV2, routes] = await Promise.all([
             getBusinessPosts(biz.id, uid || undefined),
             getBusinessReviews(biz.id),
             uid && biz.ownerId !== uid ? checkIsFollowingBusiness(uid, biz.id) : Promise.resolve(false),
             (!storeHiddenByAdmin || canManageStore) ? fetchBusinessMarketListings(biz.id).catch(() => []) : Promise.resolve([]),
+            fetchCategoryPolicy(catId).catch(() => DEFAULT_CATEGORY_POLICY),
+            fetchBusinessServices(biz.id, false).catch(() => []),
+            fetchBusinessOffersV2(biz.id).catch(() => []),
+            fetchTransportRoutes(biz.id, true).catch(() => []),
           ]);
           if (cancelled) return;
           setUserPosts(posts);
           setBizReviews(revs);
           setIsFollowing(following);
-          setBizMarketListings(
-            canManageStore
-              ? marketList
-              : marketList.filter((m) => m.publish_status === "published" && !m.is_banned)
-          );
+          const visibleMarket = canManageStore
+            ? marketList
+            : marketList.filter((m) => m.publish_status === "published" && !m.is_banned);
+          setBizMarketListings(visibleMarket);
+          setCategoryPolicy(pol);
+          setStandaloneServices(svcs);
+          setOffersV2(offsV2.filter((o) => o.status === 'active'));
+          setTransportRoutes(routes);
+          setCommercialProfile(((vis as any)?.commercial_profile as Record<string, any>) || {});
+
+          const prodCnt = visibleMarket.filter((m) => m.listing_kind === 'product').length;
+          const svcCnt = svcs.length + visibleMarket.filter((m) => m.listing_kind === 'service').length;
+          const offCnt = offsV2.filter((o) => o.status === 'active').length + visibleMarket.filter((m) => Boolean(m.active_offer) || getEffectivePrice(m).hasActiveOffer).length;
+          if (!searchParams.get('tab')) {
+            if (pol.supports_routes && routes.length > 0) setActiveTab('routes');
+            else if (pol.priority_mode === 'products' && prodCnt > 0) setActiveTab('products');
+            else if (pol.supports_services && svcCnt > 0) setActiveTab('services');
+            else if (pol.supports_products && prodCnt > 0) setActiveTab('products');
+            else if (pol.supports_offers && offCnt > 0) setActiveTab('offers');
+            else setActiveTab('about');
+          }
           if (revs.length > 0 && !biz.reviewCount) {
             const avg = Number((revs.reduce((a, r) => a + r.stars, 0) / revs.length).toFixed(1));
             setBizRating(avg);
@@ -2758,19 +2793,31 @@ if (loading) {
         )}
       </div>
 
-      {/* 8. التبويبات المنظمة (المنتجات أولاً ثم التقييمات والمجتمع) */}
+      {/* 8. التبويبات الديناميكية حسب التصنيف والبيانات الفعلية (لا تبويبات فارغة) */}
       <div className="sticky z-[35] bg-[#FFFFFF] border-b border-[#E5E7EB] flex items-center justify-start gap-0.5 px-1.5 text-[13px] overflow-x-auto touch-pan-x no-scrollbar" style={{ top: '71px' }} ref={tabsRef}>
-        {[
-          { id: 'products' as const, label: 'المنتجات', icon: <YrMarketStoreIcon className="w-4 h-4 text-[#E01923]" /> },
-          { id: 'offers' as const, label: 'العروض', icon: <Sparkles className="w-4 h-4 text-[#E01923]" /> },
-          { id: 'services' as const, label: 'الخدمات', icon: <Briefcase className="w-4 h-4 text-[#E01923]" /> },
-          { id: 'reviews' as const, label: 'التقييم', icon: <Star className="w-4 h-4 text-[#E01923]" /> },
-          { id: 'posts' as const, label: 'المنشورات', icon: <svg viewBox="0 0 24 24" aria-hidden="true" className="w-4 h-4 fill-current text-[#E01923]"><path d="M3 4.5C3 3.12 4.12 2 5.5 2h13C19.88 2 21 3.12 21 4.5v15c0 1.38-1.12 2.5-2.5 2.5h-13C4.12 22 3 20.88 3 19.5v-15zM5.5 4c-.28 0-.5.22-.5.5v15c0 .28.22.5.5.5h13c.28 0 .5-.22.5-.5v-15c0-.28-.22-.5-.5-.5h-13zM16 10H8V8h8v2zm-8 2h8v2H8v-2z" /></svg> },
-          { id: 'replies' as const, label: 'الردود', icon: <svg viewBox="0 0 24 24" aria-hidden="true" className="w-4 h-4 fill-current text-[#E01923]"><path d="M1.751 10c0-4.42 3.584-8 8.005-8h4.366c4.49 0 8.129 3.64 8.129 8.13 0 2.96-1.607 5.68-4.196 7.11l-8.054 4.46v-3.69h-.067c-4.49.1-8.133-3.544-8.133-8.01zm8.005-6c-3.317 0-6.005 2.69-6.005 6 0 3.312 2.688 6 6.005 6h2.067v2.31l5.854-3.24c1.876-1.04 3.034-2.99 3.034-5.03 0-3.316-2.689-6-6.129-6H9.756z" /></svg> },
-          { id: 'reposts' as const, label: 'إعادة النشر', icon: <svg viewBox="0 0 24 24" aria-hidden="true" className="w-4 h-4 fill-current text-[#E01923]"><path d="M4.5 3.88l4.432 4.14-1.364 1.46L5.5 7.55V16c0 1.1.896 2 2 2H13v2H7.5c-2.209 0-4-1.79-4-4V7.55L1.432 9.48.068 8.02 4.5 3.88zM16.5 6H11V4h5.5c2.209 0 4 1.79 4 4v8.45l2.068-1.93 1.364 1.46-4.432 4.14-4.432-4.14 1.364-1.46 2.068 1.93V8c0-1.1-.896-2-2-2z" /></svg> },
-          { id: 'media' as const, label: 'الفيديوهات', icon: <svg viewBox="0 0 24 24" aria-hidden="true" className="w-4 h-4 fill-current text-[#E01923]"><path d="M3 5.5C3 4.119 4.119 3 5.5 3h13C19.881 3 21 4.119 21 5.5v13c0 1.381-1.119 2.5-2.5 2.5h-13C4.119 21 3 19.881 3 18.5v-13zM5.5 5c-.276 0-.5.224-.5.5v13c0 .276.224.5.5.5h13c.276 0 .5-.224.5-.5v-13c0-.276-.224-.5-.5-.5h-13zM9 9l7 3-7 3V9z" /></svg> },
-          { id: 'about' as const, label: 'عنا', icon: <Info className="w-4 h-4 text-[#E01923]" /> },
-        ].map((tab) => {
+        {(() => {
+          const prodItems = bizMarketListings.filter((l) => l.listing_kind === 'product');
+          const svcListings = bizMarketListings.filter((l) => l.listing_kind === 'service');
+          const offerListings = bizMarketListings.filter((l) => Boolean(l.active_offer) || getEffectivePrice(l).hasActiveOffer);
+          const hasProducts = categoryPolicy.supports_products && (prodItems.length > 0 || isOwner);
+          const hasServices = categoryPolicy.supports_services && (standaloneServices.length > 0 || svcListings.length > 0 || isOwner);
+          const hasRoutes = categoryPolicy.supports_routes && (transportRoutes.length > 0 || isOwner);
+          const hasOffers = categoryPolicy.supports_offers && (offersV2.length > 0 || offerListings.length > 0 || isOwner);
+
+          const dynTabs: Array<{ id: 'products' | 'offers' | 'services' | 'routes' | 'reviews' | 'about'; label: string; icon: React.ReactNode }> = [];
+          if (hasRoutes) dynTabs.push({ id: 'routes', label: 'المسارات', icon: <Briefcase className="w-4 h-4 text-[#E01923]" /> });
+          if (categoryPolicy.priority_mode === 'products') {
+            if (hasProducts) dynTabs.push({ id: 'products', label: 'المنتجات', icon: <YrMarketStoreIcon className="w-4 h-4 text-[#E01923]" /> });
+            if (hasServices) dynTabs.push({ id: 'services', label: 'الخدمات', icon: <Briefcase className="w-4 h-4 text-[#E01923]" /> });
+          } else {
+            if (hasServices) dynTabs.push({ id: 'services', label: 'الخدمات', icon: <Briefcase className="w-4 h-4 text-[#E01923]" /> });
+            if (hasProducts) dynTabs.push({ id: 'products', label: 'المنتجات', icon: <YrMarketStoreIcon className="w-4 h-4 text-[#E01923]" /> });
+          }
+          if (hasOffers) dynTabs.push({ id: 'offers', label: 'العروض', icon: <Sparkles className="w-4 h-4 text-[#E01923]" /> });
+          dynTabs.push({ id: 'reviews', label: 'التقييم', icon: <Star className="w-4 h-4 text-[#E01923]" /> });
+          dynTabs.push({ id: 'about', label: 'عنا', icon: <Info className="w-4 h-4 text-[#E01923]" /> });
+          return dynTabs;
+        })().map((tab) => {
           const isActive = activeTab === tab.id;
           return (
             <button
@@ -2815,34 +2862,95 @@ if (loading) {
               
             />
           </div>
+        ) : activeTab === 'routes' ? (
+          <div className="p-3.5 space-y-2.5 bg-[#FFFFFF]">
+            {transportRoutes.length === 0 ? (
+              <div className="py-10 text-center text-xs text-[#6B7280]">لا توجد مسارات نقل مسجلة حالياً</div>
+            ) : (
+              transportRoutes.map((rt) => (
+                <div key={rt.id} className="rounded-2xl border border-[#E5E7EB] bg-[#F9FAFB] p-3.5 flex items-center justify-between gap-3">
+                  <div>
+                    <p className="text-sm font-black text-[#171717]">{rt.origin_city} ← {rt.destination_city}</p>
+                    <p className="text-xs text-[#6B7280] mt-0.5">
+                      {rt.schedule_text || 'مواعيد متوفرة عبر التواصل'}
+                      {rt.notes ? ` • ${rt.notes}` : ''}
+                    </p>
+                  </div>
+                  {rt.estimated_price !== null && rt.estimated_price !== undefined && (
+                    <span className="px-3 py-1 rounded-full bg-red-50 text-[#E01923] text-xs font-black shrink-0">
+                      {Number(rt.estimated_price).toLocaleString()} {rt.currency}
+                    </span>
+                  )}
+                </div>
+              ))
+            )}
+          </div>
         ) : activeTab === 'offers' ? (
           <div className="p-3 space-y-3 bg-[#FFFFFF]">
-
+            {offersV2.length > 0 && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                {offersV2.map((off) => (
+                  <div key={off.id} className="rounded-2xl border border-[#E5E7EB] bg-[#F9FAFB] p-3.5 space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-black text-[#171717]">{off.title}</span>
+                      {off.discount_percent > 0 && (
+                        <span className="px-2 py-0.5 rounded-full bg-[#E01923] text-white text-[10px] font-black">
+                          خصم {off.discount_percent}%
+                        </span>
+                      )}
+                    </div>
+                    {off.description && <p className="text-[11px] text-[#4B5563]">{off.description}</p>}
+                    <div className="flex items-center justify-between text-[11px] text-[#6B7280]">
+                      <span>ساري حتى: {new Date(off.ends_at).toLocaleDateString('ar-YE')}</span>
+                      {off.offer_price !== null && off.offer_price !== undefined && (
+                        <span className="font-black text-[#E01923]">{Number(off.offer_price).toLocaleString()} {off.currency}</span>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
             {(() => {
               const offerItems = bizMarketListings.filter((l) => Boolean(l.active_offer) || getEffectivePrice(l).hasActiveOffer);
-              if (offerItems.length === 0) {
+              if (offerItems.length === 0 && offersV2.length === 0) {
                 return <div className="py-12 text-center text-xs text-[#6B7280]">لا توجد عروض نشطة لهذه المنشأة حالياً</div>;
               }
-              return (
-                <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+              return offerItems.length > 0 ? (
+                <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-4 gap-2">
                   {offerItems.map((item) => <MarketListingCard key={item.id} listing={item} />)}
                 </div>
-              );
+              ) : null;
             })()}
           </div>
         ) : activeTab === 'services' ? (
           <div className="p-3 space-y-3 bg-[#FFFFFF]">
-
+            {standaloneServices.length > 0 && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                {standaloneServices.map((svc) => (
+                  <div key={svc.id} className="rounded-2xl border border-[#E5E7EB] bg-[#F9FAFB] p-3.5 flex items-start justify-between gap-2">
+                    <div>
+                      <p className="text-xs font-black text-[#171717]">{svc.name_ar}</p>
+                      {svc.description && <p className="text-[11px] text-[#4B5563] mt-1">{svc.description}</p>}
+                    </div>
+                    {svc.price !== null && svc.price !== undefined && (
+                      <span className="px-2.5 py-1 rounded-full bg-red-50 text-[#E01923] text-[11px] font-black shrink-0">
+                        {Number(svc.price).toLocaleString()} {svc.currency}
+                      </span>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
             {(() => {
               const serviceItems = bizMarketListings.filter((l) => l.listing_kind === 'service');
-              if (serviceItems.length === 0) {
+              if (serviceItems.length === 0 && standaloneServices.length === 0) {
                 return <div className="py-12 text-center text-xs text-[#6B7280]">لا توجد خدمات منشورة لهذه المنشأة حالياً</div>;
               }
-              return (
-                <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+              return serviceItems.length > 0 ? (
+                <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-4 gap-2">
                   {serviceItems.map((item) => <MarketListingCard key={item.id} listing={item} />)}
                 </div>
-              );
+              ) : null;
             })()}
           </div>
         ) : activeTab === 'about' ? (
@@ -2864,6 +2972,18 @@ if (loading) {
                 <div className="flex items-center justify-between py-1 border-b border-[#F3F4F6]">
                   <span className="text-[#6B7280]">النشاط التجاري</span>
                   <span className="font-bold text-[#E01923]">{businessPage?.categoryShortName || businessPage?.categoryName}</span>
+                </div>
+              )}
+              {commercialProfile?.production_capacity && (
+                <div className="flex items-center justify-between py-1 border-b border-[#F3F4F6]">
+                  <span className="text-[#6B7280]">القدرة الإنتاجية</span>
+                  <span className="font-bold text-[#171717]">{commercialProfile.production_capacity}</span>
+                </div>
+              )}
+              {commercialProfile?.distribution_cities && (
+                <div className="flex items-center justify-between py-1 border-b border-[#F3F4F6]">
+                  <span className="text-[#6B7280]">مناطق التوزيع</span>
+                  <span className="font-bold text-[#171717]">{commercialProfile.distribution_cities}</span>
                 </div>
               )}
               {businessPage?.workingHours && (

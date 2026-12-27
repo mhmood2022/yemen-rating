@@ -579,7 +579,7 @@ export const ComprehensiveMarketView: React.FC<Props> = ({ embedded = false, ini
     activeFiltersCount === 0;
 
   return (
-    <div className="yr-commercial-light bg-[#F2F3F5] text-[#1F2937] min-h-[75vh] pb-12 font-['Cairo',sans-serif]" dir="rtl">
+    <div className="yr-commercial-light bg-[#EBEBEB] text-[#1F2937] min-h-[75vh] pb-12 font-['Cairo',sans-serif]" dir="rtl">
       <XToast toast={toast} />
 
       {isOffline && (
@@ -595,13 +595,13 @@ export const ComprehensiveMarketView: React.FC<Props> = ({ embedded = false, ini
       )}
 
       {!embedded && (
-        <header className="sticky top-0 z-30 bg-[#FFFFFF] border-b border-[#E01923]/30 px-3 py-2.5 flex items-center justify-between gap-2">
+        <header className="sticky top-0 z-30 bg-[#FFE600] shadow-[0_1px_2px_rgba(0,0,0,0.10)] px-3 py-2.5 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
             <button
               type="button"
               onClick={() => navigate(-1)}
               aria-label="رجوع"
-              className="w-9 h-9 rounded-full bg-[#E01923] hover:bg-[#C4141D] flex items-center justify-center text-white shrink-0 shadow-xs transition"
+              className="w-9 h-9 rounded-full hover:bg-black/5 flex items-center justify-center text-[#333333] shrink-0 shadow-xs transition"
             >
               <ArrowRight size={18} />
             </button>
@@ -617,7 +617,7 @@ export const ComprehensiveMarketView: React.FC<Props> = ({ embedded = false, ini
             >
               <Heart size={14} className={viewMode === 'favorites' ? 'fill-rose-500 text-rose-500' : ''} />
               {favorites.length > 0 && (
-                <span className="absolute -top-1 -right-1 min-w-[14px] h-[14px] rounded-full bg-[#E01923] text-white text-[9px] font-black flex items-center justify-center">
+                <span className="absolute -top-1 -right-1 min-w-[14px] h-[14px] rounded-full bg-[#3483FA] text-white text-[9px] font-black flex items-center justify-center">
                   {favorites.length}
                 </span>
               )}
@@ -630,7 +630,7 @@ export const ComprehensiveMarketView: React.FC<Props> = ({ embedded = false, ini
             >
               <ShoppingCart size={14} />
               {cartItems.length > 0 && (
-                <span className="absolute -top-1 -right-1 min-w-[14px] h-[14px] rounded-full bg-[#E01923] text-white text-[9px] font-black flex items-center justify-center">
+                <span className="absolute -top-1 -right-1 min-w-[14px] h-[14px] rounded-full bg-[#3483FA] text-white text-[9px] font-black flex items-center justify-center">
                   {cartItems.length}
                 </span>
               )}
@@ -640,6 +640,17 @@ export const ComprehensiveMarketView: React.FC<Props> = ({ embedded = false, ini
       )}
 
       <MarketSponsorSlot section={initialDeptSlug || "market"} />
+      {specializedMarketMode === 'cars' && (
+        <div className="max-w-[1200px] mx-auto px-3 pt-2">
+          <div className="bg-white rounded-[6px] shadow-[0_1px_2px_rgba(0,0,0,0.10)] p-3 flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs font-bold text-[#333333]">تصفح سيارات البيع (أفراد ومعارض) أو انشر سيارتك الآن</span>
+            <div className="flex gap-2">
+              <button onClick={() => navigate('/classifieds?format=vehicle')} className="px-3 py-1.5 rounded-[6px] bg-[#3483FA] text-white text-xs font-semibold">إعلانات السيارات</button>
+              <button onClick={() => navigate('/classifieds?format=vehicle&tab=publish')} className="px-3 py-1.5 rounded-[6px] bg-[#E3EDFB] text-[#3483FA] text-xs font-semibold">أضف سيارة للبيع</button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* شريط البحث الذكي + التبويبات + التصنيفات */}
       <div className="px-3 pt-2.5 pb-2 border-b border-[#E5E7EB]/50 space-y-2 relative">
@@ -680,7 +691,7 @@ export const ComprehensiveMarketView: React.FC<Props> = ({ embedded = false, ini
             >
               <ShoppingCart size={14} />
               {cartItems.length > 0 && (
-                <span className="absolute -top-1 -right-1 min-w-[14px] h-[14px] rounded-full bg-[#E01923] text-white text-[9px] font-black flex items-center justify-center">
+                <span className="absolute -top-1 -right-1 min-w-[14px] h-[14px] rounded-full bg-[#3483FA] text-white text-[9px] font-black flex items-center justify-center">
                   {cartItems.length}
                 </span>
               )}
@@ -770,7 +781,7 @@ export const ComprehensiveMarketView: React.FC<Props> = ({ embedded = false, ini
               type="button"
               onClick={t.onClick}
               className={`flex-1 py-2 text-[11px] font-bold relative text-center whitespace-nowrap transition ${
-                t.active ? 'text-[#E01923] font-black' : 'text-[#6B7280] hover:text-[#171717]'
+                t.active ? 'text-[#3483FA] font-black' : 'text-[#6B7280] hover:text-[#171717]'
               }`}
             >
               {t.label}
@@ -811,7 +822,7 @@ export const ComprehensiveMarketView: React.FC<Props> = ({ embedded = false, ini
               type="button"
               onClick={t.onClick}
               className={`flex-1 py-2 text-[11px] font-bold relative text-center whitespace-nowrap transition ${
-                t.active ? 'text-[#E01923] font-black' : 'text-[#6B7280] hover:text-[#171717]'
+                t.active ? 'text-[#3483FA] font-black' : 'text-[#6B7280] hover:text-[#171717]'
               }`}
             >
               {t.label}
@@ -834,7 +845,7 @@ export const ComprehensiveMarketView: React.FC<Props> = ({ embedded = false, ini
               setPage(1);
             }}
             className={`px-3 py-1 rounded-full text-[11px] font-bold whitespace-nowrap transition ${
-              selectedMainDeptId === 'all' ? 'bg-[#E01923] text-white' : 'bg-[#FFFFFF] border border-[#E5E7EB] text-[#111827]'
+              selectedMainDeptId === 'all' ? 'bg-[#3483FA] text-white' : 'bg-[#FFFFFF] border border-[#E5E7EB] text-[#111827]'
             }`}
           >
             الكل
@@ -852,7 +863,7 @@ export const ComprehensiveMarketView: React.FC<Props> = ({ embedded = false, ini
                 setPage(1);
               }}
               className={`px-3 py-1 rounded-full text-[11px] font-bold whitespace-nowrap transition ${
-                selectedMainDeptId === d.id ? 'bg-[#E01923] text-white' : 'bg-[#FFFFFF] border border-[#E5E7EB] text-[#111827]'
+                selectedMainDeptId === d.id ? 'bg-[#3483FA] text-white' : 'bg-[#FFFFFF] border border-[#E5E7EB] text-[#111827]'
               }`}
             >
               {d.name_ar}
@@ -866,7 +877,7 @@ export const ComprehensiveMarketView: React.FC<Props> = ({ embedded = false, ini
               type="button"
               onClick={() => setSelectedSubDeptId('all')}
               className={`px-2.5 py-0.5 rounded-full text-[10.5px] font-bold whitespace-nowrap ${
-                selectedSubDeptId === 'all' ? 'bg-[#E01923] text-white' : 'text-[#6B7280]'
+                selectedSubDeptId === 'all' ? 'bg-[#3483FA] text-white' : 'text-[#6B7280]'
               }`}
             >
               كل الفرعيات
@@ -877,7 +888,7 @@ export const ComprehensiveMarketView: React.FC<Props> = ({ embedded = false, ini
                 type="button"
                 onClick={() => setSelectedSubDeptId(sd.id)}
                 className={`px-2.5 py-0.5 rounded-full text-[10.5px] font-bold whitespace-nowrap ${
-                  selectedSubDeptId === sd.id ? 'bg-[#E01923] text-white' : 'text-[#6B7280]'
+                  selectedSubDeptId === sd.id ? 'bg-[#3483FA] text-white' : 'text-[#6B7280]'
                 }`}
               >
                 {sd.name_ar}
@@ -940,10 +951,10 @@ export const ComprehensiveMarketView: React.FC<Props> = ({ embedded = false, ini
         <div className="divide-y divide-[#E5E7EB]/50">
           <div className="px-3 py-3 space-y-2">
             <h2 className="text-xs font-black text-[#171717] flex items-center gap-1.5">
-              <Layers size={14} className="text-[#E01923]" />
+              <Layers size={14} className="text-[#3483FA]" />
               كتالوج الأقسام والأصناف ({mainDepartments.length} قسماً · {catalogTypesSummary.length} صنفاً)
             </h2>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+            <div className="grid grid-cols-2 sm:grid-cols-2 gap-2">
               {catalogTypesSummary.map((pt) => (
                 <button
                   key={`${pt.departmentId}-${pt.key}`}
@@ -966,7 +977,7 @@ export const ComprehensiveMarketView: React.FC<Props> = ({ embedded = false, ini
 
           <div className="px-3 py-3 space-y-2">
             <h2 className="text-xs font-black text-[#171717] flex items-center gap-1.5">
-              <Package size={14} className="text-[#E01923]" />
+              <Package size={14} className="text-[#3483FA]" />
               المنتجات المرجعية بالكتالوج ({catalogProducts.length})
             </h2>
             {catalogProducts.length === 0 ? (
@@ -1033,7 +1044,7 @@ export const ComprehensiveMarketView: React.FC<Props> = ({ embedded = false, ini
             <button
               type="button"
               onClick={() => setShowCategoriesBar(false)}
-              className="text-[11px] font-bold text-[#E01923]"
+              className="text-[11px] font-bold text-[#3483FA]"
             >
               إغلاق
             </button>
@@ -1054,7 +1065,7 @@ export const ComprehensiveMarketView: React.FC<Props> = ({ embedded = false, ini
                 }}
                 className={`p-2.5 rounded-xl border text-right text-xs font-bold transition ${
                   selectedMainDeptId === d.id
-                    ? 'bg-[#FFFFFF] border-[#E01923] text-[#E01923]'
+                    ? 'bg-[#FFFFFF] border-[#E01923] text-[#3483FA]'
                     : 'bg-white border-[#E5E7EB] text-[#171717] hover:border-[#E01923]'
                 }`}
               >
@@ -1080,7 +1091,7 @@ export const ComprehensiveMarketView: React.FC<Props> = ({ embedded = false, ini
             {showHomeSections && listings.length > 0 && (
               <div className="flex items-center justify-between">
                 <h2 className="text-xs font-black text-[#171717] flex items-center gap-1.5">
-                  <Sparkles size={13} className="text-[#E01923]" />
+                  <Sparkles size={13} className="text-[#3483FA]" />
                   تصفح السوق والأحدث ({totalCount})
                 </h2>
                 <button
@@ -1094,7 +1105,7 @@ export const ComprehensiveMarketView: React.FC<Props> = ({ embedded = false, ini
             )}
 
             {loading && listings.length === 0 ? (
-              <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-5 gap-2">
+              <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-2">
                 {Array.from({ length: 6 }).map((_, idx) => (
                   <div key={idx} className="h-52 rounded-xl border border-[#E5E7EB]/50 bg-[#F9FAFB] animate-pulse" />
                 ))}
@@ -1105,7 +1116,7 @@ export const ComprehensiveMarketView: React.FC<Props> = ({ embedded = false, ini
                 <button
                   type="button"
                   onClick={() => void loadListings()}
-                  className="px-4 py-1.5 rounded-full bg-[#E01923] text-white text-xs font-black inline-flex items-center gap-1"
+                  className="px-4 py-1.5 rounded-full bg-[#3483FA] text-white text-xs font-black inline-flex items-center gap-1"
                 >
                   <RefreshCw size={13} />
                   إعادة المحاولة
@@ -1119,7 +1130,7 @@ export const ComprehensiveMarketView: React.FC<Props> = ({ embedded = false, ini
                   <button
                     type="button"
                     onClick={() => setViewMode('feed')}
-                    className="px-4 py-1.5 rounded-full bg-[#E01923] text-white text-xs font-black"
+                    className="px-4 py-1.5 rounded-full bg-[#3483FA] text-white text-xs font-black"
                   >عرض جميع المنتجات</button>
                   {(activeFiltersCount > 0 || query) && (
                     <button
@@ -1137,7 +1148,7 @@ export const ComprehensiveMarketView: React.FC<Props> = ({ embedded = false, ini
               </div>
             ) : (
               <>
-                <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-5 gap-2 sm:gap-3">
+                <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-2 sm:gap-3">
                   {listings.map((item, idx) => (
                     <React.Fragment key={item.id}>
                       <MarketListingCard
@@ -1165,7 +1176,7 @@ export const ComprehensiveMarketView: React.FC<Props> = ({ embedded = false, ini
                       type="button"
                       onClick={() => setPage((p) => p + 1)}
                       disabled={loading}
-                      className="px-5 py-2 rounded-full bg-[#E01923] text-white text-xs font-black"
+                      className="px-5 py-2 rounded-full bg-[#3483FA] text-white text-xs font-black"
                     >
                       {loading ? 'جارٍ التحميل...' : `عرض المزيد (${totalCount - listings.length})`}
                     </button>
@@ -1181,14 +1192,14 @@ export const ComprehensiveMarketView: React.FC<Props> = ({ embedded = false, ini
       {compareItems.length > 0 && (
         <div className="fixed bottom-16 left-3 right-3 sm:left-auto sm:right-6 sm:w-96 z-40 bg-[#FFFFFF] border border-[#E01923]/60 rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2 shadow-2xl">
           <div className="flex items-center gap-2 text-xs font-bold text-[#171717]">
-            <GitCompare size={15} className="text-[#E01923]" />
+            <GitCompare size={15} className="text-[#3483FA]" />
             <span>مقارنة ({compareItems.length}/4)</span>
           </div>
           <div className="flex items-center gap-1.5">
             <button
               type="button"
               onClick={() => setCompareOpen(true)}
-              className="px-3 py-1 rounded-full bg-[#E01923] text-white text-[11px] font-black"
+              className="px-3 py-1 rounded-full bg-[#3483FA] text-white text-[11px] font-black"
             >
               قارن الآن
             </button>
@@ -1236,11 +1247,11 @@ export const ComprehensiveMarketView: React.FC<Props> = ({ embedded = false, ini
                         {it.images?.[0] && <img src={it.images[0]} alt={it.title} className="w-full h-full object-cover" />}
                       </div>
                       <p className="font-black text-[#171717] line-clamp-2">{it.title}</p>
-                      <p className={`font-black font-mono ${eff.hasActiveOffer ? 'text-[#A30B24]' : 'text-[#E01923]'}`}>
+                      <p className={`font-black font-mono ${eff.hasActiveOffer ? 'text-[#A30B24]' : 'text-[#3483FA]'}`}>
                         {formatMarketPrice(eff.price, it.currency)}
                       </p>
                       <p className="text-[11px] text-[#4B5563]">المنشأة: {it.business?.name || 'بائع'}</p>
-                      <p className="text-[11px] text-[#E01923]">{AVAILABILITY_LABELS[it.availability_status]}</p>
+                      <p className="text-[11px] text-[#3483FA]">{AVAILABILITY_LABELS[it.availability_status]}</p>
                       <div className="pt-1 border-t border-[#E5E7EB]/50 space-y-1 text-[10.5px]">
                         {Object.entries(specs).slice(0, 6).map(([k, v]) => (
                           <div key={k} className="flex justify-between gap-1">
@@ -1255,7 +1266,7 @@ export const ComprehensiveMarketView: React.FC<Props> = ({ embedded = false, ini
                           setCompareOpen(false);
                           navigate(it.catalog_product_id ? `/market/product/${it.catalog_product_id}` : `/market/listing/${it.id}`);
                         }}
-                        className="w-full py-1.5 rounded-full bg-[#E01923] text-white text-[11px] font-black"
+                        className="w-full py-1.5 rounded-full bg-[#3483FA] text-white text-[11px] font-black"
                       >
                         عرض التفاصيل
                       </button>
@@ -1293,7 +1304,7 @@ export const ComprehensiveMarketView: React.FC<Props> = ({ embedded = false, ini
                 </button>
                 <h3 className="text-sm font-black text-[#171717]">تصفية وترتيب</h3>
               </div>
-              <button type="button" onClick={resetFilters} className="text-xs font-bold text-[#E01923]">
+              <button type="button" onClick={resetFilters} className="text-xs font-bold text-[#3483FA]">
                 إعادة ضبط
               </button>
             </div>
@@ -1430,7 +1441,7 @@ export const ComprehensiveMarketView: React.FC<Props> = ({ embedded = false, ini
                   setPage(1);
                   setFilterModalOpen(false);
                 }}
-                className="w-full py-2.5 rounded-full bg-[#E01923] text-white font-black text-sm"
+                className="w-full py-2.5 rounded-full bg-[#3483FA] text-white font-black text-sm"
               >
                 عرض النتائج ({totalCount})
               </button>
@@ -1514,7 +1525,7 @@ export const ComprehensiveMarketView: React.FC<Props> = ({ embedded = false, ini
                         type="button"
                         onClick={() => setFulfillmentMethod('delivery')}
                         className={`py-2 rounded-xl border font-bold ${
-                          fulfillmentMethod === 'delivery' ? 'bg-[#E01923] text-white border-white' : 'border-[#E5E7EB] text-[#4B5563]'
+                          fulfillmentMethod === 'delivery' ? 'bg-[#3483FA] text-white border-white' : 'border-[#E5E7EB] text-[#4B5563]'
                         }`}
                       >
                         توصيل للعنوان
@@ -1523,7 +1534,7 @@ export const ComprehensiveMarketView: React.FC<Props> = ({ embedded = false, ini
                         type="button"
                         onClick={() => setFulfillmentMethod('pickup')}
                         className={`py-2 rounded-xl border font-bold ${
-                          fulfillmentMethod === 'pickup' ? 'bg-[#E01923] text-white border-white' : 'border-[#E5E7EB] text-[#4B5563]'
+                          fulfillmentMethod === 'pickup' ? 'bg-[#3483FA] text-white border-white' : 'border-[#E5E7EB] text-[#4B5563]'
                         }`}
                       >
                         استلام من المنشأة
@@ -1565,7 +1576,7 @@ export const ComprehensiveMarketView: React.FC<Props> = ({ embedded = false, ini
                   type="submit"
                   form="cart-checkout-form"
                   disabled={checkingOut}
-                  className="w-full py-2.5 rounded-full bg-[#E01923] text-white text-xs font-black"
+                  className="w-full py-2.5 rounded-full bg-[#3483FA] text-white text-xs font-black"
                 >
                   {checkingOut ? 'جارٍ إرسال الطلبات...' : 'إرسال الطلب للتجار'}
                 </button>

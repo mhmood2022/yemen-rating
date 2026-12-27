@@ -82,7 +82,6 @@ const STATIC_DIRECTORY_ROUTES: Omit<SearchRouteShortcut, 'score'>[] = [
   { id: 'r-wedding', title: 'دليل الأعراس والعرسان', subtitle: 'القاعات، الفنادق، المجوهرات، الأزياء والتجميل', route: '/wedding-guide', badge: 'دليل', keywords: 'اعراس عرسان زفاف قاعة قاعات صالات افراح كوشة فستان مجوهرات ذهب' },
   { id: 'r-properties', title: 'العقارات', subtitle: 'عقارات للبيع والإيجار', route: '/properties', badge: 'سوق', keywords: 'عقار عقارات شقة شقق بيت فلة ارض اراضي ايجار تمليك' },
   { id: 'r-jobs', title: 'الوظائف', subtitle: 'فرص العمل والتوظيف', route: '/jobs', badge: 'سوق', keywords: 'وظيفة وظائف توظيف عمل راتب مهندس محاسب مندوب' },
-  { id: 'r-auctions', title: 'المزادات', subtitle: 'المزادات والصفقات المباشرة', route: '/auctions', badge: 'مزاد', keywords: 'مزاد مزادات حراج' },
 ];
 
 interface CachedIndex {

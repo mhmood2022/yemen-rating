@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Heart, MapPin, Sparkles, Star, Store } from 'lucide-react';
+import { Heart, ShoppingCart, Store, Zap } from 'lucide-react';
+import { toast } from 'sonner';
 import {
+  addToMarketCart,
   formatMarketPrice,
-  getAdTierBadgeLabel,
   getEffectivePrice,
   isListingPromotionActive,
 } from '../../services/marketplaceService';
@@ -27,16 +28,17 @@ export const MarketListingCard: React.FC<Props> = ({
   const navigate = useNavigate();
   const [imgLoaded, setImgLoaded] = useState(false);
   const [imgError, setImgError] = useState(false);
+  const [addingCart, setAddingCart] = useState(false);
 
   const eff = getEffectivePrice(listing);
   const promoActive = isListingPromotionActive(listing);
-  const adLabel = promoActive ? getAdTierBadgeLabel(listing.ad_tier) : null;
   const coverImg =
     listing.thumbnail_urls?.[0] ||
     listing.images?.[0] ||
     listing.catalog_product?.images?.[0] ||
     '';
-  const isFeatured = Boolean(promoActive || eff.isSponsoredOffer);
+  const hasNumericPrice = eff.price !== null && eff.price !== undefined && Number(eff.price) > 0;
+  const businessCity = listing.governorate || listing.business?.city || '';
 
   const handleOpen = () => {
     if (onOpen) {
@@ -50,19 +52,20 @@ export const MarketListingCard: React.FC<Props> = ({
     }
   };
 
-  const openBusinessPage = (e: React.MouseEvent) => {
+  const handleQuickCart = async (e: React.MouseEvent) => {
     e.stopPropagation();
-    if (listing.business?.id || listing.business_id) {
-      navigate(`/business-page/${listing.business?.id || listing.business_id}`);
+    if (addingCart) return;
+    setAddingCart(true);
+    try {
+      await addToMarketCart(listing.id, listing.min_order_qty || 1);
+      window.dispatchEvent(new Event('yr-cart-updated'));
+      toast.success('تمت الإضافة إلى السلة');
+    } catch (err: any) {
+      toast.error(err?.message || 'سجّل الدخول لإضافة المنتج للسلة');
+    } finally {
+      setAddingCart(false);
     }
   };
-
-  const bizRating = Number(listing.business?.rating || 0);
-  const bizReviewCount = Number(listing.business?.review_count || 0);
-  const hasRealRatings = bizReviewCount > 0 && bizRating > 0;
-  const businessName = listing.business?.name || 'منشأة تجارية';
-  const businessCity = listing.governorate || listing.business?.city || '';
-  const hasNumericPrice = eff.price !== null && eff.price !== undefined && Number(eff.price) > 0;
 
   return (
     <article
@@ -75,14 +78,14 @@ export const MarketListingCard: React.FC<Props> = ({
           handleOpen();
         }
       }}
-      className="group flex flex-col bg-[#FFFFFF] rounded-2xl shadow-[0_2px_8px_rgba(15,23,42,0.05)] hover:shadow-[0_6px_16px_rgba(224,25,35,0.10)] transition cursor-pointer select-none overflow-hidden"
+      className="group flex flex-col bg-white rounded-[6px] shadow-[0_1px_2px_rgba(0,0,0,0.10)] hover:shadow-[0_4px_12px_rgba(0,0,0,0.14)] transition cursor-pointer select-none overflow-hidden"
       dir="rtl"
     >
-      {/* صورة كاملة غير مقصوصة داخل مربع أبيض نظيف */}
-      <div className="relative aspect-square w-full bg-[#FFFFFF] border-b border-[#F2F3F5] p-1.5 overflow-hidden flex items-center justify-center">
+      {/* صندوق الصورة الأبيض المطابق لـ Mercado Libre */}
+      <div className="relative aspect-square w-full bg-white p-2 overflow-hidden flex items-center justify-center">
         {coverImg && !imgError ? (
           <>
-            {!imgLoaded && <div className="absolute inset-0 bg-[#F2F3F5] animate-pulse" />}
+            {!imgLoaded && <div className="absolute inset-0 bg-[#F5F5F5] animate-pulse" />}
             <img
               src={coverImg}
               alt={listing.title}
@@ -96,11 +99,12 @@ export const MarketListingCard: React.FC<Props> = ({
             />
           </>
         ) : (
-          <div className="w-full h-full flex items-center justify-center text-[#9CA3AF]">
-            <Store size={20} strokeWidth={1.5} />
+          <div className="w-full h-full flex items-center justify-center text-[#CCCCCC]">
+            <Store size={26} strokeWidth={1.4} />
           </div>
         )}
 
+        {/* أيقونة المفضلة أعلى اليسار */}
         {onToggleFavorite && (
           <button
             type="button"
@@ -109,78 +113,77 @@ export const MarketListingCard: React.FC<Props> = ({
               e.stopPropagation();
               onToggleFavorite(listing);
             }}
-            className="absolute top-1.5 left-1.5 w-6 h-6 rounded-full bg-[#FFFFFF] shadow-xs flex items-center justify-center text-[#6B7280] hover:text-[#E01923] transition"
+            className="absolute top-2 left-2 w-7 h-7 rounded-full bg-white/95 shadow-xs flex items-center justify-center text-[#3483FA]"
           >
-            <Heart size={12} className={isFavorite ? 'fill-[#E01923] text-[#E01923]' : ''} />
+            <Heart size={14} className={isFavorite ? 'fill-[#3483FA] text-[#3483FA]' : 'text-[#3483FA]'} />
           </button>
         )}
 
-        {eff.hasActiveOffer && (
-          <span className="absolute bottom-1.5 right-1.5 px-2 py-0.5 bg-[#FACC15] text-[#E01923] text-[8.5px] font-extrabold rounded-full shadow-xs">
-            {eff.discountPercent > 0 ? `-${eff.discountPercent}%` : 'عرض'}
+        {/* أيقونة مروج خفيفة أعلى اليمين */}
+        {promoActive && (
+          <span className="absolute top-2 right-2 px-1.5 py-0.5 rounded bg-[#E3EDFB] text-[#3483FA] text-[9px] font-bold">
+            مميز
           </span>
         )}
 
-        {isFeatured && (
-          <span className="absolute top-1.5 right-1.5 px-1.5 py-0.5 bg-[#E01923] text-white text-[8px] font-bold flex items-center gap-0.5 rounded-full">
-            <Sparkles size={7.5} />
-            {adLabel || 'مميز'}
+        {/* شارة العرض الزرقاء أسفل يمين الصورة مثل OFERTA IMPERDIBLE */}
+        {eff.hasActiveOffer && (
+          <span className="absolute bottom-2 right-2 px-2 py-0.5 rounded-[4px] bg-[#3483FA] text-white text-[9.5px] font-bold shadow-xs">
+            عرض لا يُفوّت
           </span>
+        )}
+
+        {/* زر السلة الدائري الأبيض بعلامة زرقاء مثل الصورة */}
+        {listing.listing_kind === 'product' && (
+          <button
+            type="button"
+            aria-label="أضف للسلة"
+            disabled={addingCart}
+            onClick={handleQuickCart}
+            className="absolute bottom-2 left-2 w-8 h-8 rounded-full bg-white shadow-[0_1px_5px_rgba(0,0,0,0.18)] hover:bg-[#E3EDFB] flex items-center justify-center text-[#3483FA] transition active:scale-95"
+          >
+            <ShoppingCart size={15} strokeWidth={2} />
+          </button>
         )}
       </div>
 
-      {/* تفاصيل مضغوطة ومرتبة بدون فراغ أو تطويل */}
-      <div className="p-1.5 flex flex-col gap-0.5 bg-[#FFFFFF]">
-        <button
-          type="button"
-          onClick={openBusinessPage}
-          className="truncate text-[8.5px] font-medium text-[#6B7280] hover:text-[#E01923] transition text-right"
-        >
-          {businessName}
-        </button>
+      {/* تفاصيل السعر والخصم والشحن المطابقة لـ Mercado Libre */}
+      <div className="px-2.5 pb-2.5 pt-1 flex flex-col flex-1 justify-between gap-1 bg-white border-t border-[#F5F5F5]">
+        <div className="space-y-1">
+          <h3 className="text-[12.5px] font-normal text-[#333333] line-clamp-2 leading-[1.3] min-h-[32px]">
+            {listing.title}
+          </h3>
 
-        <h3 className="text-[11px] font-bold text-[#111827] line-clamp-1 leading-tight">
-          {listing.title}
-        </h3>
-
-        <div className="flex items-baseline gap-1 flex-wrap pt-0.5">
-          <span className="text-[11px] sm:text-[12px] font-extrabold text-[#E01923] leading-tight tabular-nums truncate">
-            {!hasNumericPrice
-              ? 'عرض سعر'
-              : formatMarketPrice(eff.price, listing.currency)}
-          </span>
           {eff.hasActiveOffer && eff.previousPrice !== null && (
-            <span className="text-[8.5px] text-[#9CA3AF] line-through leading-tight tabular-nums">
+            <p className="text-[10.5px] text-[#999999] line-through tabular-nums leading-none">
               {formatMarketPrice(eff.previousPrice, listing.currency)}
+            </p>
+          )}
+
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <span className="text-[17px] sm:text-[18px] font-normal text-[#333333] leading-none tabular-nums">
+              {!hasNumericPrice ? 'عرض سعر' : formatMarketPrice(eff.price, listing.currency)}
             </span>
+            {eff.hasActiveOffer && eff.discountPercent > 0 && (
+              <span className="px-1.5 py-0.5 rounded bg-[#E6F7EE] text-[#00A650] text-[10px] font-bold leading-none">
+                {eff.discountPercent}% OFF
+              </span>
+            )}
+          </div>
+
+          {listing.delivery_available && (
+            <p className="text-[11px] font-bold text-[#00A650] flex items-center gap-1">
+              <span>توصيل متاح</span>
+              <span className="inline-flex items-center italic font-black text-[10px]">
+                <Zap size={10} className="fill-[#00A650]" /> سريع
+              </span>
+            </p>
           )}
         </div>
 
-        <div className="flex items-center gap-1 pt-0.5">
-          <div className="flex items-center gap-[1px] shrink-0">
-            {[1, 2, 3, 4, 5].map((n) => (
-              <Star
-                key={n}
-                size={7}
-                className={
-                  hasRealRatings && n <= Math.round(bizRating)
-                    ? 'fill-[#E01923] text-[#E01923]'
-                    : 'text-[#D1D5DB]'
-                }
-              />
-            ))}
-          </div>
-          <span className="text-[8.5px] font-bold text-[#111827] tabular-nums">
-            {hasRealRatings ? bizRating.toFixed(1) : 'جديد'}
-          </span>
-        </div>
-
-        {businessCity && (
-          <div className="flex items-center gap-0.5 truncate text-[8.5px] text-[#6B7280]">
-            <MapPin size={8.5} className="text-[#E01923] shrink-0" />
-            <span className="truncate">{businessCity}</span>
-          </div>
-        )}
+        <p className="text-[10px] text-[#888888] truncate pt-0.5">
+          {listing.business?.name || 'بائع معتمد'}{businessCity ? ` · ${businessCity}` : ''}
+        </p>
       </div>
     </article>
   );

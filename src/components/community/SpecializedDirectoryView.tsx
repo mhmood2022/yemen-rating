@@ -233,6 +233,8 @@ export const SpecializedDirectoryView: React.FC<Props> = ({ mode, embedded = fal
   const [filterOpen, setFilterOpen] = useState(false);
 
   const [compareIds, setCompareIds] = useState<string[]>([]);
+  const [factoryProfiles, setFactoryProfiles] = useState<Map<string, { production_capacity?: string; distribution_cities?: string }>>(new Map());
+  const [transportRoutesMap, setTransportRoutesMap] = useState<Map<string, Array<{ origin_city: string; destination_city: string }>>>(new Map());
   const [compareOpen, setCompareOpen] = useState(false);
   const [compareNotice, setCompareNotice] = useState<string | null>(null);
 
@@ -395,6 +397,39 @@ export const SpecializedDirectoryView: React.FC<Props> = ({ mode, embedded = fal
       growthDays: first?.growth_window_days ?? 7,
     };
   }, [rows]);
+
+  useEffect(() => {
+    const ids = rows.map((r) => r.business_id).filter(Boolean);
+    if (ids.length === 0) return;
+    if (mode === 'factories') {
+      supabase
+        .from('businesses')
+        .select('id, commercial_profile')
+        .in('id', ids)
+        .then(({ data }) => {
+          const map = new Map<string, any>();
+          (data || []).forEach((b: any) => {
+            if (b.commercial_profile) map.set(b.id, b.commercial_profile);
+          });
+          setFactoryProfiles(map);
+        });
+    } else if (mode === 'transport') {
+      supabase
+        .from('business_transport_routes')
+        .select('business_id, origin_city, destination_city')
+        .in('business_id', ids)
+        .eq('is_active', true)
+        .then(({ data }) => {
+          const map = new Map<string, Array<{ origin_city: string; destination_city: string }>>();
+          (data || []).forEach((rt: any) => {
+            const arr = map.get(rt.business_id) || [];
+            arr.push({ origin_city: rt.origin_city, destination_city: rt.destination_city });
+            map.set(rt.business_id, arr);
+          });
+          setTransportRoutesMap(map);
+        });
+    }
+  }, [mode, rows]);
 
   const compareItems = useMemo<DirectoryComparisonItem[]>(() => {
     const map = new Map(rows.map((r) => [r.business_id, r]));
@@ -919,6 +954,20 @@ export const SpecializedDirectoryView: React.FC<Props> = ({ mode, embedded = fal
                           </span>
                         )}
                       </div>
+
+                      {mode === 'factories' && (factoryProfiles.get(biz.business_id)?.production_capacity || factoryProfiles.get(biz.business_id)?.distribution_cities) && (
+                        <p className="text-[9.5px] text-[#4B5563] truncate">
+                          {[
+                            factoryProfiles.get(biz.business_id)?.production_capacity ? `القدرة: ${factoryProfiles.get(biz.business_id)?.production_capacity}` : '',
+                            factoryProfiles.get(biz.business_id)?.distribution_cities ? `التوزيع: ${factoryProfiles.get(biz.business_id)?.distribution_cities}` : '',
+                          ].filter(Boolean).join(' • ')}
+                        </p>
+                      )}
+                      {mode === 'transport' && (transportRoutesMap.get(biz.business_id)?.length || 0) > 0 && (
+                        <p className="text-[9.5px] text-[#E01923] font-bold truncate">
+                          {(transportRoutesMap.get(biz.business_id) || []).slice(0, 2).map((rt) => `${rt.origin_city} ← ${rt.destination_city}`).join(' • ')}
+                        </p>
+                      )}
 
                       {/* أزرار البطاقة (مطابقة لروح الصورة المرجعية) */}
                       <div className="space-y-1 pt-0.5">

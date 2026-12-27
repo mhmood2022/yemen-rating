@@ -11,6 +11,10 @@ const CommunityManager = lazyNamed(() => import('./pages/admin/community/Communi
 const CommercialHomePage = lazyNamed(() => import('./pages/CommercialHomePage'), 'CommercialHomePage');
 const SpecializedMarketShell = lazyNamed(() => import('./pages/SpecializedMarketShell'), 'SpecializedMarketShell');
 const MarketPage = lazyNamed(() => import('./pages/MarketPages'), 'MarketPage');
+const CartPage = lazyNamed(() => import('./pages/CartPage'), 'CartPage');
+const ClipsPage = lazyNamed(() => import('./pages/ClipsPage'), 'ClipsPage');
+const MoreMenuPage = lazyNamed(() => import('./pages/MoreMenuPage'), 'MoreMenuPage');
+const ClassifiedsAndSellPage = lazyNamed(() => import('./pages/ClassifiedsAndSellPage'), 'ClassifiedsAndSellPage');
 const OffersPage = lazyNamed(() => import('./pages/MarketPages'), 'OffersPage');
 const MarketProductDetailPage = lazyNamed(() => import('./pages/MarketPages'), 'MarketProductDetailPage');
 const MarketListingDetailPage = lazyNamed(() => import('./pages/MarketPages'), 'MarketListingDetailPage');
@@ -18,6 +22,7 @@ const CommunityBusinessesDirectory = lazyNamed(() => import('./components/commun
 const WeddingGuideView = lazyNamed(() => import('./components/community/WeddingGuideView'), 'WeddingGuideView');
 const SpecializedDirectoryView = lazyNamed(() => import('./components/community/SpecializedDirectoryView'), 'SpecializedDirectoryView');
 const MarketplaceManager = lazyNamed(() => import('./pages/admin/markets/MarketplaceManager'), 'MarketplaceManager');
+const BulkImportCenterPage = lazyNamed(() => import('./pages/admin/import/BulkImportCenterPage'), 'BulkImportCenterPage');
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 
 // الهيكل الموحد App Shell
@@ -51,6 +56,7 @@ const RatingsManager = lazyNamed(() => import('./pages/admin/ratings/RatingsMana
 const AuctionsManager = lazyNamed(() => import('./pages/admin/auctions/AuctionsManager'), 'AuctionsManager');
 const AuctionLiveMonitor = lazyNamed(() => import('./pages/admin/auctions/AuctionLiveMonitor'), 'AuctionLiveMonitor');
 const AdsManager = lazyNamed(() => import('./pages/admin/ads/AdsManager'), 'AdsManager');
+const AdvertisingInventoryManager = lazyNamed(() => import('./pages/admin/ads/AdvertisingInventoryManager'), 'AdvertisingInventoryManager');
 const SponsorManager = lazyNamed(() => import('./pages/admin/ads/SponsorManager'), 'SponsorManager');
 const AdGeneratorStudio = lazyNamed(() => import('./pages/admin/ads/AdGeneratorStudio'), 'AdGeneratorStudio');
 const CategoriesManager = lazyNamed(() => import('./pages/admin/categories/CategoriesManager'), 'CategoriesManager');
@@ -346,8 +352,9 @@ export function App() {
             <Route path="reports" element={<Navigate to="/admin/operations" replace />} />
             <Route path="claims" element={<Navigate to="/admin/operations" replace />} />
             <Route path="operations" element={<OperationsHub />} />
+            <Route path="import" element={<BulkImportCenterPage />} />
             <Route path="pages" element={<PagesManager />} />
-            <Route path="community" element={<CommunityManager />} />
+            <Route path="community" element={<Navigate to="/admin" replace />} />
             <Route path="ratings" element={<RatingsManager />} />
             <Route path="jobs" element={<JobsManager />} />
           </Route>
@@ -355,6 +362,7 @@ export function App() {
           {/* صلاحية الإعلانات */}
           <Route element={<ProtectedAdminRoute requiredPermission="ads.view" />}>
             <Route path="ads" element={<AdsManager />} />
+            <Route path="inventory" element={<AdvertisingInventoryManager />} />
             <Route path="sponsor" element={<SponsorManager />} />
           </Route>
           <Route element={<ProtectedAdminRoute requiredPermission="ads.edit" />}>
@@ -365,8 +373,8 @@ export function App() {
           <Route element={<ProtectedAdminRoute requiredPermission="payments.view" />}>
             <Route path="subscriptions" element={<SubscriptionsManager />} />
             <Route path="payments" element={<PaymentsManager />} />
-            <Route path="auctions" element={<AuctionsManager />} />
-            <Route path="auctions/:id" element={<AuctionLiveMonitor />} />
+            <Route path="auctions" element={<Navigate to="/admin" replace />} />
+            <Route path="auctions/:id" element={<Navigate to="/admin" replace />} />
             <Route path="analytics" element={<AnalyticsFinanceManager />} />
           </Route>
           <Route element={<ProtectedAdminRoute requiredPermission="intelligence.view" />}>
@@ -398,6 +406,11 @@ export function App() {
         <Route path="/search" element={<SearchPage />} />
         <Route path="/market" element={<MarketPage />} />
         <Route path="/offers" element={<OffersPage />} />
+        <Route path="/classifieds" element={<ClassifiedsAndSellPage />} />
+        <Route path="/sell" element={<ClassifiedsAndSellPage />} />
+        <Route path="/more" element={<MoreMenuPage />} />
+        <Route path="/clips" element={<ClipsPage />} />
+        <Route path="/cart" element={<CartPage />} />
         <Route path="/businesses" element={<CommunityBusinessesDirectory />} />
         <Route path="/factories" element={<SpecializedDirectoryView mode="factories" />} />
         <Route path="/workshops" element={<SpecializedDirectoryView mode="workshops" />} />
@@ -420,12 +433,12 @@ export function App() {
         <Route path="/energy" element={<MarketPage initialDeptSlug="energy" customTitle="سوق الطاقة الشمسية والكهرباء" sectionId="energy" />} />
         <Route path="/jobs" element={<SpecializedMarketShell marketId="jobs" />} />
         <Route path="/properties" element={<SpecializedMarketShell marketId="properties" />} />
-        <Route path="/auctions" element={<SpecializedMarketShell marketId="auctions" />} />
-        <Route path="/feed" element={<CommunityFeedPage />} />
-        <Route path="/post/:id/engagements" element={<PostEngagementsPage />} />
-        <Route path="/community" element={<CommunityFeedPage />} />
-        <Route path="/tweets" element={<CommunityFeedPage />} />
-        <Route path="/tweet/:id" element={<CommunityFeedPage />} />
+        <Route path="/auctions" element={<Navigate to="/market" replace />} />
+        <Route path="/feed" element={<Navigate to="/" replace />} />
+        <Route path="/post/:id/engagements" element={<Navigate to="/" replace />} />
+        <Route path="/community" element={<Navigate to="/" replace />} />
+        <Route path="/tweets" element={<Navigate to="/" replace />} />
+        <Route path="/tweet/:id" element={<Navigate to="/" replace />} />
         <Route path="/account" element={<AccountPage />} />
         <Route path="/business-page" element={<BusinessPage />} />
         <Route path="/business-page/:id" element={<BusinessPage />} />

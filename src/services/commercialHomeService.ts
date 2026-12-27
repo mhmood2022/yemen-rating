@@ -1,6 +1,7 @@
 import { supabase } from '../lib/supabase';
 import { formatMarketPrice, isListingPromotionActive } from './marketplaceService';
 import type { MarketListing, MarketOffer } from '../types/marketplace';
+import type { HomeLayoutSection } from '../types/commercePhase2';
 
 export const COMMERCIAL_HOME_CONFIG_KEY = 'commercial_home_config';
 
@@ -39,6 +40,7 @@ export interface CommercialBusinessCard {
   phone?: string | null;
   address?: string | null;
   mapUrl?: string | null;
+  directoryRole?: string | null;
   createdAt?: string;
 }
 
@@ -63,10 +65,17 @@ export interface CommercialReviewHighlight {
 
 export interface CommercialHomeData {
   config: CommercialHomeConfig;
+  layoutSections: HomeLayoutSection[];
   featuredBusinesses: CommercialBusinessCard[];
+  topRatedBusinesses: CommercialBusinessCard[];
+  mostVisitedBusinesses: CommercialBusinessCard[];
+  factoriesBusinesses: CommercialBusinessCard[];
+  transportBusinesses: CommercialBusinessCard[];
+  weddingBusinesses: CommercialBusinessCard[];
   activityGroups: CommercialActivityGroup[];
   latestBusinesses: CommercialBusinessCard[];
   featuredProducts: MarketListing[];
+  latestProducts: MarketListing[];
   featuredServices: MarketListing[];
   featuredOffers: MarketOffer[];
   latestOffers: MarketOffer[];
@@ -130,6 +139,7 @@ function mapBusinessRow(
     | 'blue'
     | 'gray'
     | 'none';
+
   return {
     id: String(row.id),
     name: String(row.name || 'منشأة تجارية'),
@@ -149,18 +159,20 @@ function mapBusinessRow(
     phone: row.phone || null,
     address: row.address || null,
     mapUrl: row.map_url || null,
+    directoryRole: row.directory_role || null,
     createdAt: row.created_at,
   };
 }
 
 export async function fetchCommercialHomeData(): Promise<CommercialHomeData> {
   const nowIso = new Date().toISOString();
-  const [config, catsRes, bizRes, paidSubsRes, promoListingsRes, offersRes, reviewsRes] = await Promise.all([
+  const [config, layoutRes, catsRes, bizRes, paidSubsRes, listingsRes, offersRes, reviewsRes, weddingLinksRes] = await Promise.all([
     fetchCommercialHomeConfig(),
+    supabase.from('home_layout_sections').select('*').order('sort_order', { ascending: true }),
     supabase.from('categories').select('id, name, short_name, slug').order('sort_order', { ascending: true }),
     supabase
       .from('businesses')
-      .select('id, name, slug, category_id, sub_category, city, address, phone, map_url, views_count, logo_url, cover_url, is_verified, badge_type, rating, review_count, is_active, is_hidden, status, created_at')
+      .select('id, name, slug, category_id, sub_category, directory_role, city, address, phone, map_url, views_count, logo_url, cover_url, is_verified, badge_type, rating, review_count, is_active, is_hidden, status, created_at')
       .order('created_at', { ascending: false })
       .limit(120),
     supabase
@@ -172,9 +184,8 @@ export async function fetchCommercialHomeData(): Promise<CommercialHomeData> {
       .select('*, businesses (id, name, slug, logo_url, city, is_verified, badge_type, rating, review_count, is_active, is_hidden, market_store_hidden), market_catalog_products(*), market_departments(*)')
       .eq('publish_status', 'published')
       .eq('is_banned', false)
-      .neq('ad_tier', 'free')
       .order('created_at', { ascending: false })
-      .limit(30),
+      .limit(45),
     supabase
       .from('market_offers')
       .select('*, market_listings (*, market_catalog_products(*), market_departments(*)), businesses (id, name, slug, logo_url, city, is_verified, badge_type, rating, review_count, is_active, is_hidden, market_store_hidden)')
@@ -190,35 +201,35 @@ export async function fetchCommercialHomeData(): Promise<CommercialHomeData> {
       .neq('is_hidden', true)
       .order('created_at', { ascending: false })
       .limit(20),
+    supabase
+      .from('wedding_guide_business_links')
+      .select('business_id')
+      .eq('status', 'approved')
+      .limit(24),
   ]);
 
   const catMap = new Map<string, { name: string; slug: string }>();
   for (const c of (catsRes.data || []) as any[]) {
-    catMap.set(String(c.id), { name: String(c.short_name || c.name || 'نشاط'), slug: String(c.slug || '') });
+    catMap.set(String(c.id), { name: String(c.short_name || c.name || 'نشاط تجاري'), slug: String(c.slug || '') });
   }
 
   const paidSet = new Set<string>();
-  if (config.autoIncludePaidSubscribers) {
-    for (const sub of (paidSubsRes.data || []) as any[]) {
-      if (!sub.business_id) continue;
-      if (!sub.ends_at || new Date(sub.ends_at).getTime() > Date.now()) {
-        paidSet.add(String(sub.business_id));
-      }
+  for (const o of (paidSubsRes.data || []) as any[]) {
+    if (o.business_id && (!o.ends_at || o.ends_at > nowIso)) {
+      paidSet.add(String(o.business_id));
     }
   }
   const featuredSet = new Set<string>(config.featuredBusinessIds);
 
-  const visibleBizRows = ((bizRes.data || []) as any[]).filter(
-    (b) =>
-      b.is_active !== false &&
-      b.is_hidden !== true &&
-      !['hidden', 'suspended', 'banned', 'rejected'].includes(String(b.status || '').toLowerCase())
-  );
+  const visibleBizRows = ((bizRes.data || []) as any[]).filter((b) => {
+    const st = String(b.status || 'active').toLowerCase();
+    return b.is_active !== false && !b.is_hidden && !['hidden', 'suspended', 'banned', 'rejected'].includes(st);
+  });
 
-  const allBizCards = visibleBizRows.map((row) => mapBusinessRow(row, catMap, featuredSet, paidSet));
-  const bizById = new Map(allBizCards.map((b) => [b.id, b]));
+  const allBizCards = visibleBizRows.map((b) => mapBusinessRow(b, catMap, featuredSet, paidSet));
+  const bizById = new Map<string, CommercialBusinessCard>();
+  allBizCards.forEach((b) => bizById.set(b.id, b));
 
-  // المنشآت المميزة (حسب ترتيب الإدارة أولاً ثم الاشتراكات المدفوعة النشطة)
   const featuredBusinesses: CommercialBusinessCard[] = [];
   const seenFeat = new Set<string>();
   for (const id of config.featuredBusinessIds) {
@@ -235,7 +246,28 @@ export async function fetchCommercialHomeData(): Promise<CommercialHomeData> {
     }
   }
 
-  // منشآت حسب النشاط (أقسام حقيقية من categories بها منشآت)
+  const topRatedBusinesses = [...allBizCards]
+    .filter((b) => b.reviewCount > 0 || b.rating > 0)
+    .sort((a, b) => (b.rating - a.rating) || (b.reviewCount - a.reviewCount))
+    .slice(0, 12);
+
+  const mostVisitedBusinesses = [...allBizCards]
+    .sort((a, b) => Number(b.viewsCount || 0) - Number(a.viewsCount || 0))
+    .slice(0, 12);
+
+  const factoriesBusinesses = allBizCards
+    .filter((b) => b.directoryRole === 'factory' || catMap.get(String(b.categoryId || ''))?.slug?.startsWith('factories'))
+    .slice(0, 10);
+
+  const transportBusinesses = allBizCards
+    .filter((b) => b.directoryRole === 'transport' || catMap.get(String(b.categoryId || ''))?.slug === 'transport')
+    .slice(0, 10);
+
+  const weddingIds = new Set(((weddingLinksRes.data || []) as any[]).map((w) => String(w.business_id)));
+  const weddingBusinesses = allBizCards
+    .filter((b) => weddingIds.has(b.id) || catMap.get(String(b.categoryId || ''))?.slug === 'wedding-halls')
+    .slice(0, 10);
+
   const groupsMap = new Map<string, CommercialActivityGroup>();
   for (const b of allBizCards) {
     const cId = b.categoryId || 'general';
@@ -256,8 +288,7 @@ export async function fetchCommercialHomeData(): Promise<CommercialHomeData> {
     .sort((a, b) => b.count - a.count)
     .slice(0, 6);
 
-  // المنتجات والخدمات المروّجة المدفوعة فقط
-  const promoListings: MarketListing[] = ((promoListingsRes.data || []) as any[])
+  const allListings: MarketListing[] = ((listingsRes.data || []) as any[])
     .map((r) => ({
       ...r,
       images: Array.isArray(r.images) && r.images.length > 0 ? r.images : r.market_catalog_products?.images || [],
@@ -267,14 +298,14 @@ export async function fetchCommercialHomeData(): Promise<CommercialHomeData> {
     }))
     .filter((l: MarketListing) => {
       const b = l.business;
-      if (b && (b.is_active === false || b.is_hidden || b.market_store_hidden)) return false;
-      return isListingPromotionActive(l);
+      return !b || (b.is_active !== false && !b.is_hidden && !b.market_store_hidden);
     });
 
-  const featuredProducts = promoListings.filter((l) => l.listing_kind === 'product').slice(0, 10);
+  const promoListings = allListings.filter((l) => isListingPromotionActive(l));
+  const featuredProducts = promoListings.filter((l) => l.listing_kind === 'product').slice(0, 12);
+  const latestProducts = allListings.filter((l) => l.listing_kind === 'product').slice(0, 12);
   const featuredServices = promoListings.filter((l) => l.listing_kind === 'service').slice(0, 10);
 
-  // العروض السارية (المميزة + الأحدث)
   const activeOffers: MarketOffer[] = ((offersRes.data || []) as any[])
     .map((o) => ({
       ...o,
@@ -299,7 +330,6 @@ export async function fetchCommercialHomeData(): Promise<CommercialHomeData> {
   const featuredOffers = activeOffers.filter((o) => Boolean(o.is_sponsored || (o.listing && isListingPromotionActive(o.listing))));
   const latestOffers = activeOffers.slice(0, 12);
 
-  // تقييمات حقيقية مرتبطة بمنشآت ظاهرة
   const recentReviews: CommercialReviewHighlight[] = [];
   for (const r of (reviewsRes.data || []) as any[]) {
     const biz = bizById.get(String(r.entity_id || ''));
@@ -322,10 +352,17 @@ export async function fetchCommercialHomeData(): Promise<CommercialHomeData> {
 
   return {
     config,
+    layoutSections: ((layoutRes.data || []) as HomeLayoutSection[]),
     featuredBusinesses,
+    topRatedBusinesses,
+    mostVisitedBusinesses,
+    factoriesBusinesses,
+    transportBusinesses,
+    weddingBusinesses,
     activityGroups,
-    latestBusinesses: allBizCards.slice(0, 10),
+    latestBusinesses: allBizCards.slice(0, 12),
     featuredProducts,
+    latestProducts,
     featuredServices,
     featuredOffers,
     latestOffers,
