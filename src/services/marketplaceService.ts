@@ -191,7 +191,7 @@ export function formatMarketPrice(amount: number | null | undefined, currency: M
     return 'حسب الاتفاق / عرض سعر';
   }
   const formatted = Number(amount).toLocaleString('en-US', { maximumFractionDigits: 2 });
-  const shortCur = currency === 'YER' ? '﷼' : currency === 'SAR' ? 'ر.س' : currency === 'USD' ? '$' : currency;
+  const shortCur = currency === 'YER' ? 'ر.ي' : currency === 'SAR' ? 'ر.س' : currency === 'USD' ? '$' : currency;
   return `${formatted} ${shortCur}`;
 }
 

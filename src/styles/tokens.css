@@ -1,51 +1,57 @@
 :root {
-  /* Light Mode (Original Navy & Yellow) */
-  --yr-navy: #000000;
-  --yr-navy-light: #162F52;
-  --yr-navy-dark: #071527;
-  --yr-yellow: #F5C400;
-  --yr-yellow-hover: #DDAF00;
-  --yr-orange: #F59E0B;
-  --yr-bg: #F7F8FA;
+  /* Mercado Libre Reference Palette adapted for Yemen Rating */
+  --yr-navy: #333333;
+  --yr-navy-light: #4A4A4A;
+  --yr-navy-dark: #1A1A1A;
+  --yr-yellow: #FFE600;
+  --yr-yellow-hover: #F2D900;
+  --yr-orange: #FF7733;
+  --yr-bg: #EBEBEB;
   --yr-surface: #FFFFFF;
   --yr-card: #FFFFFF;
-  --yr-border: #E2E8F0;
-  --yr-border-subtle: #F1F5F9;
+  --yr-border: #E5E5E5;
+  --yr-border-subtle: #F5F5F5;
 
-  --yr-success: #E01923;
-  --yr-danger: #DC2626;
-  --yr-warning: #F59E0B;
-  --yr-info: #2563EB;
+  --yr-success: #00A650;
+  --yr-danger: #F23D4F;
+  --yr-warning: #FF7733;
+  --yr-info: #3483FA;
 
-  --yr-text-primary: #000000;
-  --yr-text-secondary: #475569;
-  --yr-text-muted: #94A3B8;
+  --yr-text-primary: #333333;
+  --yr-text-secondary: #666666;
+  --yr-text-muted: #999999;
 
-  --yr-radius-sm: 6px;
-  --yr-radius-md: 10px;
-  --yr-radius-card: 14px;
+  /* Mercado Libre Token Aliases */
+  --ml-yellow: #FFE600;
+  --ml-blue: #3483FA;
+  --ml-blue-hover: #2968C8;
+  --ml-green: #00A650;
+  --ml-bg: #EBEBEB;
+  --ml-card: #FFFFFF;
+  --ml-text: #333333;
+
+  --yr-radius-sm: 4px;
+  --yr-radius-md: 6px;
+  --yr-radius-card: 8px;
   --yr-radius-full: 9999px;
 
-  --yr-shadow-sm: 0 1px 2px 0 rgba(11, 31, 58, 0.04);
-  --yr-shadow-card: 0 2px 8px -2px rgba(11, 31, 58, 0.06), 0 1px 4px -1px rgba(11, 31, 58, 0.04);
-  --yr-shadow-modal: 0 12px 32px -4px rgba(11, 31, 58, 0.16);
+  --yr-shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.08);
+  --yr-shadow-card: 0 1px 3px 0 rgba(0, 0, 0, 0.10), 0 1px 2px -1px rgba(0, 0, 0, 0.06);
+  --yr-shadow-modal: 0 12px 32px -4px rgba(0, 0, 0, 0.22);
 
   --yr-font: 'Tahoma', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
 
-/* 100% Pure Black Dark Mode - Zero Blue */
 .dark {
-  --yr-bg: #000000;
-  --yr-surface: #0A0A0A;
-  --yr-card: #0E0E0E;
-  --yr-border: #222222;
-  --yr-border-subtle: #181818;
-
-  --yr-text-primary: #FFFFFF;
-  --yr-text-secondary: #A1A1AA;
-  --yr-text-muted: #71717A;
-
-  --yr-shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.9);
-  --yr-shadow-card: 0 2px 8px -2px rgba(0, 0, 0, 0.95);
-  --yr-shadow-modal: 0 16px 40px -4px rgba(0, 0, 0, 1);
+  --yr-bg: #121212;
+  --yr-surface: #1A1A1A;
+  --yr-card: #1E1E1E;
+  --yr-border: #2C2C2C;
+  --yr-border-subtle: #242424;
+  --yr-text-primary: #F5F5F5;
+  --yr-text-secondary: #B3B3B3;
+  --yr-text-muted: #808080;
+  --yr-shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.7);
+  --yr-shadow-card: 0 2px 8px -2px rgba(0, 0, 0, 0.8);
+  --yr-shadow-modal: 0 16px 40px -4px rgba(0, 0, 0, 0.9);
 }

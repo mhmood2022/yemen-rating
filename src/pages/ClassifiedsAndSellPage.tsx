@@ -147,7 +147,7 @@ export const ClassifiedsAndSellPage: React.FC = () => {
   };
 
   return (
-    <div className="yr-commercial-light min-h-screen bg-[#EBEBEB] text-[#333333] pb-20 font-['Cairo',sans-serif]" dir="rtl">
+    <div className="yr-commercial-light min-h-screen bg-[#EBEBEB] text-[#333333] pb-20" dir="rtl">
       {/* شريط Mercado Libre الأصفر */}
       <header className="sticky top-0 z-30 bg-[#FFE600] shadow-[0_1px_2px_rgba(0,0,0,0.10)]">
         <div className="max-w-[1200px] mx-auto px-3 py-2.5 space-y-2">

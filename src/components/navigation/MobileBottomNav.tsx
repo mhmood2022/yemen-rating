@@ -1,9 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { Home, Heart, ShoppingCart, PlaySquare, Menu } from 'lucide-react';
+import { Home, LayoutGrid, ShoppingCart, PlaySquare, Menu } from 'lucide-react';
 import { fetchMyCartItems } from '../../services/marketplaceService';
 
-export const MobileBottomNav: React.FC<{ onNavigate?: (path: string) => void; variant?: 'dark' | 'light' }> = ({ onNavigate }) => {
+export const MobileBottomNav: React.FC<{ onNavigate?: (path: string) => void; variant?: 'dark' | 'light' }> = ({
+  onNavigate,
+  variant = 'light',
+}) => {
   const [isVisible, setIsVisible] = useState(true);
   const [cartCount, setCartCount] = useState(0);
   const [isNetworkBannerVisible, setIsNetworkBannerVisible] = useState<boolean>(() =>
@@ -75,14 +78,16 @@ export const MobileBottomNav: React.FC<{ onNavigate?: (path: string) => void; va
     else navigate(path);
   };
 
-  // الشريط السفلي المطابق لصورة Mercado Libre تماماً
+  // المطابقة الحرفية لأزرار Mercado Libre الـ 5 (الرئيسية - الأقسام - السلة - فيديو - المزيد)
   const items = [
     { path: '/', label: 'الرئيسية', icon: Home },
-    { path: '/bookmarks', label: 'المفضلة', icon: Heart },
+    { path: '/categories', label: 'الأقسام', icon: LayoutGrid },
     { path: '/cart', label: 'السلة', icon: ShoppingCart },
     { path: '/clips', label: 'فيديو', icon: PlaySquare },
     { path: '/more', label: 'المزيد', icon: Menu },
   ];
+
+  const isDark = variant === 'dark';
 
   return (
     <nav
@@ -93,7 +98,11 @@ export const MobileBottomNav: React.FC<{ onNavigate?: (path: string) => void; va
         paddingBottom: isNetworkBannerVisible ? '0px' : 'env(safe-area-inset-bottom, 0px)',
         transition: 'transform 0.28s ease-out, bottom 0.25s ease-out',
       }}
-      className="fixed left-0 right-0 z-50 bg-white border-t border-[#E6E6E6] shadow-[0_-1px_8px_rgba(0,0,0,0.06)]"
+      className={`fixed left-0 right-0 z-50 border-t ${
+        isDark
+          ? 'bg-[#0B0B0B] border-zinc-800 text-zinc-300'
+          : 'bg-white border-[#E6E6E6] shadow-[0_-1px_8px_rgba(0,0,0,0.06)]'
+      }`}
       dir="rtl"
     >
       <div className="grid grid-cols-5 h-14 max-w-md mx-auto">
@@ -108,7 +117,13 @@ export const MobileBottomNav: React.FC<{ onNavigate?: (path: string) => void; va
               key={item.path}
               onClick={() => go(item.path)}
               className={`flex flex-col items-center justify-center gap-0.5 transition-colors relative ${
-                isActive ? 'text-[#3483FA]' : 'text-[#666666] hover:text-[#333333]'
+                isActive
+                  ? isDark
+                    ? 'text-white'
+                    : 'text-[#3483FA]'
+                  : isDark
+                  ? 'text-zinc-400 hover:text-white'
+                  : 'text-[#666666] hover:text-[#333333]'
               }`}
             >
               <div className="relative">

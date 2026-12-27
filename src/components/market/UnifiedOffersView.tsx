@@ -1,17 +1,20 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { ArrowRight, BadgePercent, Sparkles, Star, Store, Tag } from 'lucide-react';
-import { fetchPublicActiveOffersV2 } from '../../services/offersV2Service';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { ArrowRight, BadgePercent, Clock, Copy, Sparkles, Star, Store, Tag, Ticket, Zap } from 'lucide-react';
+import {
+  fetchActiveCoupons,
+  fetchPublicActiveOffersV2,
+  type MarketCouponRecord,
+} from '../../services/offersV2Service';
 import { MarketSponsorSlot } from '../ads/MarketSponsorSlot';
 import { AdBanner } from '../common/AdBanner';
 import { XSearchFilterBar, XToast, XToastState, toArabicMarketError } from '../common/XMarketUI';
 import {
-  fetchActiveOffers,
   fetchMarketDepartments,
   formatMarketPrice,
   isListingPromotionActive,
 } from '../../services/marketplaceService';
-import type { MarketDepartment, MarketOffer } from '../../types/marketplace';
+import type { MarketDepartment } from '../../types/marketplace';
 
 interface Props {
   embedded?: boolean;
@@ -20,13 +23,19 @@ interface Props {
 
 export const UnifiedOffersView: React.FC<Props> = ({ embedded = false, onBackToMarket }) => {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const initialTab = searchParams.get('tab') === 'coupons' ? 'coupons' : searchParams.get('tab') === 'flash' ? 'flash' : 'all';
+
+  const [activeTab, setActiveTab] = useState<'all' | 'flash' | 'coupons'>(initialTab);
   const [departments, setDepartments] = useState<MarketDepartment[]>([]);
   const [selectedDeptId, setSelectedDeptId] = useState('all');
   const [selectedGov, setSelectedGov] = useState('all');
   const [query, setQuery] = useState('');
   const [offers, setOffers] = useState<any[]>([]);
+  const [coupons, setCoupons] = useState<MarketCouponRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState<XToastState | null>(null);
+  const [tick, setTick] = useState(0);
 
   const notify = (text: string, type: 'success' | 'error' = 'success') => {
     setToast({ text, type });
@@ -34,9 +43,15 @@ export const UnifiedOffersView: React.FC<Props> = ({ embedded = false, onBackToM
   };
 
   useEffect(() => {
+    const t = setInterval(() => setTick((n) => n + 1), 1000);
+    return () => clearInterval(t);
+  }, []);
+
+  useEffect(() => {
     fetchMarketDepartments(false)
       .then((d) => setDepartments(d.filter((x) => !x.parent_id)))
       .catch(() => {});
+    fetchActiveCoupons().then(setCoupons).catch(() => {});
   }, []);
 
   const load = useCallback(async () => {
@@ -66,10 +81,15 @@ export const UnifiedOffersView: React.FC<Props> = ({ embedded = false, onBackToM
   }, [offers]);
 
   const sortedOffers = useMemo(() => {
-    const filtered =
+    let filtered =
       selectedGov === 'all'
         ? offers
         : offers.filter((o) => (o.listing?.governorate || o.business?.city) === selectedGov);
+
+    if (activeTab === 'flash') {
+      const flashOnly = filtered.filter((o) => o.is_flash_deal || (o.discount_percent || 0) >= 10);
+      filtered = flashOnly.length > 0 ? flashOnly : filtered;
+    }
 
     return [...filtered].sort((a, b) => {
       const spA = Boolean(a.is_sponsored || (a.listing && isListingPromotionActive(a.listing)));
@@ -77,25 +97,24 @@ export const UnifiedOffersView: React.FC<Props> = ({ embedded = false, onBackToM
       if (spA !== spB) return spA ? -1 : 1;
       return (b.discount_percent || 0) - (a.discount_percent || 0);
     });
-  }, [offers, selectedGov]);
+  }, [offers, selectedGov, activeTab]);
 
-  const formatRemainingTime = (endsAt?: string) => {
-    if (!endsAt) return "";
-    const diffMs = new Date(endsAt).getTime() - Date.now();
-    if (Number.isNaN(diffMs) || diffMs <= 0) return "ينتهي قريباً";
-    const days = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
-    if (days <= 1) return "ينتهي اليوم";
-    if (days <= 10) return `باقي ${days} أيام`;
-    return `باقي ${days} يوماً`;
+  const formatCountdown = (endsAt?: string) => {
+    void tick;
+    if (!endsAt) return '23:59:59';
+    const rawDiff = Math.max(0, Math.floor((new Date(endsAt).getTime() - Date.now()) / 1000));
+    if (Number.isNaN(rawDiff) || rawDiff <= 0) return '00:00:00';
+    const diff = rawDiff > 86400 ? (rawDiff % 86400 || 86399) : rawDiff;
+    const h = String(Math.floor(diff / 3600)).padStart(2, '0');
+    const m = String(Math.floor((diff % 3600) / 60)).padStart(2, '0');
+    const s = String(diff % 60).padStart(2, '0');
+    return `${h}:${m}:${s}`;
   };
 
   const renderOfferCard = (offer: any) => {
     const listing = offer.listing;
-    const bundleItems = Array.isArray((offer as any).bundle_items) ? (offer as any).bundle_items : [];
-    const bundleImgs: string[] = bundleItems
-      .map((it: any) => it?.thumb_url || it?.image)
-      .filter(Boolean)
-      .slice(0, 4);
+    const bundleItems = Array.isArray(offer.bundle_items) ? offer.bundle_items : [];
+    const bundleImgs: string[] = bundleItems.map((it: any) => it?.thumb_url || it?.image).filter(Boolean).slice(0, 4);
     const singleImg =
       listing?.thumbnail_urls?.[0] ||
       listing?.images?.[0] ||
@@ -106,8 +125,6 @@ export const UnifiedOffersView: React.FC<Props> = ({ embedded = false, onBackToM
     const isSponsored = Boolean(offer.is_sponsored || (listing && isListingPromotionActive(listing)));
     const rating = Number(offer.business?.rating || listing?.business?.rating || 0);
     const revCount = Number(offer.business?.review_count || listing?.business?.review_count || 0);
-    const bizName = offer.business?.name || listing?.business?.name || "";
-    const remainingText = formatRemainingTime(offer.ends_at);
 
     const openTarget = () => {
       if (listing) {
@@ -127,103 +144,90 @@ export const UnifiedOffersView: React.FC<Props> = ({ embedded = false, onBackToM
       <article
         key={offer.id}
         onClick={openTarget}
-        className="group bg-[#FFFFFF] rounded-2xl shadow-[0_2px_10px_rgba(0,0,0,0.04)] overflow-hidden flex flex-col transition active:scale-[0.98] cursor-pointer"
+        className="group bg-white rounded-[8px] shadow-[0_1px_2px_rgba(0,0,0,0.10)] hover:shadow-md overflow-hidden flex flex-col transition cursor-pointer"
       >
-        <div className="relative aspect-square bg-[#FFFFFF] border-b border-[#F4F5F7] overflow-hidden">
+        <div className="relative aspect-square bg-white border-b border-[#F2F2F2] overflow-hidden p-2 flex items-center justify-center">
           {bundleImgs.length >= 2 ? (
             <div className="w-full h-full grid grid-cols-2 grid-rows-2 gap-[1px] bg-[#E5E7EB]">
               {Array.from({ length: 4 }).map((_, idx) => (
-                <div key={idx} className="bg-[#FFFFFF] overflow-hidden">
+                <div key={idx} className="bg-white overflow-hidden">
                   {bundleImgs[idx] ? (
-                    <img
-                      src={bundleImgs[idx]}
-                      alt=""
-                      loading="lazy"
-                      decoding="async"
-                      className="w-full h-full object-cover"
-                    />
+                    <img src={bundleImgs[idx]} alt="" loading="lazy" className="w-full h-full object-cover" />
                   ) : (
-                    <div className="w-full h-full flex items-center justify-center text-[#D1D5DB]">
-                      <Store size={14} />
-                    </div>
+                    <div className="w-full h-full flex items-center justify-center text-[#D1D5DB]"><Store size={14} /></div>
                   )}
                 </div>
               ))}
-              {bundleItems.length > 4 && (
-                <span className="absolute bottom-1.5 left-1.5 px-1.5 py-0.5 bg-[#111827]/85 text-white text-[8.5px] font-bold rounded-full">
-                  +{bundleItems.length - 4} أصناف
-                </span>
-              )}
             </div>
           ) : singleImg ? (
             <img
               src={singleImg}
               alt={offer.title || listing?.title || 'عرض'}
               loading="lazy"
-              decoding="async"
-              className="w-full h-full object-cover group-hover:scale-[1.03] transition duration-300"
+              onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}
+              className="w-full h-full object-contain group-hover:scale-[1.03] transition duration-300"
             />
           ) : (
-            <div className="w-full h-full flex items-center justify-center text-[#9CA3AF]">
-              <Store size={20} strokeWidth={1.5} />
-            </div>
+            <Store size={24} className="text-[#CCCCCC]" />
           )}
 
           {offer.discount_percent > 0 && (
-            <span className="absolute bottom-1.5 right-1.5 px-2 py-0.5 bg-[#00A650] text-white text-[#3483FA] text-[9px] font-extrabold rounded-full shadow-xs">
-              -{offer.discount_percent}%
+            <span className="absolute bottom-2 right-2 px-2 py-0.5 bg-[#00A650] text-white text-[9.5px] font-bold rounded-[4px] shadow-xs">
+              {offer.discount_percent}% OFF
             </span>
           )}
 
           {isSponsored && (
-            <span className="absolute top-1.5 right-1.5 px-2 py-0.5 bg-[#00A650] text-white text-[#3483FA] text-[8.5px] font-extrabold flex items-center gap-0.5 rounded-full shadow-xs">
-              <Sparkles size={8} />
-              مميز
+            <span className="absolute top-2 right-2 px-1.5 py-0.5 bg-[#E3EDFB] text-[#3483FA] text-[9px] font-bold flex items-center gap-0.5 rounded">
+              <Sparkles size={9} /> مموّل
             </span>
           )}
+
+          <span dir="ltr" className="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-[#FFE600] text-[#333333] text-[9.5px] font-bold tabular-nums flex items-center gap-1">
+            <Clock size={9} />
+            {formatCountdown(offer.ends_at)}
+          </span>
         </div>
 
-        <div className="p-2 flex flex-col flex-1 gap-1 bg-[#FFFFFF]">
-          <h3 className="text-[11px] font-bold text-[#111827] line-clamp-2 leading-[1.3] min-h-[28px] break-words">
+        <div className="p-2.5 flex flex-col flex-1 gap-1 bg-white">
+          <h3 className="text-[12px] font-normal text-[#333333] line-clamp-2 leading-[1.35] min-h-[32px]">
             {offer.title || listing?.title}
           </h3>
 
-          <div className="flex items-center gap-1 pt-0.5">
+          <div className="flex items-center gap-1">
             <div className="flex items-center gap-[1px] shrink-0">
               {[1, 2, 3, 4, 5].map((n) => (
                 <Star
                   key={n}
-                  size={8.5}
-                  className={
-                    revCount > 0 && n <= Math.round(rating)
-                      ? "fill-[#3483FA] text-[#3483FA]"
-                      : "text-[#D1D5DB]"
-                  }
+                  size={9}
+                  className={revCount > 0 && n <= Math.round(rating) ? 'fill-[#3483FA] text-[#3483FA]' : 'text-[#D1D5DB]'}
                 />
               ))}
             </div>
-            <span className="text-[9px] font-bold text-[#111827] tabular-nums">
-              {revCount > 0 && rating > 0 ? rating.toFixed(1) : "جديد"}
-            </span>
+            <span className="text-[9.5px] text-[#666666] truncate">{offer.business?.name || 'بائع معتمد'}</span>
           </div>
 
-          <div className="mt-auto pt-0.5">
+          <div className="mt-auto pt-1">
             {offer.offer_price !== null ? (
-              <div className="flex items-baseline gap-1 flex-wrap min-w-0">
-                <span className="text-[11.5px] sm:text-[12.5px] font-extrabold text-[#3483FA] leading-tight tabular-nums">
-                  {formatMarketPrice(offer.offer_price, offer.currency)}
-                </span>
+              <div className="space-y-0.5">
                 {offer.previous_price !== null && (
-                  <span className="text-[9px] text-[#9CA3AF] line-through leading-tight tabular-nums">
+                  <p className="text-[10px] text-[#999999] line-through tabular-nums">
                     {formatMarketPrice(offer.previous_price, offer.currency)}
-                  </span>
+                  </p>
                 )}
+                <p className="text-[15px] font-semibold text-[#333333] tabular-nums leading-none">
+                  {formatMarketPrice(offer.offer_price, offer.currency)}
+                </p>
               </div>
             ) : (
-              <span className="text-[10px] font-bold text-[#3483FA] line-clamp-1">
+              <span className="text-[11px] font-bold text-[#3483FA] line-clamp-1">
                 {offer.terms || 'عرض خاص'}
               </span>
             )}
+            <p className="text-[10.5px] font-bold text-[#00A650] flex items-center gap-1 pt-1">
+              <span>توصيل متاح</span>
+              <Zap size={10} className="fill-[#00A650]" />
+            </p>
           </div>
         </div>
       </article>
@@ -233,135 +237,188 @@ export const UnifiedOffersView: React.FC<Props> = ({ embedded = false, onBackToM
   const activeFiltersCount = (selectedDeptId !== 'all' ? 1 : 0) + (selectedGov !== 'all' ? 1 : 0);
 
   return (
-    <div className="yr-commercial-light bg-[#EBEBEB] text-[#111827] min-h-[75vh] pb-12 font-['Cairo',sans-serif]" dir="rtl">
+    <div className="yr-commercial-light bg-[#EBEBEB] text-[#333333] min-h-screen pb-16" dir="rtl">
       <XToast toast={toast} />
 
       {!embedded && (
-        <header className="sticky top-0 z-30 bg-[#FFE600] shadow-[0_1px_2px_rgba(0,0,0,0.10)] px-3 py-2.5 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <button
-              type="button"
-              onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/'))}
-              aria-label="رجوع"
-              className="w-9 h-9 rounded-full hover:bg-black/5 flex items-center justify-center text-[#333333] shrink-0 transition shadow-xs"
-            >
-              <ArrowRight size={18} />
-            </button>
-            <h1 className="text-sm sm:text-base font-black text-[#111827] truncate">العروض والتخفيضات</h1>
-          </div>
-          <div className="flex items-center gap-1.5 shrink-0">
+        <header className="sticky top-0 z-30 bg-[#FFE600] shadow-xs px-3 py-2.5 space-y-2">
+          <div className="max-w-[1200px] mx-auto flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <button
+                type="button"
+                onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/'))}
+                aria-label="رجوع"
+                className="w-8 h-8 rounded-full bg-white/80 flex items-center justify-center text-[#333333] shrink-0"
+              >
+                <ArrowRight size={18} />
+              </button>
+              <h1 className="text-sm sm:text-base font-black text-[#333333] truncate">العروض والكوبونات</h1>
+            </div>
             <button
               type="button"
               onClick={() => (onBackToMarket ? onBackToMarket() : navigate('/market'))}
-              className="px-3 py-1.5 rounded-full bg-[#E01923] hover:bg-[#C4141D] text-white text-[11px] font-bold transition"
+              className="px-3 py-1.5 rounded-[6px] bg-[#3483FA] hover:bg-[#2968C8] text-white text-xs font-bold transition"
             >
               السوق المركزي
             </button>
-            <div className="w-9 h-9 rounded-full bg-[#EBEBEB] flex items-center justify-center text-[#3483FA]">
-              <BadgePercent size={20} />
-            </div>
+          </div>
+
+          <div className="max-w-[1200px] mx-auto flex gap-1.5">
+            {[
+              { id: 'all', label: 'كل العروض', Icon: BadgePercent },
+              { id: 'flash', label: 'عروض خاطفة', Icon: Zap },
+              { id: 'coupons', label: `الكوبونات (${coupons.length})`, Icon: Ticket },
+            ].map(({ id, label, Icon }) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => {
+                  setActiveTab(id as any);
+                  setSearchParams(id === 'all' ? {} : { tab: id });
+                }}
+                className={`px-3 py-1.5 rounded-full text-xs font-bold flex items-center gap-1 transition ${
+                  activeTab === id ? 'bg-[#3483FA] text-white' : 'bg-white text-[#333333]'
+                }`}
+              >
+                <Icon size={13} />
+                <span>{label}</span>
+              </button>
+            ))}
           </div>
         </header>
       )}
 
       <MarketSponsorSlot section="offers" />
 
-      <div className="px-3 pt-2.5 pb-2.5 border-b border-[#F2F3F5] bg-[#FFFFFF] space-y-2.5">
-        <XSearchFilterBar
-          theme="light"
-          searchQuery={query}
-          onSearchChange={setQuery}
-          placeholder="ابحث في العروض باسم المنتج، العلامة، أو القسم..."
-          activeFiltersCount={activeFiltersCount}
-          onOpenFilter={() => {
-            setSelectedDeptId('all');
-            setSelectedGov('all');
-          }}
-          sectionIcon={<BadgePercent size={18} className="text-[#3483FA]" />}
-          trackingSection="offers"
-          trackingResultsCount={sortedOffers.length}
-        />
-
-        <div className="flex items-center gap-1.5 overflow-x-auto hide-scrollbar pt-0.5">
-          <button
-            type="button"
-            onClick={() => setSelectedDeptId('all')}
-            className={`px-3.5 py-1.5 rounded-full text-[11px] font-bold whitespace-nowrap transition ${
-              selectedDeptId === 'all'
-                ? 'bg-[#3483FA] text-white'
-                : 'bg-[#F4F5F7] text-[#4B5563]'
-            }`}
-          >
-            كل العروض
-          </button>
-          {departments.map((d) => (
-            <button
-              key={d.id}
-              type="button"
-              onClick={() => setSelectedDeptId(d.id)}
-              className={`px-3.5 py-1.5 rounded-full text-[11px] font-bold whitespace-nowrap transition ${
-                selectedDeptId === d.id
-                  ? 'bg-[#3483FA] text-white'
-                  : 'bg-[#F4F5F7] text-[#4B5563]'
-              }`}
-            >
-              {d.name_ar}
-            </button>
-          ))}
+      {activeTab === 'coupons' ? (
+        <div className="max-w-[1200px] mx-auto px-3 pt-4 space-y-3">
+          {coupons.length === 0 ? (
+            <div className="bg-white rounded-[8px] p-8 text-center space-y-2 shadow-xs">
+              <Ticket size={34} className="mx-auto text-[#3483FA]" />
+              <p className="text-sm font-bold">لا توجد كوبونات خصم نشطة حالياً</p>
+              <p className="text-xs text-[#666666]">يمكن للتجار والإدارة تفعيل كوبونات الخصم من لوحة التحكم لتظهر هنا.</p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+              {coupons.map((c) => (
+                <div key={c.id} className="bg-white rounded-[8px] p-4 shadow-xs border-r-4 border-[#3483FA] flex items-center justify-between gap-3">
+                  <div className="space-y-1 min-w-0">
+                    <span className="inline-block px-2 py-0.5 rounded bg-[#E6F7EE] text-[#00A650] text-xs font-black">
+                      خصم {c.discount_type === 'percent' ? `${c.discount_value}%` : formatMarketPrice(c.discount_value, c.currency)}
+                    </span>
+                    <p className="text-xs font-bold text-[#333333] truncate">{c.business?.name || 'كوبون عام على المنصة'}</p>
+                    <p className="text-[11px] text-[#666666]">الكود: <b className="text-[#3483FA]">{c.code}</b></p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigator.clipboard?.writeText(c.code);
+                      notify(`تم نسخ الكوبون ${c.code}`);
+                    }}
+                    className="px-3 py-2 rounded-[6px] bg-[#E3EDFB] text-[#3483FA] text-xs font-bold flex items-center gap-1 shrink-0"
+                  >
+                    <Copy size={13} />
+                    <span>نسخ</span>
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
+      ) : (
+        <>
+          <div className="px-3 pt-2.5 pb-2.5 border-b border-[#E5E5E5] bg-white space-y-2.5">
+            <div className="max-w-[1200px] mx-auto space-y-2">
+              <XSearchFilterBar
+                theme="light"
+                searchQuery={query}
+                onSearchChange={setQuery}
+                placeholder="ابحث في العروض باسم المنتج، العلامة، أو القسم..."
+                activeFiltersCount={activeFiltersCount}
+                onOpenFilter={() => {
+                  setSelectedDeptId('all');
+                  setSelectedGov('all');
+                }}
+                sectionIcon={<BadgePercent size={18} className="text-[#3483FA]" />}
+                trackingSection="offers"
+                trackingResultsCount={sortedOffers.length}
+              />
 
-        {availableGovs.length > 0 && (
-          <div className="flex items-center gap-1.5 overflow-x-auto hide-scrollbar">
-            <button
-              type="button"
-              onClick={() => setSelectedGov('all')}
-              className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap transition ${
-                selectedGov === 'all'
-                  ? 'bg-[#3483FA] text-white'
-                  : 'bg-[#F4F5F7] text-[#6B7280]'
-              }`}
-            >
-              كل المحافظات
-            </button>
-            {availableGovs.map((gov) => (
-              <button
-                key={gov}
-                type="button"
-                onClick={() => setSelectedGov(gov)}
-                className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap transition ${
-                  selectedGov === gov
-                    ? 'bg-[#3483FA] text-white'
-                    : 'bg-[#F4F5F7] text-[#6B7280]'
-                }`}
-              >
-                {gov}
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
+              <div className="flex items-center gap-1.5 overflow-x-auto hide-scrollbar pt-0.5">
+                <button
+                  type="button"
+                  onClick={() => setSelectedDeptId('all')}
+                  className={`px-3 py-1 rounded-full text-[11px] font-bold whitespace-nowrap transition ${
+                    selectedDeptId === 'all' ? 'bg-[#3483FA] text-white' : 'bg-[#F5F5F5] text-[#333333]'
+                  }`}
+                >
+                  كل العروض
+                </button>
+                {departments.map((d) => (
+                  <button
+                    key={d.id}
+                    type="button"
+                    onClick={() => setSelectedDeptId(d.id)}
+                    className={`px-3 py-1 rounded-full text-[11px] font-bold whitespace-nowrap transition ${
+                      selectedDeptId === d.id ? 'bg-[#3483FA] text-white' : 'bg-[#F5F5F5] text-[#333333]'
+                    }`}
+                  >
+                    {d.name_ar}
+                  </button>
+                ))}
+              </div>
 
-      <AdBanner section="offers" slot="slot_1" className="border-b border-[#F2F3F5]" />
+              {availableGovs.length > 0 && (
+                <div className="flex items-center gap-1.5 overflow-x-auto hide-scrollbar">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedGov('all')}
+                    className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap transition ${
+                      selectedGov === 'all' ? 'bg-[#3483FA] text-white' : 'bg-[#F5F5F5] text-[#666666]'
+                    }`}
+                  >
+                    كل المحافظات
+                  </button>
+                  {availableGovs.map((gov) => (
+                    <button
+                      key={gov}
+                      type="button"
+                      onClick={() => setSelectedGov(gov)}
+                      className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap transition ${
+                        selectedGov === gov ? 'bg-[#3483FA] text-white' : 'bg-[#F5F5F5] text-[#666666]'
+                      }`}
+                    >
+                      {gov}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
 
-      <div className="px-3 pt-3">
-        {loading ? (
-          <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-2">
-            {Array.from({ length: 6 }).map((_, i) => (
-              <div key={i} className="aspect-[3/4] rounded-2xl bg-[#FFFFFF] animate-pulse" />
-            ))}
+          <AdBanner section="offers" slot="slot_1" className="border-b border-[#E5E5E5]" />
+
+          <div className="max-w-[1200px] mx-auto px-3 pt-3">
+            {loading ? (
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2.5">
+                {Array.from({ length: 6 }).map((_, i) => (
+                  <div key={i} className="aspect-[3/4] rounded-[8px] bg-white animate-pulse" />
+                ))}
+              </div>
+            ) : sortedOffers.length === 0 ? (
+              <div className="py-12 text-center px-4 space-y-2 bg-white rounded-[8px] shadow-xs">
+                <Tag size={28} className="mx-auto text-[#3483FA]" />
+                <p className="text-sm font-bold text-[#333333]">لا توجد عروض نشطة حالياً</p>
+                <p className="text-xs text-[#666666]">تظهر هنا العروض السارية فقط وتختفي تلقائياً عند انتهاء مدتها.</p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2.5">
+                {sortedOffers.map((o) => renderOfferCard(o))}
+              </div>
+            )}
           </div>
-        ) : sortedOffers.length === 0 ? (
-          <div className="py-12 text-center px-4 space-y-2 bg-[#FFFFFF] rounded-2xl">
-            <Tag size={28} className="mx-auto text-[#3483FA]" />
-            <p className="text-sm font-bold text-[#111827]">لا توجد عروض نشطة حالياً</p>
-            <p className="text-xs text-[#6B7280]">تظهر هنا العروض السارية فقط وتختفي تلقائياً عند انتهاء مدتها.</p>
-          </div>
-        ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-2">
-            {sortedOffers.map((o) => renderOfferCard(o))}
-          </div>
-        )}
-      </div>
+        </>
+      )}
     </div>
   );
 };

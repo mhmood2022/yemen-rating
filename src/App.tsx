@@ -13,6 +13,9 @@ const SpecializedMarketShell = lazyNamed(() => import('./pages/SpecializedMarket
 const MarketPage = lazyNamed(() => import('./pages/MarketPages'), 'MarketPage');
 const CartPage = lazyNamed(() => import('./pages/CartPage'), 'CartPage');
 const ClipsPage = lazyNamed(() => import('./pages/ClipsPage'), 'ClipsPage');
+const CarsMarketPage = lazyNamed(() => import('./pages/CarsMarketPage'), 'CarsMarketPage');
+const CategoriesExplorerPage = lazyNamed(() => import('./pages/CategoriesExplorerPage'), 'CategoriesExplorerPage');
+const OfficialStoresPage = lazyNamed(() => import('./pages/OfficialStoresPage'), 'OfficialStoresPage');
 const MoreMenuPage = lazyNamed(() => import('./pages/MoreMenuPage'), 'MoreMenuPage');
 const ClassifiedsAndSellPage = lazyNamed(() => import('./pages/ClassifiedsAndSellPage'), 'ClassifiedsAndSellPage');
 const OffersPage = lazyNamed(() => import('./pages/MarketPages'), 'OffersPage');
@@ -22,6 +25,7 @@ const CommunityBusinessesDirectory = lazyNamed(() => import('./components/commun
 const WeddingGuideView = lazyNamed(() => import('./components/community/WeddingGuideView'), 'WeddingGuideView');
 const SpecializedDirectoryView = lazyNamed(() => import('./components/community/SpecializedDirectoryView'), 'SpecializedDirectoryView');
 const MarketplaceManager = lazyNamed(() => import('./pages/admin/markets/MarketplaceManager'), 'MarketplaceManager');
+const CommerceOperationsHubPage = lazyNamed(() => import('./pages/admin/commerce/CommerceOperationsHubPage'), 'CommerceOperationsHubPage');
 const BulkImportCenterPage = lazyNamed(() => import('./pages/admin/import/BulkImportCenterPage'), 'BulkImportCenterPage');
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 
@@ -346,6 +350,7 @@ export function App() {
           <Route element={<ProtectedAdminRoute requiredPermission="facilities.view" />}>
             <Route path="companies" element={<CompaniesManager />} />
             <Route path="markets" element={<MarketplaceManager />} />
+            <Route path="commerce" element={<CommerceOperationsHubPage />} />
             <Route path="banks" element={<Navigate to="/admin/companies?category=banks" replace />} />
           </Route>
           <Route element={<ProtectedAdminRoute requiredPermission="facilities.edit" />}>
@@ -406,11 +411,15 @@ export function App() {
         <Route path="/search" element={<SearchPage />} />
         <Route path="/market" element={<MarketPage />} />
         <Route path="/offers" element={<OffersPage />} />
+          <Route path="/coupons" element={<Navigate to="/offers?tab=coupons" replace />} />
         <Route path="/classifieds" element={<ClassifiedsAndSellPage />} />
         <Route path="/sell" element={<ClassifiedsAndSellPage />} />
         <Route path="/more" element={<MoreMenuPage />} />
         <Route path="/clips" element={<ClipsPage />} />
+          <Route path="/stores" element={<OfficialStoresPage />} />
+          <Route path="/categories" element={<CategoriesExplorerPage />} />
         <Route path="/cart" element={<CartPage />} />
+          <Route path="/orders" element={<Navigate to="/cart?tab=orders" replace />} />
         <Route path="/businesses" element={<CommunityBusinessesDirectory />} />
         <Route path="/factories" element={<SpecializedDirectoryView mode="factories" />} />
         <Route path="/workshops" element={<SpecializedDirectoryView mode="workshops" />} />
@@ -429,7 +438,7 @@ export function App() {
         <Route path="/market/listing/:listingId" element={<MarketListingDetailPage />} />
         <Route path="/market/section/:sectionId" element={<SpecializedMarketShell />} />
         <Route path="/phones" element={<MarketPage initialDeptSlug="phones" customTitle="سوق الهواتف والإلكترونيات" sectionId="phones" />} />
-        <Route path="/cars" element={<MarketPage initialDeptSlug="cars" customTitle="سوق السيارات" sectionId="cars" />} />
+        <Route path="/cars" element={<CarsMarketPage />} />
         <Route path="/energy" element={<MarketPage initialDeptSlug="energy" customTitle="سوق الطاقة الشمسية والكهرباء" sectionId="energy" />} />
         <Route path="/jobs" element={<SpecializedMarketShell marketId="jobs" />} />
         <Route path="/properties" element={<SpecializedMarketShell marketId="properties" />} />

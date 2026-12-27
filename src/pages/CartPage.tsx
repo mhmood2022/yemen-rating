@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { ArrowRight, Minus, Plus, ShoppingCart, Store, Tag, Trash2, Truck } from 'lucide-react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { ArrowRight, CheckCircle2, Minus, Package, Plus, ShoppingCart, Store, Tag, Trash2, Truck } from 'lucide-react';
 import { toast } from 'sonner';
 import { MobileBottomNav } from '../components/navigation/MobileBottomNav';
 import { YEMEN_GOV_FILTER_OPTIONS } from '../components/common/XMarketUI';
@@ -14,10 +14,39 @@ import {
 } from '../services/marketplaceService';
 import type { MarketCartItem } from '../types/marketplace';
 
+const ORDER_STAGE_LABELS: Record<string, string> = {
+  new: 'طلب جديد',
+  pending: 'بانتظار التأكيد',
+  accepted: 'مقبول',
+  preparing: 'قيد التجهيز',
+  ready_for_pickup: 'جاهز للتسليم',
+  out_for_delivery: 'في طريق التوصيل',
+  delivered: 'تم التسليم',
+  completed: 'مكتمل',
+  cancelled: 'ملغي',
+};
+
+const SHIPMENT_LABELS: Record<string, string> = {
+  assigned: 'تم إسناد المندوب',
+  picked_up: 'تم الاستلام من البائع',
+  in_transit: 'في الطريق',
+  out_for_delivery: 'خرج للتوصيل',
+  delivered: 'تم التسليم بنجاح',
+  failed: 'تعذر التسليم',
+  returned: 'مرتجع',
+};
+
 export const CartPage: React.FC = () => {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [activeTab, setActiveTab] = useState<'cart' | 'orders'>(
+    searchParams.get('tab') === 'orders' ? 'orders' : 'cart'
+  );
+
   const [items, setItems] = useState<MarketCartItem[]>([]);
+  const [myOrders, setMyOrders] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadingOrders, setLoadingOrders] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   const [couponCode, setCouponCode] = useState('');
@@ -41,8 +70,44 @@ export const CartPage: React.FC = () => {
     }
   };
 
+  const loadOrders = async () => {
+    setLoadingOrders(true);
+    try {
+      const { data: authRes } = await supabase.auth.getUser();
+      const uid = authRes?.user?.id;
+      if (!uid) {
+        setMyOrders([]);
+        return;
+      }
+      const { data: reqs } = await supabase
+        .from('market_requests')
+        .select('*, businesses(id, name, city), market_listings(id, title, images)')
+        .eq('buyer_id', uid)
+        .order('created_at', { ascending: false })
+        .limit(30);
+
+      const orderRows = (reqs || []) as any[];
+      const ids = orderRows.map((o) => o.id);
+      let shipMap = new Map<string, any>();
+      if (ids.length > 0) {
+        const { data: ships } = await supabase
+          .from('order_shipments')
+          .select('*, partner:delivery_partners(name, phone)')
+          .in('request_id', ids);
+        (ships || []).forEach((s: any) => shipMap.set(s.request_id, s));
+      }
+
+      setMyOrders(orderRows.map((o) => ({ ...o, shipment: shipMap.get(o.id) || null })));
+    } catch {
+      setMyOrders([]);
+    } finally {
+      setLoadingOrders(false);
+    }
+  };
+
   useEffect(() => {
     void loadCart();
+    void loadOrders();
   }, []);
 
   const subtotal = useMemo(() => {
@@ -87,7 +152,8 @@ export const CartPage: React.FC = () => {
       toast.error('الكوبون غير صالح أو منتهي الصلاحية');
       return;
     }
-    if (data.usage_limit && data.used_count >= data.usage_limit) {
+    const maxUses = data.max_uses ?? data.usage_limit;
+    if (maxUses && Number(data.used_count || 0) >= Number(maxUses)) {
       toast.error('تم استهلاك الحد الأقصى لهذا الكوبون');
       return;
     }
@@ -116,6 +182,7 @@ export const CartPage: React.FC = () => {
       toast.error('يرجى إدخال عنوان التوصيل');
       return;
     }
+
     setSubmitting(true);
     try {
       const paymentNote =
@@ -138,6 +205,9 @@ export const CartPage: React.FC = () => {
       setItems([]);
       setAppliedCoupon(null);
       setCouponCode('');
+      await loadOrders();
+      setActiveTab('orders');
+      setSearchParams({ tab: 'orders' });
     } catch (err: any) {
       toast.error(err?.message || 'تعذر إرسال الطلب');
     } finally {
@@ -146,23 +216,95 @@ export const CartPage: React.FC = () => {
   };
 
   return (
-    <div className="yr-commercial-light min-h-screen bg-[#EBEBEB] text-[#333333] pb-20 font-['Cairo',sans-serif]" dir="rtl">
-      <header className="sticky top-0 z-30 bg-[#FFE600] shadow-[0_1px_2px_rgba(0,0,0,0.10)] px-3 py-2.5">
+    <div className="yr-commercial-light min-h-screen bg-[#EBEBEB] text-[#333333] pb-20" dir="rtl">
+      <header className="sticky top-0 z-30 bg-[#FFE600] shadow-[0_1px_2px_rgba(0,0,0,0.10)] px-3 py-2.5 space-y-2">
         <div className="max-w-[1000px] mx-auto flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <button onClick={() => navigate(-1)} className="w-9 h-9 rounded-full hover:bg-black/5 flex items-center justify-center">
+            <button onClick={() => navigate(-1)} className="w-8 h-8 rounded-full hover:bg-black/5 flex items-center justify-center">
               <ArrowRight size={20} />
             </button>
-            <h1 className="text-base font-bold text-[#333333]">سلة المشتريات ({items.length})</h1>
+            <h1 className="text-base font-bold text-[#333333]">المشتريات والطلبات</h1>
           </div>
           <button onClick={() => navigate('/market')} className="text-xs font-semibold text-[#3483FA] bg-white px-3 py-1.5 rounded-full">
             متابعة التسوق
           </button>
         </div>
+
+        <div className="max-w-[1000px] mx-auto flex gap-2">
+          <button
+            type="button"
+            onClick={() => { setActiveTab('cart'); setSearchParams({}); }}
+            className={`px-3.5 py-1.5 rounded-full text-xs font-bold flex items-center gap-1.5 ${
+              activeTab === 'cart' ? 'bg-[#3483FA] text-white' : 'bg-white text-[#333333]'
+            }`}
+          >
+            <ShoppingCart size={13} />
+            <span>السلة ({items.length})</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => { setActiveTab('orders'); setSearchParams({ tab: 'orders' }); }}
+            className={`px-3.5 py-1.5 rounded-full text-xs font-bold flex items-center gap-1.5 ${
+              activeTab === 'orders' ? 'bg-[#3483FA] text-white' : 'bg-white text-[#333333]'
+            }`}
+          >
+            <Package size={13} />
+            <span>طلباتي والشحنات ({myOrders.length})</span>
+          </button>
+        </div>
       </header>
 
       <main className="max-w-[1000px] mx-auto p-3 space-y-3">
-        {loading ? (
+        {activeTab === 'orders' ? (
+          loadingOrders ? (
+            <div className="bg-white rounded-[8px] p-8 text-center text-xs text-[#666666]">جارٍ تحميل طلباتك...</div>
+          ) : myOrders.length === 0 ? (
+            <div className="bg-white rounded-[8px] p-8 text-center space-y-3 shadow-xs">
+              <Package size={36} className="mx-auto text-[#CCCCCC]" />
+              <p className="text-sm font-bold">لا توجد طلبات شراء مسجلة بعد</p>
+              <button onClick={() => navigate('/market')} className="px-5 py-2 rounded-[6px] bg-[#3483FA] text-white text-xs font-bold">
+                ابدأ التسوق
+              </button>
+            </div>
+          ) : (
+            <div className="space-y-2.5">
+              {myOrders.map((ord) => (
+                <div key={ord.id} className="bg-white rounded-[8px] p-3.5 shadow-xs space-y-2">
+                  <div className="flex items-center justify-between gap-2 border-b border-[#F0F0F0] pb-2">
+                    <div>
+                      <p className="text-xs font-bold text-[#333333]">{ord.market_listings?.title || 'طلب منتج'}</p>
+                      <p className="text-[11px] text-[#666666]">{ord.businesses?.name || 'بائع معتمد'} · الكمية: {ord.quantity || 1}</p>
+                    </div>
+                    <span className="px-2.5 py-1 rounded-full bg-[#E3EDFB] text-[#3483FA] text-[10.5px] font-bold">
+                      {ORDER_STAGE_LABELS[ord.order_stage || ord.status] || ord.order_stage || ord.status}
+                    </span>
+                  </div>
+
+                  {ord.shipment ? (
+                    <div className="rounded-[6px] bg-[#E6F7EE] p-2.5 text-xs space-y-1">
+                      <div className="flex items-center justify-between font-bold text-[#00A650]">
+                        <span className="flex items-center gap-1"><Truck size={14} /> {SHIPMENT_LABELS[ord.shipment.shipment_status] || ord.shipment.shipment_status}</span>
+                        <span dir="ltr">{ord.shipment.tracking_code}</span>
+                      </div>
+                      {ord.shipment.partner && (
+                        <p className="text-[11px] text-[#333333]">
+                          شركة/مندوب التوصيل: <b>{ord.shipment.partner.name}</b> ({ord.shipment.partner.phone})
+                        </p>
+                      )}
+                      {ord.shipment.delivered_at && (
+                        <p className="text-[10.5px] text-[#00A650] flex items-center gap-1">
+                          <CheckCircle2 size={12} /> تم تأكيد التسليم
+                        </p>
+                      )}
+                    </div>
+                  ) : (
+                    <p className="text-[11px] text-[#666666]">طريقة الاستلام: {ord.fulfillment_method === 'pickup' ? 'استلام من المنشأة' : 'توصيل للعنوان'} · {ord.notes || ''}</p>
+                  )}
+                </div>
+              ))}
+            </div>
+          )
+        ) : loading ? (
           <div className="bg-white rounded-[8px] p-8 text-center text-xs text-[#666666]">جارٍ تحميل السلة...</div>
         ) : items.length === 0 ? (
           <div className="bg-white rounded-[8px] shadow-[0_1px_2px_rgba(0,0,0,0.10)] p-8 text-center space-y-3">
@@ -178,7 +320,6 @@ export const CartPage: React.FC = () => {
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-            {/* قائمة المنتجات */}
             <div className="md:col-span-2 space-y-2.5">
               {items.map((ci) => {
                 const l = ci.listing;
@@ -223,11 +364,9 @@ export const CartPage: React.FC = () => {
               })}
             </div>
 
-            {/* ملخص الطلب والكوبون والدفع اليمني */}
             <form onSubmit={handleCheckout} className="bg-white rounded-[8px] shadow-[0_1px_2px_rgba(0,0,0,0.08)] p-4 space-y-3 h-fit">
               <h2 className="text-sm font-bold text-[#333333] border-b border-[#F0F0F0] pb-2">ملخص الشراء</h2>
 
-              {/* كوبون الخصم */}
               <div className="flex gap-1.5">
                 <div className="flex-1 flex items-center border border-[#CCCCCC] rounded-[6px] px-2.5 bg-white">
                   <Tag size={14} className="text-[#3483FA] ml-1.5 shrink-0" />

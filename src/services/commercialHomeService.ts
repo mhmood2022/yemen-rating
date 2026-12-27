@@ -63,10 +63,27 @@ export interface CommercialReviewHighlight {
   createdAt: string;
 }
 
+export interface HomeClipPreview {
+  id: string;
+  content: string;
+  video_url: string;
+  views_count: number;
+  likes_count: number;
+  is_sponsored?: boolean;
+  linked_listing_id?: string | null;
+  linked_business_id?: string | null;
+  listing_title?: string;
+  listing_price?: number | null;
+  listing_currency?: string;
+  listing_image?: string;
+  business_name?: string;
+}
+
 export interface CommercialHomeData {
   config: CommercialHomeConfig;
   layoutSections: HomeLayoutSection[];
   featuredBusinesses: CommercialBusinessCard[];
+  officialStores: CommercialBusinessCard[];
   topRatedBusinesses: CommercialBusinessCard[];
   mostVisitedBusinesses: CommercialBusinessCard[];
   factoriesBusinesses: CommercialBusinessCard[];
@@ -76,9 +93,12 @@ export interface CommercialHomeData {
   latestBusinesses: CommercialBusinessCard[];
   featuredProducts: MarketListing[];
   latestProducts: MarketListing[];
+  mostViewedProducts: MarketListing[];
+  classifiedListings: MarketListing[];
   featuredServices: MarketListing[];
   featuredOffers: MarketOffer[];
   latestOffers: MarketOffer[];
+  latestClips: HomeClipPreview[];
   recentReviews: CommercialReviewHighlight[];
 }
 
@@ -166,47 +186,57 @@ function mapBusinessRow(
 
 export async function fetchCommercialHomeData(): Promise<CommercialHomeData> {
   const nowIso = new Date().toISOString();
-  const [config, layoutRes, catsRes, bizRes, paidSubsRes, listingsRes, offersRes, reviewsRes, weddingLinksRes] = await Promise.all([
-    fetchCommercialHomeConfig(),
-    supabase.from('home_layout_sections').select('*').order('sort_order', { ascending: true }),
-    supabase.from('categories').select('id, name, short_name, slug').order('sort_order', { ascending: true }),
-    supabase
-      .from('businesses')
-      .select('id, name, slug, category_id, sub_category, directory_role, city, address, phone, map_url, views_count, logo_url, cover_url, is_verified, badge_type, rating, review_count, is_active, is_hidden, status, created_at')
-      .order('created_at', { ascending: false })
-      .limit(120),
-    supabase
-      .from('ad_subscription_orders')
-      .select('business_id, ends_at, status')
-      .eq('status', 'active'),
-    supabase
-      .from('market_listings')
-      .select('*, businesses (id, name, slug, logo_url, city, is_verified, badge_type, rating, review_count, is_active, is_hidden, market_store_hidden), market_catalog_products(*), market_departments(*)')
-      .eq('publish_status', 'published')
-      .eq('is_banned', false)
-      .order('created_at', { ascending: false })
-      .limit(45),
-    supabase
-      .from('market_offers')
-      .select('*, market_listings (*, market_catalog_products(*), market_departments(*)), businesses (id, name, slug, logo_url, city, is_verified, badge_type, rating, review_count, is_active, is_hidden, market_store_hidden)')
-      .eq('status', 'active')
-      .lte('starts_at', nowIso)
-      .gt('ends_at', nowIso)
-      .order('is_sponsored', { ascending: false })
-      .order('created_at', { ascending: false })
-      .limit(24),
-    supabase
-      .from('reviews')
-      .select('id, entity_id, stars, comment, is_hidden, created_at')
-      .neq('is_hidden', true)
-      .order('created_at', { ascending: false })
-      .limit(20),
-    supabase
-      .from('wedding_guide_business_links')
-      .select('business_id')
-      .eq('status', 'approved')
-      .limit(24),
-  ]);
+  const [config, layoutRes, catsRes, bizRes, paidSubsRes, listingsRes, offersRes, reviewsRes, weddingLinksRes, clipsRes] =
+    await Promise.all([
+      fetchCommercialHomeConfig(),
+      supabase.from('home_layout_sections').select('*').order('sort_order', { ascending: true }),
+      supabase.from('categories').select('id, name, short_name, slug').order('sort_order', { ascending: true }),
+      supabase
+        .from('businesses')
+        .select('id, name, slug, category_id, sub_category, directory_role, city, address, phone, map_url, views_count, logo_url, cover_url, is_verified, badge_type, rating, review_count, is_active, is_hidden, status, created_at')
+        .order('created_at', { ascending: false })
+        .limit(120),
+      supabase
+        .from('ad_subscription_orders')
+        .select('business_id, ends_at, status')
+        .eq('status', 'active'),
+      supabase
+        .from('market_listings')
+        .select('*, businesses (id, name, slug, logo_url, city, is_verified, badge_type, rating, review_count, is_active, is_hidden, market_store_hidden), market_catalog_products(*), market_departments(*)')
+        .eq('publish_status', 'published')
+        .eq('is_banned', false)
+        .order('created_at', { ascending: false })
+        .limit(60),
+      supabase
+        .from('market_offers')
+        .select('*, market_listings (*, market_catalog_products(*), market_departments(*)), businesses (id, name, slug, logo_url, city, is_verified, badge_type, rating, review_count, is_active, is_hidden, market_store_hidden)')
+        .eq('status', 'active')
+        .lte('starts_at', nowIso)
+        .gt('ends_at', nowIso)
+        .order('is_sponsored', { ascending: false })
+        .order('created_at', { ascending: false })
+        .limit(24),
+      supabase
+        .from('reviews')
+        .select('id, entity_id, stars, comment, is_hidden, created_at')
+        .neq('is_hidden', true)
+        .order('created_at', { ascending: false })
+        .limit(20),
+      supabase
+        .from('wedding_guide_business_links')
+        .select('business_id')
+        .eq('status', 'approved')
+        .limit(24),
+      supabase
+        .from('posts')
+        .select('id, content, video_url, views_count, likes_count, is_sponsored, linked_listing_id, linked_business_id')
+        .eq('is_commercial_clip', true)
+        .eq('clip_status', 'approved')
+        .not('video_url', 'is', null)
+        .order('is_sponsored', { ascending: false })
+        .order('created_at', { ascending: false })
+        .limit(10),
+    ]);
 
   const catMap = new Map<string, { name: string; slug: string }>();
   for (const c of (catsRes.data || []) as any[]) {
@@ -219,6 +249,7 @@ export async function fetchCommercialHomeData(): Promise<CommercialHomeData> {
       paidSet.add(String(o.business_id));
     }
   }
+
   const featuredSet = new Set<string>(config.featuredBusinessIds);
 
   const visibleBizRows = ((bizRes.data || []) as any[]).filter((b) => {
@@ -245,6 +276,10 @@ export async function fetchCommercialHomeData(): Promise<CommercialHomeData> {
       seenFeat.add(b.id);
     }
   }
+
+  const officialStores = allBizCards
+    .filter((b) => b.isVerified || b.isPaidSubscriber)
+    .slice(0, 12);
 
   const topRatedBusinesses = [...allBizCards]
     .filter((b) => b.reviewCount > 0 || b.rating > 0)
@@ -301,9 +336,19 @@ export async function fetchCommercialHomeData(): Promise<CommercialHomeData> {
       return !b || (b.is_active !== false && !b.is_hidden && !b.market_store_hidden);
     });
 
+  const listingById = new Map<string, MarketListing>();
+  allListings.forEach((l) => listingById.set(String(l.id), l));
+
   const promoListings = allListings.filter((l) => isListingPromotionActive(l));
   const featuredProducts = promoListings.filter((l) => l.listing_kind === 'product').slice(0, 12);
-  const latestProducts = allListings.filter((l) => l.listing_kind === 'product').slice(0, 12);
+  const latestProducts = allListings.filter((l) => l.listing_kind === 'product').slice(0, 16);
+  const mostViewedProducts = [...allListings]
+    .filter((l) => l.listing_kind === 'product' && Number((l as any).views_count || 0) > 0)
+    .sort((a: any, b: any) => Number(b.views_count || 0) - Number(a.views_count || 0))
+    .slice(0, 12);
+  const classifiedListings = allListings
+    .filter((l: any) => l.listing_format === 'classified' || l.listing_format === 'vehicle')
+    .slice(0, 12);
   const featuredServices = promoListings.filter((l) => l.listing_kind === 'service').slice(0, 10);
 
   const activeOffers: MarketOffer[] = ((offersRes.data || []) as any[])
@@ -330,6 +375,28 @@ export async function fetchCommercialHomeData(): Promise<CommercialHomeData> {
   const featuredOffers = activeOffers.filter((o) => Boolean(o.is_sponsored || (o.listing && isListingPromotionActive(o.listing))));
   const latestOffers = activeOffers.slice(0, 12);
 
+  const latestClips: HomeClipPreview[] = !clipsRes.error && Array.isArray(clipsRes.data)
+    ? (clipsRes.data as any[]).map((c) => {
+        const linkedL = c.linked_listing_id ? listingById.get(String(c.linked_listing_id)) : undefined;
+        const linkedB = c.linked_business_id ? bizById.get(String(c.linked_business_id)) : undefined;
+        return {
+          id: String(c.id),
+          content: String(c.content || ''),
+          video_url: String(c.video_url || ''),
+          views_count: Number(c.views_count || 0),
+          likes_count: Number(c.likes_count || 0),
+          is_sponsored: Boolean(c.is_sponsored),
+          linked_listing_id: c.linked_listing_id || null,
+          linked_business_id: c.linked_business_id || null,
+          listing_title: linkedL?.title,
+          listing_price: linkedL?.price ?? null,
+          listing_currency: linkedL?.currency,
+          listing_image: linkedL?.images?.[0] || linkedL?.catalog_product?.images?.[0] || '',
+          business_name: linkedB?.name,
+        };
+      })
+    : [];
+
   const recentReviews: CommercialReviewHighlight[] = [];
   for (const r of (reviewsRes.data || []) as any[]) {
     const biz = bizById.get(String(r.entity_id || ''));
@@ -352,8 +419,9 @@ export async function fetchCommercialHomeData(): Promise<CommercialHomeData> {
 
   return {
     config,
-    layoutSections: ((layoutRes.data || []) as HomeLayoutSection[]),
+    layoutSections: !layoutRes.error && Array.isArray(layoutRes.data) ? (layoutRes.data as HomeLayoutSection[]) : [],
     featuredBusinesses,
+    officialStores,
     topRatedBusinesses,
     mostVisitedBusinesses,
     factoriesBusinesses,
@@ -363,9 +431,12 @@ export async function fetchCommercialHomeData(): Promise<CommercialHomeData> {
     latestBusinesses: allBizCards.slice(0, 12),
     featuredProducts,
     latestProducts,
+    mostViewedProducts,
+    classifiedListings,
     featuredServices,
     featuredOffers,
     latestOffers,
+    latestClips,
     recentReviews,
   };
 }

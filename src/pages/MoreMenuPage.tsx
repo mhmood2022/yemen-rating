@@ -23,7 +23,7 @@ export const MoreMenuPage: React.FC = () => {
   }, []);
 
   const activityItems = [
-    { label: 'مشترياتي', route: '/market', Icon: ShoppingBag },
+    { label: 'مشترياتي', route: '/orders', Icon: ShoppingBag },
     { label: 'أسئلتي', route: '/account', Icon: MessageSquare },
     { label: 'السجل', route: '/offers', Icon: Clock },
     { label: 'المساعدة', route: '/help', Icon: Headphones },
@@ -32,7 +32,7 @@ export const MoreMenuPage: React.FC = () => {
   const discoverItems = [
     { label: 'العروض اليومية', route: '/offers', Icon: BadgePercent },
     { label: 'فيديو كليبس', route: '/clips', Icon: PlaySquare, badge: 'مجاني', badgeCls: 'bg-[#E6F7EE] text-[#00A650]' },
-    { label: 'المتاجر الرسمية', route: '/businesses', Icon: Store, badge: 'جديد', badgeCls: 'bg-[#E3EDFB] text-[#3483FA]' },
+    { label: 'المتاجر الرسمية', route: '/stores', Icon: Store, badge: 'جديد', badgeCls: 'bg-[#E3EDFB] text-[#3483FA]' },
     { label: 'السوق المركزي', route: '/market', Icon: ShoppingBag },
     { label: 'سوق السيارات', route: '/cars', Icon: Car },
     { label: 'العقارات', route: '/properties', Icon: MapPin },
@@ -57,7 +57,7 @@ export const MoreMenuPage: React.FC = () => {
   ];
 
   return (
-    <div className="yr-commercial-light min-h-screen bg-[#EBEBEB] text-[#333333] pb-20 font-['Cairo',sans-serif]" dir="rtl">
+    <div className="yr-commercial-light min-h-screen bg-[#EBEBEB] text-[#333333] pb-20" dir="rtl">
       {/* الترويسة الصفراء المطابقة لصورة Mercado Libre (صورة 6) */}
       <header className="bg-[#FFE600] px-4 pt-5 pb-4">
         <div className="max-w-[760px] mx-auto space-y-3">
@@ -113,7 +113,7 @@ export const MoreMenuPage: React.FC = () => {
         <section className="grid grid-cols-2 gap-2.5">
           <button
             type="button"
-            onClick={() => navigate('/market')}
+            onClick={() => navigate('/categories')}
             className="bg-white rounded-[8px] shadow-[0_1px_2px_rgba(0,0,0,0.08)] p-3 flex items-center justify-between gap-2 text-right"
           >
             <div className="flex items-center gap-2 min-w-0">
@@ -188,7 +188,7 @@ export const MoreMenuPage: React.FC = () => {
           </div>
           <button
             type="button"
-            onClick={() => navigate('/market')}
+            onClick={() => navigate('/categories')}
             className="w-full pt-2 border-t border-[#F0F0F0] flex items-center justify-between text-[12.5px] font-semibold text-[#3483FA]"
           >
             <span>عرض جميع التصنيفات</span>

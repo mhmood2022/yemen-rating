@@ -36,6 +36,7 @@ const ADMIN_OPERATIONS: Array<{ id: string; label: string; icon: any; path: stri
   { id: 'pages_mgmt', label: 'إدارة الصفحات (X)', icon: Building2, path: '/admin/pages', permission: 'facilities.edit' },
   { id: 'all_companies', label: 'كافة المنشآت والأنشطة', icon: Building2, path: '/admin/companies', permission: 'facilities.view' },
   { id: 'markets', label: 'السوق والكتالوج والعروض', icon: Store, path: '/admin/markets', permission: 'facilities.edit' },
+  { id: 'commerce_ops', label: 'كليبس والمبوبة والكوبونات والشحن', icon: Tag, path: '/admin/commerce', permission: 'facilities.edit' },
   { id: 'bulk_import', label: 'مركز الاستيراد الجماعي', icon: UploadCloud, path: '/admin/import', permission: 'facilities.edit' },
   { id: 'subscriptions', label: 'إدارة التوثيق والاشتراكات', icon: CreditCard, path: '/admin/subscriptions', permission: 'payments.view' },
   { id: 'operations', label: 'مركز العمليات والإدارة', icon: Inbox, path: '/admin/operations', permission: 'facilities.edit' },

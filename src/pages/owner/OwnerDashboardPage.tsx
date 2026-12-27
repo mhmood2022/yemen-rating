@@ -738,7 +738,7 @@ export const OwnerDashboardPage: React.FC = () => {
 
   const LineChart = ({ data }: { data: { date: string; count: number }[] }) => {
     if (!data || data.length === 0) {
-      return <div className="text-center text-[#71767B] py-8 text-xs">لا توجد بيانات زيارات لهذه الفترة</div>;
+      return <div className="text-center text-[#666666] py-8 text-xs">لا توجد بيانات زيارات لهذه الفترة</div>;
     }
 
     const max = Math.max(...data.map((d) => d.count), 1);
@@ -826,9 +826,9 @@ export const OwnerDashboardPage: React.FC = () => {
             <div key={star} className="flex items-center justify-between text-xs">
               <div className="flex items-center gap-2">
                 <span className="w-2 h-2 rounded-full" style={{ background: colors[idx] }} />
-                <span className="text-[#71767B]">{star} نجوم</span>
+                <span className="text-[#666666]">{star} نجوم</span>
               </div>
-              <span className="text-[#E7E9EA] font-bold tabular-nums">{distribution?.[String(star)] || 0}</span>
+              <span className="text-[#333333] font-bold tabular-nums">{distribution?.[String(star)] || 0}</span>
             </div>
           ))}
         </div>
@@ -846,20 +846,20 @@ export const OwnerDashboardPage: React.FC = () => {
 
   if (accessStatus === 'unauthenticated') {
     return (
-      <div className="yr-admin-light min-h-screen bg-[#F2F3F5] text-white flex flex-col items-center justify-center p-6 text-center space-y-4" dir="rtl">
-        <Building2 size={34} className="text-white" />
+      <div className="yr-admin-light min-h-screen bg-[#EBEBEB] text-[#333333] flex flex-col items-center justify-center p-6 text-center space-y-4" dir="rtl">
+        <Building2 size={34} className="text-[#3483FA]" />
         <p className="text-base font-black">يجب تسجيل الدخول أولاً</p>
-        <p className="text-xs text-[#71767B]">لوحة إدارة المنشأة متاحة فقط لمالك المنشأة المسجل أو الإدارة المعتمدة</p>
+        <p className="text-xs text-[#666666]">لوحة إدارة المنشأة متاحة فقط لمالك المنشأة المسجل أو الإدارة المعتمدة</p>
         <div className="flex items-center gap-2">
           <button
             onClick={() => navigate('/account')}
-            className="px-5 py-2.5 rounded-full bg-white text-black text-xs font-black cursor-pointer"
+            className="px-5 py-2.5 rounded-full bg-[#3483FA] text-white text-xs font-black cursor-pointer"
           >
             تسجيل الدخول
           </button>
           <button
             onClick={() => navigate('/')}
-            className="px-5 py-2.5 rounded-full bg-black border border-[#2F3336] text-white text-xs font-bold cursor-pointer"
+            className="px-5 py-2.5 rounded-full bg-[#3483FA] border border-[#3483FA] text-white text-xs font-bold cursor-pointer"
           >
             العودة للرئيسية
           </button>
@@ -870,13 +870,13 @@ export const OwnerDashboardPage: React.FC = () => {
 
   if (accessStatus === 'forbidden') {
     return (
-      <div className="yr-admin-light min-h-screen bg-[#F2F3F5] text-white flex flex-col items-center justify-center p-6 text-center space-y-4" dir="rtl">
+      <div className="yr-admin-light min-h-screen bg-[#EBEBEB] text-[#333333] flex flex-col items-center justify-center p-6 text-center space-y-4" dir="rtl">
         <Building2 size={34} className="text-rose-400" />
         <p className="text-base font-black">غير مصرح لك بالوصول إلى هذه المنشأة</p>
-        <p className="text-xs text-[#71767B]">لا تملك صلاحية ملكية أو تفويض إدارة لهذه الصفحة</p>
+        <p className="text-xs text-[#666666]">لا تملك صلاحية ملكية أو تفويض إدارة لهذه الصفحة</p>
         <button
           onClick={() => navigate('/')}
-          className="px-5 py-2.5 rounded-full bg-white text-black text-xs font-black cursor-pointer"
+          className="px-5 py-2.5 rounded-full bg-[#3483FA] text-white text-xs font-black cursor-pointer"
         >
           العودة للرئيسية
         </button>
@@ -886,13 +886,13 @@ export const OwnerDashboardPage: React.FC = () => {
 
   if (accessStatus !== 'allowed' || !businessData.id) {
     return (
-      <div className="yr-admin-light min-h-screen bg-[#F2F3F5] text-white flex flex-col items-center justify-center p-6 text-center space-y-4" dir="rtl">
-        <Building2 size={34} className="text-white" />
+      <div className="yr-admin-light min-h-screen bg-[#EBEBEB] text-[#333333] flex flex-col items-center justify-center p-6 text-center space-y-4" dir="rtl">
+        <Building2 size={34} className="text-[#3483FA]" />
         <p className="text-base font-black">لم يتم العثور على المنشأة المطلوبة</p>
-        <p className="text-xs text-[#71767B]">تأكد من تسجيل الدخول بحساب المالك أو صحة رابط المنشأة</p>
+        <p className="text-xs text-[#666666]">تأكد من تسجيل الدخول بحساب المالك أو صحة رابط المنشأة</p>
         <button
           onClick={() => navigate('/')}
-          className="px-5 py-2.5 rounded-full bg-white text-black text-xs font-black cursor-pointer"
+          className="px-5 py-2.5 rounded-full bg-[#3483FA] text-white text-xs font-black cursor-pointer"
         >
           العودة للرئيسية
         </button>
@@ -903,7 +903,7 @@ export const OwnerDashboardPage: React.FC = () => {
   const renderReviewsList = (items: Review[]) => (
     <div className="divide-y divide-[#2F3336]/50">
       {items.length === 0 ? (
-        <div className="py-10 text-center text-xs text-[#71767B]">لا توجد تقييمات في هذا التصنيف حالياً</div>
+        <div className="py-10 text-center text-xs text-[#666666]">لا توجد تقييمات في هذا التصنيف حالياً</div>
       ) : (
         items.map((rev) => (
           <div key={rev.id} className="py-2.5 hover:bg-white/[0.02] transition">
@@ -929,13 +929,13 @@ export const OwnerDashboardPage: React.FC = () => {
                     onClick={() => rev.user_id && navigate(`/account?id=${rev.user_id}`)}
                     className="flex items-center gap-1.5 min-w-0 flex-wrap cursor-pointer hover:opacity-85"
                   >
-                    <span className="font-bold text-xs text-[#E7E9EA] truncate max-w-[130px]">
+                    <span className="font-bold text-xs text-[#333333] truncate max-w-[130px]">
                       {rev.user_name || 'مستخدم'}
                     </span>
-                    <span className="text-[11.5px] text-[#71767B] truncate max-w-[95px]" dir="ltr">
+                    <span className="text-[11.5px] text-[#666666] truncate max-w-[95px]" dir="ltr">
                       @{((rev.user_name || 'user').replace(/\s+/g, '')).toLowerCase()}
                     </span>
-                    <span className="text-[11px] text-[#71767B]">
+                    <span className="text-[11px] text-[#666666]">
                       · {new Date(rev.created_at).toLocaleDateString('ar-YE')}
                     </span>
                   </div>
@@ -954,7 +954,7 @@ export const OwnerDashboardPage: React.FC = () => {
                             blocks: Math.max(0, Number(p.blocks || 0) + (nowBlocked ? 1 : -1)),
                           }));
                         }}
-                        className="text-[#71767B] hover:text-amber-400 p-1 rounded-full transition cursor-pointer"
+                        className="text-[#666666] hover:text-amber-400 p-1 rounded-full transition cursor-pointer"
                         title="حظر الحساب من المنشأة"
                       >
                         <Ban size={13} />
@@ -967,7 +967,7 @@ export const OwnerDashboardPage: React.FC = () => {
                           context: `تقييم (${rev.id}): ${rev.comment || ''}`,
                         })
                       }
-                      className="text-[#71767B] hover:text-rose-400 p-1 rounded-full transition cursor-pointer"
+                      className="text-[#666666] hover:text-rose-400 p-1 rounded-full transition cursor-pointer"
                       title="إبلاغ عن التقييم"
                     >
                       <Flag size={13} />
@@ -977,7 +977,7 @@ export const OwnerDashboardPage: React.FC = () => {
 
                 <div className="flex items-center gap-1.5 mt-0.5">
                   <RatingStars rating={Number(rev.stars) || 0} size={10} emptyColorClass="text-zinc-700" />
-                  <span className="text-[11px] text-[#71767B] tabular-nums">{Number(rev.stars || 0).toFixed(1)}</span>
+                  <span className="text-[11px] text-[#666666] tabular-nums">{Number(rev.stars || 0).toFixed(1)}</span>
                 </div>
 
                 <p className="text-xs text-[#D6D9DB] mt-1 leading-snug line-clamp-2">
@@ -986,9 +986,9 @@ export const OwnerDashboardPage: React.FC = () => {
 
                 {rev.owner_reply ? (
                   <div className="mt-1.5 pr-2.5 border-r border-emerald-500/40">
-                    <div className="flex items-center gap-1.5 text-[11px] text-[#E7E9EA] font-bold">
+                    <div className="flex items-center gap-1.5 text-[11px] text-[#333333] font-bold">
                       <span>رد المنشأة</span>
-                      <span className="text-[#71767B] font-normal">
+                      <span className="text-[#666666] font-normal">
                         · {rev.owner_reply_at ? new Date(rev.owner_reply_at).toLocaleDateString('ar-YE') : ''}
                       </span>
                     </div>
@@ -1137,10 +1137,10 @@ export const OwnerDashboardPage: React.FC = () => {
   ];
 
   return (
-    <div className="yr-admin-light min-h-screen bg-[#F2F3F5] text-[#E7E9EA] flex flex-col pb-20" dir="rtl">
+    <div className="yr-admin-light min-h-screen bg-[#EBEBEB] text-[#333333] flex flex-col pb-20" dir="rtl">
       {/* إظهار الهيدر في الصفحة الرئيسية فقط وإخفاؤه في الصفحات الفرعية */}
       {(activeTab === 'overview' || activeTab === 'stats') && (
-        <header className="sticky top-0 z-30 bg-black/95 backdrop-blur-md border-b border-[#2F3336]/50">
+        <header className="sticky top-0 z-30 bg-[#FFE600] border-b border-[#E5D000] shadow-xs">
           <div className="max-w-3xl mx-auto px-3.5 py-2.5 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5 min-w-0">
               <button
@@ -1153,18 +1153,18 @@ export const OwnerDashboardPage: React.FC = () => {
                     });
                   }
                 }}
-                className="w-9 h-9 rounded-full bg-[#1F2429] hover:bg-[#2A3036] text-white flex items-center justify-center shrink-0 transition cursor-pointer"
+                className="w-9 h-9 rounded-full bg-white/85 hover:bg-white text-[#333333] flex items-center justify-center shrink-0 transition cursor-pointer"
                 title="رجوع"
               >
                 <ArrowRight className="w-[18px] h-[18px]" strokeWidth={2.2} />
               </button>
-              <h1 className="text-[15px] font-black text-white truncate">
+              <h1 className="text-[15px] font-black text-[#333333] truncate">
                 {isAdminPreview ? 'معاينة إدارية إشرافية' : 'إدارة المنشأة والإحصائيات'}
               </h1>
             </div>
             <button
               onClick={() => navigate(publicBusinessPath)}
-              className="px-3 py-1.5 rounded-full border border-[#2F3336] hover:bg-white/[0.06] text-[#E7E9EA] text-xs font-bold flex items-center gap-1.5 shrink-0 transition cursor-pointer"
+              className="px-3 py-1.5 rounded-full border border-[#CCCCCC] bg-white hover:bg-[#F5F5F5] text-[#333333] text-xs font-bold flex items-center gap-1.5 shrink-0 transition cursor-pointer"
             >
               <ExternalLink size={12} />
               <span>صفحة المنشأة</span>
@@ -1177,22 +1177,22 @@ export const OwnerDashboardPage: React.FC = () => {
         {activeTab === 'overview' && (
           <>
             {/* ملف المنشأة بشكل X مسطح بدون بطاقة */}
-            <div className="py-4 border-b border-[#2F3336]/50 space-y-3.5">
+            <div className="py-4 border-b border-[#E5E5E5] space-y-3.5">
               <div className="flex items-center gap-3 min-w-0">
                 {businessData.logo_url ? (
                   <img
                     src={businessData.logo_url}
                     alt={businessData.name}
-                    className="w-13 h-13 w-[52px] h-[52px] rounded-full object-cover shrink-0 border border-[#2F3336]/60"
+                    className="w-13 h-13 w-[52px] h-[52px] rounded-full object-cover shrink-0 border border-[#E5E5E5]"
                   />
                 ) : (
-                  <div className="w-[52px] h-[52px] rounded-full bg-[#16181C] flex items-center justify-center text-white font-black text-lg shrink-0">
+                  <div className="w-[52px] h-[52px] rounded-full bg-[#E3EDFB] flex items-center justify-center text-[#3483FA] font-black text-lg shrink-0">
                     {(businessData.name || 'م').charAt(0)}
                   </div>
                 )}
                 <div className="min-w-0 flex-1 space-y-0.5">
                   <div className="flex items-center gap-1.5 min-w-0">
-                    <h2 className="text-[15px] font-black text-white truncate">{businessData.name}</h2>
+                    <h2 className="text-[15px] font-black text-[#333333] truncate">{businessData.name}</h2>
                     {businessData.is_verified && (
                       <VerifiedBadge
                         type={(businessData.badge_type && businessData.badge_type !== 'none' ? businessData.badge_type : 'gold') as any}
@@ -1202,7 +1202,7 @@ export const OwnerDashboardPage: React.FC = () => {
                     )}
                   </div>
                   {businessData.slug && (
-                    <p className="text-xs text-[#71767B] truncate" dir="ltr" style={{ textAlign: 'right' }}>
+                    <p className="text-xs text-[#666666] truncate" dir="ltr" style={{ textAlign: 'right' }}>
                       @{businessData.slug}
                     </p>
                   )}
@@ -1211,7 +1211,7 @@ export const OwnerDashboardPage: React.FC = () => {
                     <span className="font-bold text-white tabular-nums">
                       {Number(statsData?.avg_rating ?? businessData.rating ?? 0).toFixed(1)}
                     </span>
-                    <span className="text-[#71767B]">
+                    <span className="text-[#666666]">
                       ({statsData?.total_reviews ?? reviewsList.length} تقييم)
                     </span>
                   </div>
@@ -1228,7 +1228,7 @@ export const OwnerDashboardPage: React.FC = () => {
                 </button>
                 <button
                   onClick={() => navigate(publicBusinessPath)}
-                  className="flex-1 py-2 px-3 rounded-full bg-transparent border border-[#2F3336] hover:bg-white/[0.04] text-xs font-bold text-white flex items-center justify-center gap-1.5 transition cursor-pointer"
+                  className="flex-1 py-2 px-3 rounded-full bg-white border border-[#CCCCCC] hover:bg-[#F5F5F5] text-xs font-bold text-[#333333] flex items-center justify-center gap-1.5 transition cursor-pointer"
                 >
                   <Eye size={13} />
                   <span>عرض كزائر</span>
@@ -1237,7 +1237,7 @@ export const OwnerDashboardPage: React.FC = () => {
             </div>
 
             {/* شريط الأيقونات الأفقي الأنيق فوق الإحصائيات */}
-            <div className="py-3.5 border-b border-[#2F3336]/50">
+            <div className="py-3.5 border-b border-[#E5E5E5]">
               <div className="flex items-center justify-between gap-2 overflow-x-auto no-scrollbar">
                 {quickActions.map((act) => {
                   const Icon = act.icon;
@@ -1248,7 +1248,7 @@ export const OwnerDashboardPage: React.FC = () => {
                       onClick={act.onClick}
                       className="flex flex-col items-center gap-1.5 min-w-[54px] shrink-0 group cursor-pointer"
                     >
-                      <div className="relative w-11 h-11 rounded-full bg-[#16181C] group-hover:bg-white group-hover:text-black text-white flex items-center justify-center transition">
+                      <div className="relative w-11 h-11 rounded-full bg-white border border-[#E5E5E5] group-hover:bg-[#3483FA] group-hover:text-white text-[#333333] shadow-2xs flex items-center justify-center transition">
                         <Icon size={18} strokeWidth={1.8} />
                         {act.badgeCount > 0 && (
                           <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-[16px] px-1 rounded-full bg-[#DC2626] text-white text-[9px] font-black flex items-center justify-center">
@@ -1256,7 +1256,7 @@ export const OwnerDashboardPage: React.FC = () => {
                           </span>
                         )}
                       </div>
-                      <span className="text-[11px] font-bold text-[#E7E9EA] whitespace-nowrap">{act.label}</span>
+                      <span className="text-[11px] font-bold text-[#333333] whitespace-nowrap">{act.label}</span>
                     </button>
                   );
                 })}
@@ -1268,8 +1268,8 @@ export const OwnerDashboardPage: React.FC = () => {
         {(activeTab === 'overview' || activeTab === 'stats') && (
           <div className="py-4 space-y-4">
             <div className="flex items-center justify-between gap-2 flex-wrap">
-              <h2 className="text-sm font-black flex items-center gap-2 text-white">
-                <TrendingUp size={16} className="text-white" />
+              <h2 className="text-sm font-black flex items-center gap-2 text-[#333333]">
+                <TrendingUp size={16} className="text-[#3483FA]" />
                 <span>الإحصائيات والتحليلات</span>
               </h2>
               <div className="flex gap-1.5 overflow-x-auto no-scrollbar">
@@ -1285,8 +1285,8 @@ export const OwnerDashboardPage: React.FC = () => {
                     onClick={() => setStatsPeriod(p.days)}
                     className={`flex-shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold transition cursor-pointer ${
                       statsPeriod === p.days
-                        ? 'bg-white text-black font-black'
-                        : 'text-[#71767B] hover:text-white'
+                        ? 'bg-[#3483FA] text-white font-black'
+                        : 'text-[#666666] hover:text-white'
                     }`}
                   >
                     {p.label}
@@ -1296,42 +1296,42 @@ export const OwnerDashboardPage: React.FC = () => {
             </div>
 
             {loadingStats ? (
-              <div className="text-center text-[#71767B] py-10 text-xs">جاري تحميل الإحصائيات...</div>
+              <div className="text-center text-[#666666] py-10 text-xs">جاري تحميل الإحصائيات...</div>
             ) : (
               <>
                 {/* بطاقات صغيرة متناسقة لكل الإحصائيات بحدود رفيعة وهادئة */}
                 <div className="space-y-2">
                   <div className="grid grid-cols-3 gap-2">
-                    <div className="rounded-xl bg-[#0D0F12] border border-white/[0.06] px-2.5 py-2 text-right">
-                      <p className="text-[10.5px] text-[#71767B] truncate">مشاهدات الصفحة</p>
+                    <div className="rounded-xl bg-white border border-[#E5E5E5] shadow-2xs px-2.5 py-2 text-right">
+                      <p className="text-[10.5px] text-[#666666] truncate">مشاهدات الصفحة</p>
                       <p className="text-base font-black text-sky-400 tabular-nums mt-0.5">
                         {Number(statsData?.page_views ?? businessData.views_count ?? 0).toLocaleString('en-US')}
                       </p>
-                      <p className="text-[9.5px] text-[#71767B] truncate">زيارات الصفحة</p>
+                      <p className="text-[9.5px] text-[#666666] truncate">زيارات الصفحة</p>
                     </div>
                     <button
                       type="button"
                       onClick={() => setActiveTab('reviews')}
-                      className="rounded-xl bg-[#0D0F12] border border-white/[0.06] hover:border-white/[0.14] px-2.5 py-2 text-right transition cursor-pointer"
+                      className="rounded-xl bg-white border border-[#E5E5E5] hover:border-[#3483FA]/40 shadow-2xs px-2.5 py-2 text-right transition cursor-pointer"
                     >
-                      <p className="text-[10.5px] text-[#71767B] truncate">إجمالي التقييمات</p>
-                      <p className="text-base font-black text-[#E5B800] tabular-nums mt-0.5">
+                      <p className="text-[10.5px] text-[#666666] truncate">إجمالي التقييمات</p>
+                      <p className="text-base font-black text-[#3483FA] tabular-nums mt-0.5">
                         {Number(statsData?.total_reviews ?? reviewsList.length).toLocaleString('en-US')}
                       </p>
-                      <p className="text-[9.5px] text-[#71767B] tabular-nums truncate">
+                      <p className="text-[9.5px] text-[#666666] tabular-nums truncate">
                         جديدة: {Number(statsData?.new_reviews ?? 0).toLocaleString('en-US')}
                       </p>
                     </button>
                     <button
                       type="button"
                       onClick={() => setActiveTab('ads')}
-                      className="rounded-xl bg-[#0D0F12] border border-white/[0.06] hover:border-white/[0.14] px-2.5 py-2 text-right transition cursor-pointer"
+                      className="rounded-xl bg-white border border-[#E5E5E5] hover:border-[#3483FA]/40 shadow-2xs px-2.5 py-2 text-right transition cursor-pointer"
                     >
-                      <p className="text-[10.5px] text-[#71767B] truncate">الاشتراكات</p>
+                      <p className="text-[10.5px] text-[#666666] truncate">الاشتراكات</p>
                       <p className="text-base font-black text-emerald-400 tabular-nums mt-0.5">
                         {activeSubsCount.toLocaleString('en-US')}
                       </p>
-                      <p className="text-[9.5px] text-[#71767B] truncate">
+                      <p className="text-[9.5px] text-[#666666] truncate">
                         {businessData.is_verified ? 'موثقة' : 'إدارة الباقات'}
                       </p>
                     </button>
@@ -1350,7 +1350,7 @@ export const OwnerDashboardPage: React.FC = () => {
                   </div>
 
                   <div className="grid grid-cols-2 gap-2">
-                    <StatRowItem label="الأصناف / المنتجات" value={ownerStoreStats.products} colorClass="text-[#E5B800]" compact onClick={() => setActiveTab('products')} />
+                    <StatRowItem label="الأصناف / المنتجات" value={ownerStoreStats.products} colorClass="text-[#3483FA]" compact onClick={() => setActiveTab('products')} />
                     <StatRowItem label="العروض النشطة" value={ownerStoreStats.offers} colorClass="text-emerald-400" compact onClick={() => setActiveTab('products')} />
                   </div>
 
@@ -1385,7 +1385,7 @@ export const OwnerDashboardPage: React.FC = () => {
                     <StatRowItem
                       label="توثيق الشارة"
                       value={extraCounts.badgeVerified}
-                      colorClass="text-[#E5B800]"
+                      colorClass="text-[#3483FA]"
                       compact
                       badge={
                         businessData.is_verified ? (
@@ -1423,7 +1423,7 @@ export const OwnerDashboardPage: React.FC = () => {
                 {/* قائمة أحدث تقييمات العملاء بتصميم X المسطح */}
                 <div className="pt-2 space-y-2">
                   <div className="flex items-center justify-between">
-                    <h3 className="text-sm font-black flex items-center gap-2 text-white">
+                    <h3 className="text-sm font-black flex items-center gap-2 text-[#333333]">
                       <MessageSquare size={15} />
                       <span>أحدث تقييمات العملاء ({reviewsList.length})</span>
                     </h3>
@@ -1442,14 +1442,14 @@ export const OwnerDashboardPage: React.FC = () => {
                 {/* الرسوم البيانية بدون بطاقات */}
                 {statsData && (
                   <div className="space-y-3 pt-2">
-                    <div className="rounded-2xl bg-[#0D0F12] border border-white/[0.06] p-3.5">
+                    <div className="rounded-2xl bg-white border border-[#E5E5E5] shadow-2xs p-3.5">
                       <h3 className="text-xs font-black text-white mb-2">توزيع التقييمات</h3>
                       <DonutChart
                         distribution={statsData.rating_distribution || {}}
                         total={statsData.total_reviews || reviewsList.length}
                       />
                     </div>
-                    <div className="rounded-2xl bg-[#0D0F12] border border-white/[0.06] p-3.5">
+                    <div className="rounded-2xl bg-white border border-[#E5E5E5] shadow-2xs p-3.5">
                       <h3 className="text-xs font-black text-white mb-2">تطور الزيارات</h3>
                       <LineChart data={statsData.views_trend || []} />
                     </div>
@@ -1463,12 +1463,12 @@ export const OwnerDashboardPage: React.FC = () => {
         {/* تبويب التقييمات والردود */}
         {activeTab === 'reviews' && (
           <div className="py-4 space-y-3">
-            <div className="flex items-center justify-between flex-wrap gap-2 pb-2 border-b border-[#2F3336]/50">
+            <div className="flex items-center justify-between flex-wrap gap-2 pb-2 border-b border-[#E5E5E5]">
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => setActiveTab('overview')}
-                  className="w-9 h-9 rounded-full bg-[#1F2429] hover:bg-[#2A3036] text-white flex items-center justify-center shrink-0 transition cursor-pointer"
+                  className="w-9 h-9 rounded-full bg-white/85 hover:bg-white text-[#333333] flex items-center justify-center shrink-0 transition cursor-pointer"
                   title="رجوع"
                 >
                   <ArrowRight className="w-[18px] h-[18px]" strokeWidth={2.2} />
@@ -1486,8 +1486,8 @@ export const OwnerDashboardPage: React.FC = () => {
                     onClick={() => setReviewFilter(f.id as any)}
                     className={`px-3 py-1 rounded-full text-xs font-bold transition cursor-pointer ${
                       reviewFilter === f.id
-                        ? 'bg-white text-black font-black'
-                        : 'text-[#71767B] hover:text-white border border-[#2F3336]/60'
+                        ? 'bg-[#3483FA] text-white font-black'
+                        : 'text-[#666666] hover:text-white border border-[#E5E5E5]'
                     }`}
                   >
                     {f.label}
@@ -1572,19 +1572,19 @@ export const OwnerDashboardPage: React.FC = () => {
         {activeTab === 'ads' && (
           <div className="py-4 space-y-5">
             {/* رأس التبويب المسطح */}
-            <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#2F3336]/50">
+            <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#E5E5E5]">
               <div className="flex items-center gap-2.5 min-w-0">
                 <button
                   type="button"
                   onClick={() => setActiveTab('overview')}
-                  className="w-9 h-9 rounded-full bg-[#1F2429] hover:bg-[#2A3036] text-white flex items-center justify-center shrink-0 transition cursor-pointer"
+                  className="w-9 h-9 rounded-full bg-white/85 hover:bg-white text-[#333333] flex items-center justify-center shrink-0 transition cursor-pointer"
                   title="رجوع"
                 >
                   <ArrowRight className="w-[18px] h-[18px]" strokeWidth={2.2} />
                 </button>
                 <div className="min-w-0">
-                  <h2 className="text-[15px] font-black text-white truncate">إدارة الإعلانات</h2>
-                  <p className="text-[11px] text-[#71767B] truncate">اشتراكاتك النشطة وطلبات الترويج</p>
+                  <h2 className="text-[15px] font-black text-[#333333] truncate">إدارة الإعلانات</h2>
+                  <p className="text-[11px] text-[#666666] truncate">اشتراكاتك النشطة وطلبات الترويج</p>
                 </div>
               </div>
               <button
@@ -1603,10 +1603,10 @@ export const OwnerDashboardPage: React.FC = () => {
 
             {/* صف مسطح لمعاينة المشاهدات الحقيقية بدون بطاقة */}
             {(myAdOrders.length > 0 || ownerPublishedAds.length > 0 || ownerPhoneAds.length > 0) && (
-              <div className="pb-3 border-b border-[#2F3336]/50 flex items-center justify-between gap-3">
+              <div className="pb-3 border-b border-[#E5E5E5] flex items-center justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="text-xs font-bold text-[#E7E9EA]">أداء إعلاناتك المنشورة</p>
-                  <p className="text-[11px] text-[#71767B] tabular-nums">
+                  <p className="text-xs font-bold text-[#333333]">أداء إعلاناتك المنشورة</p>
+                  <p className="text-[11px] text-[#666666] tabular-nums">
                     إجمالي المشاهدات:{' '}
                     <span className="text-white font-bold">
                       {Number(statsData?.ad_views ?? 0).toLocaleString('en-US')}
@@ -1637,12 +1637,12 @@ export const OwnerDashboardPage: React.FC = () => {
               </div>
 
               {myAdOrders.length === 0 ? (
-                <div className="py-8 text-center border-t border-b border-[#2F3336]/50 space-y-1">
+                <div className="py-8 text-center border-t border-b border-[#E5E5E5] space-y-1">
                   <p className="text-xs font-bold text-white">لا توجد اشتراكات إعلانية بعد</p>
-                  <p className="text-[11px] text-[#71767B]">اختر نوع الإعلان المناسب لنشاطك من القائمة بالأسفل</p>
+                  <p className="text-[11px] text-[#666666]">اختر نوع الإعلان المناسب لنشاطك من القائمة بالأسفل</p>
                 </div>
               ) : (
-                <div className="divide-y divide-[#2F3336]/50 border-t border-b border-[#2F3336]/50">
+                <div className="divide-y divide-[#2F3336]/50 border-t border-b border-[#E5E5E5]">
                   {myAdOrders.map((ord) => {
                     const statusInfo = AD_STATUS_META[ord.status] || {
                       label: ord.status,
@@ -1663,7 +1663,7 @@ export const OwnerDashboardPage: React.FC = () => {
                             <span className="text-[13px] font-black text-white">
                               {ord.package_name_snapshot}
                             </span>
-                            <span className="px-2 py-0.5 rounded-full bg-[#16181C] text-[#E7E9EA] text-[10px] font-bold">
+                            <span className="px-2 py-0.5 rounded-full bg-[#16181C] text-[#333333] text-[10px] font-bold">
                               {typeLabel}
                             </span>
                           </div>
@@ -1673,11 +1673,11 @@ export const OwnerDashboardPage: React.FC = () => {
                           </span>
                         </div>
 
-                        <div className="flex items-center justify-between flex-wrap gap-2 text-[11px] text-[#71767B]">
+                        <div className="flex items-center justify-between flex-wrap gap-2 text-[11px] text-[#666666]">
                           <div className="flex items-center gap-1.5 flex-wrap">
                             <span>{sectionName}</span>
                             <span>·</span>
-                            <span className="text-[#E7E9EA] font-bold tabular-nums">
+                            <span className="text-[#333333] font-bold tabular-nums">
                               {ord.is_free_order
                                 ? 'مجاني'
                                 : `${Number(ord.final_price || 0).toLocaleString('en-US')} ${formatAdCurrency(ord.currency)}`}
@@ -1685,14 +1685,14 @@ export const OwnerDashboardPage: React.FC = () => {
                             {ord.ad_type === 'phone_feed' && ord.status === 'active' && quota > 0 && (
                               <>
                                 <span>·</span>
-                                <span className="text-[#E7E9EA] tabular-nums">
+                                <span className="text-[#333333] tabular-nums">
                                   المتبقي: <strong className="text-white">{remaining}</strong> من {quota}
                                 </span>
                               </>
                             )}
                           </div>
                           {ord.ends_at && (
-                            <span className="text-[11px] text-[#71767B]">
+                            <span className="text-[11px] text-[#666666]">
                               ينتهي: {new Date(ord.ends_at).toLocaleDateString('ar-YE')}
                             </span>
                           )}
@@ -1702,7 +1702,7 @@ export const OwnerDashboardPage: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => setAdsInsightModalFilter(insightTarget)}
-                            className="text-[11px] font-bold text-[#E7E9EA] hover:text-white hover:underline flex items-center gap-1 transition cursor-pointer"
+                            className="text-[11px] font-bold text-[#333333] hover:text-white hover:underline flex items-center gap-1 transition cursor-pointer"
                           >
                             <Eye size={12} />
                             <span>عرض الإعلان والمشاهدات</span>
@@ -1719,12 +1719,12 @@ export const OwnerDashboardPage: React.FC = () => {
             <div className="space-y-2 pt-1">
               <div className="space-y-0.5">
                 <h3 className="text-xs font-black text-white">طلب اشتراك إعلاني جديد</h3>
-                <p className="text-[11px] text-[#71767B]">
+                <p className="text-[11px] text-[#666666]">
                   اختر نوع الإعلان المناسب لنشاطك في الأسواق أو أقسام المجتمع
                 </p>
               </div>
 
-              <div className="divide-y divide-[#2F3336]/50 border-t border-[#2F3336]/50">
+              <div className="divide-y divide-[#2F3336]/50 border-t border-[#E5E5E5]">
                 <button
                   type="button"
                   onClick={() => {
@@ -1739,7 +1739,7 @@ export const OwnerDashboardPage: React.FC = () => {
                     </div>
                     <div className="min-w-0">
                       <p className="text-xs font-black text-white">إعلانات الأسواق (VIP · ممول · مميز)</p>
-                      <p className="text-[11px] text-[#71767B]">منشورات جاهزة لأسواق الهاتف والطاقة والسيارات</p>
+                      <p className="text-[11px] text-[#666666]">منشورات جاهزة لأسواق الهاتف والطاقة والسيارات</p>
                     </div>
                   </div>
                   <span className="px-3.5 py-1 rounded-full border border-[#2F3336] text-white text-[11px] font-bold shrink-0">
@@ -1761,7 +1761,7 @@ export const OwnerDashboardPage: React.FC = () => {
                     </div>
                     <div className="min-w-0">
                       <p className="text-xs font-black text-white">إعلان الراعي</p>
-                      <p className="text-[11px] text-[#71767B]">ظهور شعارك في أي سوق أو تبويب بالمجتمع</p>
+                      <p className="text-[11px] text-[#666666]">ظهور شعارك في أي سوق أو تبويب بالمجتمع</p>
                     </div>
                   </div>
                   <span className="px-3.5 py-1 rounded-full border border-[#2F3336] text-white text-[11px] font-bold shrink-0">
@@ -1783,7 +1783,7 @@ export const OwnerDashboardPage: React.FC = () => {
                     </div>
                     <div className="min-w-0">
                       <p className="text-xs font-black text-white">إعلان البانر</p>
-                      <p className="text-[11px] text-[#71767B]">مساحة مصورة تظهر في جميع أقسام المجتمع</p>
+                      <p className="text-[11px] text-[#666666]">مساحة مصورة تظهر في جميع أقسام المجتمع</p>
                     </div>
                   </div>
                   <span className="px-3.5 py-1 rounded-full border border-[#2F3336] text-white text-[11px] font-bold shrink-0">
@@ -1814,14 +1814,14 @@ export const OwnerDashboardPage: React.FC = () => {
           onClick={() => setAdsInsightModalFilter(null)}
         >
           <div
-            className="w-full max-w-xl max-h-[88vh] bg-black border border-[#2F3336]/70 rounded-t-3xl sm:rounded-3xl flex flex-col overflow-hidden"
+            className="w-full max-w-xl max-h-[88vh] bg-white border border-[#E5E5E5] text-[#333333] rounded-t-3xl sm:rounded-3xl flex flex-col overflow-hidden"
             onClick={(e) => e.stopPropagation()}
             dir="rtl"
           >
-            <div className="px-4 py-3 border-b border-[#2F3336]/50 flex items-center justify-between">
+            <div className="px-4 py-3 border-b border-[#E5E5E5] flex items-center justify-between">
               <div>
                 <h3 className="text-sm font-black text-white">إعلاناتك ومشاهداتها الحقيقية</h3>
-                <p className="text-[11px] text-[#71767B] tabular-nums">
+                <p className="text-[11px] text-[#666666] tabular-nums">
                   إجمالي مشاهدات الإعلانات: {Number(statsData?.ad_views ?? 0).toLocaleString('en-US')}
                 </p>
               </div>
@@ -1834,7 +1834,7 @@ export const OwnerDashboardPage: React.FC = () => {
               </button>
             </div>
 
-            <div className="px-4 py-2 border-b border-[#2F3336]/50 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+            <div className="px-4 py-2 border-b border-[#E5E5E5] flex items-center gap-1.5 overflow-x-auto no-scrollbar">
               {[
                 { id: 'all', label: 'الكل' },
                 { id: 'banner', label: `بانر (${realBannerAds.length})` },
@@ -1847,8 +1847,8 @@ export const OwnerDashboardPage: React.FC = () => {
                   onClick={() => setAdsInsightModalFilter(t.id as any)}
                   className={`px-3 py-1 rounded-full text-xs font-bold transition cursor-pointer shrink-0 ${
                     adsInsightModalFilter === t.id
-                      ? 'bg-white text-black font-black'
-                      : 'text-[#71767B] hover:text-white'
+                      ? 'bg-[#3483FA] text-white font-black'
+                      : 'text-[#666666] hover:text-white'
                   }`}
                 >
                   {t.label}
@@ -1880,13 +1880,13 @@ export const OwnerDashboardPage: React.FC = () => {
                           <span className="font-bold text-white">
                             {isSponsor ? 'إعلان راعي (Sponsor)' : 'إعلان بانر (Banner)'}
                           </span>
-                          <span className={ad.status === 'active' ? 'text-emerald-400 font-bold' : 'text-[#71767B]'}>
+                          <span className={ad.status === 'active' ? 'text-emerald-400 font-bold' : 'text-[#666666]'}>
                             {ad.status === 'active' ? 'نشط' : ad.status || 'متوقف'}
                           </span>
                         </div>
 
                         <div
-                          className="relative w-full overflow-hidden rounded-xl border border-[#2F3336]/60"
+                          className="relative w-full overflow-hidden rounded-xl border border-[#E5E5E5]"
                           style={{ backgroundColor: d.bgColor || '#090E1A', minHeight: '96px' }}
                         >
                           {mediaUrl && (
@@ -1898,7 +1898,7 @@ export const OwnerDashboardPage: React.FC = () => {
                           )}
                           <div className={`${mediaUrl ? 'absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent' : ''} p-3 flex flex-col justify-end gap-1`}>
                             {isSponsor && d.sponsorTag && (
-                              <span className="self-start px-2 py-0.5 rounded-full bg-white/15 text-[#E5B800] text-[9px] font-bold">
+                              <span className="self-start px-2 py-0.5 rounded-full bg-white/15 text-[#3483FA] text-[9px] font-bold">
                                 {d.sponsorTag}
                               </span>
                             )}
@@ -1915,15 +1915,15 @@ export const OwnerDashboardPage: React.FC = () => {
 
                         <div className="flex items-center justify-between text-xs pt-0.5">
                           <div className="flex items-center gap-4">
-                            <span className="text-[#71767B]">
+                            <span className="text-[#666666]">
                               المشاهدات: <strong className="text-sky-400 tabular-nums">{realViews.toLocaleString('en-US')}</strong>
                             </span>
-                            <span className="text-[#71767B]">
+                            <span className="text-[#666666]">
                               النقرات: <strong className="text-emerald-400 tabular-nums">{realClicks.toLocaleString('en-US')}</strong>
                             </span>
                           </div>
                           {(ad.end_date || d.endDate) && (
-                            <span className="text-[11px] text-[#71767B]">
+                            <span className="text-[11px] text-[#666666]">
                               ينتهي: {ad.end_date || d.endDate}
                             </span>
                           )}
@@ -1959,15 +1959,15 @@ export const OwnerDashboardPage: React.FC = () => {
                         <span className="font-bold text-white truncate">
                           {tierLabel} · {marketLabel}
                         </span>
-                        <span className={isActive ? 'text-emerald-400 font-bold shrink-0' : 'text-[#71767B] shrink-0'}>
+                        <span className={isActive ? 'text-emerald-400 font-bold shrink-0' : 'text-[#666666] shrink-0'}>
                           {statusLabel}
                         </span>
                       </div>
-                      <div className="flex items-start gap-3 p-2.5 rounded-xl border border-[#2F3336]/60 bg-[#080808]">
+                      <div className="flex items-start gap-3 p-2.5 rounded-xl border border-[#E5E5E5] bg-[#080808]">
                         {img ? (
                           <img src={img} alt="" className="w-16 h-16 rounded-lg object-cover shrink-0" />
                         ) : (
-                          <div className="w-16 h-16 rounded-lg bg-[#16181C] flex items-center justify-center text-white shrink-0">
+                          <div className="w-16 h-16 rounded-lg bg-[#E3EDFB] flex items-center justify-center text-[#3483FA] shrink-0">
                             <Smartphone size={20} />
                           </div>
                         )}
@@ -1976,20 +1976,20 @@ export const OwnerDashboardPage: React.FC = () => {
                             {title}
                           </p>
                           {Number(priceVal) > 0 && (
-                            <p className="text-xs font-bold text-[#E5B800] tabular-nums">
+                            <p className="text-xs font-bold text-[#3483FA] tabular-nums">
                               {Number(priceVal).toLocaleString('en-US')} {currencyVal}
                             </p>
                           )}
                           {descVal && (
-                            <p className="text-[11px] text-[#71767B] line-clamp-2">{descVal}</p>
+                            <p className="text-[11px] text-[#666666] line-clamp-2">{descVal}</p>
                           )}
                         </div>
                       </div>
                       <div className="flex items-center gap-4 text-xs">
-                        <span className="text-[#71767B]">
+                        <span className="text-[#666666]">
                           المشاهدات: <strong className="text-sky-400 tabular-nums">{realViews.toLocaleString('en-US')}</strong>
                         </span>
-                        <span className="text-[#71767B]">
+                        <span className="text-[#666666]">
                           الإعجابات: <strong className="text-rose-400 tabular-nums">{realLikes.toLocaleString('en-US')}</strong>
                         </span>
                       </div>
@@ -2000,7 +2000,7 @@ export const OwnerDashboardPage: React.FC = () => {
               {ownerPublishedAds.length === 0 && ownerPhoneAds.length === 0 && (
                 <div className="py-12 text-center space-y-2">
                   <p className="text-xs font-bold text-white">لا توجد إعلانات منشورة ومفعلة لهذه المنشأة بعد</p>
-                  <p className="text-[11px] text-[#71767B]">
+                  <p className="text-[11px] text-[#666666]">
                     {myAdOrders.length > 0
                       ? `لديك ${myAdOrders.length} طلب اشتراك إعلاني — بمجرد تفعيله ستظهر مشاهداته الحقيقية هنا.`
                       : 'ابدأ بإنشاء اشتراك إعلاني من قسم الإعلانات لتظهر مشاهداتك ونقراتك هنا.'}
@@ -2011,7 +2011,7 @@ export const OwnerDashboardPage: React.FC = () => {
                       setAdsInsightModalFilter(null);
                       setActiveTab('ads');
                     }}
-                    className="mt-2 px-4 py-1.5 rounded-full bg-white text-black text-xs font-black cursor-pointer"
+                    className="mt-2 px-4 py-1.5 rounded-full bg-[#3483FA] text-white text-xs font-black cursor-pointer"
                   >
                     الذهاب للإعلانات
                   </button>
@@ -2044,7 +2044,7 @@ const StatRowItem: React.FC<{
 }> = ({ label, value, colorClass = 'text-white', compact, badge, onClick }) => {
   const inner = (
     <>
-      <p className="text-[10.5px] text-[#71767B] truncate">{label}</p>
+      <p className="text-[10.5px] text-[#666666] truncate">{label}</p>
       <div className="flex items-center gap-1.5 mt-0.5">
         <p className={`${compact ? 'text-base' : 'text-lg'} font-black tabular-nums ${colorClass}`}>
           {Number(value || 0).toLocaleString('en-US')}
@@ -2059,14 +2059,14 @@ const StatRowItem: React.FC<{
       <button
         type="button"
         onClick={onClick}
-        className="w-full rounded-xl bg-[#0D0F12] border border-white/[0.06] hover:border-white/[0.14] px-2.5 py-2 text-right transition cursor-pointer"
+        className="w-full rounded-xl bg-white border border-[#E5E5E5] hover:border-[#3483FA]/40 shadow-2xs px-2.5 py-2 text-right transition cursor-pointer"
       >
         {inner}
       </button>
     );
   }
   return (
-    <div className="rounded-xl bg-[#0D0F12] border border-white/[0.06] px-2.5 py-2 text-right">
+    <div className="rounded-xl bg-white border border-[#E5E5E5] shadow-2xs px-2.5 py-2 text-right">
       {inner}
     </div>
   );
