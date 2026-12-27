@@ -1,10 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  BadgePercent, Building2, Car, ChevronLeft, Clock, Factory, GraduationCap,
-  Headphones, HeartHandshake, Hospital, Landmark, MapPin, Megaphone, MessageSquare,
-  PlaySquare, ShoppingBag, ShoppingCart, Smartphone, Sparkles, Star, Store, Tag,
-  Truck, User, Utensils, Wrench, Zap, Briefcase
+  BadgePercent, Briefcase, Building2, Car, ChevronLeft, Clock, Factory, Headphones,
+  Hospital, Landmark, LayoutGrid, Megaphone, MessageSquare, PlaySquare, ShoppingBag,
+  ShoppingCart, Store, Tag, Truck, User
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { MobileBottomNav } from '../components/navigation/MobileBottomNav';
@@ -25,40 +24,28 @@ export const MoreMenuPage: React.FC = () => {
   const activityItems = [
     { label: 'مشترياتي', route: '/orders', Icon: ShoppingBag },
     { label: 'أسئلتي', route: '/account', Icon: MessageSquare },
-    { label: 'السجل', route: '/offers', Icon: Clock },
+    { label: 'العروض', route: '/offers', Icon: Clock },
     { label: 'المساعدة', route: '/help', Icon: Headphones },
   ];
 
+  // قائمة واحدة موحدة بدون أي تكرار لنفس الأقسام
   const discoverItems = [
-    { label: 'العروض اليومية', route: '/offers', Icon: BadgePercent },
-    { label: 'فيديو كليبس', route: '/clips', Icon: PlaySquare, badge: 'مجاني', badgeCls: 'bg-[#E6F7EE] text-[#00A650]' },
     { label: 'المتاجر الرسمية', route: '/stores', Icon: Store, badge: 'جديد', badgeCls: 'bg-[#E3EDFB] text-[#3483FA]' },
+    { label: 'فيديو كليبس', route: '/clips', Icon: PlaySquare, badge: 'مجاني', badgeCls: 'bg-[#E6F7EE] text-[#00A650]' },
+    { label: 'الإعلانات المبوبة', route: '/classifieds', Icon: Tag, badge: 'جديد', badgeCls: 'bg-[#E3EDFB] text-[#3483FA]' },
     { label: 'السوق المركزي', route: '/market', Icon: ShoppingBag },
     { label: 'سوق السيارات', route: '/cars', Icon: Car },
-    { label: 'العقارات', route: '/properties', Icon: MapPin },
-    { label: 'الإعلانات المبوبة', route: '/classifieds', Icon: Tag, badge: 'جديد', badgeCls: 'bg-[#E3EDFB] text-[#3483FA]' },
-    { label: 'دليل المصانع', route: '/factories', Icon: Factory, badge: 'جديد', badgeCls: 'bg-[#E3EDFB] text-[#3483FA]' },
+    { label: 'سوق العقارات', route: '/properties', Icon: Building2 },
+    { label: 'دليل المصانع', route: '/factories', Icon: Factory },
     { label: 'دليل النقل والشحن', route: '/transport', Icon: Truck },
-    { label: 'دليل الأعراس', route: '/wedding-guide', Icon: HeartHandshake },
     { label: 'البنوك والصرافة', route: '/banks', Icon: Landmark },
     { label: 'المستشفيات والطب', route: '/hospitals', Icon: Hospital },
-  ];
-
-  const categoryGrid = [
-    { label: 'السيارات والمركبات', route: '/cars', Icon: Car },
-    { label: 'قطع الغيار والورش', route: '/workshops', Icon: Wrench },
-    { label: 'الهواتف والإلكترونيات', route: '/phones', Icon: Smartphone },
-    { label: 'الطاقة الشمسية', route: '/energy', Icon: Zap },
-    { label: 'العقارات', route: '/properties', Icon: Building2 },
-    { label: 'المصانع الوطنية', route: '/factories', Icon: Factory },
-    { label: 'المطاعم والكافيهات', route: '/restaurants', Icon: Utensils },
-    { label: 'الجامعات والمدارس', route: '/education', Icon: GraduationCap },
     { label: 'الوظائف', route: '/jobs', Icon: Briefcase },
+    { label: 'جميع الأقسام', route: '/categories', Icon: LayoutGrid },
   ];
 
   return (
     <div className="yr-commercial-light min-h-screen bg-[#EBEBEB] text-[#333333] pb-20" dir="rtl">
-      {/* الترويسة الصفراء المطابقة لصورة Mercado Libre (صورة 6) */}
       <header className="bg-[#FFE600] px-4 pt-5 pb-4">
         <div className="max-w-[760px] mx-auto space-y-3">
           <div className="flex items-center gap-3">
@@ -85,7 +72,6 @@ export const MoreMenuPage: React.FC = () => {
       </header>
 
       <main className="max-w-[760px] mx-auto p-3 space-y-3">
-        {/* بطاقة نشاطي الرباعية المطابقة لصورة 6 */}
         <section className="bg-white rounded-[8px] shadow-[0_1px_2px_rgba(0,0,0,0.08)] p-3.5 space-y-3">
           <div className="flex items-center justify-between">
             <h2 className="text-[14px] font-bold text-[#333333]">نشاطي</h2>
@@ -109,11 +95,10 @@ export const MoreMenuPage: React.FC = () => {
           </div>
         </section>
 
-        {/* بطاقات المزايا والكوبونات المطابقة لصورة 6 */}
         <section className="grid grid-cols-2 gap-2.5">
           <button
             type="button"
-            onClick={() => navigate('/categories')}
+            onClick={() => navigate('/market')}
             className="bg-white rounded-[8px] shadow-[0_1px_2px_rgba(0,0,0,0.08)] p-3 flex items-center justify-between gap-2 text-right"
           >
             <div className="flex items-center gap-2 min-w-0">
@@ -128,7 +113,7 @@ export const MoreMenuPage: React.FC = () => {
 
           <button
             type="button"
-            onClick={() => navigate('/offers')}
+            onClick={() => navigate('/coupons')}
             className="bg-white rounded-[8px] shadow-[0_1px_2px_rgba(0,0,0,0.08)] p-3 flex items-center justify-between gap-2 text-right"
           >
             <div className="flex items-center gap-2 min-w-0">
@@ -142,7 +127,6 @@ export const MoreMenuPage: React.FC = () => {
           </button>
         </section>
 
-        {/* شبكة "اكتشف" الثنائية بشارات جديد/مجاني المطابقة لصورة 6 */}
         <section className="space-y-2">
           <h2 className="text-[14px] font-bold text-[#333333] px-1">اكتشف</h2>
           <div className="grid grid-cols-2 gap-2">
@@ -168,35 +152,6 @@ export const MoreMenuPage: React.FC = () => {
           </div>
         </section>
 
-        {/* شبكة التصنيفات الثلاثية المطابقة لصورة 5 */}
-        <section className="bg-white rounded-[8px] shadow-[0_1px_2px_rgba(0,0,0,0.08)] p-3.5 space-y-3">
-          <h2 className="text-[14px] font-bold text-[#333333]">التصنيفات والقطاعات</h2>
-          <div className="grid grid-cols-3 gap-2">
-            {categoryGrid.map(({ label, route, Icon }) => (
-              <button
-                key={route + label}
-                type="button"
-                onClick={() => navigate(route)}
-                className="rounded-[8px] border border-[#F0F0F0] bg-white hover:border-[#3483FA]/40 p-2.5 flex flex-col items-center text-center gap-2 transition"
-              >
-                <div className="w-11 h-11 rounded-full bg-[#F5F7FA] flex items-center justify-center text-[#3483FA]">
-                  <Icon size={21} strokeWidth={1.6} />
-                </div>
-                <span className="text-[11px] font-medium text-[#333333] leading-tight line-clamp-2">{label}</span>
-              </button>
-            ))}
-          </div>
-          <button
-            type="button"
-            onClick={() => navigate('/categories')}
-            className="w-full pt-2 border-t border-[#F0F0F0] flex items-center justify-between text-[12.5px] font-semibold text-[#3483FA]"
-          >
-            <span>عرض جميع التصنيفات</span>
-            <ChevronLeft size={15} />
-          </button>
-        </section>
-
-        {/* بطاقة البائعين والإعلانات المطابقة لصورة 6 */}
         <section className="bg-white rounded-[8px] shadow-[0_1px_2px_rgba(0,0,0,0.08)] divide-y divide-[#F0F0F0]">
           <button
             type="button"
@@ -244,7 +199,6 @@ export const MoreMenuPage: React.FC = () => {
           </button>
         </section>
 
-        {/* بطاقة المساعدة */}
         <section className="bg-white rounded-[8px] shadow-[0_1px_2px_rgba(0,0,0,0.08)] p-3.5 space-y-2">
           <h3 className="text-[13px] font-bold text-[#333333]">هل تحتاج مساعدة؟</h3>
           <button onClick={() => navigate('/help')} className="w-full py-1.5 flex items-center justify-between text-xs text-[#666666] border-t border-[#F0F0F0]">

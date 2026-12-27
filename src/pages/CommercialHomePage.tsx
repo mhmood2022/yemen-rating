@@ -186,22 +186,12 @@ export const CommercialHomePage: React.FC = () => {
   const quickShortcuts = [
     { id: 'offers', title: 'عروض اليوم', route: '/offers', Icon: Tag, iconColor: 'text-[#FF7733]', circleBg: 'bg-[#FFF5EE]', pill: 'خصم', pillCls: 'bg-[#00A650] text-white' },
     { id: 'coupons', title: 'كوبونات', route: '/coupons', Icon: BadgePercent, iconColor: 'text-[#3483FA]', circleBg: 'bg-[#EEF5FF]' },
-    { id: 'classifieds', title: 'أضف إعلانك', route: '/sell', Icon: PlusCircle, iconColor: 'text-[#3483FA]', circleBg: 'bg-[#EEF5FF]', pill: 'مبوبة', pillCls: 'bg-[#3483FA] text-white' },
-    { id: 'clips', title: 'كليبس', route: '/clips', Icon: PlaySquare, iconColor: 'text-[#E11D48]', circleBg: 'bg-[#FFF1F2]', pill: 'جديد', pillCls: 'bg-[#3483FA] text-white' },
     { id: 'stores', title: 'المتاجر الرسمية', route: '/stores', Icon: Store, iconColor: 'text-[#3483FA]', circleBg: 'bg-white' },
-    { id: 'market', title: 'السوق المركزي', route: '/market', Icon: ShoppingBag, iconColor: 'text-[#00A650]', circleBg: 'bg-white' },
-    { id: 'cars', title: 'السيارات', route: '/cars', Icon: Car, iconColor: 'text-[#333333]', circleBg: 'bg-white' },
-    { id: 'properties', title: 'العقارات', route: '/properties', Icon: Building2, iconColor: 'text-[#0284C7]', circleBg: 'bg-white' },
-    { id: 'phones', title: 'الهواتف', route: '/phones', Icon: Smartphone, iconColor: 'text-[#4F46E5]', circleBg: 'bg-white' },
-    { id: 'energy', title: 'الطاقة الشمسية', route: '/energy', Icon: Zap, iconColor: 'text-[#D97706]', circleBg: 'bg-white' },
-    { id: 'factories', title: 'المصانع', route: '/factories', Icon: Factory, iconColor: 'text-[#334155]', circleBg: 'bg-white' },
-    { id: 'restaurants', title: 'المطاعم', route: '/restaurants', Icon: Utensils, iconColor: 'text-[#EA580C]', circleBg: 'bg-white' },
-    { id: 'transport', title: 'النقل والشحن', route: '/transport', Icon: Truck, iconColor: 'text-[#00A650]', circleBg: 'bg-white' },
-    { id: 'wedding', title: 'الأعراس', route: '/wedding-guide', Icon: HeartHandshake, iconColor: 'text-[#DB2777]', circleBg: 'bg-white' },
-    { id: 'banks', title: 'البنوك', route: '/banks', Icon: Landmark, iconColor: 'text-[#0F766E]', circleBg: 'bg-white' },
-    { id: 'hospitals', title: 'الصحة', route: '/hospitals', Icon: Hospital, iconColor: 'text-[#DC2626]', circleBg: 'bg-white' },
-    { id: 'education', title: 'التعليم', route: '/education', Icon: GraduationCap, iconColor: 'text-[#2563EB]', circleBg: 'bg-white' },
-    { id: 'workshops', title: 'الورش', route: '/workshops', Icon: Wrench, iconColor: 'text-[#475569]', circleBg: 'bg-white' },
+    { id: 'clips', title: 'كليبس', route: '/clips', Icon: PlaySquare, iconColor: 'text-[#E11D48]', circleBg: 'bg-[#FFF1F2]', pill: 'جديد', pillCls: 'bg-[#3483FA] text-white' },
+    { id: 'sell', title: 'أضف إعلانك', route: '/sell', Icon: PlusCircle, iconColor: 'text-[#00A650]', circleBg: 'bg-[#E6F7EE]', pill: 'مبوبة', pillCls: 'bg-[#3483FA] text-white' },
+    { id: 'market', title: 'السوق المركزي', route: '/market', Icon: ShoppingBag, iconColor: 'text-[#333333]', circleBg: 'bg-white' },
+    { id: 'classifieds', title: 'المبوبة', route: '/classifieds', Icon: Car, iconColor: 'text-[#333333]', circleBg: 'bg-white' },
+    { id: 'categories', title: 'كل الأقسام', route: '/categories', Icon: Menu, iconColor: 'text-[#3483FA]', circleBg: 'bg-white' },
   ];
 
   const handleQuickCart = async (e: React.MouseEvent, listing: MarketListing) => {
