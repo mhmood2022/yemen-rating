@@ -228,7 +228,7 @@ CREATE POLICY "shipments_read" ON public.order_shipments
   FOR SELECT USING (
     public.is_admin()
     OR EXISTS (SELECT 1 FROM public.delivery_partners dp WHERE dp.id = partner_id AND dp.user_id = auth.uid())
-    OR EXISTS (SELECT 1 FROM public.market_requests mr WHERE mr.id = request_id AND (mr.buyer_id = auth.uid() OR (mr.business_id IS NOT NULL AND public._is_business_manager(mr.business_id))))
+    OR EXISTS (SELECT 1 FROM public.market_requests mr WHERE mr.id = request_id AND (mr.user_id = auth.uid() OR (mr.business_id IS NOT NULL AND public._is_business_manager(mr.business_id))))
   );
 
 DROP POLICY IF EXISTS "shipments_manage" ON public.order_shipments;

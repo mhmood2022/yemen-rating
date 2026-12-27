@@ -82,7 +82,7 @@ export const CartPage: React.FC = () => {
       const { data: reqs } = await supabase
         .from('market_requests')
         .select('*, businesses(id, name, city), market_listings(id, title, images)')
-        .eq('buyer_id', uid)
+        .eq('user_id', uid)
         .order('created_at', { ascending: false })
         .limit(30);
 
