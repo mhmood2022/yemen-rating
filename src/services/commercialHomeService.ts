@@ -95,6 +95,9 @@ export interface CommercialHomeData {
   latestProducts: MarketListing[];
   mostViewedProducts: MarketListing[];
   classifiedListings: MarketListing[];
+  vehicleListings: MarketListing[];
+  propertyListings: any[];
+  restaurantBusinesses: CommercialBusinessCard[];
   featuredServices: MarketListing[];
   featuredOffers: MarketOffer[];
   latestOffers: MarketOffer[];
@@ -186,7 +189,7 @@ function mapBusinessRow(
 
 export async function fetchCommercialHomeData(): Promise<CommercialHomeData> {
   const nowIso = new Date().toISOString();
-  const [config, layoutRes, catsRes, bizRes, paidSubsRes, listingsRes, offersRes, reviewsRes, weddingLinksRes, clipsRes] =
+  const [config, layoutRes, catsRes, bizRes, paidSubsRes, listingsRes, offersRes, reviewsRes, weddingLinksRes, clipsRes, propsRes] =
     await Promise.all([
       fetchCommercialHomeConfig(),
       supabase.from('home_layout_sections').select('*').order('sort_order', { ascending: true }),
@@ -234,6 +237,12 @@ export async function fetchCommercialHomeData(): Promise<CommercialHomeData> {
         .eq('clip_status', 'approved')
         .not('video_url', 'is', null)
         .order('is_sponsored', { ascending: false })
+        .order('created_at', { ascending: false })
+        .limit(10),
+      supabase
+        .from('properties')
+        .select('id, title, property_type, listing_type, city, district, price, currency, area_sqm, image_urls, status')
+        .eq('status', 'ACTIVE')
         .order('created_at', { ascending: false })
         .limit(10),
     ]);
@@ -339,16 +348,34 @@ export async function fetchCommercialHomeData(): Promise<CommercialHomeData> {
   const listingById = new Map<string, MarketListing>();
   allListings.forEach((l) => listingById.set(String(l.id), l));
 
+  // فصل المنتجات القابلة للسلة عن السيارات والإعلانات المبوبة
+  const isVehicleRow = (l: any) => {
+    if (l.listing_format === 'vehicle') return true;
+    const t = `${l.title || ''} ${l.description || ''}`.toLowerCase();
+    const isPart = /قطعة|قطع غيار|فلتر|بطارية|إطار|اطار|كفر|زيت|فرامل|شمعات|رديتر|دينمو|سلف/.test(t);
+    const isCar = /سيارة|سيارات|صالون|لاندكروزر|هايلوكس|شاص|نيسان|هوندا|تويوتا|هيونداي|كيا|مرسيدس|شاحنة|باص|دراجة/.test(t);
+    return isCar && !isPart;
+  };
+  const isCartProduct = (l: any) =>
+    l.listing_kind === 'product' && l.listing_format !== 'classified' && !isVehicleRow(l);
+
   const promoListings = allListings.filter((l) => isListingPromotionActive(l));
-  const featuredProducts = promoListings.filter((l) => l.listing_kind === 'product').slice(0, 12);
-  const latestProducts = allListings.filter((l) => l.listing_kind === 'product').slice(0, 16);
+  const featuredProducts = promoListings.filter(isCartProduct).slice(0, 12);
+  const latestProducts = allListings.filter(isCartProduct).slice(0, 16);
   const mostViewedProducts = [...allListings]
-    .filter((l) => l.listing_kind === 'product' && Number((l as any).views_count || 0) > 0)
+    .filter((l) => isCartProduct(l) && Number((l as any).views_count || 0) > 0)
     .sort((a: any, b: any) => Number(b.views_count || 0) - Number(a.views_count || 0))
     .slice(0, 12);
+  const vehicleListings = allListings
+    .filter(isVehicleRow)
+    .slice(0, 10);
   const classifiedListings = allListings
-    .filter((l: any) => l.listing_format === 'classified' || l.listing_format === 'vehicle')
-    .slice(0, 12);
+    .filter((l: any) => l.listing_format === 'classified')
+    .slice(0, 10);
+  const propertyListings = !propsRes.error && Array.isArray(propsRes.data) ? propsRes.data : [];
+  const restaurantBusinesses = allBizCards
+    .filter((b) => ['restaurants', 'cafes', 'buffets'].includes(catMap.get(String(b.categoryId || ''))?.slug || ''))
+    .slice(0, 10);
   const featuredServices = promoListings.filter((l) => l.listing_kind === 'service').slice(0, 10);
 
   const activeOffers: MarketOffer[] = ((offersRes.data || []) as any[])
@@ -433,6 +460,9 @@ export async function fetchCommercialHomeData(): Promise<CommercialHomeData> {
     latestProducts,
     mostViewedProducts,
     classifiedListings,
+    vehicleListings,
+    propertyListings,
+    restaurantBusinesses,
     featuredServices,
     featuredOffers,
     latestOffers,

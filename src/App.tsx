@@ -1,18 +1,17 @@
 import { NotificationsPage } from './pages/NotificationsPage';
 import { MessagesPage } from './pages/MessagesPage';
-import { CommunityFeedPage } from './pages/CommunityFeedPage';
-import PostEngagementsPage from './pages/PostEngagementsPage';
 import { SearchPage } from './pages/SearchPage';
 import React, { Suspense, useEffect, useRef, useState } from 'react';
 
 const lazyNamed = <T extends Record<string, any>>(loader: () => Promise<T>, name: keyof T) =>
   React.lazy(() => loader().then((m) => ({ default: m[name] as React.ComponentType<any> })));
-const CommunityManager = lazyNamed(() => import('./pages/admin/community/CommunityManager'), 'CommunityManager');
 const CommercialHomePage = lazyNamed(() => import('./pages/CommercialHomePage'), 'CommercialHomePage');
 const SpecializedMarketShell = lazyNamed(() => import('./pages/SpecializedMarketShell'), 'SpecializedMarketShell');
 const MarketPage = lazyNamed(() => import('./pages/MarketPages'), 'MarketPage');
 const CartPage = lazyNamed(() => import('./pages/CartPage'), 'CartPage');
 const ClipsPage = lazyNamed(() => import('./pages/ClipsPage'), 'ClipsPage');
+const ServicesDirectoryPage = lazyNamed(() => import('./pages/ServicesDirectoryPage'), 'ServicesDirectoryPage');
+const RestaurantsMarketPage = lazyNamed(() => import('./pages/RestaurantsMarketPage'), 'RestaurantsMarketPage');
 const CarsMarketPage = lazyNamed(() => import('./pages/CarsMarketPage'), 'CarsMarketPage');
 const CategoriesExplorerPage = lazyNamed(() => import('./pages/CategoriesExplorerPage'), 'CategoriesExplorerPage');
 const OfficialStoresPage = lazyNamed(() => import('./pages/OfficialStoresPage'), 'OfficialStoresPage');
@@ -72,7 +71,6 @@ const SettingsAuditManager = lazyNamed(() => import('./pages/admin/settings/Sett
 const AnalyticsFinanceManager = lazyNamed(() => import('./pages/admin/analytics/AnalyticsFinanceManager'), 'AnalyticsFinanceManager');
 const MarketIntelligenceManager = lazyNamed(() => import('./pages/admin/intelligence/MarketIntelligenceManager'), 'MarketIntelligenceManager');
 const SectionsManager = lazyNamed(() => import('./pages/admin/sections/SectionsManager'), 'SectionsManager');
-import FollowersPage from './pages/social/FollowersPage';
 import { BookmarksPage } from './pages/BookmarksPage';
 import { SubscriptionsPage } from './pages/SubscriptionsPage';
 import { SettingsPage } from './pages/SettingsPage';
@@ -425,7 +423,7 @@ export function App() {
         <Route path="/workshops" element={<SpecializedDirectoryView mode="workshops" />} />
         <Route path="/transport" element={<SpecializedDirectoryView mode="transport" />} />
         <Route path="/banks" element={<SpecializedDirectoryView mode="banks" />} />
-        <Route path="/restaurants" element={<SpecializedDirectoryView mode="restaurants" />} />
+        <Route path="/restaurants" element={<RestaurantsMarketPage />} />
         <Route path="/education" element={<SpecializedDirectoryView mode="education" />} />
         <Route path="/universities" element={<SpecializedDirectoryView mode="education" initialCategorySlug="universities" />} />
         <Route path="/schools" element={<SpecializedDirectoryView mode="education" initialCategorySlug="schools" />} />
@@ -439,6 +437,7 @@ export function App() {
         <Route path="/market/section/:sectionId" element={<SpecializedMarketShell />} />
         <Route path="/phones" element={<MarketPage initialDeptSlug="phones" customTitle="سوق الهواتف والإلكترونيات" sectionId="phones" />} />
         <Route path="/cars" element={<CarsMarketPage />} />
+          <Route path="/services" element={<ServicesDirectoryPage />} />
         <Route path="/energy" element={<MarketPage initialDeptSlug="energy" customTitle="سوق الطاقة الشمسية والكهرباء" sectionId="energy" />} />
         <Route path="/jobs" element={<SpecializedMarketShell marketId="jobs" />} />
         <Route path="/properties" element={<SpecializedMarketShell marketId="properties" />} />
@@ -451,9 +450,6 @@ export function App() {
         <Route path="/account" element={<AccountPage />} />
         <Route path="/business-page" element={<BusinessPage />} />
         <Route path="/business-page/:id" element={<BusinessPage />} />
-        <Route path="/u/:username/followers" element={<FollowersPage />} />
-        <Route path="/u/:username/following" element={<FollowersPage />} />
-        <Route path="/u/:username" element={<FollowersPage />} />
         <Route path="/premium" element={<PremiumPage />} />
         <Route path="/premium/checkout/:planId" element={<PremiumCheckout />} />
         <Route path="/my-payments" element={<MyPaymentsPage />} />

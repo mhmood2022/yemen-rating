@@ -299,7 +299,7 @@ export const UnifiedOffersView: React.FC<Props> = ({ embedded = false, onBackToM
               <p className="text-xs text-[#666666]">يمكن للتجار والإدارة تفعيل كوبونات الخصم من لوحة التحكم لتظهر هنا.</p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
               {coupons.map((c) => (
                 <div key={c.id} className="bg-white rounded-[8px] p-4 shadow-xs border-r-4 border-[#3483FA] flex items-center justify-between gap-3">
                   <div className="space-y-1 min-w-0">

@@ -134,7 +134,7 @@ export const MarketListingCard: React.FC<Props> = ({
         )}
 
         {/* زر السلة الدائري الأبيض بعلامة زرقاء مثل الصورة */}
-        {listing.listing_kind === 'product' && (
+        {listing.listing_kind === 'product' && (listing as any).listing_format !== 'vehicle' && (listing as any).listing_format !== 'classified' && (
           <button
             type="button"
             aria-label="أضف للسلة"

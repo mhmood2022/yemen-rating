@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { fetchHeroSlides, type HeroSlide } from '../services/heroSlidesService';
 import { useNavigate } from 'react-router-dom';
 import {
   BadgePercent, Bell, Building2, Car, ChevronLeft, Clock, Eye, Factory,
@@ -114,6 +115,7 @@ export const CommercialHomePage: React.FC = () => {
   const [slot1HasAd, setSlot1HasAd] = useState(false);
   const [slot2HasAd, setSlot2HasAd] = useState(false);
   const [heroSlideIdx, setHeroSlideIdx] = useState(0);
+  const [heroSlides, setHeroSlides] = useState<HeroSlide[]>([]);
   const [addingId, setAddingId] = useState<string | null>(null);
   const [isLoggedIn, setIsLoggedIn] = useState<boolean>(true);
   const [promoDismissed, setPromoDismissed] = useState(false);
@@ -140,8 +142,16 @@ export const CommercialHomePage: React.FC = () => {
   }, []);
 
   useEffect(() => {
+    let alive = true;
+    fetchHeroSlides()
+      .then((slides) => { if (alive) setHeroSlides(slides); })
+      .catch(() => {});
+    return () => { alive = false; };
+  }, []);
+
+  useEffect(() => {
     const t = setInterval(() => {
-      setHeroSlideIdx((prev) => (prev + 1) % HERO_SLIDES.length);
+      setHeroSlideIdx((prev) => (prev + 1) % Math.max(heroSlides.length, 1));
     }, 4500);
     return () => clearInterval(t);
   }, []);
@@ -252,7 +262,7 @@ export const CommercialHomePage: React.FC = () => {
             </span>
           ) : null}
 
-          {item.listing_kind === 'product' && (
+          {item.listing_kind === 'product' && (item as any).listing_format !== 'vehicle' && (item as any).listing_format !== 'classified' && (
             <button
               type="button"
               aria-label="أضف للسلة"
@@ -387,41 +397,35 @@ export const CommercialHomePage: React.FC = () => {
 
   // بطاقة الحملة الطويلة (تطابق البطاقة العمودية اليسرى في صورة Mercado Libre)
   const renderTallCampaignCard = () => {
-    const slide = HERO_SLIDES[heroSlideIdx];
+    const slide = heroSlides[heroSlideIdx];
+    if (!slide) return null;
     return (
       <div className="w-full rounded-[8px] overflow-hidden shadow-[0_1px_3px_rgba(0,0,0,0.10)] bg-white">
         <div
           onClick={() => navigate(slide.route)}
-          className={`relative min-h-[268px] sm:min-h-[300px] ${slide.bgCls} p-4 flex flex-col justify-between cursor-pointer text-center`}
+          style={{ backgroundColor: slide.bgColor, color: slide.textColor }}
+          className="relative min-h-[268px] sm:min-h-[300px] p-4 flex flex-col justify-between cursor-pointer text-center"
         >
           <div className="space-y-2 pt-2">
-            <span className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-black ${slide.pillCls}`}>
+            <span style={{ backgroundColor: slide.pillBg, color: slide.pillText }} className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-black">
               {slide.badge}
             </span>
-            <h2 className="text-[18px] sm:text-[20px] font-black leading-snug">
-              {slide.title}
-            </h2>
-            <p className="text-[11px] opacity-80 leading-relaxed">
-              {slide.sub}
-            </p>
+            <h2 className="text-[18px] sm:text-[20px] font-black leading-snug">{slide.title}</h2>
+            <p className="text-[11px] opacity-80 leading-relaxed">{slide.sub}</p>
           </div>
-
           <div className="space-y-3 pt-4">
-            <div className={`inline-flex items-center justify-center gap-1 px-3.5 py-1.5 rounded-full text-xs font-bold shadow-2xs ${slide.ctaCls}`}>
+            <div style={{ backgroundColor: slide.ctaBg, color: slide.ctaTextColor }} className="inline-flex items-center justify-center gap-1 px-3.5 py-1.5 rounded-full text-xs font-bold shadow-2xs">
               <span>{slide.cta}</span>
               <ChevronLeft size={14} />
             </div>
-
             <div className="flex items-center justify-center gap-1.5">
-              {HERO_SLIDES.map((s, idx) => (
+              {heroSlides.map((s, idx) => (
                 <button
                   key={s.id}
                   type="button"
                   aria-label={s.title}
                   onClick={(e) => { e.stopPropagation(); setHeroSlideIdx(idx); }}
-                  className={`h-1.5 rounded-full transition-all ${
-                    idx === heroSlideIdx ? `w-3.5 ${slide.dotActive}` : `w-1.5 ${slide.dotInactive}`
-                  }`}
+                  className={`h-1.5 rounded-full transition-all ${idx === heroSlideIdx ? "w-3.5 bg-[#3483FA]" : "w-1.5 bg-[#9CA3AF]"}`}
                 />
               ))}
             </div>
@@ -525,7 +529,9 @@ export const CommercialHomePage: React.FC = () => {
       sec.section_type === 'promoted_offers' ||
       sec.section_type === 'hero_search' ||
       sec.section_type === 'market_gateways' ||
-      sec.section_type === 'footer'
+      sec.section_type === 'footer' ||
+      sec.section_type === 'most_visited' ||
+      sec.section_type === 'directory_wedding'
     ) {
       return null; // تُعرض في كتلة الاكتشاف المتدرجة أعلى الصفحة مطابقة للمرجع
     }
@@ -598,25 +604,6 @@ export const CommercialHomePage: React.FC = () => {
         );
       }
 
-      case 'directory_wedding': {
-        const list = data.weddingBusinesses.slice(0, sec.max_items);
-        if (list.length === 0 && sec.hide_when_empty) return null;
-        return (
-          <section key={sec.id} className="max-w-[1200px] mx-auto space-y-2.5">
-            <div className="px-3 flex items-center justify-between">
-              <h2 className="text-[16px] sm:text-[19px] font-semibold text-[#333333]">{sec.title_ar}</h2>
-              <button onClick={() => navigate('/wedding-guide')} className="text-[12px] font-medium text-[#3483FA] flex items-center gap-0.5">
-                <span>دليل الأعراس</span>
-                <ChevronLeft size={14} />
-              </button>
-            </div>
-            <div className="flex gap-2.5 overflow-x-auto hide-scrollbar px-3 pb-1">
-              {list.map((b) => renderMlBusinessCard(b))}
-            </div>
-          </section>
-        );
-      }
-
       case 'top_rated': {
         const list = data.topRatedBusinesses.slice(0, sec.max_items);
         if (list.length === 0 && sec.hide_when_empty) return null;
@@ -628,21 +615,6 @@ export const CommercialHomePage: React.FC = () => {
                 <span>الكل</span>
                 <ChevronLeft size={14} />
               </button>
-            </div>
-            <div className="flex gap-2.5 overflow-x-auto hide-scrollbar px-3 pb-1">
-              {list.map((b) => renderMlBusinessCard(b))}
-            </div>
-          </section>
-        );
-      }
-
-      case 'most_visited': {
-        const list = data.mostVisitedBusinesses.slice(0, sec.max_items);
-        if (list.length === 0 && sec.hide_when_empty) return null;
-        return (
-          <section key={sec.id} className="max-w-[1200px] mx-auto space-y-2.5">
-            <div className="px-3 flex items-center justify-between">
-              <h2 className="text-[16px] sm:text-[19px] font-semibold text-[#333333]">{sec.title_ar}</h2>
             </div>
             <div className="flex gap-2.5 overflow-x-auto hide-scrollbar px-3 pb-1">
               {list.map((b) => renderMlBusinessCard(b))}
@@ -785,15 +757,16 @@ export const CommercialHomePage: React.FC = () => {
               <span className="truncate">التصفح في: <b>{selectedGovLabel}</b></span>
             </button>
 
-            <nav className="hidden md:flex items-center gap-4 text-[12px] font-medium">
-              <button onClick={() => navigate('/market')} className="hover:text-black">الأقسام</button>
+            <nav className="hidden md:flex items-center gap-3.5 text-[11.5px] font-semibold">
+              <button onClick={() => navigate('/categories')} className="hover:text-black">تصنيفات</button>
+              <button onClick={() => navigate('/market')} className="hover:text-black">السوق</button>
               <button onClick={() => navigate('/offers')} className="hover:text-black">العروض</button>
-              <button onClick={() => navigate('/classifieds')} className="hover:text-black">المبوبة</button>
-              <button onClick={() => navigate('/clips')} className="hover:text-black">كليبس</button>
-              <button onClick={() => navigate('/cars')} className="hover:text-black">السيارات</button>
+              <button onClick={() => navigate('/cars')} className="hover:text-black">السيارات والدراجات</button>
               <button onClick={() => navigate('/properties')} className="hover:text-black">العقارات</button>
-              <button onClick={() => navigate('/stores')} className="hover:text-black">المتاجر الرسمية</button>
-              <button onClick={() => navigate('/sell')} className="font-bold text-[#2D3277]">بِع معنا</button>
+              <button onClick={() => navigate('/services')} className="hover:text-black">الخدمات</button>
+              <button onClick={() => navigate('/restaurants')} className="hover:text-black">المطاعم والوجبات</button>
+              <button onClick={() => navigate('/businesses')} className="hover:text-black">الدليل</button>
+              <button onClick={() => navigate('/clips')} className="hover:text-black">فيديوهات Clips</button>
             </nav>
           </div>
 
@@ -1069,25 +1042,7 @@ export const CommercialHomePage: React.FC = () => {
           </section>
         )}
 
-        {/* 5) شريط الإعلانات المبوبة والسيارات */}
-        {!loading && data && data.classifiedListings.filter((c) => !discoveryProducts.some((d) => d.id === c.id)).length > 0 && (
-          <section className="max-w-[1200px] mx-auto space-y-2.5">
-            <div className="px-3 flex items-center justify-between">
-              <h2 className="text-[16px] sm:text-[19px] font-semibold text-[#333333]">أحدث الإعلانات المبوبة والسيارات</h2>
-              <button onClick={() => navigate('/classifieds')} className="text-[12px] font-medium text-[#3483FA] flex items-center gap-0.5">
-                <span>كل المبوبة</span>
-                <ChevronLeft size={14} />
-              </button>
-            </div>
-            <div className="flex gap-2.5 overflow-x-auto hide-scrollbar px-3 pb-1">
-              {data.classifiedListings.filter((c) => !discoveryProducts.some((d) => d.id === c.id)).map((item) => (
-                <div key={item.id} className="w-[162px] sm:w-[210px] shrink-0">
-                  {renderMlProductCard(item, false, false)}
-                </div>
-              ))}
-            </div>
-          </section>
-        )}
+
 
         {/* 5.5) الأكثر مشاهدة (بيانات حقيقية غير مكررة) */}
         {!loading && data && (data as any).mostViewedProducts?.filter((m: any) => !discoveryProducts.some((d) => d.id === m.id)).length > 0 && (
@@ -1111,6 +1066,91 @@ export const CommercialHomePage: React.FC = () => {
           </section>
         )}
 
+        {/* 5.6) سيارات مميزة (بدون سلة مشتريات - إعلان مبوب مستقل) */}
+        {!loading && data && (data as any).vehicleListings?.length > 0 && (
+          <section className="max-w-[1200px] mx-auto space-y-2.5">
+            <div className="px-3 flex items-center justify-between">
+              <h2 className="text-[16px] sm:text-[19px] font-semibold text-[#333333]">سيارات ومركبات مميزة</h2>
+              <button onClick={() => navigate('/cars')} className="text-[12px] font-medium text-[#3483FA] flex items-center gap-0.5">
+                <span>سوق السيارات</span>
+                <ChevronLeft size={14} />
+              </button>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5 px-3">
+              {(data as any).vehicleListings.slice(0, 4).map((v: any) => (
+                <article
+                  key={v.id}
+                  onClick={() => navigate(`/market/listing/${v.id}`)}
+                  className="w-full bg-white rounded-[8px] shadow-[0_1px_2px_rgba(0,0,0,0.10)] overflow-hidden cursor-pointer flex flex-col"
+                >
+                  <div className="aspect-[4/3] bg-[#F5F5F5] flex items-center justify-center overflow-hidden">
+                    {v.images?.[0] ? <img src={v.images[0]} alt={v.title} className="w-full h-full object-cover" /> : <Car size={26} className="text-[#CCCCCC]" />}
+                  </div>
+                  <div className="p-2.5 space-y-1">
+                    <h3 className="text-xs font-bold text-[#333333] line-clamp-2">{v.title}</h3>
+                    <p className="text-sm font-semibold text-[#333333]">{v.price ? formatMarketPrice(v.price, v.currency) : 'عرض سعر'}</p>
+                    <p className="text-[10px] text-[#666666]">{v.governorate || 'اليمن'} · تواصل للمعاينة</p>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* 5.7) عقارات مميزة (بدون سلة مشتريات - إعلان عقاري مستقل) */}
+        {!loading && data && (data as any).propertyListings?.length > 0 && (
+          <section className="max-w-[1200px] mx-auto space-y-2.5">
+            <div className="px-3 flex items-center justify-between">
+              <h2 className="text-[16px] sm:text-[19px] font-semibold text-[#333333]">عقارات مميزة</h2>
+              <button onClick={() => navigate('/properties')} className="text-[12px] font-medium text-[#3483FA] flex items-center gap-0.5">
+                <span>سوق العقارات</span>
+                <ChevronLeft size={14} />
+              </button>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5 px-3">
+              {(data as any).propertyListings.slice(0, 4).map((p: any) => (
+                <article
+                  key={p.id}
+                  onClick={() => navigate(`/properties?itemId=${encodeURIComponent(p.id)}`)}
+                  className="w-full bg-white rounded-[8px] shadow-[0_1px_2px_rgba(0,0,0,0.10)] overflow-hidden cursor-pointer flex flex-col"
+                >
+                  <div className="aspect-[4/3] bg-[#F5F5F5] flex items-center justify-center overflow-hidden">
+                    {Array.isArray(p.image_urls) && p.image_urls[0] ? (
+                      <img src={p.image_urls[0]} alt={p.title} className="w-full h-full object-cover" />
+                    ) : (
+                      <Building2 size={26} className="text-[#CCCCCC]" />
+                    )}
+                  </div>
+                  <div className="p-2.5 space-y-1">
+                    <span className="inline-block px-1.5 py-0.5 rounded bg-[#E6F7EE] text-[#00A650] text-[9px] font-bold">
+                      {p.listing_type === 'RENT' ? 'للإيجار' : 'للبيع'}
+                    </span>
+                    <h3 className="text-xs font-bold text-[#333333] line-clamp-2">{p.title}</h3>
+                    <p className="text-sm font-semibold text-[#333333]">{p.price ? formatMarketPrice(p.price, p.currency || 'YER') : 'حسب الاتفاق'}</p>
+                    <p className="text-[10px] text-[#666666] truncate">{p.city || 'اليمن'}{p.district ? ` · ${p.district}` : ''}</p>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* 5.75) المطاعم والوجبات */}
+        {!loading && data && (data as any).restaurantBusinesses?.length > 0 && (
+          <section className="max-w-[1200px] mx-auto space-y-2.5">
+            <div className="px-3 flex items-center justify-between">
+              <h2 className="text-[16px] sm:text-[19px] font-semibold text-[#333333]">المطاعم والوجبات</h2>
+              <button onClick={() => navigate('/restaurants')} className="text-[12px] font-medium text-[#3483FA] flex items-center gap-0.5">
+                <span>كل المطاعم</span>
+                <ChevronLeft size={14} />
+              </button>
+            </div>
+            <div className="flex gap-2.5 overflow-x-auto hide-scrollbar px-3 pb-1">
+              {(data as any).restaurantBusinesses.map((b: CommercialBusinessCard) => renderMlBusinessCard(b, 'مطعم'))}
+            </div>
+          </section>
+        )}
+
         {/* 5.8) واجهات الأسواق المتخصصة (هواتف، طاقة، سيارات، عقارات، وظائف) */}
         {!loading && (
           <section className="max-w-[1200px] mx-auto px-3 space-y-2.5">
@@ -1127,7 +1167,7 @@ export const CommercialHomePage: React.FC = () => {
                 { title: 'سوق الطاقة', sub: 'ألواح وبطاريات وإنفرترات', route: '/energy', Icon: Zap, cls: 'bg-[#FFFBEB] text-[#D97706]' },
                 { title: 'سوق السيارات', sub: 'سيارات ومعارض وقطع غيار', route: '/cars', Icon: Car, cls: 'bg-[#F3F4F6] text-[#333333]' },
                 { title: 'سوق العقارات', sub: 'بيع وإيجار أراضٍ وشقق', route: '/properties', Icon: Building2, cls: 'bg-[#E6F7EE] text-[#00A650]' },
-                { title: 'سوق الوظائف', sub: 'فرص الشركات والمصانع', route: '/jobs', Icon: Store, cls: 'bg-[#FDF2F8] text-[#DB2777]' },
+                { title: 'سوق الخدمات', sub: 'صيانة ومقاولات وورش', route: '/services', Icon: Wrench, cls: 'bg-[#EEF5FF] text-[#3483FA]' },
               ].map(({ title, sub, route, Icon, cls }) => (
                 <button
                   key={route}

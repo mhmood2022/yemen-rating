@@ -14,7 +14,6 @@ export type GlobalSearchScope =
   | 'routes'
   | 'properties'
   | 'jobs'
-  | 'auctions';
 
 export interface SearchRouteShortcut {
   id: string;
@@ -67,6 +66,9 @@ export interface GlobalSearchResult {
 const STATIC_DIRECTORY_ROUTES: Omit<SearchRouteShortcut, 'score'>[] = [
   { id: 'r-market', title: 'السوق المركزي', subtitle: 'تصفح جميع المنتجات والعروض والخدمات', route: '/market', badge: 'سوق', keywords: 'السوق المركزي تسوق بضائع منتجات متاجر كتالوج' },
   { id: 'r-offers', title: 'العروض والتخفيضات', subtitle: 'أحدث الخصومات والعروض النشطة', route: '/offers', badge: 'عروض', keywords: 'عروض تخفيضات خصم خصومات عروض اليوم' },
+  { id: 'r-services', title: 'الخدمات والورش', subtitle: 'خدمات الصيانة والمقاولات والنقل', route: '/services', badge: 'خدمات', keywords: 'خدمات صيانة كهرباء سباكة مقاولات نقل ورش' },
+  { id: 'r-stores', title: 'المتاجر الرسمية', subtitle: 'المتاجر والعلامات التجارية الموثقة', route: '/stores', badge: 'متاجر', keywords: 'متاجر رسمية علامات تجارية تسوق' },
+  { id: 'r-clips', title: 'فيديوهات Clips التجارية', subtitle: 'مقاطع قصيرة للمنتجات والمتاجر', route: '/clips', badge: 'فيديو', keywords: 'فيديو فيديوهات كليبس clips تسوق' },
   { id: 'r-cars-market', title: 'سوق السيارات', subtitle: 'بيع وشراء السيارات في اليمن', route: '/cars', badge: 'سوق', keywords: 'سوق السيارات بيع شراء سيارة سيارات تويوتا نيسان صالون هونداي' },
   { id: 'r-phones-market', title: 'سوق الهواتف', subtitle: 'الهواتف الذكية والأجهزة الحديثة', route: '/phones', badge: 'سوق', keywords: 'سوق الهاتف الهواتف جوال موبايل ايفون سامسونج الترا هواوي شاومي' },
   { id: 'r-energy-market', title: 'سوق الطاقة الشمسية', subtitle: 'الألواح والبطاريات والإنفرترات', route: '/energy', badge: 'سوق', keywords: 'سوق الطاقة الشمسية الواح شمسية بطارية ليثيوم انفرتر محول كهرباء' },
@@ -258,7 +260,7 @@ export async function runGlobalSearch(params: {
   const needMarket = scope === 'all' || scope === 'products' || scope === 'offers';
   const needProps = scope === 'all' || scope === 'properties';
   const needJobs = scope === 'all' || scope === 'jobs';
-  const needAuctions = scope === 'all' || scope === 'auctions';
+  const needAuctions = false;
 
   const [mktRes, propRes, aucRes, jobRes, tabRes] = await Promise.allSettled([
     needMarket
@@ -314,7 +316,7 @@ export async function runGlobalSearch(params: {
         priceText: eff.price ? formatMarketPrice(eff.price, item.currency) : undefined,
         hasOffer: eff.hasActiveOffer,
         discountPercent: eff.discountPercent,
-        kindLabel: eff.hasActiveOffer ? 'عرض' : item.listing_kind === 'service' ? 'خدمة' : 'منتج',
+        kindLabel: (item as any).listing_format === 'vehicle' ? 'سيارة' : (item as any).listing_format === 'classified' ? 'إعلان مبوب' : eff.hasActiveOffer ? 'عرض' : item.listing_kind === 'service' ? 'خدمة' : 'منتج',
         sectionSlug: item.department?.slug || 'market',
         targetPath: item.catalog_product_id ? `/market/product/${item.catalog_product_id}` : `/market/listing/${item.id}`,
         imageUrl: item.images?.[0] || item.catalog_product?.images?.[0],

@@ -330,7 +330,7 @@ export const MarketProductDetailPage: React.FC = () => {
   const activeImg = gallery[activeImageIdx] || gallery[0] || '';
 
   return (
-    <div className="yr-commercial-light min-h-screen bg-[#EBEBEB] text-[#171717] pb-24 font-['Cairo',sans-serif]" dir="rtl">
+    <div className="yr-commercial-light min-h-screen bg-[#EBEBEB] text-[#171717] pb-24" dir="rtl">
       <XToast toast={toast} />
       <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-[#E5E7EB]/60 px-3 py-2 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
@@ -971,7 +971,7 @@ export const MarketListingDetailPage: React.FC = () => {
   const isHealthDept = listing.department?.slug === 'health_medical';
 
   return (
-    <div className="yr-commercial-light min-h-screen bg-[#EBEBEB] text-[#171717] pb-24 font-['Cairo',sans-serif]" dir="rtl">
+    <div className="yr-commercial-light min-h-screen bg-[#EBEBEB] text-[#171717] pb-24" dir="rtl">
       <XToast toast={toast} />
       <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-[#E5E7EB]/60 px-3 py-2 flex items-center gap-2">
         <button
@@ -1045,7 +1045,7 @@ export const MarketListingDetailPage: React.FC = () => {
               onClick={() => setReqOpen(true)}
               className="flex-1 py-2.5 rounded-full bg-[#3483FA] text-white text-xs font-black"
             >
-              {reqType === 'booking_request' ? 'طلب حجز / موعد' : 'طلب الخدمة'}
+              {(listing as any).listing_format === 'vehicle' || (listing as any).listing_format === 'classified' ? 'طلب معاينة / تواصل مع المعلن' : reqType === 'booking_request' ? 'طلب حجز / موعد' : 'طلب الخدمة'}
             </button>
             {(listing.allow_quote_request || eff.price === null) && (
               <button

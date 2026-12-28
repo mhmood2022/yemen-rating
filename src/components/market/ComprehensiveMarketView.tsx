@@ -88,6 +88,7 @@ const SORT_OPTIONS: Array<{ value: MarketSortBy; label: string }> = [
   { value: 'available_first', label: 'المتوفر أولاً' },
 ];
 
+const isNonCartMarketItem = (l: any) => l?.listing_format === 'vehicle' || l?.listing_format === 'classified';
 export const ComprehensiveMarketView: React.FC<Props> = ({ embedded = false, initialDeptSlug, customTitle, onOpenOffers }) => {
   const navigate = useNavigate();
   const specializedMarketMode: 'cars' | 'phones' | 'energy' | undefined =

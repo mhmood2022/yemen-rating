@@ -9,6 +9,14 @@ import { fetchClassifiedListings, type ClassifiedListingRecord } from '../servic
 import { formatMarketPrice } from '../services/marketplaceService';
 import type { MarketListing } from '../types/marketplace';
 
+function isVehicleTitleOrRow(row: any): boolean {
+  if (row.listing_format === 'vehicle') return true;
+  const t = `${row.title || ''} ${row.description || ''}`.toLowerCase();
+  const isPart = /قطعة|قطع غيار|فلتر|بطارية|إطار|اطار|كفر|زيت|فرامل|شمعات|رديتر|دينمو|سلف/.test(t);
+  const isCar = /سيارة|سيارات|صالون|لاندكروزر|هايلوكس|شاص|نيسان|هوندا|تويوتا|هيونداي|كيا|مرسيدس|شاحنة|باص|دراجة/.test(t);
+  return isCar && !isPart;
+}
+
 export const CarsMarketPage: React.FC = () => {
   const navigate = useNavigate();
   const [tab, setTab] = useState<'vehicles' | 'parts' | 'showrooms'>('vehicles');
@@ -33,21 +41,38 @@ export const CarsMarketPage: React.FC = () => {
         ]);
 
         if (!alive) return;
-        setVehicles(vList);
+        const mapById = new Map<string, ClassifiedListingRecord>();
+        vList.forEach((v) => mapById.set(v.id, v));
 
-        const deptIds = (deptRes.data || []).map((d: any) => d.id);
-        if (deptIds.length > 0) {
-          const { data: pData } = await supabase
-            .from('market_listings')
-            .select('*, businesses(id, name, city, is_verified)')
-            .in('department_id', deptIds)
-            .eq('publish_status', 'published')
-            .order('created_at', { ascending: false })
-            .limit(40);
-          if (alive) {
-            setParts(((pData || []) as any[]).filter((x) => x.listing_format !== 'vehicle') as MarketListing[]);
+        // جلب إعلانات السيارات المنشورة مسبقاً في قسم السيارات أو بأي مسمى سيارة
+        const { data: allPub } = await supabase
+          .from('market_listings')
+          .select('*, businesses(id, name, city, is_verified)')
+          .eq('publish_status', 'published')
+          .eq('is_banned', false)
+          .order('created_at', { ascending: false })
+          .limit(100);
+
+        const deptIds = new Set((deptRes.data || []).map((d: any) => d.id));
+        const spareParts: MarketListing[] = [];
+
+        (allPub || []).forEach((row: any) => {
+          if (isVehicleTitleOrRow(row)) {
+            if (!mapById.has(row.id)) {
+              mapById.set(row.id, {
+                ...row,
+                images: Array.isArray(row.images) ? row.images : [],
+                governorate: row.governorate || row.businesses?.city || 'اليمن',
+                business: row.businesses || null,
+              } as ClassifiedListingRecord);
+            }
+          } else if (deptIds.has(row.department_id) && row.listing_format !== 'vehicle') {
+            spareParts.push({ ...row, business: row.businesses || null } as MarketListing);
           }
-        }
+        });
+
+        setVehicles(Array.from(mapById.values()));
+        setParts(spareParts);
 
         const catIds = (catRes.data || []).map((c: any) => c.id);
         if (catIds.length > 0) {
@@ -70,10 +95,10 @@ export const CarsMarketPage: React.FC = () => {
   const filteredVehicles = useMemo(() => {
     const q = query.trim().toLowerCase();
     return vehicles.filter((v) => {
-      if (gov !== 'all' && !String(v.governorate || '').includes(gov)) return false;
+      if (gov !== 'all' && !String(v.governorate || v.business?.city || '').includes(gov)) return false;
       if (condition !== 'all' && v.condition !== condition) return false;
       if (!q) return true;
-      return `${v.title} ${v.description} ${v.vehicle_specs?.brand || ''} ${v.vehicle_specs?.model || ''} ${v.vehicle_specs?.year || ''}`
+      return `${v.title} ${v.description || ''} ${v.vehicle_specs?.brand || ''} ${v.vehicle_specs?.model || ''} ${v.vehicle_specs?.year || ''}`
         .toLowerCase()
         .includes(q);
     });
@@ -98,7 +123,7 @@ export const CarsMarketPage: React.FC = () => {
             </button>
             <div className="flex items-center gap-1.5">
               <Car size={18} />
-              <h1 className="text-sm sm:text-base font-black">سوق السيارات والمركبات</h1>
+              <h1 className="text-sm sm:text-base font-black">السيارات والدراجات</h1>
             </div>
           </div>
           <button
@@ -156,24 +181,23 @@ export const CarsMarketPage: React.FC = () => {
 
       <main className="max-w-[1200px] mx-auto px-3 pt-4">
         {loading ? (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
             {[1, 2, 3, 4].map((i) => <div key={i} className="h-56 rounded-[8px] bg-white animate-pulse" />)}
           </div>
         ) : tab === 'vehicles' ? (
           filteredVehicles.length === 0 ? (
             <div className="bg-white rounded-[8px] p-8 text-center space-y-2 shadow-xs">
               <Car size={34} className="mx-auto text-[#3483FA]" />
-              <p className="text-sm font-bold">لا توجد سيارات منشورة في هذا الفلتر بعد</p>
-              <p className="text-xs text-[#666666]">يمكن للأفراد ومعارض السيارات إضافة السيارات الجديدة والمستعملة مع المواصفات وحجز المعاينة.</p>
+              <p className="text-sm font-bold">لا توجد سيارات مطابقة للبحث</p>
               <button
                 onClick={() => navigate('/sell?tab=publish&format=vehicle')}
                 className="px-4 py-2 rounded-[6px] bg-[#3483FA] text-white text-xs font-bold"
               >
-                أضف أول سيارة للبيع
+                أضف إعلان سيارة
               </button>
             </div>
           ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
               {filteredVehicles.map((v) => (
                 <article
                   key={v.id}
@@ -226,7 +250,7 @@ export const CarsMarketPage: React.FC = () => {
             </div>
           )
         ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
             {showrooms.length === 0 ? (
               <div className="col-span-full bg-white rounded-[8px] p-8 text-center text-xs text-[#666666]">لا توجد معارض مسجلة حالياً</div>
             ) : (
@@ -236,7 +260,7 @@ export const CarsMarketPage: React.FC = () => {
                   onClick={() => navigate(`/business-page/${b.id}`)}
                   className="bg-white rounded-[8px] p-3 shadow-xs cursor-pointer flex items-center gap-2.5"
                 >
-                  <div className="w-12 h-12 rounded-[8px] bg-[#F5F5F5] shrink-0 overflow-hidden flex items-center justify-center">
+                  <div className="w-11 h-11 rounded-[8px] bg-[#F5F5F5] shrink-0 overflow-hidden flex items-center justify-center">
                     {b.logo_url ? <img src={b.logo_url} alt={b.name} className="w-full h-full object-contain" /> : <Store size={18} className="text-[#3483FA]" />}
                   </div>
                   <div className="min-w-0">

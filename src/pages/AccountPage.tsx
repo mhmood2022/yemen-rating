@@ -2064,6 +2064,18 @@ if (loading) {
                         <Share2 size={16} className="text-[#6B7280] flex-shrink-0" />
                         <span className="text-[#171717] text-sm">مشاركة الحساب</span>
                       </button>
+                      <button
+                        onClick={() => { setIsMenuOpen(false); navigate('/orders'); }}
+                        className="w-full px-4 py-3.5 rounded-xl text-right hover:bg-[#F3F4F6] flex items-center gap-3 text-[#171717] font-bold transition"
+                      >
+                        <span>طلباتي وتتبع الشحنات</span>
+                      </button>
+                      <button
+                        onClick={() => { setIsMenuOpen(false); navigate('/sell'); }}
+                        className="w-full px-4 py-3.5 rounded-xl text-right hover:bg-[#F3F4F6] flex items-center gap-3 text-[#3483FA] font-bold transition"
+                      >
+                        <span>بِع معنا / أضف إعلانك</span>
+                      </button>
                       {ownedBusinessId && (
                         <button
                           onClick={() => { setIsMenuOpen(false); navigate(`/owner?id=${ownedBusinessId}`); }}

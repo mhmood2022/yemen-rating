@@ -1,6 +1,7 @@
 import { OwnerMarketProductsTab } from '../../components/owner/OwnerMarketProductsTab';
 import { OwnerServicesAndRoutesTab } from '../../components/owner/OwnerServicesAndRoutesTab';
 import { OwnerOffersManagerTab } from '../../components/owner/OwnerOffersManagerTab';
+import { OwnerCommerceToolsTab } from '../../components/owner/OwnerCommerceToolsTab';
 import { OwnerCampaignMetricsBar } from '../../components/owner/OwnerCampaignMetricsBar';
 import { DEFAULT_CATEGORY_POLICY, fetchCategoryPolicy } from '../../services/categoryPoliciesService';
 import { OwnerCompetitorsTab } from '../../components/owner/OwnerCompetitorsTab';
@@ -1546,6 +1547,10 @@ export const OwnerDashboardPage: React.FC = () => {
               </div>
             </div>
             <OwnerOffersManagerTab businessId={businessData.id} />
+            <div className="pt-2 border-t border-[#E5E5E5]">
+              <h3 className="text-sm font-black text-[#333333] mb-3">الكوبونات والشحن وطلبات التسعير والفيديوهات</h3>
+              <OwnerCommerceToolsTab businessId={businessData.id} />
+            </div>
           </div>
         )}
 
